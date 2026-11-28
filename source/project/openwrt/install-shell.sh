@@ -2,7 +2,7 @@
 # These functions do not change manager configuration, keys or installed state.
 nfqws_native_database_safe() {
     case "$1" in
-        ipk) LC_ALL=C awk '
+        ipk) LC_ALL=C awk -v own="${3-}" '
             BEGIN {RS=""; FS="\n"}
             function bad(){failed=1;exit}
             {name="";status="";nc=0;sc=0;records++;
@@ -11,11 +11,14 @@ nfqws_native_database_safe() {
                     if($i~/^Status: /){status=substr($i,9);sc++}
                 }
                 if(nc!=1 || name!~/^[a-z0-9][a-z0-9+._-]*$/)bad();
-                if(name=="nfqws2-native")next;
+                if(name=="nfqws2-native" && own!="provision")next;
                 if(sc!=1 || split(status,s," ")!=3)bad();
                 n=split(s[2],flags,",");delete seen;
                 for(i=1;i<=n;i++){if(flags[i]!~/^(ok|user|prefer|hold)$/ || seen[flags[i]]++)bad()}
-                if(s[3]=="not-installed" || s[3]=="config-files")next;
+                if(s[3]=="not-installed" || s[3]=="config-files"){
+                    if(name=="nfqws2-native" && s[1]!~/^(install|hold|deinstall|purge|unknown)$/)bad();
+                    next;
+                }
                 if(s[3]!="installed" || s[1]!~/^(install|hold)$/)bad();
             }
             END {if(failed || !records)exit 1}

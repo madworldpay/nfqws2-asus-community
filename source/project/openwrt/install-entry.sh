@@ -11,13 +11,10 @@ nfqws_native_provision() {
     for nfqws_dep in "$@"; do
         case "$nfqws_dep" in ''|*[!a-z0-9+._-]*) nfqws_native_fail 'Некорректное имя зависимости.';; esac
     done
-    nfqws_native_database_safe "$NFQWS_NATIVE_FORMAT" "$NFQWS_NATIVE_DB" || nfqws_native_fail 'Сначала завершите незавершённые операции менеджера пакетов OpenWrt.'
-    # opkg configure also processes unrelated unpacked rows. Own incomplete
-    # installations may be inspected, but never implicitly configured here.
+    # Provisioning must leave incomplete packages alone. An opkg row retained
+    # after removing NFQWS2 is absent, so it cannot be auto-configured.
+    nfqws_native_database_safe "$NFQWS_NATIVE_FORMAT" "$NFQWS_NATIVE_DB" provision || nfqws_native_fail 'Сначала завершите незавершённые операции менеджера пакетов OpenWrt.'
     if [ "$NFQWS_NATIVE_FORMAT" = ipk ]; then
-        if awk 'BEGIN{RS=""} /^Package: nfqws2-native\n/ && /Status: / && !/Status: (install|hold) (ok|user|prefer|hold)(,(ok|user|prefer|hold))* installed(\n|$)/ {found=1} END{exit !found}' "$NFQWS_NATIVE_DB"; then
-            nfqws_native_fail 'Пакет NFQWS2 не настроен. Сначала завершите его настройку через opkg; зависимости автоматически не менялись.'
-        fi
         nfqws_native_signed_opkg || nfqws_native_fail 'В opkg не включена проверка подписей репозиториев OpenWrt.'
         nfqws_native_background /bin/opkg update || nfqws_native_fail 'Не удалось обновить индексы OpenWrt. См. job.log в сохранённом каталоге.'
         /bin/opkg --noaction install "$@" > "$NFQWS_NATIVE_WORK/provision.plan" 2>&1 || nfqws_native_fail 'Зависимости недоступны для этой версии OpenWrt; проверьте её репозитории.'

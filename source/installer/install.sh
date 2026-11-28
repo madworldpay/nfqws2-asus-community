@@ -1406,7 +1406,7 @@ NFQWS_ASUS_LEGACY
 # These functions do not change manager configuration, keys or installed state.
 nfqws_native_database_safe() {
     case "$1" in
-        ipk) LC_ALL=C awk '
+        ipk) LC_ALL=C awk -v own="${3-}" '
             BEGIN {RS=""; FS="\n"}
             function bad(){failed=1;exit}
             {name="";status="";nc=0;sc=0;records++;
@@ -1415,11 +1415,14 @@ nfqws_native_database_safe() {
                     if($i~/^Status: /){status=substr($i,9);sc++}
                 }
                 if(nc!=1 || name!~/^[a-z0-9][a-z0-9+._-]*$/)bad();
-                if(name=="nfqws2-native")next;
+                if(name=="nfqws2-native" && own!="provision")next;
                 if(sc!=1 || split(status,s," ")!=3)bad();
                 n=split(s[2],flags,",");delete seen;
                 for(i=1;i<=n;i++){if(flags[i]!~/^(ok|user|prefer|hold)$/ || seen[flags[i]]++)bad()}
-                if(s[3]=="not-installed" || s[3]=="config-files")next;
+                if(s[3]=="not-installed" || s[3]=="config-files"){
+                    if(name=="nfqws2-native" && s[1]!~/^(install|hold|deinstall|purge|unknown)$/)bad();
+                    next;
+                }
                 if(s[3]!="installed" || s[1]!~/^(install|hold)$/)bad();
             }
             END {if(failed || !records)exit 1}
@@ -3980,13 +3983,10 @@ nfqws_native_provision() {
     for nfqws_dep in "$@"; do
         case "$nfqws_dep" in ''|*[!a-z0-9+._-]*) nfqws_native_fail 'Некорректное имя зависимости.';; esac
     done
-    nfqws_native_database_safe "$NFQWS_NATIVE_FORMAT" "$NFQWS_NATIVE_DB" || nfqws_native_fail 'Сначала завершите незавершённые операции менеджера пакетов OpenWrt.'
-    # opkg configure also processes unrelated unpacked rows. Own incomplete
-    # installations may be inspected, but never implicitly configured here.
+    # Provisioning must leave incomplete packages alone. An opkg row retained
+    # after removing NFQWS2 is absent, so it cannot be auto-configured.
+    nfqws_native_database_safe "$NFQWS_NATIVE_FORMAT" "$NFQWS_NATIVE_DB" provision || nfqws_native_fail 'Сначала завершите незавершённые операции менеджера пакетов OpenWrt.'
     if [ "$NFQWS_NATIVE_FORMAT" = ipk ]; then
-        if awk 'BEGIN{RS=""} /^Package: nfqws2-native\n/ && /Status: / && !/Status: (install|hold) (ok|user|prefer|hold)(,(ok|user|prefer|hold))* installed(\n|$)/ {found=1} END{exit !found}' "$NFQWS_NATIVE_DB"; then
-            nfqws_native_fail 'Пакет NFQWS2 не настроен. Сначала завершите его настройку через opkg; зависимости автоматически не менялись.'
-        fi
         nfqws_native_signed_opkg || nfqws_native_fail 'В opkg не включена проверка подписей репозиториев OpenWrt.'
         nfqws_native_background /bin/opkg update || nfqws_native_fail 'Не удалось обновить индексы OpenWrt. См. job.log в сохранённом каталоге.'
         /bin/opkg --noaction install "$@" > "$NFQWS_NATIVE_WORK/provision.plan" 2>&1 || nfqws_native_fail 'Зависимости недоступны для этой версии OpenWrt; проверьте её репозитории.'
