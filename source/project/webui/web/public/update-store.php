@@ -115,7 +115,10 @@ final class AsusUpdateStore
             if($s&&($s['mode']&0170000)===0100000&&$s['uid']===$this->owner&&$s['nlink']===1&&($s['mode']&0777)===0600&&$s['size']<=NfqwsUpdateSnapshotLimits::JSON)@unlink($temporary);}
         if($this->readFile($backup.'/staging.json')!==null)$this->pruneTree($backup,'staging.json',true,false,false,null);
         $this->pruneTree('operations/'.$id.'/backup','snapshot.json',false,false,false,null);
-        $this->pruneTree('operations/'.$id.'/quiesced-backup','snapshot.json',false,false,false,null);
+        $settings='operations/'.$id.'/quiesced-backup';
+        if($this->readFile($settings.'/staging.json')!==null)$this->pruneTree($settings,'staging.json',true,false,false,null);
+        $this->pruneTree($settings,'snapshot.json',false,false,false,null);
+        $this->pruneSettingsIndex($settings);
         if($this->readFile('operations/'.$id.'/service-state/staging.json')!==null)$this->pruneTree('operations/'.$id.'/service-state','staging.json',true);
         $this->pruneTree('operations/'.$id.'/service-state','cleanup-index.json');
         $rollback='operations/'.$id.'/rollback';
@@ -125,6 +128,53 @@ final class AsusUpdateStore
         $this->pruneTree('operations/'.$id.'/runtime',$partial?'staging.json':'closure.json',$partial,true,false,null);
         foreach(['apk-keys-prepare','apk-keys-apply']as $ring){$partial=$this->readFile('operations/'.$id.'/'.$ring.'/staging.json')!==null;$this->pruneTree('operations/'.$id.'/'.$ring,$partial?'staging.json':'keys-index.json',$partial);}
         foreach(['quiesce.json','quiesce-result.json','quiesce-recovery-error.json','quiesce-guardian.log','package.ipk','package.apk','recovery-data.gz','native-preflight.json','quiesced.json','apk-commit.json','original-payload.json','original-settings.json','quiesced-settings.json','manager.log','opkg.log','rollback-opkg.log','rollback-verify.log','rollback-finalized.json','rollback-result.json','rollback-failure.json','rollback-finalize-error.json','update-failure.json','web-started.json','services-stopped.json','dns-resume.json','dns-resume-quiesced-before.json','dns-resume-quiesced-after.json','snapshot.json','candidate.json','manifest.json','manifest.sig','apply.json','work.lock','critical.lock','guard.json','apply-budget.json','cancel.json','boundary.json','preflight-error.json','network.json'] as $name){$p=$dir.'/'.$name;$s=@lstat($p);if($s&&($s['mode']&0170000)===0100000&&$s['uid']===$this->owner&&$s['nlink']===1)@unlink($p);}
+        @rmdir($dir);
+    }
+    private function pruneSettingsIndex(string $name): void
+    {
+        $dir=$this->path($name);
+        if(!is_dir($dir))return;
+        $dir=$this->directory($name);
+        // Older jobs use the JSON index above. Only these fixed files belong
+        // to the streamed settings backup and its pre-copy staging step.
+        require_once __DIR__.'/update-settings-index.php';
+        $committed=$dir.'/'.AsusUpdateSettingsIndex::HEADER;
+        $staged=$dir.'/'.AsusUpdateSettingsIndex::STAGING;
+        $records=$dir.'/'.AsusUpdateSettingsIndex::RECORDS;
+        $temporary=$dir.'/'.AsusUpdateSettingsIndex::STAGING_TEMP;
+        $hasCommit=@lstat($committed)!==false;
+        $hasStage=@lstat($staged)!==false;
+        if($hasCommit&&$hasStage)return;
+        if(!$hasCommit&&!$hasStage){
+            // No settings copies are made before the staged index is sealed.
+            $entries=@scandir($dir);
+            if(!is_array($entries)||array_diff($entries,['.','..',basename($records),basename($temporary)]))return;
+            foreach([$records,$temporary] as $path)if(@lstat($path)!==false)AsusUpdateSettingsIndex::protectedFile($path,$this->owner);
+            foreach([$records,$temporary] as $path)if(@lstat($path)!==false)@unlink($path);
+            @rmdir($dir);
+            return;
+        }
+        $header=AsusUpdateSettingsIndex::read($dir,$this->owner,$hasStage);
+        $kept=false;
+        foreach(AsusUpdateSettingsIndex::files($dir,$header,$this->owner) as $file=>$meta){
+            $path=$dir.'/'.$file;
+            $safe=true;
+            for($parent=$path;$parent!==$dir;$parent=dirname($parent))if(is_link($parent)){$safe=false;break;}
+            if(!$safe){$kept=true;continue;}
+            $stat=@lstat($path);
+            if($stat){
+                $ours=($stat['mode']&0170000)===0100000&&$stat['uid']===$this->owner&&$stat['nlink']===1;
+                $complete=($stat['mode']&0777)===$meta['mode']&&$stat['size']===$meta['size']
+                    &&$ours&&@hash_file('sha256',$path)===$meta['sha256'];
+                $partial=$hasStage&&in_array($stat['mode']&0777,[0600,$meta['mode']],true)&&$stat['size']<=$meta['size'];
+                if(!$ours||(!$complete&&!$partial)||!@unlink($path)){$kept=true;continue;}
+            }
+            for($parent=dirname($path);$parent!==$dir;$parent=dirname($parent))@rmdir($parent);
+        }
+        if($kept)return;
+        AsusUpdateSettingsIndex::protectedFile($records,$this->owner);
+        AsusUpdateSettingsIndex::protectedFile($hasStage?$staged:$committed,$this->owner);
+        if(@unlink($hasStage?$staged:$committed))@unlink($records);
         @rmdir($dir);
     }
     private function pruneTree(string $name,string $index,bool $incomplete=false,bool $runtime=false,bool $rollback=false,?int $maxFiles=512): void

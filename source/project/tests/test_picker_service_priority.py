@@ -67,6 +67,167 @@ class ServicePriorityTests(unittest.TestCase):
         self.assertTrue(result['retested'])
         self.assertTrue(result['feedback_preserves_primary'])
 
+
+    def test_repeated_service_availability_does_not_depend_on_unselected_hosts(self):
+        result = self.php(r"""
+        [$primary,$secondary,$focused,$other]=candidates();
+        $goal=NfqwsStrategyPickerGoals::MAIN_SERVICES;
+        $youtube=NfqwsStrategyPickerGoals::DOMAINS['youtube'];
+        $absolute=measurement($primary);
+        $relative=measurement(array_merge($primary,$secondary));
+        $missed=measurement(array_values(array_diff($primary,[$youtube[0]])));
+        $discord=NfqwsStrategyPickerGoals::DOMAINS['discord'][0];
+        $fallback=$absolute;
+        $fallback['domains'][$discord]['tls12']=false;
+        $fallback['services']['discord']['tls12']['ok']--;
+        $unmeasured=$missed;
+        $unmeasured['domains'][$youtube[0]]['tls12']=null;
+        $unmeasured['domains'][$youtube[0]]['tls13']=null;
+        $contextChanged=$absolute;$contextChanged['context_sha256']=str_repeat('f',64);
+        $rows=[['recipe'=>$other,'runs'=>[$missed,$missed]],
+               ['recipe'=>$focused,'runs'=>[$absolute,$absolute]]];
+        echo json_encode([
+            'relative'=>NfqwsStrategySynthesis::improvementCompare([$relative,$relative],[$absolute,$absolute],$goal),
+            'confirmed'=>NfqwsStrategySynthesis::serviceAvailability([$absolute,$absolute],$goal),
+            'missing'=>NfqwsStrategySynthesis::serviceAvailability([$absolute,$missed],$goal),
+            'fallback'=>NfqwsStrategySynthesis::serviceAvailability([$absolute,$fallback],$goal),
+            'unmeasured'=>NfqwsStrategySynthesis::serviceAvailability([$absolute,$unmeasured],$goal),
+            'single'=>NfqwsStrategySynthesis::serviceAvailability([$absolute],$goal),
+            'changed'=>NfqwsStrategySynthesis::serviceAvailability([$absolute,$contextChanged],$goal),
+            'nominated'=>NfqwsStrategySynthesis::bestAvailableRecipe($rows,$goal,2),
+            'expected'=>$focused,
+        ]);
+        """)
+        self.assertEqual(result['relative']['reason'], 'tls_regression')
+        self.assertEqual(result['confirmed'], {'eligible': True, 'reason': 'services_available', 'gain': 3,
+                                              'services': ['youtube', 'discord', 'instagram']})
+        self.assertEqual(result['fallback'], result['confirmed'])
+        self.assertEqual(result['missing']['services'], ['discord', 'instagram'])
+        self.assertFalse(result['missing']['eligible'])
+        self.assertFalse(result['unmeasured']['eligible'])
+        self.assertEqual(result['single']['reason'], 'incomparable_result')
+        self.assertEqual(result['changed']['reason'], 'incomparable_result')
+        self.assertEqual(result['nominated'], result['expected'])
+
+    def test_paired_partial_is_nominated_without_claiming_full_availability(self):
+        result = self.php(r"""
+        [,, $strong,$weak]=candidates();
+        $goal=NfqwsStrategyPickerGoals::MAIN_SERVICES;
+        $selected=NfqwsStrategyPickerGoals::DOMAINS;
+        $discordInstagram=measurement(array_merge($selected['discord'],$selected['instagram']));
+        $instagram=measurement($selected['instagram']);
+        $rows=[['recipe'=>$weak,'runs'=>[$instagram,$instagram]],
+               ['recipe'=>$strong,'runs'=>[$discordInstagram,$discordInstagram]]];
+        foreach($rows as &$row)foreach($row['runs'] as &$run){
+            foreach($selected['youtube']as $host)$run['domains'][$host]['tls13']=true;
+            foreach($selected['instagram']as $host)$run['domains'][$host]['tls12']=false;
+            $run['services']['youtube']['tls13']['ok']=2;
+            $run['services']['instagram']['tls12']['ok']=0;
+        }unset($row,$run);
+        $nominee=NfqwsStrategySynthesis::bestAvailableRecipe($rows,$goal,2);
+        echo json_encode(['strongest'=>$nominee===$strong,
+            'rank'=>NfqwsStrategySynthesis::serviceAvailability($rows[1]['runs'],$goal)]);
+        """)
+        self.assertTrue(result['strongest'])
+        self.assertEqual(result['rank'], {'eligible': False, 'reason': 'services_unconfirmed', 'gain': 2,
+                                          'services': ['discord', 'instagram']})
+
+    def test_round_reports_and_remembers_the_better_partial_without_a_winner(self):
+        result = self.php(r"""
+        require $argv[1].'/strategy-synthesis-runtime.php';
+        $store=new NfqwsStrategyPickerState($argv[2].'/picker',getmyuid());
+        $goal=NfqwsStrategyPickerGoals::MAIN_SERVICES;
+        $store->write(['id'=>str_repeat('a',32),'goal'=>$goal,'profiles'=>[],'skipped'=>[],
+            'budget'=>['small'=>true,'max_repeats'=>4],'deadline'=>null]);
+        $strong=NfqwsStrategySynthesis::blank();$strong['http']=['method'=>'http_hostcase'];
+        $worker=new class($store,$strong){
+            use NfqwsStrategySynthesisRuntime;
+            public function __construct(private $store,private array $strong){}
+            public function run():void{$this->synthesisRound();}
+            private function checkpoint():void{}
+            private function synthesisTime():bool{return true;}
+            private function restore():void{$this->phase('restoring',['restored'=>true]);}
+            private function phase(string $p,array $update=[]):void{
+                $this->store->write(array_replace($this->store->read(),$update,['phase'=>$p]));
+            }
+            private function library(){return new class{
+                public function capture($name){return ['id'=>'original','name'=>$name];}
+                public function entry($id){return ['id'=>$id,'config'=>[]];}
+                public function stock($template,$packaged){return $this->entry('stock');}
+                public function synthesis($scope){return ['id'=>'kit'];}
+            };}
+            private function synthesisTrial(array $entry,string $name,?array $recipe,int $repeats,
+                bool $warm=false,?callable $onNative=null,?callable $beforeNative=null):array{
+                $domains=NfqwsStrategyPickerGoals::DOMAINS;
+                $ok=match(true){
+                    $recipe===null=>array_merge($domains['youtube'],$domains['discord'],$domains['instagram']),
+                    $recipe===NfqwsStrategySynthesis::blank()=>[],
+                    $recipe===$this->strong=>array_merge($domains['discord'],$domains['instagram']),
+                    default=>$domains['instagram'],
+                };
+                return ['id'=>$entry['id'],'name'=>$name,'source'=>$recipe===null?'current':'synthesis',
+                    'recipe'=>$recipe===null?null:'s-'.substr(NfqwsStrategySynthesis::key($recipe),0,16),
+                    'components'=>$recipe,'runs'=>array_fill(0,$repeats,measurement($ok)),
+                    'sample_type'=>$repeats===2?'repeated':'exploratory'];
+            }
+        };
+        $worker->run();$job=$store->read();
+        echo json_encode(['availability'=>$job['generation']['availability'],
+            'winner'=>$job['winner'],'generated'=>$job['generated'],'verified'=>$job['generation']['verified'],
+            'restored'=>$job['restored'],'proposed_first'=>$job['synthesis_memory']['recipes'][0]===$strong,
+            'tested'=>$job['matrix']['tested'],'retested'=>$job['matrix']['best_retested'],
+            'finalists'=>$job['matrix']['finalists_tested']+$job['matrix']['finalists_reused']]);
+        """)
+        self.assertEqual(result['availability']['services'], ['discord', 'instagram'])
+        self.assertFalse(result['availability']['eligible'])
+        self.assertIsNone(result['winner'])
+        self.assertIsNone(result['generated'])
+        self.assertFalse(result['verified'])
+        self.assertTrue(result['restored'])
+        self.assertTrue(result['proposed_first'])
+        self.assertLessEqual(result['tested'], 16)
+        self.assertLessEqual(result['retested'], 4)
+        self.assertLessEqual(result['finalists'], 2)
+
+    def test_measured_youtube_deficit_gets_a_fresh_child_even_when_stock_is_full(self):
+        result = self.php(r"""
+        [,, $parent]=candidates();$domains=NfqwsStrategyPickerGoals::DOMAINS;
+        $parent['http']=['method'=>'http_methodeol'];
+        $parent['overrides']=[['protocol'=>'tls','domains'=>$domains['discord'],
+                               'component'=>['method'=>'multidisorder','pos'=>'1,midsld']]];
+        $partial=measurement(array_merge($domains['discord'],$domains['instagram']));
+        foreach($domains['youtube']as $host)$partial['domains'][$host]['tls13']=true;
+        $partial['services']['youtube']['tls13']['ok']=2;
+        $stock=measurement($domains['youtube']);$reference=['runs'=>[$stock,$stock]];
+        $rows=[['recipe'=>$parent,'runs'=>[$partial]]];
+        $budget=['max_repeats'=>4,'small'=>true];
+        $first=NfqwsStrategySynthesis::youtubeScopedCandidate($rows,$reference,$budget);
+        $seen=$first===null?[]:[NfqwsStrategySynthesis::key($first)=>true];
+        $next=NfqwsStrategySynthesis::youtubeScopedCandidate($rows,$reference,$budget,$seen);
+        $full=$partial;
+        foreach($domains['youtube']as $host)$full['domains'][$host]['tls12']=true;
+        $full['services']['youtube']['tls12']['ok']=2;
+        $noDeficit=NfqwsStrategySynthesis::youtubeScopedCandidate(
+            [['recipe'=>$parent,'runs'=>[$full]]],$reference,$budget);
+        $crowded=$parent;
+        for($i=0;$i<15;$i++)$crowded['overrides'][]=['protocol'=>'http',
+            'domains'=>['a'.$i.'.example.com'],'component'=>['method'=>'http_hostcase']];
+        $bounded=NfqwsStrategySynthesis::youtubeScopedCandidate(
+            [['recipe'=>$crowded,'runs'=>[$partial]]],$reference,$budget);
+        echo json_encode(['first'=>$first,'next'=>$next,'parent'=>$parent,'youtube'=>$domains['youtube'],
+            'no_deficit'=>$noDeficit,'at_cap'=>$bounded]);
+        """)
+        first = result['first']
+        self.assertIsNotNone(first)
+        self.assertIsNotNone(result['next'])
+        self.assertNotEqual(first, result['next'])
+        self.assertEqual(first['overrides'][0]['domains'], result['youtube'])
+        self.assertEqual(first['overrides'][0]['protocol'], 'tls')
+        self.assertNotEqual(first['overrides'][0]['component'], result['parent']['tls'])
+        self.assertEqual({**first, 'overrides': first['overrides'][1:]}, result['parent'])
+        self.assertIsNone(result['no_deficit'])
+        self.assertIsNone(result['at_cap'])
+
     def test_current_improvement_search_prioritizes_service_gain(self):
         result = self.php(r"""
         [$primary,$secondary,$focused,$other]=candidates();$zero=measurement([]);

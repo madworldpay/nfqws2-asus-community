@@ -3,6 +3,7 @@ require_once __DIR__.'/update-prepare.php';
 final class AsusUpdateRollback
 {
     private const CAP=67108864;
+    private const SETTINGS_SEAL_CAP=2097152;
     private const META=['control','conffiles','preinst','postinst','prerm','postrm','md5sums','sha256sums','busybox-migration-aarch64-3.10','busybox-migration-armv7-2.6','busybox-migration-armv7-3.2'];
     /** Factory bytes pinned to the supported ASUS80/81/82 package closures. */
     private const CONFFILE_SEEDS=[
@@ -327,7 +328,10 @@ final class AsusUpdateRollback
         $opt=$env['opt'];$owner=$env['owner'];[$own,$foreign,$metadata,$conffiles,$files,$indexes]=self::installed($env);$total=0;
         $aux=self::captureAux($opt,$destination,$owner,false);$auxBytes=0;foreach($aux['migration']['files'] as $meta)$auxBytes+=$meta['size'];foreach($aux['owners'] as $meta)if($meta!==null)$auxBytes+=$meta['size'];foreach($metadata as $meta)$auxBytes+=$meta['size'];
         foreach($files as $meta)$total+=$meta['size'];if($total+$auxBytes>self::CAP||disk_free_space(dirname($destination))<$total*2+$auxBytes+16777216)throw new RuntimeException('insufficient_space');
-        AsusUpdateSnapshot::verify($opt,$settings,$owner);$defaults=self::defaults($env['defaults']??[],json_decode(file_get_contents($settings.'/snapshot.json'),true,32,JSON_THROW_ON_ERROR));AsusUpdateStore::noLinks($destination);if(file_exists($destination)||is_link($destination))throw new RuntimeException('rollback_unavailable');
+        $settingsSeal=self::settingsSeal($settings,$owner);AsusUpdateSnapshot::verify($opt,$settings,$owner);
+        $defaults=self::defaults($env['defaults']??[],['files'=>[]]);
+        if($defaults)foreach(self::settingsFiles($settings,['settings'=>$settingsSeal],$owner) as $name=>$_)unset($defaults[$name]);
+        AsusUpdateStore::noLinks($destination);if(file_exists($destination)||is_link($destination))throw new RuntimeException('rollback_unavailable');
         $mask=umask(0077);try{
             if(!mkdir($destination,0700)||!mkdir($destination.'/payload',0700)||!mkdir($destination.'/metadata',0700)||!mkdir($destination.'/archive',0700))throw new RuntimeException('insufficient_space');
             self::staging($destination,$files,$metadata,$aux,$postinst);
@@ -349,8 +353,8 @@ final class AsusUpdateRollback
             foreach(['debian-binary','control.tar.gz','data.tar.gz'] as $name)$outer[$name]=['source'=>$destination.'/archive/'.$name,'meta'=>self::file($destination.'/archive/'.$name,$owner)];
             self::tar($destination.'/package.ipk',$outer,$owner);
             if(self::listed($opt,$owner,$currentIndexes,$conffiles)!==$files||$currentIndexes!==$indexes)throw new RuntimeException('settings_changed');AsusUpdateSnapshot::verify($opt,$settings,$owner);
-            if(self::captureAux($opt,$destination,$owner)!==$aux)throw new RuntimeException('settings_changed');
-            $manifest=['schema'=>1,'version'=>$own['Version'],'architecture'=>$own['Architecture'],'foreign'=>$foreign,'payload'=>$files,'metadata'=>$metadata,'conffiles'=>$conffiles,'aux'=>$aux,'settings'=>self::file($settings.'/snapshot.json',$owner,NfqwsUpdateSnapshotLimits::JSON),'defaults'=>$defaults,'package'=>self::file($destination.'/package.ipk',$owner)];
+            if(self::captureAux($opt,$destination,$owner)!==$aux||self::settingsSeal($settings,$owner)!==$settingsSeal)throw new RuntimeException('settings_changed');
+            $manifest=['schema'=>1,'version'=>$own['Version'],'architecture'=>$own['Architecture'],'foreign'=>$foreign,'payload'=>$files,'metadata'=>$metadata,'conffiles'=>$conffiles,'aux'=>$aux,'settings'=>$settingsSeal,'defaults'=>$defaults,'package'=>self::file($destination.'/package.ipk',$owner)];
             self::write($destination.'/snapshot.json',json_encode($manifest,JSON_THROW_ON_ERROR));
         }finally{umask($mask);}self::index($destination,$owner);if(!unlink($destination.'/staging.json'))throw new RuntimeException('rollback_unavailable');return self::load($destination,$owner);
     }
@@ -378,9 +382,11 @@ final class AsusUpdateRollback
     }
     public static function assertForeign(array $env,array $manifest):void
     {[$own,$foreign]=self::database($env['status']);if($own!==null&&(!in_array($own['Version']??null,[$manifest['version'],$env['candidate_version']??$manifest['version']],true)||($own['Architecture']??null)!==$manifest['architecture']||!preg_match('/^(?:install|deinstall) (?:ok|user|prefer|reinstreq) (?:installed|unpacked|half-installed|half-configured|not-installed)$/D',$own['Status']??''))||!hash_equals($manifest['foreign'],$foreign))throw new RuntimeException('rollback_failed');}
-    private static function restoreFile(string $source,string $target,array $meta,int $owner):void
+    private static function restoreFile(string $source,string $target,array $meta,int $owner,bool $retainExact=false):void
     {
-        AsusUpdateStore::noLinks($target);$s=@lstat($target);if($s&&(($s['mode']&0170000)!==0100000||$s['nlink']!==1||!in_array($s['uid'],[$owner,65534],true)))throw new RuntimeException('rollback_failed');
+        AsusUpdateStore::noLinks($target);clearstatcache(true,$target);$s=@lstat($target);if($s&&(($s['mode']&0170000)!==0100000||$s['nlink']!==1||!in_array($s['uid'],[$owner,65534],true)))throw new RuntimeException('rollback_failed');
+        if($retainExact&&$s&&($s['mode']&07777)===$meta['mode']&&$s['size']===$meta['size']
+            &&$s['uid']===$meta['uid']&&$s['gid']===$meta['gid']&&self::file($target,$owner,self::CAP,true)===$meta)return;
         $parent=dirname($target);AsusUpdateStore::noLinks($parent);if(!is_dir($parent)&&!mkdir($parent,0755,true))throw new RuntimeException('rollback_failed');
         $tmp=$parent.'/.nfqws-rollback-'.bin2hex(random_bytes(12));$mask=umask(0077);try{$in=fopen($source,'rb');$out=fopen($tmp,'xb');if(!$in||!$out)throw new RuntimeException('rollback_failed');try{if(stream_copy_to_stream($in,$out,$meta['size']+1)!==$meta['size']||!fflush($out)||!fsync($out)||!chmod($tmp,$meta['mode']))throw new RuntimeException('rollback_failed');}finally{fclose($in);fclose($out);}
             if((!chown($tmp,$meta['uid'])&&lstat($tmp)['uid']!==$meta['uid'])||(!chgrp($tmp,$meta['gid'])&&lstat($tmp)['gid']!==$meta['gid'])||hash_file('sha256',$tmp)!==$meta['sha256']||!rename($tmp,$target))throw new RuntimeException('rollback_failed');
@@ -416,23 +422,36 @@ final class AsusUpdateRollback
             }
         }finally{flock($lease,LOCK_UN);fclose($lease);}return $quarantined;
     }
+    private static function settingsSeal(string $settings,int $owner):array
+    {
+        $seal=self::file(AsusUpdateSnapshot::indexPath($settings),$owner,self::SETTINGS_SEAL_CAP);
+        if($seal['mode']!==0600)throw new RuntimeException('rollback_failed');
+        return $seal;
+    }
+    private static function settingsFiles(string $settings,array $m,int $owner):Generator
+    {
+        try{
+            if(self::settingsSeal($settings,$owner)!==$m['settings'])throw new RuntimeException();
+            yield from AsusUpdateSnapshot::backupFiles($settings,$owner);
+            if(self::settingsSeal($settings,$owner)!==$m['settings'])throw new RuntimeException();
+        }catch(Throwable $e){throw new RuntimeException('rollback_failed');}
+    }
+    /** Compatibility with the legacy array reader. V2 consumers use settingsFiles. */
     private static function settings(string $settings,array $m,int $owner):array
     {
         try{
-            if(self::file($settings.'/snapshot.json',$owner,NfqwsUpdateSnapshotLimits::JSON)!==$m['settings'])throw new RuntimeException();
-            $record=json_decode(file_get_contents($settings.'/snapshot.json'),true,32,JSON_THROW_ON_ERROR);
-            if(!is_array($record['files']??null))throw new RuntimeException();
-            foreach($record['files'] as $name=>$meta){
-                if(!is_string($name)||!preg_match('~^etc/(?:nfqws2/[a-zA-Z0-9_./-]+|nfqws-asus-web/(?:auth|support-relay|update-channel)\.json)$~D',$name)||array_intersect(explode('/',$name),['.','..']))throw new RuntimeException();
-                self::meta($meta);AsusUpdateStore::noLinks($settings.'/'.$name);$s=lstat($settings.'/'.$name);
-                if(!$s||($s['mode']&0170000)!==0100000||$s['uid']!==$owner||$s['nlink']!==1||($s['mode']&0777)!==$meta['mode']||$s['size']!==$meta['size']||hash_file('sha256',$settings.'/'.$name)!==$meta['sha256'])throw new RuntimeException();
-            }return $record;
+            $path=AsusUpdateSnapshot::indexPath($settings);
+            if($path!==$settings.'/snapshot.json')throw new RuntimeException();
+            foreach(self::settingsFiles($settings,$m,$owner) as $_){}
+            $raw=file_get_contents($path,false,null,0,self::SETTINGS_SEAL_CAP+1);
+            if(!is_string($raw)||strlen($raw)!==$m['settings']['size']||!hash_equals($m['settings']['sha256'],hash('sha256',$raw)))throw new RuntimeException();
+            return json_decode($raw,true,32,JSON_THROW_ON_ERROR);
         }catch(Throwable $e){throw new RuntimeException('rollback_failed');}
     }
-    private static function quarantineDefaults(array $env,string $directory,array $m,array $record):array
+    private static function quarantineDefaults(array $env,string $directory,array $m):array
     {
         $plan=[];foreach($m['defaults'] as $name=>$meta){
-            if(isset($record['files'][$name]))throw new RuntimeException('rollback_failed');$path=$env['opt'].'/'.$name;AsusUpdateStore::noLinks($path);if(@lstat($path)===false)continue;
+            $path=$env['opt'].'/'.$name;AsusUpdateStore::noLinks($path);if(@lstat($path)===false)continue;
             $actual=self::file($path,$env['owner'],16777216);foreach(['mode','size','sha256'] as $key)if($actual[$key]!==$meta[$key])throw new RuntimeException('rollback_failed');$plan[$name]=$actual;
         }
         if(!$plan)return [];$q=self::quarantine($directory,$env['owner']);$paths=[];
@@ -441,12 +460,14 @@ final class AsusUpdateRollback
     }
     public static function finalize(array $env,string $directory,string $settings):array
     {
-        $owner=$env['owner'];$m=self::load($directory,$owner);self::assertForeign($env,$m);$record=self::settings($settings,$m,$owner);
-        $quarantined=self::quarantineDefaults($env,$directory,$m,$record);$quarantined=array_merge($quarantined,self::restoreAux($env,$directory,$m));
+        $owner=$env['owner'];$m=self::load($directory,$owner);self::assertForeign($env,$m);
+        // Validate every saved file and the complete index before changing anything.
+        foreach(self::settingsFiles($settings,$m,$owner) as $name=>$_)if(isset($m['defaults'][$name]))throw new RuntimeException('rollback_failed');
+        $quarantined=self::quarantineDefaults($env,$directory,$m);$quarantined=array_merge($quarantined,self::restoreAux($env,$directory,$m));
         // Own maintainer metadata only: opkg itself owns and commits status DB.
         foreach($m['metadata'] as $name=>$meta)self::restoreFile($directory.'/metadata/'.$name,$env['opt'].'/lib/opkg/info/nfqws2-asus.'.$name,$meta,$owner);
         foreach(['preinst','postinst','prerm','postrm'] as $name)if(!isset($m['metadata'][$name])){$target=$env['opt'].'/lib/opkg/info/nfqws2-asus.'.$name;$current=self::file($target,$owner,131072);$stub=self::file($directory.'/archive/'.$name,$owner,131072);if($current['size']!==$stub['size']||$current['sha256']!==$stub['sha256']||!unlink($target))throw new RuntimeException('rollback_failed');}
-        foreach($record['files'] as $name=>$meta)self::restoreFile($settings.'/'.$name,$env['opt'].'/'.$name,$meta,$owner);
+        foreach(self::settingsFiles($settings,$m,$owner) as $name=>$meta)self::restoreFile($settings.'/'.$name,$env['opt'].'/'.$name,$meta,$owner,true);
         AsusUpdateSnapshot::verify($env['opt'],$settings,$owner);self::index($directory,$owner,$quarantined);return ['restored'=>true];
     }
     public static function verifyInstalled(array $env,string $directory,string $settings):array
@@ -461,6 +482,9 @@ final class AsusUpdateRollback
         foreach($m['aux']['owners'] as $name=>$item)if(!str_ends_with($name,'/resume-intent.json')){
             $p=$env['opt'].'/'.$name;AsusUpdateStore::noLinks($p);if($item===null?@lstat($p)!==false:self::file($p,$env['owner'],131072)!==$item)throw new RuntimeException('rollback_failed');
         }
-        AsusUpdateSnapshot::verify($env['opt'],$settings,$env['owner']);return ['version'=>$m['version'],'verified'=>true];
+        if(self::settingsSeal($settings,$env['owner'])!==$m['settings'])throw new RuntimeException('rollback_failed');
+        AsusUpdateSnapshot::verify($env['opt'],$settings,$env['owner']);
+        if(self::settingsSeal($settings,$env['owner'])!==$m['settings'])throw new RuntimeException('rollback_failed');
+        return ['version'=>$m['version'],'verified'=>true];
     }
 }

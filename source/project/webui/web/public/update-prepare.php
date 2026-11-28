@@ -9,108 +9,7 @@ require_once __DIR__.'/update-package.php';
 require_once __DIR__.'/update-snapshot-limits.php';
 require_once __DIR__.'/resource-paths.php';
 
-final class AsusUpdateSnapshot
-{
-    private static function ownerAllowed(string $relative,array $stat,int $owner): bool
-    {
-        if($stat['uid']===$owner)return true;
-        if($stat['uid']!==65534||($stat['mode']&0170000)!==0100000)return false;
-        if(preg_match('~^etc/nfqws2/lists/[a-zA-Z0-9_.-]+$~D',$relative)===1)return true;
-        // Saved strategies and individual picker runs delegate learning lists
-        // to nobody. Their directories and all other resources stay root-owned.
-        return ($stat['mode']&0022)===0&&preg_match(
-            '~^etc/nfqws2/(?:device-profiles/(?:stock|saved-[a-f0-9]{16})|strategy-picker/[a-f0-9]{32}/(?:stock|saved-[a-f0-9]{16}))/lists/(?!\.{1,2}$)[a-zA-Z0-9_.-]{1,128}$~D',
-            $relative
-        )===1;
-    }
-    private static function collect(string $opt,int $owner): array
-    {
-        AsusUpdateStore::noLinks($opt);$files=[];$total=0;$indexBytes=0;
-        $scan=function(string $relative)use(&$scan,&$files,&$total,&$indexBytes,$opt,$owner){$p=$opt.'/'.$relative;AsusUpdateStore::noLinks($p);$s=@lstat($p);if(!$s)return;
-            if(!self::ownerAllowed($relative,$s,$owner))throw new RuntimeException('invalid_state');$type=$s['mode']&0170000;
-            if($type===0040000){$names=@scandir($p);if(!is_array($names))throw new RuntimeException('invalid_state');foreach($names as $name)if($name!=='.'&&$name!=='..'){if(!preg_match('/^[a-zA-Z0-9_.-]{1,128}$/D',$name))throw new RuntimeException('invalid_state');$scan($relative.'/'.$name);}return;}
-            if($type!==0100000||$s['nlink']!==1||($s['mode']&07000)!==0||$s['size']>8388608)throw new RuntimeException('invalid_state');$total+=$s['size'];if($total>NfqwsUpdateSnapshotLimits::BYTES)throw new RuntimeException('output_limit');
-            $hash=hash_file('sha256',$p);if($hash===false)throw new RuntimeException('invalid_state');$record=['mode'=>$s['mode']&0777,'size'=>$s['size'],'sha256'=>$hash,'uid'=>$s['uid'],'gid'=>$s['gid']];
-            $indexBytes+=strlen(json_encode([$relative=>$record],JSON_THROW_ON_ERROR))-1;
-            if($indexBytes>NfqwsUpdateSnapshotLimits::JSON)throw new RuntimeException('output_limit');
-            $files[$relative]=$record;
-        };
-        $scan('etc/nfqws2');foreach(['auth.json','support-relay.json','update-channel.json'] as $n)$scan('etc/nfqws-asus-web/'.$n);ksort($files);
-        // Only proven stock resources may change with a package. Existing
-        // customized resources remain settings and must survive byte-for-byte.
-        $resources=[];$baseline=$opt.'/share/nfqws2-asus/report-baseline.json';AsusUpdateStore::noLinks($baseline);$bs=@lstat($baseline);
-        if($bs){if(($bs['mode']&0170000)!==0100000||$bs['uid']!==$owner||$bs['nlink']!==1||($bs['mode']&0022)!==0||$bs['size']>131072)throw new RuntimeException('invalid_state');
-            try{$b=json_decode(file_get_contents($baseline),true,32,JSON_THROW_ON_ERROR);}catch(Throwable $e){throw new RuntimeException('invalid_state');}
-            if(($b['schema_version']??null)!==1||!is_array($b['resources']??null)||count($b['resources'])>512)throw new RuntimeException('invalid_state');
-            foreach($b['resources'] as $name=>$r){
-                if(NfqwsResourcePaths::isPackageListPin($name,$r))continue;
-                if(!preg_match('~^(lua|blob)/[a-zA-Z0-9_.-]+$~D',(string)$name)||!is_array($r)||!is_int($r['bytes']??null)||$r['bytes']<0||!preg_match('/^[a-f0-9]{64}$/D',$r['sha256']??''))throw new RuntimeException('invalid_state');
-                $path='etc/nfqws2/'.(str_starts_with($name,'blob/')?'blobs/'.substr($name,5):$name);$f=$files[$path]??null;
-                if(!$f)throw new RuntimeException('settings_changed');
-                if($f['size']===$r['bytes']&&$f['sha256']===$r['sha256'])$resources[$path]=$r;
-                // Entware keeps the incoming factory alternative beside an
-                // edited Lua conffile. Only its exact protected factory bytes
-                // qualify; arbitrary suffix files remain ordinary settings.
-                if(str_starts_with($name,'lua/')){
-                    $sidecar=$path.'-opkg';$s=$files[$sidecar]??null;
-                    if($s&&$s['mode']===0644&&$s['size']===$r['bytes']&&$s['sha256']===$r['sha256'])$resources[$sidecar]=$r;
-                }
-            }ksort($resources);
-        }
-        $manifest=['files'=>$files,'total'=>$total,'package_resources'=>$resources];
-        // Estimate must prove that the later backup can also be verified.
-        if(strlen(json_encode($manifest,JSON_THROW_ON_ERROR))>NfqwsUpdateSnapshotLimits::JSON)throw new RuntimeException('output_limit');
-        return $manifest;
-    }
-    public static function estimate(string $opt,int $owner=0): int
-    {require_once __DIR__.'/ip-health-store.php';return (new NfqwsIpHealthStore($opt.'/etc/nfqws2/ip-health'))->withStableState(fn()=>self::collect($opt,$owner)['total']);}
-    /** Pre-stop configuration proof; autonomous learning is captured after Stop. */
-    public static function stable(string $opt,int $owner=0):array
-    {
-        require_once __DIR__.'/ip-health-store.php';
-        return (new NfqwsIpHealthStore($opt.'/etc/nfqws2/ip-health'))->withStableState(function(array $health)use($opt,$owner){
-            $all=self::collect($opt,$owner);$files=$all['files'];
-            unset($files['etc/nfqws2/lists/auto.list'],$files['etc/nfqws2/ip-health/bans.json'],$files['etc/nfqws2/ip-health/state.lock']);
-            // The journal schema/private-file guards stay held through collect,
-            // so an in-progress atomic .write-* is never mistaken for config.
-            return ['files'=>$files,'package_resources'=>$all['package_resources'],'ip_health_enabled'=>$health['enabled']];
-        });
-    }
-    public static function capture(string $opt,string $destination,int $owner=0): array
-    {
-        $manifest=self::collect($opt,$owner);AsusUpdateStore::noLinks($destination);if(file_exists($destination)||is_link($destination))throw new RuntimeException('invalid_state');
-        $free=@disk_free_space(dirname($destination));if($free===false||$free<$manifest['total']+16777216)throw new RuntimeException('insufficient_space');
-        $mask=umask(0077);try{if(!mkdir($destination,0700))throw new RuntimeException('invalid_state');
-            foreach($manifest['files'] as $name=>$item){$p=$destination.'/'.$name;if(!is_dir(dirname($p))&&!mkdir(dirname($p),0700,true))throw new RuntimeException('invalid_state');
-                $in=@fopen($opt.'/'.$name,'rb');$out=@fopen($p,'xb');if(!$in||!$out)throw new RuntimeException('invalid_state');try{$s=fstat($in);if(($s['mode']&0170000)!==0100000||$s['uid']!==$item['uid']||$s['gid']!==$item['gid']||$s['nlink']!==1||stream_copy_to_stream($in,$out,$item['size']+1)!==$item['size']||!fflush($out))throw new RuntimeException('settings_changed');}finally{fclose($in);fclose($out);}if(!chmod($p,$item['mode'])||hash_file('sha256',$p)!==$item['sha256'])throw new RuntimeException('settings_changed');
-            }
-            $raw=json_encode($manifest,JSON_THROW_ON_ERROR);$f=fopen($destination.'/snapshot.json','xb');if(!$f)throw new RuntimeException('invalid_state');try{if(fwrite($f,$raw)!==strlen($raw)||!fflush($f))throw new RuntimeException('insufficient_space');}finally{fclose($f);}
-        }finally{umask($mask);}if(self::collect($opt,$owner)!==$manifest)throw new RuntimeException('settings_changed');return $manifest;
-    }
-    public static function verify(string $opt,string $destination,int $owner=0,bool $allowPackageDefaults=false): bool
-    {
-        AsusUpdateStore::noLinks($destination);$p=$destination.'/snapshot.json';$s=@lstat($p);if(!$s||($s['mode']&0170000)!==0100000||$s['uid']!==$owner||($s['mode']&0777)!==0600||$s['nlink']!==1||$s['size']>NfqwsUpdateSnapshotLimits::JSON)throw new RuntimeException('invalid_state');
-        try{$manifest=json_decode(file_get_contents($p),true,32,JSON_THROW_ON_ERROR);}catch(Throwable $e){throw new RuntimeException('invalid_state');}
-        $current=self::collect($opt,$owner);
-        if($allowPackageDefaults){
-            $template=fn($name)=>preg_match('~^etc/nfqws2/(?:nfqws2\.conf|lists/[a-zA-Z0-9_.-]+)\.notactive$~D',$name)===1;
-            foreach($manifest['files'] as $name=>$saved){
-                $now=$current['files'][$name]??null;
-                if($now===$saved||$template($name))continue;
-                if(isset($manifest['package_resources'][$name])){
-                    if($now===null)continue;
-                    if(isset($current['package_resources'][$name])&&$now['uid']===$saved['uid']&&$now['gid']===$saved['gid']&&$now['mode']===$saved['mode'])continue;
-                }
-                throw new RuntimeException('settings_changed');
-            }
-            // A saved customization remains settings even if it happens to
-            // equal the next package's stock resource; never filter it away.
-            foreach($current['files'] as $name=>$_)if(!isset($manifest['files'][$name])&&!isset($current['package_resources'][$name])&&!$template($name))throw new RuntimeException('settings_changed');
-        }
-        elseif($current!==$manifest)throw new RuntimeException('settings_changed');
-        foreach($manifest['files'] as $name=>$item){if(!preg_match('~^etc/(?:nfqws2|nfqws-asus-web)/[a-zA-Z0-9_./-]+$~D',$name)||in_array('..',explode('/',$name),true))throw new RuntimeException('invalid_state');$p=$destination.'/'.$name;AsusUpdateStore::noLinks($p);$s=@lstat($p);if(!$s||($s['mode']&0170000)!==0100000||$s['uid']!==$owner||$s['nlink']!==1||($s['mode']&0777)!==$item['mode']||$s['size']!==$item['size']||hash_file('sha256',$p)!==$item['sha256'])throw new RuntimeException('invalid_state');}return true;
-    }
-}
+require_once __DIR__.'/update-settings-snapshot.php';
 
 /** Shared local/worker contract, with independent platform implementations. */
 interface NfqwsUpdatePreparation
@@ -203,7 +102,7 @@ final class AsusUpdatePrepare implements NfqwsUpdatePreparation
         return $this->store->withOperationLock($id,function()use($id,$stage){$job=$this->store->readOperation($id);if($job['state']!=='preparing')return $job;
             try{$base='operations/'.$id;$candidate=json_decode($this->store->readFile($base.'/candidate.json')??'',true,32,JSON_THROW_ON_ERROR);$env=$this->environment();$fresh=$this->check(true);
                 if($fresh['state']!=='available'||$fresh['candidate']!==$candidate)throw new RuntimeException('stale_revision');
-                $estimate=AsusUpdateSnapshot::estimate($env['opt'],$env['owner']);AsusUpdatePackage::space($env['free'],$candidate['package']['size'],$estimate,$env['runtime_bytes']);
+                $estimate=AsusUpdateSnapshot::requiredSpace($env['opt'],$env['owner']);AsusUpdatePackage::space($env['free'],$candidate['package']['size'],$estimate,$env['runtime_bytes']);
                 $this->store->update($id,['phase'=>'downloading']);
                 $path=$this->store->path($base.'/package.ipk');$this->deadline?->begin(180);try{$this->source()->download($candidate['package'],$path);}finally{$this->deadline?->end();}
                 $this->store->update($id,['phase'=>'checking_package']);

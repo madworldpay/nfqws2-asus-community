@@ -4,7 +4,7 @@
 
 [Русский](README.md)
 
-[Build 108 for ASUS, OpenWrt, Keenetic and Netcraze](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build108) · [Choose a package](DOWNLOADS.en.md) · [Guides](#project-guides) · [Telegram chat](https://t.me/nfqws2AsusCommunityChat) · [Donate](#project-support)
+[Build 109 for ASUS, OpenWrt, Keenetic and Netcraze](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build109) · [Choose a package](DOWNLOADS.en.md) · [Guides](#project-guides) · [Telegram chat](https://t.me/nfqws2AsusCommunityChat) · [Donate](#project-support)
 
 <details>
 <summary>All project links</summary>
@@ -29,9 +29,9 @@
 
 **Set up access to YouTube, Instagram and Discord without a VPN — directly on your router.**
 
-Choose one of the **98 ready-made Zapret2 strategies** under **Import strategies → Zapret2 library → Full presets**. Each preset groups its rules and files. Search by name, author, technique or personal note. Preview the changes before saving. [How to import a preset](IMPORT.en.md#zapret2) · [Screenshots](SCREENSHOTS.en.md#zapret2). Comparison opens in the preview, where you can also confirm trust in Lua if required.
+Open **Import strategies → Strategies** to browse **201 complete strategies**: 130 under **Ready-made strategies** and 71 under **By provider**. The collection includes 98 Zapret2 Magisk presets and 67 Zemidala strategies. Build 109 adds Flowseal’s **ALT14** and **FAKE TLS AUTO ALT4**. Search by name, author or personal note. Markers beside the scrollbar jump to a source. [How to import](IMPORT.en.md#zapret2).
 
-You can also import a cloud strategy, your own JSON or NFQWS2 text from Keenetic. Select the home devices that should use the strategy. The router processes their traffic.
+You can also import your own JSON file or paste NFQWS2 settings from Keenetic. Choose the home devices whose traffic the router should process.
 
 Test video playback, seeking and voice calls separately.
 
@@ -41,7 +41,7 @@ The panel runs on your existing firmware. It uses Entware on ASUS routers runnin
 
 **Free · RU / EN**
 
-**Strategy generator (beta).** Choose 2–10 runs and compare results in 1–6 columns or let them fit the window. The panel restores the original settings afterwards. Applying and exporting are separate actions. [Panel workflow](docs/LOCAL-STRATEGY-PICKER.en.md).
+**Strategy generator (beta).** Choose 2–10 runs and compare the numbered results in 1–6 columns, with an automatic layout option. After the router restores the original settings, you can select one strategy to apply or up to five eligible strategies to refine. [How to use the generator](docs/LOCAL-STRATEGY-PICKER.en.md).
 
 **Different strategies for different devices.** Common remains the default. Devices lets you select a separate strategy for an Android TV box, phone or PC, order priorities and review assignments before applying. [Setup guide](docs/DEVICE-PROFILES.en.md) · [real screenshots](SCREENSHOTS.en.md#build99-device-profiles). The device profiles page currently uses Russian labels.
 
@@ -114,6 +114,8 @@ On Keenetic or Netcraze, enable the OPKG component, select the Entware drive and
 **If you need to install ASUS manually:** download the IPK for your architecture and transfer it using WinSCP/SCP
 or the USB drive's Samba share. [Manual installation with File Explorer examples](MANUAL-INSTALL.en.md).
 
+**Already have an older ASUS build?** Use the same SSH command to update. [What to do if the panel stops while checking settings](PACKAGE-UPDATES.en.md#installer-recovery).
+
 ### OpenWrt
 
 **OpenWrt uses the same command above.** Connect over SSH as `root`; Entware is not required.
@@ -151,13 +153,13 @@ On ASUS and OpenWrt, processing stays off after a first install until you config
 
 ### Import: a profile and all required files
 
-**Import profile → From cloud** loads the selected entry from the signed catalog. Review the strategy blocks, lists, blobs and before/after preview. Unneeded parts can be deselected; resolve missing dependencies before applying. Your own JSON uses the same preview, while **Paste Keenetic strategy** converts NFQWS2 text and checks file references. DNS is selected separately and is not enabled automatically.
+In **Import strategies → Strategies**, choose a ready-made strategy or provider profile. Open **View details** to see its settings, lists and packet templates. You can also load your own JSON or paste a Keenetic strategy. DNS settings follow the selected profile and your choices in the preview.
 
 The catalog includes custom profiles **DOM.RU · Тульская область**, **Билайн · Москва**, **Ростелеком · Дальний Восток**, and general strategies. Descriptions include short Detector results and measurement conditions; [how to choose profiles and compare before/after results](PRESETS.en.md#profiles-with-detector-results).
 
 Since Build 92, the **Add-ons** section below the base strategy offers optional domain collections from a separate signed catalog with a fixed GitHub fallback. Checkboxes start off. **Riot** adds web domains to the selected base strategy; game UDP and voice functionality are not asserted. The combined preview shows added domains, rules and affected blocks; incompatible combinations receive an explanation. Changing the base strategy clears the add-on selection. [Using add-ons](IMPORT.en.md#add-ons).
 
-Since Build 88, compatible **general strategies from the signed cloud catalog** offer **Add bypass for torrent tracker websites**, unchecked by default. It adds a separate rule for the HTTPS websites **nnmclub.to, rutracker.org, rutor.info and tapochek.net** on TCP 443 only; the sites and rule are shown in the preview. It does not promise peer/DHT or all BitTorrent traffic. Unsupported settings or incompatible files cause the addition to be rejected. With the checkbox off, the original profile is imported.
+Since Build 88, compatible **general profiles** offer **Add bypass for torrent tracker websites**, unchecked by default. It adds a separate rule for the HTTPS websites **nnmclub.to, rutracker.org, rutor.info and tapochek.net** on TCP 443 only; the sites and rule are shown in the preview. It does not promise peer/DHT or all BitTorrent traffic. Unsupported settings or incompatible files cause the addition to be rejected. With the checkbox off, the original profile is imported.
 
 ## What the panel looks like
 
@@ -165,7 +167,7 @@ Settings, strategies and service controls share one panel. Header buttons use a 
 
 The [Build 100 gallery](SCREENSHOTS.en.md#build100) shows preset notes, the generator comparison table and MTProto installation. The [Build 99 gallery](SCREENSHOTS.en.md#build99-device-profiles) includes the desktop and mobile panel, device profiles and the Detector menu. Device cards are explicitly labelled as an unsaved example. Build 96/85 screens and historical Detector runs retain their original versions and dates; Russian-only captures are identified.
 
-[![NFQWS2 main panel](images/screenshots/build99-panel-overview-en.jpg)](images/screenshots/build99-panel-overview-en.jpg)
+[![NFQWS2 main panel in Build 99](images/screenshots/build99-panel-overview-en.jpg)](images/screenshots/build99-panel-overview-en.jpg)
 
 [![More screenshots](images/more-screenshots-en.svg)](SCREENSHOTS.en.md#panel-screenshots)
 

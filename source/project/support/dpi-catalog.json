@@ -297,7 +297,11 @@
       "sha256": "721e005cee83a72d17b403a26bd051fed280f9fd44218d517329f0a60f8ea27a",
       "elf_machine": 183,
       "elf_class": 2,
-      "url": "https://github.com/Runnin4ik/dpi-detector/releases/download/v5.0.0-alpha.21/dpi-detector-linux-arm64"
+      "url": "https://github.com/Runnin4ik/dpi-detector/releases/download/v5.0.0-alpha.21/dpi-detector-linux-arm64",
+      "sni_analysis": {
+        "size": 4017736,
+        "sha256": "339124fd099ded3e8f8cbbdc61b1bb354056434422fd040b543a79943a722476"
+      }
     },
     "armv7-2.6": {
       "name": "dpi-detector-armv5te",

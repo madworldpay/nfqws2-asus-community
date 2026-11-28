@@ -2,6 +2,19 @@
 
 [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat)
 
+<a id="build109"></a>
+
+## Build 109 для ASUS, OpenWrt, Keenetic и Netcraze
+
+- В импорте 201 полная стратегия. Добавлены два варианта Flowseal — ALT14 и FAKE TLS AUTO ALT4.
+- Генератор стратегий остаётся в бета-версии. Доработаны продолжение поиска, улучшение выбранных вариантов и сравнение повторных замеров. В отчёте стало проще увидеть, какие результаты удалось подтвердить.
+- На Keenetic и Netcraze исправлена история изменений при обновлении панели.
+- Работа над процессом обновления для ASUS, OpenWrt, Keenetic и Netcraze.
+- Для OpenWrt сверены пакеты SmartDNS по подписанным индексам.
+- Обновление ASUS сохраняет большие архивы настроек и истории подборов.
+
+[Пакеты Build 109](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build109) · [Способы обновления](PACKAGE-UPDATES.md#panel-update)
+
 ## Build 108 для ASUS, OpenWrt, Keenetic и Netcraze
 
 - Обновили движок и Lua до zapret2 1.0.8 для ASUS, OpenWrt, Keenetic и Netcraze.

@@ -130,16 +130,35 @@ class PickerConcurrencyRuntimeTests(unittest.TestCase):
         eval('class DispatchPoolFixture {
           public static function validateRequest($p){NfqwsStrategyPickerRuntime::validateRequest($p);}
           public function start(...$args){return $args;}
+          public function previewPlan($args){return $args;}
         '.$body.'}');
         $r=new DispatchPoolFixture;$out=[];
+        $base=['csrf_token'=>'x','request_id'=>str_repeat('a',32),'consent'=>'test','goal'=>'youtube',
+          'window_id'=>str_repeat('1',32),'plan_sha256'=>str_repeat('2',64)];
         foreach(['pickerstart','pickerextended','pickersynthesize']as $cmd)foreach([null,'32']as $pool){
-          $p=['cmd'=>$cmd,'csrf_token'=>'x','request_id'=>str_repeat('a',32),'consent'=>'test','goal'=>'youtube'];
-          if($pool!==null)$p['concurrency']=$pool;$out[]=$r->dispatch($p);
-        }echo json_encode($out);
+          $p=$base+['cmd'=>$cmd];if($pool!==null)$p['concurrency']=$pool;
+          $out[]=$r->dispatch($p);
+        }
+        $batch=['seed_job'=>str_repeat('d',32),'seed_results'=>str_repeat('e',32).','.str_repeat('f',32),'rounds'=>'2'];
+        echo json_encode(['ordinary'=>$out,
+          'start'=>$r->dispatch($base+$batch+['cmd'=>'pickersynthesize','concurrency'=>'32']),
+          'plan'=>$r->dispatch($batch+['cmd'=>'pickerplan','csrf_token'=>'x','search'=>'synthesis',
+            'extended'=>'0','goal'=>'youtube','concurrency'=>'32'])]);
         ''')
-        self.assertEqual(r, [['a'*32,extended,'youtube',synthesis,None,pool,None]+([None] if synthesis else [])
-                            for extended,synthesis in [(False,False),(True,False),(False,True)]
-                            for pool in ['auto','32']])
+        self.assertEqual(r['ordinary'], [
+            ['a' * 32, extended, 'youtube', synthesis, None, pool, '2' * 64, None, '1' * 32]
+            + ([None, None] if synthesis else [])
+            for extended, synthesis in [(False, False), (True, False), (False, True)]
+            for pool in ['auto', '32']
+        ])
+        self.assertEqual(r['start'], [
+            'a' * 32, False, 'youtube', True, None, '32', '2' * 64, '2', '1' * 32,
+            'd' * 32, ['e' * 32, 'f' * 32],
+        ])
+        self.assertEqual(r['plan'], {
+            'search': 'synthesis', 'extended': False, 'goal': 'youtube', 'concurrency': '32',
+            'rounds': 2, 'seed_job': 'd' * 32, 'seed_results': ['e' * 32, 'f' * 32],
+        })
 
     def test_status_reports_only_rederived_pool_metadata_and_blocks_corrupt_apply_flags(self):
         r=self.php(self.JOB+r'''

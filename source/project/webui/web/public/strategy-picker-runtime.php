@@ -45,14 +45,24 @@ final class NfqwsStrategyPickerRuntime
         if($cmd==='pickerexport'&&array_key_exists('result',$p)){$expected[]='result';sort($expected);}
         if($cmd==='pickerapply'&&array_key_exists('result',$p))$expected=['cmd','csrf_token','id','result'];
         if(($cmd==='pickersynthesize'||$cmd==='pickerplan'&&($p['search']??null)==='synthesis')&&(array_key_exists('custom_sites',$p)||array_key_exists('custom_only',$p))){$expected=array_merge($expected,['custom_sites','custom_only']);sort($expected);}
+        $seeded=array_key_exists('seed_job',$p)||array_key_exists('seed_results',$p);
+        if($seeded){
+            if($cmd!=='pickersynthesize'&&($cmd!=='pickerplan'||($p['search']??null)!=='synthesis')||
+                ($p['extended']??'0')!=='0'||array_key_exists('custom_sites',$p)||array_key_exists('custom_only',$p)||
+                $cmd==='pickersynthesize'&&!array_key_exists('plan_sha256',$p))throw new RuntimeException('invalid_request');
+            $expected=array_merge($expected,['seed_job','seed_results']);sort($expected);
+        }
         if($keys!==$expected)throw new RuntimeException('invalid_request');
-        foreach($p as $key=>$v)if(!is_string($v)||strlen($v)>($key==='custom_sites'?4096:128))throw new RuntimeException('invalid_request');
-        foreach(['id','request_id','result','window_id']as $k)if(isset($p[$k])&&!preg_match('/^[a-f0-9]{32}$/D',$p[$k]))throw new RuntimeException('invalid_request');
+        foreach($p as $key=>$v)if(!is_string($v)||strlen($v)>match($key){'custom_sites'=>4096,'seed_results'=>164,default=>128})
+            throw new RuntimeException('invalid_request');
+        foreach(['id','request_id','result','window_id','seed_job']as $k)if(isset($p[$k])&&!preg_match('/^[a-f0-9]{32}$/D',$p[$k]))throw new RuntimeException('invalid_request');
         if($cmd==='pickerwindow'&&!in_array($p['presence'],['open','closed'],true))throw new RuntimeException('invalid_request');
         if(isset($p['consent'])&&$p['consent']!=='test')throw new RuntimeException('consent_required');
         if(isset($p['goal']))NfqwsStrategyPickerGoals::parse($p['goal']);
         if(isset($p['concurrency']))NfqwsStrategyPickerConcurrency::parse($p['concurrency']);
         if(isset($p['rounds']))NfqwsStrategyPickerRequest::rounds($p['rounds']);
+        if($seeded&&count(NfqwsStrategyPickerRequest::seedResults($p['seed_results']))!==
+            NfqwsStrategyPickerRequest::rounds($p['rounds']??'1'))throw new RuntimeException('invalid_request');
         if(isset($p['round']))NfqwsStrategyPickerRequest::rounds($p['round']);
         if(isset($p['plan_sha256'])&&!preg_match('/^[a-f0-9]{64}$/D',$p['plan_sha256']))throw new RuntimeException('invalid_request');
         if($cmd==='pickerplan'&&(!in_array($p['search'],['profiles','synthesis'],true)||!in_array($p['extended'],['0','1'],true)))throw new RuntimeException('invalid_request');
@@ -401,7 +411,7 @@ final class NfqwsStrategyPickerRuntime
             else{$installer=new AsusDpiInstaller();$available=$installer->installed()+$installer->availability();}
             $budget=$this->budget();
         }catch(Throwable $e){$error=self::error($e);}
-        $public=$j===null?null:array_intersect_key($j,array_flip(['id','state','phase','current_name','started_at','finished_at','request_id','running_before','restored','profiles','skipped','winner','code','budget','extended','goal','progress','dns','original_sha256','applied_sha256','applied_result','search','matrix','generation','generated','torrent_sites','custom_hosts','custom_only','concurrency','rounds','series']));
+        $public=$j===null?null:array_intersect_key($j,array_flip(['id','state','phase','current_name','started_at','finished_at','request_id','running_before','restored','profiles','skipped','winner','code','budget','extended','goal','progress','dns','original_sha256','applied_sha256','applied_result','search','matrix','generation','generated','torrent_sites','custom_hosts','custom_only','concurrency','rounds','series','seed_job','seed_results','seed_labels']));
         if($public!==null){
             $public['measured_results']=[];
             foreach($j['measured_results']??[]as $item)$public['measured_results'][]=
@@ -565,7 +575,7 @@ final class NfqwsStrategyPickerRuntime
         if($after!==$before)throw new RuntimeException('source_changed');
         return $digest;
     }
-    private function planSelection(array $selection):array
+    private function planSelection(array $selection,?array $old=null):array
     {
         $budget=$this->budget();
         $stock=array_values(array_filter(array_map('trim',explode("\n",AsusDpiOptions::metadata()['files']['domains.txt'])),fn($line)=>$line!==''&&!str_starts_with($line,'#')));
@@ -574,45 +584,60 @@ final class NfqwsStrategyPickerRuntime
         $choice=NfqwsStrategyPickerConcurrency::plan($requested,$budget,$requested==='auto'?[]:NfqwsStrategyPickerConcurrency::readFacts());
         $budget=$choice['budget'];
         if(isset($selection['custom_hosts']))$budget=NfqwsStrategyPickerBudget::custom($budget,count($selection['custom_hosts']));
-        return ['selection'=>$selection,'concurrency_choice'=>NfqwsStrategyPickerConcurrency::record($choice),'budget'=>$budget,'probe_domains'=>$domains];
+        $seed=[];
+        if(isset($selection['seed_job'])){
+            NfqwsStrategyPickerRequest::digest($selection);
+            $seed=$this->synthesisRefinementSeed($selection,$old);
+        }
+        return ['selection'=>$selection,'concurrency_choice'=>NfqwsStrategyPickerConcurrency::record($choice),'budget'=>$budget,'probe_domains'=>$domains]+$seed;
     }
     private function planBinding(array $plan):string
     {
         return NfqwsStrategyPickerConcurrency::binding($plan['selection'],$plan['budget'],$plan['concurrency_choice'],
-            hash('sha256',$this->config->raw()),$this->resourcesFingerprint(),hash('sha256',trim((string)file_get_contents('/proc/sys/kernel/random/boot_id'))));
+            hash('sha256',$this->config->raw()),$this->resourcesFingerprint(),hash('sha256',trim((string)file_get_contents('/proc/sys/kernel/random/boot_id'))),
+            $plan['seed_binding']??null);
     }
     public function previewPlan(array $selection):array
     {
-        if(($selection['search']??null)==='synthesis'&&($selection['rounds']??1)<2)throw new RuntimeException('invalid_request');
+        if(($selection['search']??null)==='synthesis'&&($selection['rounds']??1)<2&&!isset($selection['seed_job']))
+            throw new RuntimeException('invalid_request');
         if($this->active())throw new RuntimeException('busy');
-        if(($this->store->read()['state']??null)==='recovery_required'&&!$this->recoveredStopArchivable($this->store->read()))throw new RuntimeException('recovery_required');
-        $plan=$this->planSelection($selection);$plan['plan_sha256']=$this->planBinding($plan);
-        unset($plan['probe_domains']);return ['available'=>true,'version'=>'picker-start-plan-v1']+$plan;
+        $old=$this->store->read();
+        if(($old['state']??null)==='recovery_required'&&!$this->recoveredStopArchivable($old))throw new RuntimeException('recovery_required');
+        $plan=$this->planSelection($selection,$old);$plan['plan_sha256']=$this->planBinding($plan);
+        unset($plan['probe_domains'],$plan['seed_binding']);return ['available'=>true,'version'=>'picker-start-plan-v1']+$plan;
     }
-    public function start(string $request,bool $extended=false,string $goal='all',bool $synthesis=false,?array $custom=null,mixed $concurrency='auto',?string $planSha=null,mixed $rounds=null,?string $window=null):array
+    public function start(string $request,bool $extended=false,string $goal='all',bool $synthesis=false,?array $custom=null,mixed $concurrency='auto',?string $planSha=null,mixed $rounds=null,?string $window=null,?string $seedJob=null,?array $seedResults=null):array
     {
         if(!preg_match('/^[a-f0-9]{32}$/D',$request))throw new RuntimeException('invalid_request');
         if($window!==null&&!preg_match('/^[a-f0-9]{32}$/D',$window))throw new RuntimeException('invalid_request');
         if($planSha!==null&&!preg_match('/^[a-f0-9]{64}$/D',$planSha))throw new RuntimeException('invalid_request');
-        $selection=NfqwsStrategyPickerRequest::selection($extended,$goal,$synthesis,$custom,$concurrency,$rounds??($synthesis?'2':'1'));$goal=$selection['goal'];
+        if($seedJob!==null&&$planSha===null)throw new RuntimeException('invalid_request');
+        $selection=NfqwsStrategyPickerRequest::selection($extended,$goal,$synthesis,$custom,$concurrency,
+            $rounds??($synthesis&&$seedJob===null?'2':'1'),$seedJob,$seedResults);$goal=$selection['goal'];
         $admissionLease=null;$lease=(new AsusUpdateGuard(new AsusUpdateStore()))->mutationLease();$lock=$this->store->lock();
-        try{return (new AsusImportTransaction())->writer(function()use($request,$extended,$goal,$synthesis,$custom,$concurrency,$rounds,$selection,$planSha,$window,&$j,&$admissionLease){
+        try{return (new AsusImportTransaction())->writer(function()use($request,$extended,$goal,$synthesis,$custom,$concurrency,$rounds,$selection,$planSha,$window,$seedJob,$seedResults,&$j,&$admissionLease){
             $old=$this->store->read();
             // An old request without a count retains its recorded identity.
             // Only the exact same-request retry can return before the new minimum.
             if($rounds===null&&($old['request_id']??null)===$request)
-                $selection=NfqwsStrategyPickerRequest::selection($extended,$goal,$synthesis,$custom,$concurrency,(string)($old['rounds']??1));
-            if(NfqwsStrategyPickerRequest::retry($old,$request,$selection))return $this->status();
-            if($synthesis&&($selection['rounds']??1)<2)throw new RuntimeException('invalid_request');
+                $selection=NfqwsStrategyPickerRequest::selection($extended,$goal,$synthesis,$custom,$concurrency,
+                    (string)($old['rounds']??1),$seedJob,$seedResults);
+            if(NfqwsStrategyPickerRequest::retry($old,$request,$selection)){
+                if($seedJob!==null&&($old['plan_sha256']??null)!==$planSha)throw new RuntimeException('request_conflict');
+                return $this->status();
+            }
+            if($synthesis&&($selection['rounds']??1)<2&&$seedJob===null)throw new RuntimeException('invalid_request');
             if($this->active())throw new RuntimeException('busy');
             if(($old['state']??null)==='recovery_required'&&!$this->recoveredStopArchivable($old))throw new RuntimeException('recovery_required');
-            $this->preflight();$plan=$this->planSelection($selection);$budget=$plan['budget'];$domains=$plan['probe_domains'];$choice=$plan['concurrency_choice'];
+            $this->preflight();$plan=$this->planSelection($selection,$old);$budget=$plan['budget'];$domains=$plan['probe_domains'];$choice=$plan['concurrency_choice'];
             if($planSha!==null&&!hash_equals($planSha,$this->planBinding($plan)))throw new RuntimeException('plan_changed');
             $admissionLease=(new NfqwsStrategyPickerAdmission())->enter($request,NfqwsStrategyPickerRequest::digest($selection),$planSha);
             $this->clearPrevious($old);$memory=$synthesis?$this->synthesisMemory($this->synthesisHistoryRecipes($goal,$selection),$selection,$this->synthesisExplored):null;
             $j=$this->config->snapshot($this->running());$j['library_namespace']='job-v1';if($memory!==null)$j['synthesis_memory']=$memory;
             $j+=['request_id'=>$request,'extended'=>$extended,'search'=>$synthesis?'synthesis':'profiles','goal'=>$goal,'probe_domains'=>$domains,'budget'=>$budget,'deadline'=>null,'started_uptime'=>AsusUpdateStore::uptime(),'progress'=>0,'resources_sha256'=>$this->resourcesFingerprint()];
             $j+=$selection+['selection_sha256'=>NfqwsStrategyPickerRequest::digest($selection),'concurrency_choice'=>$choice];
+            $j+=array_intersect_key($plan,['seed_binding'=>true,'seed_labels'=>true]);
             if(file_exists($this->store->path('cancel-'.$j['id'])))throw new RuntimeException('source_changed');
             if($window!==null){$j['window_id']=$window;$this->store->openBrowser($j);}
             if($planSha!==null)$j['plan_sha256']=$planSha;$this->store->write($j);
@@ -955,9 +980,10 @@ final class NfqwsStrategyPickerRuntime
         }
     }
 
-    private function probe(array $groups,?callable $onNative=null,?AsusDpiJobs $jobs=null,?callable $beforeNative=null):array
+    private function probe(array $groups,?callable $onNative=null,?AsusDpiJobs $jobs=null,?callable $beforeNative=null,bool $allowSniTimeout=false,array $sniTargets=[]):array
     {
-        if($beforeNative!==null&&$onNative===null)throw new RuntimeException('invalid_request');
+        if($beforeNative!==null&&$onNative===null||$sniTargets!==[]&&(!$allowSniTimeout||$groups!==[2,3,4]))
+            throw new RuntimeException('invalid_request');
         $this->checkpoint();$jobs??=new AsusDpiJobs();$j=$this->store->read();$req=bin2hex(random_bytes(16));
         $expectedResources=$j['current_resources_sha256']??$j['resources_sha256']??null;
         $custom=$this->synthesisCustom($j);
@@ -968,6 +994,10 @@ final class NfqwsStrategyPickerRuntime
         $j['dpi_request']=$uuid;$this->store->write($j);
         $options=['config'=>['IP_VERSION'=>'ipv4','TLS_FINGERPRINT'=>'rustls','MAX_CONCURRENT'=>$j['budget']['concurrency'],'TIMEOUT'=>8],'limits'=>['total_seconds'=>$j['budget']['probe_seconds'],'group_seconds'=>$j['budget']['group_seconds']]];
         if(isset($j['probe_domains']))$options['targets']=['domains'=>$j['probe_domains']];
+        if($sniTargets!==[]){
+            $options['targets']['sni']=$sniTargets;
+            $options['config']['SNI_TOP_N']=count($sniTargets);
+        }
         if($beforeNative!==null){
             // Trusted INTERNAL collector admission/intent, before startRun can
             // reserve or launch input. Returned data/booleans are no permit.
@@ -1004,7 +1034,9 @@ final class NfqwsStrategyPickerRuntime
                 $raw=$snapshot['native']['raw'];
             }
             $native=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
-            if(($native['state']??null)!=='completed')throw new RuntimeException('detector_failed');
+            if(($native['state']??null)!=='completed'&&
+                (!$allowSniTimeout||$groups!==[2,3,4]||!self::synthesisSniWarmupTimeout($native)))
+                throw new RuntimeException('detector_failed');
             \NfqwsStrategyPickerConcurrency::verifyNative($j,$native);
             return $native;
         }
@@ -1344,13 +1376,18 @@ final class NfqwsStrategyPickerRuntime
         if($post['cmd']==='pickerresult')return $this->synthesisMeasuredView($post['id'],$post['result']);
         if($post['cmd']==='pickerexport'&&isset($post['result']))return $this->synthesisMeasuredExport($post['id'],$post['result']);
         if($post['cmd']==='pickerapply'&&isset($post['result']))return $this->applyMeasured($post['id'],$post['result']);
-        if($post['cmd']==='pickerplan')return $this->previewPlan(NfqwsStrategyPickerRequest::selection($post['extended']==='1',$post['goal']??'all',$post['search']==='synthesis',isset($post['custom_sites'])?NfqwsStrategyPickerRequest::custom($post['custom_sites'],$post['custom_only']):null,$post['concurrency']??'auto',$post['rounds']??($post['search']==='synthesis'?'2':'1')));
+        $seedJob=$post['seed_job']??null;
+        $seedResults=$seedJob===null?null:NfqwsStrategyPickerRequest::seedResults($post['seed_results']);
+        if($post['cmd']==='pickerplan')return $this->previewPlan(NfqwsStrategyPickerRequest::selection(
+            $post['extended']==='1',$post['goal']??'all',$post['search']==='synthesis',
+            isset($post['custom_sites'])?NfqwsStrategyPickerRequest::custom($post['custom_sites'],$post['custom_only']):null,
+            $post['concurrency']??'auto',$post['rounds']??($post['search']==='synthesis'&&$seedJob===null?'2':'1'),$seedJob,$seedResults));
         return match($post['cmd']){
             'pickerstart','pickerextended'=>$this->start($post['request_id'],$post['cmd']==='pickerextended',$post['goal']??'all',
                 false,null,$post['concurrency']??'auto',$post['plan_sha256']??null,null,$post['window_id']??null),
             'pickersynthesize'=>$this->start($post['request_id'],false,$post['goal']??'all',true,
                 isset($post['custom_sites'])?NfqwsStrategyPickerRequest::custom($post['custom_sites'],$post['custom_only']):null,
-                $post['concurrency']??'auto',$post['plan_sha256']??null,$post['rounds']??null,$post['window_id']??null),
+                $post['concurrency']??'auto',$post['plan_sha256']??null,$post['rounds']??null,$post['window_id']??null,$seedJob,$seedResults),
             'pickerexport'=>$this->synthesisExport($post['id'],($post['torrent_sites']??'0')==='1'),
             'pickercancel'=>$this->cancel($post['id']),
             'pickerapply'=>$this->apply($post['id'],($post['torrent_sites']??'0')==='1'),

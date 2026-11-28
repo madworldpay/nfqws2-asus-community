@@ -1,33 +1,16 @@
 # Updates
 
-## Moving to Build 108 if the update button stops
+## Upgrading to Build 109
 
-If an older panel stops while checking settings and resources, run the [universal installer](README.en.md#install-command) once over SSH. Keep your settings and history. The installer selects the package for your platform and architecture.
+[Build 109](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build109) covers ASUS/Entware, OpenWrt, Keenetic and Netcraze. Choose your platform and architecture in [Downloads](DOWNLOADS.en.md).
 
-Build 108 checks actual backup size, metadata size and available space. No separate ceiling on the number of files in the backup applies.
+<a id="installer-recovery"></a>
 
-## Upgrading to Build 107 after an ASUS update error
+### ASUS: if preparation stops while checking settings
 
-If the panel stopped with `invalid_state`, `rollback_unavailable`, or `busy`, run the
-[unified installation command](README.en.md#install-command) once via SSH.
-The installer selects the package automatically. You can upgrade directly from
-Build 105 or 106. Refresh the panel when it completes. Future updates are available in the panel.
+For an older ASUS panel, including Build 108 with an extensive strategy history, wait until the panel operation has finished. If it stopped with `output_limit` while checking settings and resources, run the [current universal installer](README.en.md#install-command) once over SSH. This is the same command used for a fresh installation. It fetches the current signed release and checks the backup before changing the package. Keep your strategy history and SmartDNS files in place.
 
-## Keenetic and Netcraze
-
-To migrate to the revised Build 108, run the [universal installer](README.en.md#install-command) once over SSH. It selects the panel and zapret2 1.0.8 engine for your architecture and preserves service settings. [Packages and checksums](DOWNLOADS.en.md#keenetic).
-
-<a id="current-release-and-device-profiles"></a>
-
-## ASUS and OpenWrt
-
-The current combined release is [Build 108](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build108). [Build 100 screenshots](SCREENSHOTS.en.md#build100).
-
-In the update section, check for updates, then use “Prepare package” and “Install update”. The panel selects the package for your firmware and architecture. If Build 100 previously rolled back with `invalid_state`, check for updates again. Your own site lists are preserved.
-
-Before updating from an active Per device mode, save and apply Common in Devices and wait for success. After installation check the version, previous service state, library and SmartDNS. Re-enable per-device mode by explicitly applying it when needed.
-
-Build 99 fixes ASUS preparation failures involving learned lists in saved strategies. In Build 99, backups supported up to 4096 files. Build 108 removes that count ceiling and checks the size of the backup before stopping the service. If preview Build 98 fails with `invalid_state`, save its log; the current ASUS installer command in README includes the fix. Do not bypass unrelated failures by deleting files or editing the package database; share the error and log through community support.
+For [direct package installation](#manual-install), first save your own settings backup. The [SCP and WinSCP steps](#scp) describe how to transfer that package.
 
 ## Lua copies and settings preservation: Build 90
 
@@ -133,6 +116,8 @@ A direct `opkg install` does not run this backup-and-rollback workflow. Native
 OpenWrt retains its own package verification and service-state restoration;
 full automatic package rollback in this section applies to ASUS / Entware.
 
+<a id="panel-update"></a>
+
 ## Through the panel
 
 The panel automatically checks current public GitHub releases.
@@ -182,37 +167,75 @@ A partially replaced package is not started without verification: the log is ret
 
 ## Manually
 
-**Keenetic and Netcraze:** [run the universal installer over SSH](README.en.md#install-command).
+These commands update an existing panel directly through the package manager. Open the release page, download the package for your firmware and architecture, and compare its SHA‑256 with the matching line in `SHA256SUMS`. Back up your settings and lists first. Wait for any update or recovery already running in the panel to finish.
 
-**ASUSWRT-Merlin / Entware:**
+<a id="scp"></a>
 
-Download the IPK for your architecture from the [latest release](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build108),
-verify SHA256 against `SHA256SUMS` and copy the file to `/opt/tmp/nfqws2-asus.ipk`.
-To install with processing off, run:
+### Transfer the package with SCP or WinSCP
+
+If the router cannot download the release, download the package and
+`SHA256SUMS` on your computer and verify the checksum. Connect to the router
+at its local address using your SSH account and port. The example uses port
+`22`. Use the package name and destination for your platform.
+
+```sh
+scp -O -P 22 "./package.ipk" user@router.lan:/opt/tmp/nfqws2-asus.ipk
+```
+
+In WinSCP, select the **SCP** protocol and copy the same file to the
+destination folder. Use `/opt/tmp` for ASUS and Keenetic/Netcraze with
+Entware, or `/tmp` for OpenWrt. If `/opt/tmp` does not exist, create it over
+SSH. Then run the installation command for your platform from the section below.
+
+### ASUSWRT-Merlin / Entware
+
+Copy the `nfqws2-asus` IPK to the router as `/opt/tmp/nfqws2-asus.ipk`. If traffic processing is off, run over SSH:
 
 ```sh
 NFQWS_ASUS_NO_START=1 /opt/bin/opkg install /opt/tmp/nfqws2-asus.ipk
 ```
 
-To install and start the service, use the same command without `NFQWS_ASUS_NO_START=1`.
-A regular `opkg install` may start a previously stopped NFQWS2;
-the panel and one-command installer preserve the chosen state automatically.
+If traffic processing was on, run the same command without `NFQWS_ASUS_NO_START=1`. Open the panel and verify the build number and service state after installation.
 
-Reinstallation preserves retained settings. The package also restores a missing
-required configuration file from its current template. If the configuration file
-exists, deliberately deleted lists are not restored.
-If installation is interrupted, save its output and `opkg status nfqws2-asus`:
-these help distinguish an installation error from incomplete DNS restoration.
-In the panel, open **Export / share**, collect diagnostics,
-review the preview and download the JSON or send it to the project.
+### OpenWrt 24.10
 
-For OpenWrt, rerun the native installer command below;
-use the native package rather than the ASUS/Entware package.
+Copy the native `nfqws2-native` IPK as `/tmp/nfqws2-native.ipk` and run:
+
+```sh
+opkg install /tmp/nfqws2-native.ipk
+```
+
+### OpenWrt 25.12
+
+Copy the native `nfqws2-native` APK as `/tmp/nfqws2-native.apk`. Use the key from the installed panel to check the package signature. These commands place the key in a temporary directory for this operation:
+
+```sh
+(
+  set -e
+  keys=$(mktemp -d /tmp/nfqws2-apk-keys.XXXXXX)
+  trap 'rm -f "$keys/nfqws2.pem"; rmdir "$keys"' EXIT
+  cp /usr/share/nfqws2/update-release-key.pem "$keys/nfqws2.pem"
+  apk verify --keys-dir "$keys" /tmp/nfqws2-native.apk
+  apk add --keys-dir "$keys" --network=no --cache=no \
+    --repositories-file /dev/null /tmp/nfqws2-native.apk
+)
+```
+
+After installing the IPK or APK, check the panel version, settings and prior service state. Keep the package manager output if installation fails.
+
+### Keenetic and Netcraze
+
+For an existing installation with stock `nfqws2-keenetic` 1.3.3 and `nfqws-keenetic-web` 3.0.24 or later, download the `nfqws2-keenetic-community` IPK for your Entware architecture. Copy it as `/opt/tmp/nfqws2-keenetic-community.ipk` and run:
+
+```sh
+/opt/bin/opkg install /opt/tmp/nfqws2-keenetic-community.ipk
+```
+
+Open the panel at its existing address and check the build number.
 
 ## If an old panel cannot find an update
 
-Rerun the installer for your platform over SSH on the router.
-It updates the package and preserves the previous service state.
+If the panel cannot find the release, try the installer for your platform over SSH. If an older OpenWrt panel fails during preparation, use [manual installation](#manual-install) to run the package manager directly.
 
 ### ASUSWRT-Merlin / Entware
 

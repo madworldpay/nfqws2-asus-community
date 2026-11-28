@@ -60,7 +60,11 @@ const platformDisplay = {
   openwrt: { title: 'OpenWrt', service: 'nfqws2-native' },
 } as const;
 
-export const Header = () => {
+export const Header = ({
+  rabbitSlot,
+}: {
+  rabbitSlot?: HTMLDivElement | null;
+} = {}) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
@@ -229,26 +233,12 @@ export const Header = () => {
           borderColor: 'divider',
           backgroundColor: 'background.paper',
           whiteSpace: 'nowrap',
-          minHeight: {
-            xs: 0,
-            sm:
-              appearance === 'rabbit'
-                ? 'calc(203.2px + 2 * max(15px, 1.6vh))'
-                : 0,
-          },
           '& .MuiButton-root, & .MuiIconButton-root, & .MuiChip-root': {
             height: 36,
             minHeight: 36,
             flexShrink: 0,
           },
           '& .MuiIconButton-root': { width: 36 },
-          // Reserve the desktop artwork in the header, not between button rows.
-          '& .rabbit-build-stage': {
-            height: 36,
-            '--rabbit-button-top': '0px',
-            '--rabbit-seat': '36px',
-          },
-          '@media (max-height: 600px)': { minHeight: 0 },
           '@media (max-width: 599.95px)': {
             px: 1.25,
             py: 1,
@@ -356,6 +346,7 @@ export const Header = () => {
             sx={{ rowGap: 1, flexBasis: { xs: '100%', lg: 0 }, minWidth: 0 }}
           >
             <CurrentVersion
+              rabbitSlot={rabbitSlot}
               sx={{ alignItems: 'center', flexGrow: 0, height: 36 }}
             />
             <Button

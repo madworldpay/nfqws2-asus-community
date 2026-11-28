@@ -85,6 +85,7 @@ def pinned_asset(asset,cache,offline=False):
 
 
 def source_payload(cache,offline=False):
+    cache = Path(cache)
     path=pinned_asset(ASSETS['engine_archive'],cache,offline)
     with tarfile.open(path)as outer:
         member=next(m for m in outer if m.name.removeprefix('./')=='data.tar.gz'and m.isfile())
@@ -439,7 +440,9 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--series',required=True,choices=['24.10','25.12']);p.add_argument('--arch',required=True)
     p.add_argument('--cache',required=True,type=Path);p.add_argument('--output',required=True,type=Path)
-    p.add_argument('--offline',action='store_true');p.add_argument('--upx');p.add_argument('--release',default=1,type=int)
+    p.add_argument('--offline',action='store_true');p.add_argument('--upx')
+    p.add_argument('--release',default=(ROOT/'BUILD_NUMBER').read_text().strip(),type=int,
+                   help='Native package release number. Defaults to BUILD_NUMBER.')
     p.add_argument('--sign-key',type=Path,help='Private signing key for native APK creation; keep outside source/output')
     args=p.parse_args()
     try:print(build_native(args.series,args.arch,args.cache,args.output,args.offline,args.upx,args.release,args.sign_key))

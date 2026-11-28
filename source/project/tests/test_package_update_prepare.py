@@ -94,7 +94,7 @@ class PackageUpdatePrepareTests(unittest.TestCase):
         self.candidate['package'].update(size=self.pkg.stat().st_size,sha256=hashlib.sha256(self.pkg.read_bytes()).hexdigest())
         self.assertEqual(self.call(),{'error':'invalid_package'})
 
-    def call(self, action='inspect', **kwargs):
+    def call(self, action='inspect', *, timeout=10, **kwargs):
         payload={'action':action,'candidate':self.candidate,'status':self.status(), 'abi':'aarch64-3.10','machine':'aarch64',**kwargs}
         code='''if(!is_file($argv[1].'/update-prepare.php')){echo json_encode(['error'=>'missing_prepare']);exit;}
         require $argv[1].'/update-prepare.php';$p=json_decode(stream_get_contents(STDIN),true);
@@ -104,7 +104,7 @@ class PackageUpdatePrepareTests(unittest.TestCase):
         elseif($p['action']==='snapshot')$v=AsusUpdateSnapshot::capture($argv[3],$argv[4],(int)$argv[5]);
         else $v=AsusUpdateSnapshot::verify($argv[3],$argv[4],(int)$argv[5],$p['allow_defaults']??false);echo json_encode(['value'=>$v]);
         }catch(Throwable $e){echo json_encode(['error'=>$e->getMessage()]);}'''
-        r=subprocess.run([PHP,'-n','-d','memory_limit=16M','-r',code,str(PUBLIC),str(self.pkg),str(self.base/'opt'),str(self.base/'backup'),str(os.getuid())],input=json.dumps(payload),capture_output=True,text=True,timeout=10)
+        r=subprocess.run([PHP,'-n','-d','memory_limit=16M','-r',code,str(PUBLIC),str(self.pkg),str(self.base/'opt'),str(self.base/'backup'),str(os.getuid())],input=json.dumps(payload),capture_output=True,text=True,timeout=timeout)
         self.assertEqual(r.returncode,0,r.stderr);self.assertEqual(r.stderr,'');return json.loads(r.stdout)
 
     def test_exact_ipk_and_installed_dependencies_are_required(self):
@@ -412,17 +412,66 @@ class PackageUpdatePrepareTests(unittest.TestCase):
         code="require $argv[1].'/update-prepare.php';require $argv[1].'/update-rollback.php';$p=$argv[2].'/snapshot.json';$s=stat($p);$meta=['mode'=>$s['mode']&0777,'size'=>$s['size'],'sha256'=>hash_file('sha256',$p),'uid'=>$s['uid'],'gid'=>$s['gid']];$m=new ReflectionMethod('AsusUpdateRollback','settings');try{$v=$m->invoke(null,$argv[2],['settings'=>$meta],(int)$argv[3]);echo count($v['files']);}catch(Throwable $e){echo $e->getMessage();}"
         r=subprocess.run([PHP,'-n','-r',code,str(PUBLIC),str(self.base/'backup'),str(os.getuid())],capture_output=True,text=True,timeout=10)
         self.assertEqual(r.returncode,0,r.stderr);self.assertGreater(int(r.stdout),480)
-    def test_snapshot_file_budget_is_rejected_before_backup_creation(self):
-        opt,config,web=self.fixture();folder=config/'bounded';folder.mkdir()
-        for n in range(4097):(folder/str(n)).write_bytes(b'')
-        self.assertEqual(self.call('estimate'),{'error':'invalid_state'})
-        self.assertEqual(self.call('snapshot'),{'error':'invalid_state'});self.assertFalse((self.base/'backup').exists())
-    def test_snapshot_json_budget_is_rejected_before_backup_creation(self):
-        opt,config,web=self.fixture();folder=config
-        for n in range(12):folder=folder/('d'*120+str(n));folder.mkdir()
-        for n in range(1300):(folder/(str(n).zfill(3)+'x'*120)).write_bytes(b'')
-        self.assertEqual(self.call('estimate'),{'error':'output_limit'})
-        self.assertEqual(self.call('snapshot'),{'error':'output_limit'});self.assertFalse((self.base/'backup').exists())
+    def test_snapshot_preserves_large_picker_history(self):
+        _, config, _ = self.fixture()
+        for job in range(28):
+            history = config / 'strategy-picker' / f'{job:032x}'
+            history.mkdir(parents=True)
+            for entry in range(245):
+                (history / f'round-{entry}.json').write_bytes(b'{}')
+
+        self.assertIn('value', self.call('estimate'))
+        self.assertIn('value', self.call('snapshot'))
+        self.assertEqual(self.call('verify'), {'value': True})
+        self.assertEqual(
+            (self.base / 'backup/etc/nfqws2/strategy-picker' / f'{27:032x}' / 'round-244.json').read_bytes(),
+            b'{}',
+        )
+    def test_large_snapshot_streams_and_verifies_under_php_memory_limit(self):
+        opt, config, web = self.fixture()
+        contents = b'example.org\n'
+        total = sum(path.stat().st_size for path in (
+            config / 'nfqws2.conf', config / 'lists/domains.list', web / 'auth.json',
+        ))
+        for job in range(115):
+            folder = config / 'strategy-picker' / f'{job:032x}' / f'saved-{job:016x}' / 'lists'
+            folder.mkdir(parents=True)
+            for entry in range(120):
+                name = f'measured-resource-{job:016x}-{entry:032x}-video-reference.list'
+                (folder / name).write_bytes(contents)
+                total += len(contents)
+
+        self.assertEqual(self.call('estimate', timeout=60), {'value': total})
+        captured = self.call('snapshot', timeout=60)
+        self.assertIn('value', captured)
+        self.assertEqual(captured['value']['total'], total)
+        backup = self.base / 'backup'
+        header = backup / 'snapshot-v2.json'
+        index = backup / 'snapshot-files.jsonl'
+        for manifest in (header, index):
+            self.assertFalse(manifest.is_symlink())
+            info = manifest.stat()
+            self.assertEqual((info.st_mode & 0o777, info.st_uid, info.st_nlink), (0o600, os.getuid(), 1))
+        index_size = index.stat().st_size
+        self.assertGreater(index_size, 2 * 1024 * 1024)
+        self.assertEqual(self.call('verify', timeout=60), {'value': True})
+
+        with index.open('ab') as stream:
+            stream.write(b'{}\n')
+        self.assertEqual(self.call('verify', timeout=60), {'error': 'invalid_state'})
+        with index.open('r+b') as stream:
+            stream.truncate(index_size)
+
+        live = folder / name
+        backed_up = backup / live.relative_to(opt)
+        self.assertEqual(backed_up.read_bytes(), contents)
+        outside = self.base / 'outside.list'
+        backed_up.rename(outside)
+        backed_up.symlink_to(outside)
+        self.assertEqual(self.call('verify', timeout=60), {'error': 'invalid_state'})
+        self.assertEqual(outside.read_bytes(), contents)
+        self.assertEqual(live.read_bytes(), contents)
+
     def test_profile_learning_lists_are_preserved_without_accepting_other_delegated_files(self):
         code="require $argv[1].'/update-prepare.php';$m=new ReflectionMethod('AsusUpdateSnapshot','ownerAllowed');$base='etc/nfqws2/device-profiles/';$out=[];foreach([['saved-0123456789abcdef/lists/auto.list',0100644],['stock/lists/custom-auto.list',0100644],['saved-0123456789abcdef/lua/injected.lua',0100644],['bad-id/lists/auto.list',0100644],['saved-0123456789abcdef/lists/auto.list',0100666],['saved-0123456789abcdef/lists',0040755]]as [$p,$mode])$out[]=$m->invoke(null,$base.$p,['uid'=>65534,'mode'=>$mode],0);echo json_encode($out);"
         r=subprocess.run([PHP,'-n','-r',code,str(PUBLIC)],capture_output=True,text=True,timeout=5)
@@ -559,7 +608,7 @@ class PackageUpdateCoordinatorTests(unittest.TestCase):
         $source=new class($p,$argv[2]) implements AsusUpdateSource{public function __construct(private array $p,private string $base){}
           public function manifest():array{file_put_contents($this->base.'/fetches','x',FILE_APPEND);if($this->p['error'])throw new RuntimeException($this->p['error']);return ['json'=>$this->p['latest_json']??$this->p['json'],'signature'=>$this->p['latest_signature']??$this->p['signature']];}
           public function archive(string $version):array{file_put_contents($this->base.'/archives',$version."\\n",FILE_APPEND);return ['json'=>$this->p['json'],'signature'=>$this->p['signature']];}
-          public function download(array $package,string $destination):void{copy($this->base.'/package.ipk',$destination);chmod($destination,0600);}};
+          public function download(array $package,string $destination):void{file_put_contents($this->base.'/downloads','x',FILE_APPEND);copy($this->base.'/package.ipk',$destination);chmod($destination,0600);}};
         try{$resolved=AsusDpiStore::optPath('/var',$argv[2].'/opt');$resolved=dirname($resolved);$s=new AsusUpdateStore($argv[2].'/state',(int)$argv[3]);$c=new AsusUpdatePrepare($s,$source,['opt'=>$resolved,'resources'=>$argv[2].'/resources','abi'=>'aarch64-3.10','machine'=>'aarch64','owner'=>(int)$argv[3],'free'=>$p['free'],'runtime_bytes'=>1000],$p['public']);
         $out=[];foreach($p['commands'] as $cmd){if(in_array($cmd[0],['prepare','reserveCached'],true)&&$cmd[1][0]==='REV')$cmd[1][0]=hash('sha256',$p['json']);$out[]=$c->{$cmd[0]}(...$cmd[1]);}echo json_encode($out);
         }catch(Throwable $e){echo json_encode(['error'=>$e->getMessage()]);}'''
@@ -622,6 +671,29 @@ class PackageUpdateCoordinatorTests(unittest.TestCase):
         self.assertIsInstance(r,list);self.assertEqual(r[0]['state'],'failed');self.assertEqual(r[0]['code'],'insufficient_space')
         self.assertFalse(any((self.base/'state').glob('operations/*/package.ipk')))
         self.assertEqual((self.base/'opt/etc/nfqws2/nfqws2.conf').read_text(),'PRIVATE_CONFIG')
+
+    def test_signed_prepare_budgets_an_owner_archive_over_64_mib(self):
+        config = self.base / 'opt/etc/nfqws2'
+        history = config / 'strategy-picker' / ('0' * 32)
+        history.mkdir(parents=True)
+        for entry in range(9):
+            with (history / f'round-{entry}.json').open('wb') as stream:
+                stream.write(b'owner snapshot fixture\n')
+                stream.truncate(8 * 1024 * 1024)
+
+        failed, = self.call([['prepare', ['REV', '1' * 32]]], free=64 * 1024 * 1024)
+        self.assertEqual(failed['state'], 'failed', failed)
+        self.assertEqual(failed['code'], 'insufficient_space', failed)
+        self.assertFalse((self.base / 'downloads').exists())
+        self.assertFalse((self.base / 'state/operations' / failed['id'] / 'package.ipk').exists())
+
+        prepared, = self.call([['prepare', ['REV', '2' * 32]]], free=512 * 1024 * 1024)
+        self.assertEqual(prepared['state'], 'prepared', prepared)
+        self.assertEqual((self.base / 'downloads').read_text(), 'x')
+        operation = self.base / 'state/operations' / prepared['id']
+        self.assertEqual((operation / 'package.ipk').read_bytes(), self.fixture.pkg.read_bytes())
+        self.assertFalse((operation / 'backup').exists())
+        self.assertEqual((config / 'nfqws2.conf').read_text(), 'PRIVATE_CONFIG')
 
     def test_opt_alias_to_internal_storage_prepares_without_usb_or_mount_name(self):
         internal=self.base/'jffs'/'entware';internal.parent.mkdir();(self.base/'opt').rename(internal)

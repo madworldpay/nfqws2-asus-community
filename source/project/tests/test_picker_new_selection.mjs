@@ -34,3 +34,19 @@ test('pool upper bound and malformed values stay refused while historical smalle
  assert.equal(poolChoice('10000'),'10000');assert.equal(poolChoice('100000'),'100000');
  assert.deepEqual(recordedPool({concurrency_choice:{policy_version:'picker-concurrency-v1',requested:'1000',effective:1000},budget:{concurrency:1000}}),{policy_version:'picker-concurrency-v1',requested:'1000',effective:1000});
 });
+
+test('refinement binds the ordered saved result IDs and their exact count',()=>{
+  const seed={seed_job:'1'.repeat(32),seed_results:['2'.repeat(32),'3'.repeat(32)]};
+  assert.deepEqual(planSelection({...input,rounds:'2',seed}),
+    {search:'synthesis',extended:false,goal:'all',concurrency:'100000',rounds:2,...seed});
+  const one={...seed,seed_results:seed.seed_results.slice(0,1)};
+  assert.deepEqual(planSelection({...input,rounds:'1',seed:one}),
+    {search:'synthesis',extended:false,goal:'all',concurrency:'100000',...one});
+  for(const values of [[],['invalid'],[seed.seed_results[0],seed.seed_results[0]],
+    Array.from({length:6},(_,i)=>String(i).repeat(32))]){
+    assert.equal(planSelection({...input,rounds:String(values.length),seed:{...seed,seed_results:values}}),null);
+  }
+  assert.equal(planSelection({...input,rounds:'1',seed}),null);
+  assert.equal(planSelection({...input,rounds:'2',seed:{seed_job:seed.seed_job}}),null);
+  assert.equal(planSelection({...input,search:'profiles',rounds:'1',seed:one}),null);
+});

@@ -65,7 +65,15 @@ final class NfqwsStrategyPickerRequest
         if(!$targets['valid'])throw new RuntimeException('invalid_custom_targets');
         $hosts=$targets['hosts'];sort($hosts,SORT_STRING);return ['hosts'=>$hosts,'only'=>$only==='1'];
     }
-    public static function selection(bool $extended,string $goal,bool $synthesis,?array $custom=null,mixed $concurrency='auto',mixed $rounds='1'):array
+    public static function seedResults(string|array $value):array
+    {
+        $ids=is_string($value)?explode(',',$value):$value;
+        if(!array_is_list($ids)||count($ids)<1||count($ids)>5)throw new RuntimeException('invalid_request');
+        foreach($ids as $id)if(!is_string($id)||!preg_match('/^[a-f0-9]{32}$/D',$id))throw new RuntimeException('invalid_request');
+        if(count(array_unique($ids))!==count($ids))throw new RuntimeException('invalid_request');
+        return $ids;
+    }
+    public static function selection(bool $extended,string $goal,bool $synthesis,?array $custom=null,mixed $concurrency='auto',mixed $rounds='1',?string $seedJob=null,?array $seedResults=null):array
     {
         $selection=['search'=>$synthesis?'synthesis':'profiles','extended'=>$extended,'goal'=>NfqwsStrategyPickerGoals::parse($goal)];
         $concurrency=NfqwsStrategyPickerConcurrency::parse($concurrency);
@@ -74,6 +82,12 @@ final class NfqwsStrategyPickerRequest
         $rounds=self::rounds($rounds);if(!$synthesis&&$rounds!==1)throw new RuntimeException('invalid_request');
         if($rounds>1)$selection['rounds']=$rounds;
         if($extended&&$synthesis)throw new RuntimeException('invalid_request');
+        if($seedJob!==null||$seedResults!==null){
+            if(!$synthesis||$custom!==null||$seedJob===null||!preg_match('/^[a-f0-9]{32}$/D',$seedJob)||
+                $seedResults===null||count(self::seedResults($seedResults))!==$rounds)
+                throw new RuntimeException('invalid_request');
+            $selection+=['seed_job'=>$seedJob,'seed_results'=>$seedResults];
+        }
         if($custom===null)return $selection;
         $keys=array_keys($custom);sort($keys);
         if(!$synthesis||$keys!==['hosts','only']||!is_bool($custom['only'])||
@@ -95,12 +109,17 @@ final class NfqwsStrategyPickerRequest
     }
     public static function assertTargetIdentity(array $job,array $selection):void
     {
-        foreach(['custom_target_policy','custom_targets']as $key)
+        foreach(['custom_target_policy','custom_targets','seed_job','seed_results']as $key)
             if(array_key_exists($key,$job)!==array_key_exists($key,$selection)||
                 array_key_exists($key,$selection)&&$job[$key]!==$selection[$key])throw new RuntimeException('invalid_request');
     }
     public static function digest(array $selection):string
     {
+        if(array_key_exists('seed_job',$selection)||array_key_exists('seed_results',$selection)){
+            $canonical=self::selection($selection['extended']??false,$selection['goal']??'',($selection['search']??null)==='synthesis',null,
+                $selection['concurrency']??'auto',(string)($selection['rounds']??1),$selection['seed_job']??null,$selection['seed_results']??null);
+            if($canonical!==$selection||!isset($canonical['seed_job']))throw new RuntimeException('invalid_request');
+        }
         $policy=null;if(isset($selection['custom_hosts'])){require_once __DIR__.'/idna.php';$policy=NfqwsIdna::POLICY;}
         $mixed=false;
         if(is_array($selection['custom_hosts']??null)){
@@ -126,10 +145,12 @@ final class NfqwsStrategyPickerRequest
             if(array_key_exists('custom_hosts',$old)||array_key_exists('custom_only',$old))
                 $custom=['hosts'=>$old['custom_hosts']??null,'only'=>$old['custom_only']??null];
             $previous=self::selection($old['extended'],$old['goal'],$old['search']==='synthesis',$custom,
-                array_key_exists('concurrency',$old)?$old['concurrency']:'auto',(string)($old['rounds']??1));
+                array_key_exists('concurrency',$old)?$old['concurrency']:'auto',(string)($old['rounds']??1),
+                $old['seed_job']??null,$old['seed_results']??null);
             self::assertTargetIdentity($old,$previous);
             $digest=self::digest($previous);
-            if(isset($old['selection_sha256'])&&$old['selection_sha256']!==$digest||self::digest($selection)!==$digest)
+            if((isset($previous['seed_job'])||isset($old['selection_sha256']))&&($old['selection_sha256']??null)!==$digest||
+                self::digest($selection)!==$digest)
                 throw new RuntimeException('request_conflict');
             return true;
         }catch(Throwable $e){throw new RuntimeException('request_conflict',0,$e);}
@@ -197,14 +218,19 @@ final class NfqwsStrategyPickerConcurrency
     {
         return array_intersect_key($plan,array_flip(['policy_version','requested','effective','admission']));
     }
-    public static function binding(array $selection,array $budget,array $choice,string $config,string $resources,string $boot):string
+    public static function binding(array $selection,array $budget,array $choice,string $config,string $resources,string $boot,?array $seedBinding=null):string
     {
         foreach([$config,$resources,$boot]as $hash)if(!preg_match('/^[a-f0-9]{64}$/D',$hash))throw new RuntimeException('invalid_request');
         // Resource jitter is expected. Bind eligibility and the complete time
         // budget, rather than invalidating consent on each free-RAM fluctuation.
         unset($budget['available_kib'],$budget['load']);
         unset($choice['admission']['available_kib']);
-        return hash('sha256',json_encode(['picker-start-plan-v1',$selection,$budget,$choice,$config,$resources,$boot],JSON_THROW_ON_ERROR));
+        if(isset($selection['seed_job'])!==($seedBinding!==null)||
+            $seedBinding!==null&&(!array_is_list($seedBinding)||count($seedBinding)!==count($selection['seed_results']??[])))
+            throw new RuntimeException('invalid_request');
+        $binding=['picker-start-plan-v1',$selection,$budget,$choice,$config,$resources,$boot];
+        if($seedBinding!==null)$binding[]=$seedBinding;
+        return hash('sha256',json_encode($binding,JSON_THROW_ON_ERROR));
     }
     private static function selection(array $job,string $requested):array
     {
@@ -213,7 +239,8 @@ final class NfqwsStrategyPickerConcurrency
         $custom=null;
         if(array_key_exists('custom_hosts',$job)||array_key_exists('custom_only',$job))
             $custom=['hosts'=>$job['custom_hosts']??null,'only'=>$job['custom_only']??null];
-        $selection=NfqwsStrategyPickerRequest::selection($job['extended'],$job['goal'],$job['search']==='synthesis',$custom,$requested,(string)($job['rounds']??1));
+        $selection=NfqwsStrategyPickerRequest::selection($job['extended'],$job['goal'],$job['search']==='synthesis',$custom,$requested,
+            (string)($job['rounds']??1),$job['seed_job']??null,$job['seed_results']??null);
         NfqwsStrategyPickerRequest::assertTargetIdentity($job,$selection);return $selection;
     }
     /** Reconstruct the admitted budget, without requiring today's free RAM for
@@ -224,7 +251,8 @@ final class NfqwsStrategyPickerConcurrency
             $requested=self::parse(array_key_exists('concurrency',$job)?$job['concurrency']:'auto');
             if(!array_key_exists('concurrency_choice',$job)){
                 if($requested!=='auto')throw new RuntimeException('invalid_request');
-                if(array_key_exists('custom_target_policy',$job)||array_key_exists('custom_targets',$job))throw new RuntimeException('invalid_request');
+                if(array_key_exists('custom_target_policy',$job)||array_key_exists('custom_targets',$job)||
+                    array_key_exists('seed_job',$job)||array_key_exists('seed_results',$job))throw new RuntimeException('invalid_request');
                 if(array_key_exists('custom_hosts',$job)){
                     require_once __DIR__.'/strategy-picker-targets.php';
                     if(!is_array($job['custom_hosts'])||!array_is_list($job['custom_hosts']))throw new RuntimeException('invalid_request');

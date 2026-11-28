@@ -16,7 +16,13 @@ PACKAGE = 'nfqws2-keenetic-community'
 CORE_PACKAGE = 'nfqws2-keenetic'
 STOCK_VERSION = '1.3.3'
 PACKAGE_REVISION = 3
-CORE_REVISION = 1
+# The released core is unchanged and remains the panel's exact dependency.
+CORE_VERSION = f'{STOCK_VERSION}+community108-1'
+CORE_SHA256 = {
+    'aarch64-3.10': 'fb7727993b9b8be1ae78ad02a89927f11a1b915bc0f9ce063e728d206945e13f',
+    'mips-3.4': '1439875f2fcfc8231c5741f880402e6205053f7a80f1b82de9645590d2cffd11',
+    'mipsel-3.4': '1e09b97229d3de0394fed08b9be48d77c3466a5ef4e4a15069ed340207b35af7',
+}
 WEB_STOCK = 'nfqws-keenetic-web_3.0.24_all_entware.ipk'
 WEB_SHA = '767b7003db0057d1d46513dcdd6c8c87dc666732a2f7b8c6d756b15cd7900565'
 TARGETS = {
@@ -82,7 +88,7 @@ def ipk(controls, files, *, omit_directories):
     })
 
 
-def core_package(cache, arch, checksum, version, engine, binary):
+def core_package(cache, arch, checksum, engine, binary):
     template = cache/f'{CORE_PACKAGE}_{STOCK_VERSION}_{arch}.ipk'
     controls, files, directories = vendor_package(template, checksum)
     control, mode = controls['control']
@@ -91,7 +97,7 @@ def core_package(cache, arch, checksum, version, engine, binary):
     for field in (b'Package: '+CORE_PACKAGE.encode(), old_version, b'Architecture: '+arch.encode()):
         if lines.count(field) != 1:
             raise ValueError('Unexpected vendor core metadata: '+field.decode())
-    control = control.replace(old_version+b'\n', b'Version: '+version.encode()+b'\n', 1)
+    control = control.replace(old_version+b'\n', b'Version: '+CORE_VERSION.encode()+b'\n', 1)
     control = control.replace(b'Description: ', b'Maintainer: NFQWS2 Community\nDescription: ', 1)
     controls = {'control': (control, mode), 'conffiles': controls['conffiles']}
 
@@ -122,7 +128,10 @@ def core_package(cache, arch, checksum, version, engine, binary):
     # Replace vendor hooks explicitly. Service restoration is owned by the
     # update transaction, and package removal never prompts to delete data.
     controls['postinst'] = controls['postrm'] = b'#!/bin/sh\nexit 0\n', 0o755
-    return files, ipk(controls, files, omit_directories=directories)
+    package = ipk(controls, files, omit_directories=directories)
+    if digest(package) != CORE_SHA256[arch]:
+        raise ValueError('Published Keenetic core changed: '+arch)
+    return files, package
 
 
 def panel(dist):
@@ -207,7 +216,6 @@ def build(args):
     if not number.isdecimal() or int(number)<1:
         raise ValueError('Invalid community build number')
     version=f'{STOCK_VERSION}+b{number}-{PACKAGE_REVISION}'
-    core_version=f'{STOCK_VERSION}+community{number}-{CORE_REVISION}'
     engine_spec=importlib.util.spec_from_file_location('nfqws_engine_release', PROJECT/'core/engine_release.py')
     engine_release=importlib.util.module_from_spec(engine_spec)
     engine_spec.loader.exec_module(engine_release)
@@ -220,7 +228,7 @@ def build(args):
         machine=int.from_bytes(binary[18:20], 'little' if binary[5]==1 else 'big')
         if binary[:4]!=b'\x7fELF' or [binary[4],binary[5],machine]!=[artifact['elf_class'],artifact['elf_data'],artifact['elf_machine']]:
             raise ValueError('Unexpected target ELF: '+arch)
-        stock, core=core_package(args.cache, arch, checksum, core_version, engine, binary)
+        stock, core=core_package(args.cache, arch, checksum, engine, binary)
         if stock.keys()&vendor_web.keys():
             raise ValueError('Core payload collides with the vendor web package')
         files=dict(common)
@@ -266,13 +274,13 @@ def build(args):
             raise ValueError('Community payload collides with a stock package')
         control=('Package: '+PACKAGE+'\nVersion: '+version+'\nArchitecture: '+arch+'\n'
             'Maintainer: NFQWS2 Community\nLicense: MIT\nSection: net\n'
-            'Depends: '+CORE_PACKAGE+' (= '+core_version+'), nfqws-keenetic-web (>= 3.0.24), busybox, flock, php8-cgi, php8-mod-session, php8-mod-openssl, ca-bundle\n'
+            'Depends: '+CORE_PACKAGE+' (= '+CORE_VERSION+'), nfqws-keenetic-web (>= 3.0.24), busybox, flock, php8-cgi, php8-mod-session, php8-mod-openssl, ca-bundle\n'
             'Conflicts: nfqws2-asus, nfqws-asus-web\n'
             'Description: Community panel for the stock KeeneticOS nfqws2 service\n').encode()
         controls={'control':(control,0o644),'preinst':entware.local('keenetic/preinst',True),
                   'postinst':entware.local('keenetic/postinst',True)}
         package=ipk(controls, files, omit_directories=SHARED_DIRS)
-        for name, content in ((f'{CORE_PACKAGE}_{core_version}_{arch}.ipk',core),
+        for name, content in ((f'{CORE_PACKAGE}_{CORE_VERSION}_{arch}.ipk',core),
                               (f'{PACKAGE}_{version}_{arch}.ipk',package)):
             with (args.output/name).open('xb') as f:
                 f.write(content)

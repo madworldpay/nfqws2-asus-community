@@ -1,11 +1,10 @@
 """Exercise the common installer at its normal entry with isolated firmware and opkg."""
-import hashlib
-import io
 import json
 import os
 from pathlib import Path
 import shutil
-import tarfile
+import subprocess
+import tempfile
 import unittest
 
 import test_install
@@ -14,10 +13,18 @@ import test_install
 CORE = "nfqws2-keenetic"
 WEB = "nfqws-keenetic-web"
 PANEL = "nfqws2-keenetic-community"
-BUILD = (test_install.ROOT / "source/project/BUILD_NUMBER").read_text().strip()
-VERSION = f"1.3.3+b{BUILD}-2"
 ABI = {"mipsel-3.4": "mips", "mips-3.4": "mips", "aarch64-3.10": "aarch64"}
 ENTRY = "opt/share/www/nfqws/nfqws-community/index.php"
+PAIR = "keenetic-pairs.tsv"
+DISCOVERY = [PAIR, PAIR + ".sig"]
+RELEASE_URL = "https://github.com/madworldpay/nfqws2-asus-community/releases"
+WEB_FILE = WEB + "_3.0.24_all_entware.ipk"
+SERVICE = "opt/etc/init.d/S51nfqws2"
+CONFIG = "opt/etc/nfqws2/nfqws2.conf"
+ENGINE = "opt/usr/bin/nfqws2"
+PIDFILE = "opt/var/run/nfqws2.pid"
+ACTOR = "proc/2456"
+
 OPKG = r"""
 import subprocess
 args = sys.argv[1:]
@@ -69,25 +76,115 @@ elif action == "--noaction" or action == "install":
     if action == "install":
         if state["install_error"]:
             sys.exit(1)
+        router = work/"router"
         for file in files:
             name, version, arch = pathlib.Path(file).name.split("_", 2)
             state["packages"][name] = version
+            with tarfile.open(file) as pkg:
+                with tarfile.open(fileobj=pkg.extractfile("data.tar.gz")) as payload:
+                    for member in payload:
+                        relative = pathlib.PurePosixPath(member.name)
+                        if not relative.parts and member.isdir():
+                            continue
+                        assert relative.parts[0] == "opt" and ".." not in relative.parts
+                        if member.isdir():
+                            (router/relative).mkdir(parents=True, exist_ok=True)
+                        elif member.isfile():
+                            target = router/relative
+                            target.parent.mkdir(parents=True, exist_ok=True)
+                            target.write_bytes(payload.extractfile(member).read())
+                            target.chmod(member.mode)
+                        else:
+                            raise AssertionError(member)
         state_path.write_text(json.dumps(state))
-        entry = work/"router"/"opt/share/www/nfqws/nfqws-community/index.php"
-        entry.parent.mkdir(parents=True, exist_ok=True)
-        entry.touch()
+        # Model router service state, without running the fixture's firmware hooks.
+        service = router/"opt/etc/init.d/S51nfqws2"
+        service.write_bytes((work/"service-status").read_bytes())
+        service.chmod(0o755)
 else:
     raise AssertionError(args)
 """
 
 
+class KeeneticReleasePairTests(unittest.TestCase):
+    # Core package hashes from the signed Build 108-3 release.
+    core_hashes = {
+        "aarch64-3.10": "fb7727993b9b8be1ae78ad02a89927f11a1b915bc0f9ce063e728d206945e13f",
+        "mips-3.4": "1439875f2fcfc8231c5741f880402e6205053f7a80f1b82de9645590d2cffd11",
+        "mipsel-3.4": "1e09b97229d3de0394fed08b9be48d77c3466a5ef4e4a15069ed340207b35af7",
+    }
+
+    def read_pair(self, panel_version, arch, *, core_version="1.3.3+community108-1", hash_override=None):
+        script = Path(__file__).with_name("install.sh").read_text()
+        start = script.index("keenetic_read_pair() {")
+        end = script.index("\n}\n", start) + 2
+        parser = script[start:end] + '\nkeenetic_read_pair "$1"'
+        # This exercises the row selection after signature verification.
+        with tempfile.TemporaryDirectory() as work:
+            rows = [
+                "\t".join((abi, core_version, hash_override if index == 0 and hash_override else digest,
+                           panel_version, str(index + 1) * 64))
+                for index, (abi, digest) in enumerate(self.core_hashes.items())
+            ]
+            (Path(work) / "keenetic-pairs.tsv").write_text("\n".join(rows) + "\n")
+            return subprocess.run(["sh", "-c", parser, "keenetic-pair-test", arch],
+                                  env={"WORK": work, "PATH": os.defpath},
+                                  text=True, capture_output=True, check=False)
+
+    def test_build109_accepts_existing_core_for_each_abi(self):
+        for index, (arch, digest) in enumerate(self.core_hashes.items()):
+            with self.subTest(arch=arch):
+                result = self.read_pair("1.3.3+b109-3", arch)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.split(), ["1.3.3+community108-1", digest,
+                    "1.3.3+b109-3", str(index + 1) * 64, "109"])
+
+    def test_build109_rejects_unknown_core_even_on_same_number_or_different_abi_row(self):
+        for overrides in ({"hash_override": "0" * 64}, {"core_version": "1.3.3+community109-1"}):
+            with self.subTest(overrides=overrides):
+                result = self.read_pair("1.3.3+b109-3", "mipsel-3.4", **overrides)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, "")
+
+    def test_historical_pair_keeps_equal_build_requirement(self):
+        original = self.read_pair("1.3.3+b108-3", "aarch64-3.10")
+        self.assertEqual(original.returncode, 0, original.stderr)
+        self.assertEqual(original.stdout.split()[-1], "108")
+        mismatched = self.read_pair("1.3.3+b129-3", "aarch64-3.10")
+        self.assertNotEqual(mismatched.returncode, 0)
+        self.assertEqual(mismatched.stdout, "")
+
+
 class KeeneticInstallTests(unittest.TestCase):
     def setUp(self):
+        configured_release = os.environ.get("NFQWS_TEST_KEENETIC_RELEASE")
+        release = Path(configured_release) if configured_release else test_install.ROOT
+        manifest = release/"release-prepared"/PAIR
+        if not configured_release and not manifest.is_file():
+            self.skipTest("Set NFQWS_TEST_KEENETIC_RELEASE to a prepared signed release")
+        self.assertTrue(manifest.is_file(), manifest)
+        self.versions = {}
+        for row in manifest.read_text().splitlines():
+            abi, core_version, _, panel_version, _ = row.split("\t")
+            self.versions[abi] = core_version, panel_version
+        self.assertEqual(set(self.versions), set(ABI))
+        self.version = self.versions["mipsel-3.4"][1]
+        self.build = self.version.split("+b", 1)[1].split("-", 1)[0]
+
         f = self.fixture = test_install.InstallerTests()
         f.setUp()
         self.addCleanup(f.doCleanups)
         f.state.update(model="KN-1711", packages={})
+        for asus_file in (SERVICE, "opt/etc/init.d/S81nfqws-asus-web", "opt/lib/opkg/info/nfqws2-asus.list"):
+            (f.router/asus_file).unlink()
         self.set_abi("mipsel-3.4")
+        files = [manifest, manifest.with_name(PAIR + ".sig"), release/"cache"/WEB_FILE]
+        for abi in ABI:
+            core_file, _, panel_file = self.names(abi)
+            files.extend((release/"keenetic"/core_file, release/"keenetic"/panel_file))
+        for file in files:
+            self.assertTrue(file.is_file(), file)
+            (f.http/file.name).symlink_to(file.resolve())
         f.tool("ndmc", 'assert sys.argv[1:] == ["-c", "show version"]; print(" hw_id:", state["model"])')
         body = test_install.INSTALLER.read_text()
         # Redirect hardware probes, as in the ASUS tests. Preserve the real dispatcher.
@@ -99,68 +196,81 @@ class KeeneticInstallTests(unittest.TestCase):
 import shutil
 args = sys.argv[1:]
 url = args[-1]
-assert url.startswith(("https://github.com/nfqws/", "https://github.com/madworldpay/"))
+assert "-k" not in args and "--insecure" not in args
 assert args[args.index("--proto")+1] == "=https"
 assert args[args.index("--proto-redir")+1] == "=https"
 name = url.rsplit("/", 1)[1]
-emit({"kind":"download","file":name})
+emit({"kind":"download","file":name,"url":url})
 shutil.copyfile(work/"http"/name, args[args.index("-o")+1])
 ''')
-        # For offline developer tests only the release hashes change. The optional
-        # published IPK fixture exercises exactly the embedded production hashes.
-        upstream = os.environ.get("NFQWS_TEST_KEENETIC_RELEASE")
-        web = WEB+"_3.0.24_all_entware.ipk"
-        if upstream:
-            release = Path(upstream)
-            for path in [*(release/"inputs/vendor").glob("*.ipk"), *(release/"keenetic-packages").glob("*.ipk")]:
-                os.symlink(path, f.http/path.name)
-            for abi in ABI:
-                assert all((f.http/name).is_file() for name in self.names(abi))
-        else:
-            start = body.index("nfqws_keenetic_main() {")
-            header, tail = body[:start], body[start:]
-            for abi in ABI:
-                core, _, panel = self.names(abi)
-                begin = tail.index("core_sha=", tail.index("        "+abi+":"))
-                end = tail.index(" ;;", begin)
-                tail = tail[:begin]+"core_sha="+self.asset(core)+"\n            panel_sha="+self.asset(panel)+tail[end:]
-            marker = 'keenetic_stock_asset "$file" '
-            begin = tail.index(marker, tail.index('file="${web}_3.0.24_all_entware.ipk"'))+len(marker)
-            end = tail.index(" ", begin)
-            tail = tail[:begin]+self.asset(web)+tail[end:]
-            body = header+tail
+        for folder in ("opt/lib/php8", "opt/share"):
+            (f.router/folder).mkdir(parents=True)
+        for directory in (f.router/"opt").rglob("*"):
+            if directory.is_dir():
+                directory.chmod(0o755)
+        (f.router/"opt").chmod(0o755)
+        for module in ("openssl", "session"):
+            (f.router/f"opt/lib/php8/{module}.so").touch()
+        f.tool("php-cgi", 'print("ready")', f.router/"opt/bin/php-cgi")
+        f.tool("ip", """
+if sys.argv[1:] == ["-4", "route", "show", "default"]:
+    print("default via 192.0.2.1 dev eth-fixture metric 10")
+else:
+    assert sys.argv[1:] == ["-f", "inet6", "addr", "show", "dev", "eth-fixture"]
+""")
+        # BusyBox stat reports the simulated root-owned Entware files.
+        f.tool("busybox", """
+assert sys.argv[1:3] == ["stat", "-t"]
+p = pathlib.Path(sys.argv[3])
+s = p.stat()
+print(p, s.st_size, s.st_blocks, f"{s.st_mode:x}", 0, 0, s.st_dev, s.st_ino, s.st_nlink)
+""", f.router/"opt/bin/busybox")
+        body = body.replace("for path in /opt /opt/etc", "for path in " + str(f.router/"opt") + " /opt/etc")
+        f.tool("service-status", """
+import shutil
+router = work/"router"
+actor = router/"proc/2456"
+pidfile = router/"opt/var/run/nfqws2.pid"
+action = sys.argv[1]
+if action == "status":
+    print("Service NFQWS2 is running" if pidfile.is_file() else "Service NFQWS2 is stopped")
+elif action == "stop":
+    pidfile.unlink()
+    shutil.rmtree(actor)
+    emit({"kind":"service","action":action})
+elif action == "start":
+    actor.mkdir()
+    (actor/"exe").symlink_to(router/"opt/usr/bin/nfqws2")
+    (actor/"stat").write_text("2456 (nfqws2) S " + "0 " * 18 + "200\\n")
+    pidfile.write_text("2456\\n")
+    emit({"kind":"service","action":action})
+else:
+    raise AssertionError(action)
+""", f.work/"service-status")
         f.installer = f.work/"common-entry.sh"
         f.installer.write_text(body)
 
-    def asset(self, name):
-        def archive(entries):
-            buffer = io.BytesIO()
-            with tarfile.open(fileobj=buffer, mode="w:gz") as stream:
-                for path, data in entries:
-                    member = tarfile.TarInfo(path)
-                    member.uid = member.gid = 1001
-                    member.mtime = 1720000000
-                    if data is None:
-                        member.type = tarfile.DIRTYPE
-                        member.mode = 0o755
-                        stream.addfile(member)
-                    else:
-                        member.size = len(data)
-                        stream.addfile(member, io.BytesIO(data))
-            return buffer.getvalue()
-
-        payload = archive([(".", None), ("./opt", None), ("./opt/etc", None),
-                           ("./opt/etc/stock", None), ("./opt/etc/stock/fixture", name.encode())])
-        data = archive([("debian-binary", b"2.0\n"), ("control.tar.gz", b"fixture-control"),
-                        ("data.tar.gz", payload)])
-        (self.fixture.http/name).write_bytes(data)
-        return hashlib.sha256(data).hexdigest()
-
     def names(self, abi):
-        return [f"{CORE}_1.3.3_{abi}.ipk", WEB+"_3.0.24_all_entware.ipk", f"{PANEL}_{VERSION}_{abi}.ipk"]
+        core_version, panel_version = self.versions[abi]
+        return [f"{CORE}_{core_version}_{abi}.ipk", WEB_FILE, f"{PANEL}_{panel_version}_{abi}.ipk"]
+
+    def install_service_boundary(self):
+        f = self.fixture
+        path = f.router/SERVICE
+        shutil.copyfile(f.work/"service-status", path)
+        path.chmod(0o755)
 
     def set_abi(self, abi):
         self.fixture.state.update(cpu=ABI[abi], arches=f"arch all 100\narch {abi} 150\n")
+
+    def assert_downloads(self, abi):
+        core, web, panel = self.names(abi)
+        prefix = f"{RELEASE_URL}/download/build{self.build}"
+        expected = [f"{RELEASE_URL}/latest/download/{name}" for name in DISCOVERY]
+        expected += [f"{prefix}/{core}",
+                     f"https://github.com/nfqws/nfqws-keenetic-web/releases/download/v3.0.24/{web}",
+                     f"{prefix}/{panel}"]
+        self.assertEqual([v["url"] for v in self.fixture.events], expected)
 
     def test_package_selection_on_all_three_architectures_is_read_only(self):
         f = self.fixture
@@ -173,7 +283,34 @@ shutil.copyfile(work/"http"/name, args[args.index("-o")+1])
                 r = f.execute("--check")
                 self.assertEqual(r.returncode, 0, r.stdout+r.stderr)
                 self.assertIn(f.state["model"], r.stdout)
-                self.assertEqual([v["file"] for v in f.events], self.names(abi))
+                self.assert_downloads(abi)
+
+    def assert_factory_install(self, abi, result):
+        f = self.fixture
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(f"Пакеты Build {self.build} установлены", result.stdout)
+        self.assertTrue((f.router/ENTRY).is_file())
+        core_version, panel_version = self.versions[abi]
+        state = json.loads(f.state_path.read_text())
+        self.assertEqual(state["packages"], {CORE: core_version, WEB: "3.0.24", PANEL: panel_version})
+        config = (f.router/CONFIG).read_text()
+        self.assertIn('ISP_INTERFACE="eth-fixture"', config)
+        self.assertIn("IPV6_ENABLED=0", config)
+        self.assertEqual(list((f.router/"proc").glob("[0-9]*")), [])
+        self.assertTrue(all(row["kind"] != "service" for row in f.events))
+
+    def assert_clean_network_install(self, abi, model):
+        f = self.fixture
+        self.set_abi(abi)
+        f.state["model"] = model
+        self.assert_factory_install(abi, f.execute())
+        self.assertEqual([row["files"] for row in f.events if row["kind"] == "install"], [self.names(abi)])
+
+    def test_clean_arm64_install_from_signed_release(self):
+        self.assert_clean_network_install("aarch64-3.10", "NC-1812")
+
+    def test_clean_big_endian_mips_install_from_signed_release(self):
+        self.assert_clean_network_install("mips-3.4", "KN-1910")
 
     def test_clean_install_uses_usb_asset_then_repeated_install_is_a_noop(self):
         f = self.fixture
@@ -181,16 +318,15 @@ shutil.copyfile(work/"http"/name, args[args.index("-o")+1])
         usb = f.router/"opt/packages"
         usb.mkdir()
         shutil.copyfile(f.http/names[-1], usb/names[-1])
-        r = f.execute()
-        self.assertEqual(r.returncode, 0, r.stdout+r.stderr)
-        self.assertEqual([v["file"] for v in f.events if v["kind"] == "download"], names[:2])
+        self.assert_factory_install("mipsel-3.4", f.execute())
+        self.assertEqual([v["file"] for v in f.events if v["kind"] == "download"], DISCOVERY + names[:2])
         self.assertEqual([v["files"] for v in f.events if v["kind"] in ("--noaction", "install")], [names, names])
         f.state = json.loads(f.state_path.read_text())
         f.log.unlink()
         r = f.execute()
         self.assertEqual(r.returncode, 0, r.stdout+r.stderr)
         self.assertIn("уже установлен", r.stdout)
-        self.assertFalse(f.events)
+        self.assertEqual([v["file"] for v in f.events], DISCOVERY)
 
     def test_keeneticos_prefers_vendor_feed_but_accepts_the_registered_base_abi(self):
         f = self.fixture
@@ -203,7 +339,7 @@ shutil.copyfile(work/"http"/name, args[args.index("-o")+1])
                     f.log.unlink(missing_ok=True)
                     result = f.execute("--check")
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                    self.assertEqual([row["file"] for row in f.events], self.names(abi))
+                    self.assert_downloads(abi)
 
     def test_vendor_feed_needs_its_base_abi_to_accept_an_ipk(self):
         f = self.fixture
@@ -221,27 +357,34 @@ shutil.copyfile(work/"http"/name, args[args.index("-o")+1])
 
     def test_existing_stock_packages_and_newer_web_are_retained(self):
         f = self.fixture
-        f.state["packages"] = {CORE:"1.3.3", WEB:"3.0.25"}
+        f.state["packages"] = {CORE: self.versions["mipsel-3.4"][0], WEB: "3.0.25"}
+        (f.router/CONFIG).write_text("retained owner configuration\n")
+        (f.router/CONFIG).chmod(0o644)
+        self.install_service_boundary()
         r = f.execute()
         self.assertEqual(r.returncode, 0, r.stdout+r.stderr)
         self.assertEqual([v["files"] for v in f.events if v["kind"] == "install"], [[self.names("mipsel-3.4")[-1]]])
+        self.assertEqual((f.router/CONFIG).read_text(), "retained owner configuration\n")
+        self.assertEqual(json.loads(f.state_path.read_text())["packages"][WEB], "3.0.25")
 
     def test_newer_conflicting_broken_or_ambiguous_targets_stop_before_download(self):
         f = self.fixture
-        for changes in [
-            {"packages": {CORE: "1.3.4"}},
-            {"packages": {PANEL: f"1.3.3+b{BUILD}-3"}},
-            {"packages": {"nfqws2-asus": "1"}},
-            {"packages": {PANEL: VERSION}, "status": "install user unpacked"},
-            {"arches": "arch mipsel-3.4 110\narch mips-3.4 110\n"},
-            {"model": "unidentified"},
+        newer_panel = self.version.replace(f"+b{self.build}-", f"+b{int(self.build) + 1}-")
+        for changes, downloads in [
+            ({"packages": {CORE: "1.3.4"}}, DISCOVERY),
+            ({"packages": {PANEL: newer_panel}}, DISCOVERY),
+            ({"packages": {"nfqws2-asus": "1"}}, DISCOVERY),
+            ({"packages": {PANEL: self.version}, "status": "install user unpacked"}, DISCOVERY),
+            ({"arches": "arch mipsel-3.4 110\narch mips-3.4 110\n"}, []),
+            ({"model": "unidentified"}, []),
         ]:
             with self.subTest(changes=changes):
                 original = f.state.copy()
                 f.state.update(changes)
+                f.log.unlink(missing_ok=True)
                 r = f.execute()
                 self.assertNotEqual(r.returncode, 0)
-                self.assertFalse(f.events)
+                self.assertEqual([v["file"] for v in f.events], downloads)
                 f.state = original
 
     def test_changed_package_bytes_never_reach_opkg(self):
@@ -255,6 +398,18 @@ shutil.copyfile(work/"http"/name, args[args.index("-o")+1])
         self.assertIn("Контрольная сумма", r.stderr)
         self.assertTrue(all(v["kind"] == "download" for v in f.events))
 
+    def test_damaged_release_signature_stops_before_any_ipk_download(self):
+        f = self.fixture
+        path = f.http/(PAIR + ".sig")
+        signature = path.read_bytes()
+        self.assertEqual(len(signature), 384)
+        path.unlink()
+        path.write_bytes(signature[:-1] + bytes([signature[-1] ^ 1]))
+        r = f.execute("--check")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("подпись выпуска", r.stderr)
+        self.assertEqual([v["file"] for v in f.events], DISCOVERY)
+
     def test_stock_repack_failure_preserves_installed_packages(self):
         f = self.fixture
         f.tool("tar", 'args=sys.argv[1:]\nif "-tzf" in args: sys.exit(1)\nos.execv("/usr/bin/tar", ["tar", *args])')
@@ -263,12 +418,45 @@ shutil.copyfile(work/"http"/name, args[args.index("-o")+1])
         self.assertIn("подготовить штатный пакет", r.stderr)
         self.assertFalse(any(v["kind"] in ("--noaction", "install") for v in f.events))
 
+    def test_failed_native_upgrade_restores_the_unchanged_running_core(self):
+        f = self.fixture
+        f.state.update(packages={CORE: "1.3.3", WEB: "3.0.25"}, install_error=True)
+        original_files = {CONFIG: b'ISP_INTERFACE="old-lan"\n', ENGINE: b"old engine fixture"}
+        for relative, contents in original_files.items():
+            p = f.router/relative
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(contents)
+            p.chmod(0o644)
+        self.install_service_boundary()
+        original_files[SERVICE] = (f.router/SERVICE).read_bytes()
+        old_actor = f.router/ACTOR
+        old_actor.mkdir()
+        (old_actor/"exe").symlink_to(f.router/ENGINE)
+        (old_actor/"stat").write_text("2456 (nfqws2) S " + "0 " * 18 + "100\n")
+        pidfile = f.router/PIDFILE
+        pidfile.parent.mkdir(parents=True)
+        pidfile.write_text("2456\n")
+
+        r = f.execute()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("opkg сообщил об ошибке", r.stdout + r.stderr)
+        self.assertIn("Запущена прежняя служба NFQWS2", r.stdout)
+        self.assertEqual([row["action"] for row in f.events if row["kind"] == "service"], ["stop", "start"])
+        self.assertEqual((old_actor/"stat").read_text().split()[-1], "200")
+        self.assertEqual(pidfile.read_text(), "2456\n")
+        self.assertEqual(json.loads(f.state_path.read_text())["packages"], f.state["packages"])
+        for relative, contents in original_files.items():
+            self.assertEqual((f.router/relative).read_bytes(), contents)
+        self.assertFalse((f.router/ENTRY).exists())
+
     def test_failed_native_transaction_reports_failure(self):
         f = self.fixture
         f.state["install_error"] = True
         r = f.execute()
         self.assertNotEqual(r.returncode, 0)
         self.assertNotIn("Готово", r.stdout)
+        self.assertIn("opkg сообщил об ошибке", r.stdout + r.stderr)
+        self.assertEqual([row["files"] for row in f.events if row["kind"] == "install"], [self.names("mipsel-3.4")])
         self.assertFalse((f.router/ENTRY).exists())
 
 

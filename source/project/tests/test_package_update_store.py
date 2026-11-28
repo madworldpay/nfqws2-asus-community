@@ -196,6 +196,39 @@ class PackageUpdateStoreTests(unittest.TestCase):
         for directory in ['service-state','quiesced-backup']:
             self.assertFalse((folder/directory/'runtime.conf').exists());self.assertEqual((folder/directory/'operator-note').read_text(),'KEEP')
         self.assertFalse((folder/'quiesce.json').exists())
+    def test_rotation_reclaims_only_sealed_streaming_settings_copies(self):
+        job = self.call([self.reserve()])[0]['id']
+        backup = self.root / 'operations' / job / 'quiesced-backup'
+        backup.mkdir(mode=0o700)
+        code = """
+        require $argv[1].'/update-settings-index.php';
+        $files=[];
+        foreach (['config','linked'] as $name) {
+            $files['etc/nfqws2/'.$name]=['mode'=>0600,'size'=>5,
+                'sha256'=>hash('sha256','saved'),'uid'=>(int)$argv[3],'gid'=>getmygid()];
+        }
+        AsusUpdateSettingsIndex::write($argv[2],$files,[],(int)$argv[3]);
+        AsusUpdateSettingsIndex::commit($argv[2],(int)$argv[3]);
+        """
+        run = subprocess.run([PHP, '-n', '-r', code, str(PUBLIC), str(backup), str(os.getuid())],
+                             capture_output=True, text=True, timeout=10)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        owned = backup / 'etc/nfqws2/config'
+        owned.parent.mkdir(mode=0o700, parents=True)
+        owned.write_bytes(b'saved')
+        owned.chmod(0o600)
+        note = backup / 'operator-note'
+        note.write_bytes(b'KEEP')
+        link = owned.parent / 'linked'
+        link.symlink_to(note)
+        self.call([['update', [job, {'state': 'failed', 'code': 'insufficient_space'}]]])
+        for n in [2, 3]:
+            self.call([self.reserve(n), ['update', ['LAST', {'state': 'failed', 'code': 'download_hash'}]]])
+        self.assertFalse(owned.exists())
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(note.read_bytes(), b'KEEP')
+        self.assertTrue((backup / 'snapshot-v2.json').is_file())
+
     def test_rotation_reclaims_only_predeclared_partial_rollback_snapshot(self):
         import hashlib
         job=self.call([self.reserve()])[0]['id'];folder=self.root/'operations'/job

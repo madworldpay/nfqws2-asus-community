@@ -52,8 +52,7 @@
 <p id="error" role="alert"></p>
 <div id="confirmation" role="dialog" aria-modal="false" aria-labelledby="confirmation-text" hidden><p id="confirmation-text"></p><div class="actions"><button id="confirm-submit" type="button">Продолжить</button><button id="confirm-dismiss" type="button">Отмена</button></div></div>
 </section>
-<section id="progress-section" hidden><h2 id="phase"></h2><progress id="progress" max="100" value="0"></progress><p id="current"></p><p id="matrix"></p><p id="restore"></p>
-<button id="download" type="button">Скачать отчёт</button><button id="share-report" type="button" hidden>Поделиться с Фрэнком</button></section>
+<section id="progress-section" hidden><h2 id="phase"></h2><progress id="progress" max="100" value="0"></progress><p id="current"></p><p id="matrix"></p><p id="restore"></p></section>
 <section id="results-section" hidden><h2 id="results-title">Сравнение</h2><p id="measured-goal"></p><p id="explanation">Роутер сравнил варианты с вашей исходной стратегией и соединением без обхода.</p><p id="generation"></p><p id="custom-summary" hidden></p>
 <div class="result-layout">
   <label for="result-columns" id="result-columns-label">Колонки результатов</label>
@@ -65,6 +64,11 @@
   <div id="result-rounds" class="result-filter-buttons" role="group" aria-label="Прогоны"></div>
 </div>
 <p id="result-feed-status" role="status" hidden></p>
-<div id="results"></div></section>
+<div id="results"></div>
+<div id="result-actions" class="result-actions" hidden>
+  <span id="selected-result-numbers" role="status" hidden></span>
+  <button type="button" id="apply-result" disabled>Применить</button>
+  <button type="button" id="refine-results" disabled>Прокачать (0/5)</button>
+</div></section>
 <footer id="note">После применения проверьте видео, голосовые звонки и другие нужные функции в самих приложениях. Роутер измеряет только доступность сайтов.</footer>
 </main><script type="module" src="picker.js"></script></body></html>

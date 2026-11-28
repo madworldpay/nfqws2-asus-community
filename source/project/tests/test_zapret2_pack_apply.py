@@ -50,7 +50,8 @@ class AvatarPackApplyTests(unittest.TestCase):
                 self.assertEqual(hashlib.sha256(raw).hexdigest(), pin['sha256'])
                 self.assertEqual(len(raw), pin['byte_length'])
                 packaged[name] = raw
-        rows = json.loads((PUBLIC/'zapret2-pack/collections.json').read_bytes())['entries']
+        entries = json.loads((PUBLIC/'zapret2-pack/collections.json').read_bytes())['entries']
+        rows = [row for row in entries if row.get('collection') == 'avatar']
         cases = []
         for row in rows:
             case = root/row['source_id'];resources=case/'resources'

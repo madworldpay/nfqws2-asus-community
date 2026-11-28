@@ -123,9 +123,9 @@ export async function getPackageUpdateNotes(
   signal?: AbortSignal,
 ): Promise<PackageUpdateNotes> {
   const match = installed.match(
-    /^[0-9]+\.[0-9]+\.[0-9]+(?:-asus[1-9][0-9]*\+b([1-9][0-9]*)|-r?([1-9][0-9]*))$/,
+    /^[0-9]+\.[0-9]+\.[0-9]+(?:-asus[1-9][0-9]*\+b([1-9][0-9]*)|-r?([1-9][0-9]*)|\+b([1-9][0-9]*)-[1-9][0-9]*)$/,
   );
-  const from = Number(match?.[1] ?? match?.[2]);
+  const from = Number(match?.[1] ?? match?.[2] ?? match?.[3]);
   if (
     !Number.isSafeInteger(from) ||
     !Number.isSafeInteger(target) ||

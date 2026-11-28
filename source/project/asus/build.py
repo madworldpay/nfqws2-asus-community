@@ -413,6 +413,15 @@ def build_one(cache, output, offline, arch, build_number=None, web_dist=None):
             raise RuntimeError('Unexpected legacy DPI Detector payload')
         # Dormant package data; only the consented installer makes an executable copy.
         core['opt/libexec/nfqws2-asus/optional/dpi-detector-armv5te'] = legacy_dpi, 0o644
+    if arch == 'aarch64-3.10':
+        dpi_spec = json.loads((ROOT/'support/dpi-catalog.json').read_text())['artifacts'][arch]
+        sni_spec = dpi_spec.get('sni_analysis')
+        if sni_spec is not None:
+            sni_dpi = (ROOT/'asus/dpi/sni/dpi-detector-arm64-sni').read_bytes()
+            validate_elf(sni_dpi, target, 'SNI DPI Detector')
+            if len(sni_dpi) != sni_spec['size'] or hashlib.sha256(sni_dpi).hexdigest() != sni_spec['sha256']:
+                raise RuntimeError('Unexpected SNI DPI Detector payload')
+            core['opt/libexec/nfqws2-asus/optional/dpi-detector-arm64-sni'] = sni_dpi, 0o755
     for name in ['worker.sh', 'worker.php', 'cli.php', 'config-worker.sh', 'config-worker.php',
                  'native-state.sh', 'native-common.sh', 'primary-dns.sh', 'recovery.sh',
                  'lifecycle.sh', 'runtime.sh', 'control.sh', 'control.php', 'forwarding.awk', 'hook-edit.awk']:

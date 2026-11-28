@@ -17,13 +17,14 @@ const bundle = await build({ stdin: { resolveDir: web, loader: 'tsx', contents: 
   import React from 'react'; import {createRoot} from 'react-dom/client';
   import {QueryClientProvider} from '@tanstack/react-query';
   import {createRootRoute,createRouter,RouterProvider} from '@tanstack/react-router';
-  import {queryClient} from './src/api/client'; import {Header} from './src/components/Header';
+  import {queryClient} from './src/api/client'; import {App} from './src/components/App';
   import {Layout} from './src/components/Layout'; import {useAppStore} from './src/store/useAppStore';
   useAppStore.setState({auth:true});
-  const routeTree=createRootRoute({component:()=> <Header/>});
+  function Panel() { return <App showFilesTabs={false}/>; }
+  const routeTree=createRootRoute({component:Panel});
   const router=createRouter({routeTree});
   createRoot(document.getElementById('root')).render(<QueryClientProvider client={queryClient}><Layout><RouterProvider router={router}/></Layout></QueryClientProvider>);
-` }, bundle: true, platform: 'browser', format: 'iife', write: false, outfile: '/fixture.js', jsx: 'automatic', external: ['/community/*'],
+` }, bundle: true, platform: 'browser', format: 'iife', write: false, outfile: '/fixture.js', jsx: 'automatic', external: ['/community/*'], loader: { '.py': 'text', '.sh': 'text' },
 tsconfig: web + '/tsconfig.app.json', logLevel: 'silent', define: { 'process.env.APP_VERSION': '"0.1.4"' } });
 let server, browser;
 try {
@@ -47,6 +48,7 @@ try {
     const cmd = params.get('cmd');
     if (measuredOnly) calls.push(Object.fromEntries(params));
     if (cmd === 'status') res.end(JSON.stringify({ status: 0, platform: req.headers['x-platform'], nfqws2: true, anonym: true, authenticated: false, csrf_token: 'fixture', version: '1.3.2-88', service: false }));
+    else if (cmd === 'smartdnsconfigstatus') res.end(JSON.stringify({}));
     else if (measuredOnly && cmd === 'pickerexport') res.end(JSON.stringify({
       raw: measuredRaw, sha256: req.headers['x-damaged'] ? '0'.repeat(64) : measuredHash,
       filename: `NFQWS2_MEASURED_${measured.result}.json`,
@@ -110,7 +112,7 @@ try {
   const platforms = process.env.NFQWS_HEADER_PLATFORM ? [process.env.NFQWS_HEADER_PLATFORM] : ['asus-entware', 'openwrt'];
   assert.ok(platforms.every(value => ['asus-entware', 'openwrt'].includes(value)));
   for (const platform of measuredOnly ? [] : platforms) for (const language of ['ru', 'en']) for (const appearance of ['rabbit', 'classic']) {
-    const page = await browser.newPage({ extraHTTPHeaders: { 'x-platform': platform } });
+    const page = await browser.newPage({ reducedMotion: 'reduce', extraHTTPHeaders: { 'x-platform': platform } });
     const errors = []; page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(({ language, appearance }) => { localStorage.setItem('lang', JSON.stringify(language)); localStorage.setItem('nfqws2-appearance', appearance); }, { language, appearance });
     for (const viewport of [{ width: 1306, height: 900 }, { width: 1024, height: 768 }, { width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1024, height: 500 }]) {
@@ -121,7 +123,7 @@ try {
       await page.locator('header button img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
       const result = await page.locator('header').evaluate(header => {
         const controls = [...header.querySelectorAll('button:not(.rabbit-build-video-trigger),.MuiChip-root')].map(node => { const r = node.getBoundingClientRect(); return { text: node.getAttribute('aria-label') || node.textContent, chip: node.classList.contains('MuiChip-root'), x: r.x, y: r.y, width: r.width, height: r.height }; });
-        const sprites = [...header.querySelectorAll('.rabbit-build-sprite')].map(node => { const r = node.getBoundingClientRect(); return { display: getComputedStyle(node).display, top: r.top, bottom: r.bottom }; });
+        const sprites = header.querySelectorAll('.rabbit-build-sprite').length;
         const r = header.getBoundingClientRect();
         const transfers = [...header.querySelectorAll('button img')].map(image => {
           const r = image.getBoundingClientRect();
@@ -143,9 +145,35 @@ try {
       assert.ok(result.controls.some(control => !control.chip && Math.abs(control.y - chip.y) <= 1), `${label}: Build shares a button row`);
       const rows = [...new Set(result.controls.map(control => Math.round(control.y)))].sort((a, b) => a - b);
       for (let i = 1; i < rows.length; i++) assert.ok(rows[i] - rows[i - 1] <= 45, `${label}: adjacent control rows have compact gaps ${rows}`);
-      if (appearance === 'rabbit') {
-        assert.ok(result.sprites.length && result.sprites.every(sprite => sprite.display === 'block'), `${label}: rabbit visible`);
-        assert.ok(result.sprites.every(sprite => sprite.top >= result.top && sprite.bottom <= result.bottom), `${label}: artwork remains inside the header`);
+      assert.equal(result.sprites, 0, `${label}: the header contains no status artwork`);
+      const tabRow = page.getByRole('tablist');
+      const rabbit = page.locator('.rabbit-build-stage');
+      const compact = viewport.width < 600 || viewport.height <= 600;
+      if (appearance === 'rabbit' && !compact) {
+        await rabbit.waitFor();
+        const [row, navigation, stage, sprite] = await Promise.all([
+          tabRow.boundingBox(), page.locator('.MuiTabs-root').first().boundingBox(),
+          rabbit.boundingBox(), rabbit.locator('.rabbit-build-off').boundingBox(),
+        ]);
+        assert.ok(Math.abs(sprite.width - 100.92544) <= 0.2, `${label}: original sprite width ${sprite.width}`);
+        assert.ok(Math.abs(sprite.height - 151.38816) <= 0.2, `${label}: original sprite height ${sprite.height}`);
+        assert.ok(stage.x >= row.x + row.width - 1, `${label}: rabbit follows the navigation tabs`);
+        if (platform === 'asus-entware') {
+          const [previous, last] = await tabRow.locator('[role=tab],a').evaluateAll(tabs =>
+            tabs.slice(-2).map(tab => ({ left: tab.offsetLeft, right: tab.offsetLeft + tab.offsetWidth }))
+          );
+          assert.ok(Math.abs(last.left - previous.right) <= 1, `${label}: IP health remains beside the preceding tab`);
+        }
+        assert.ok(Math.abs(stage.x + stage.width / 2 - (navigation.x + navigation.width + result.width) / 2) <= 1,
+          `${label}: centered in the space after the tabs`);
+        const seat = sprite.y + 102.5024;
+        assert.ok(Math.abs(seat - row.y - row.height) <= 2, `${label}: the seat meets the navigation strip`);
+        assert.ok(sprite.y + sprite.height > row.y + row.height + 47, `${label}: the off-state feet hang below the strip`);
+        assert.ok(result.controls.every(control => sprite.x >= control.x + control.width - 1 || sprite.y >= control.y + control.height - 1), `${label}: rabbit leaves all header controls clear`);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), `${label}: no horizontal page overflow`);
+        assert.ok(stage.x + stage.width <= result.width + 1, `${label}: rabbit fits the viewport`);
+      } else {
+        assert.equal(await rabbit.count(), 0, `${label}: status artwork is absent in classic and compact views`);
       }
       if (process.env.NFQWS_HEADER_SCREENSHOT_DIR && platform === (process.env.NFQWS_HEADER_PLATFORM || 'openwrt') && language === 'ru' && appearance === 'rabbit') {
         await mkdir(process.env.NFQWS_HEADER_SCREENSHOT_DIR, { recursive: true });

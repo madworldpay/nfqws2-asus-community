@@ -373,6 +373,67 @@ class PackageRollbackTests(unittest.TestCase):
         self.assertEqual(self.call('finalize'),{'error':'rollback_failed'})
         self.assertEqual(self.settings_file.read_text(),'CURRENT CONFIG\n')
 
+    def test_streamed_rollback_over_64_mib_checks_last_copy_and_retains_exact_settings(self):
+        shutil.rmtree(self.settings)
+        history = self.opt / 'etc/nfqws2/strategy-picker'
+        records_per_job = 240
+        for job in range(13):
+            directory = history / f'{job:032x}'
+            directory.mkdir(parents=True)
+            for record in range(records_per_job):
+                (directory / (f'{record:03d}-' + 'x' * 68 + '.json')).write_bytes(b'{}')
+        for index in range(9):
+            # Sparse source fixtures still have real bytes and copy hashes.
+            with (history / f'large-{index}.json').open('wb') as record:
+                record.write(b'{}')
+                record.truncate(8 * 1024 * 1024)
+        tail = history / 'zz-tail.json'
+        tail.write_bytes(b'{}')
+        tail_inode = tail.stat().st_ino
+
+        snapshot = self.call('settings')
+        self.assertIn('value', snapshot, snapshot)
+        self.assertGreater(snapshot['value']['total'], 64 * 1024 * 1024)
+        header = self.settings / 'snapshot-v2.json'
+        self.assertTrue(header.is_file())
+        self.assertFalse((self.settings / 'snapshot.json').exists())
+
+        config = 'etc/nfqws2/nfqws2.conf'
+        factory_blob = 'etc/nfqws2/blobs/new.bin'
+        factory_bytes = b'FACTORY'
+        self.defaults = {
+            config: {'mode': 0o600, 'size': len(factory_bytes), 'sha256': hashlib.sha256(factory_bytes).hexdigest()},
+            factory_blob: {'mode': 0o644, 'size': len(factory_bytes), 'sha256': hashlib.sha256(factory_bytes).hexdigest()},
+        }
+        rollback = self.call('capture')
+        self.assertIn('value', rollback, rollback)
+        self.assertEqual(set(rollback['value']['defaults']), {factory_blob})
+        self.assertEqual(rollback['value']['settings']['sha256'], hashlib.sha256(header.read_bytes()).hexdigest())
+
+        self.package(self.base / 'candidate.ipk', 81, b'candidate executable')
+        candidate = self.opkg(self.base / 'candidate.ipk')
+        self.assertEqual(candidate.returncode, 0, candidate.stdout + candidate.stderr)
+        self.settings_file.write_bytes(b'CURRENT CONFIG\n')
+        blob = self.opt / factory_blob
+        blob.parent.mkdir(exist_ok=True)
+        blob.write_bytes(factory_bytes)
+        blob.chmod(0o644)
+        tail_copy = self.settings / tail.relative_to(self.opt)
+        tail_copy.write_bytes(b'XX')
+        self.assertEqual(self.call('finalize'), {'error': 'rollback_failed'})
+        self.assertEqual(blob.read_bytes(), factory_bytes)
+        self.assertEqual(self.settings_file.read_bytes(), b'CURRENT CONFIG\n')
+        self.assertFalse((self.snapshot / 'quarantine').exists())
+
+        tail_copy.write_bytes(b'{}')
+        restored = self.opkg(self.snapshot / 'package.ipk')
+        self.assertEqual(restored.returncode, 0, restored.stdout + restored.stderr)
+        self.assertEqual(self.call('verify'), {'value': {'version': '1.3.2-asus6+b80', 'verified': True}})
+        self.assertFalse(blob.exists())
+        self.assertEqual(self.settings_file.read_bytes(), b'OWNER CONFIG\n')
+        self.assertEqual(tail.stat().st_ino, tail_inode)
+        self.assertEqual(tail.read_bytes(), b'{}')
+
     def test_writable_learned_list_is_closed_to_known_migration_list_leaf(self):
         migration=self.opt/'etc/nfqws2-asus-migration';lists=migration/'snapshot/lists';lists.mkdir(parents=True,mode=0o700)
         migration.chmod(0o700);(migration/'snapshot').chmod(0o700)

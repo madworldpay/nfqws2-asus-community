@@ -24,7 +24,7 @@ const deviceProfilesHref = '/device-profiles-lab/device-profiles-lab.html';
 
 const strategyPickerHref = panelApi + '?strategy-picker=1';
 
-export const MainTabs = () => {
+export const MainTabs = ({ inPanelNavigation = false } = {}) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
@@ -58,7 +58,7 @@ export const MainTabs = () => {
         sx={{
           display: 'flex',
           alignItems: 'stretch',
-          borderBottom: '1px solid',
+          borderBottom: inPanelNavigation ? 0 : '1px solid',
           borderColor: 'divider',
         }}
       >
@@ -74,6 +74,7 @@ export const MainTabs = () => {
           sx={{
             minHeight: 50,
             flex: 1,
+            minWidth: 0,
           }}
         >
           <Tab

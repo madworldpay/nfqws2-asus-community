@@ -116,7 +116,13 @@ final class AsusShareDns
     {
         $sources=[];$warnings=[];
         try {
-            $managed=isset($this->deps['managed'])?($this->deps['managed'])():(function(){ $s=new AsusSmartDnsStore();return ['draft'=>$s->draft(),'active'=>$s->active()['profile']??null]; })();
+            $managed=isset($this->deps['managed'])?($this->deps['managed'])():(static function(){
+                $store=new AsusSmartDnsStore();
+                $draft=$store->draft();
+                $active=NfqwsPlatform::current()==='keenetic-entware'
+                    ?$store->keeneticProfile():($store->active()['profile']??null);
+                return ['draft'=>$draft,'active'=>$active];
+            })();
             foreach(['active','draft'] as $kind)if(is_array($managed[$kind]??null)) {
                 try {
                     $profile=AsusSmartDnsProfile::normalize($managed[$kind]);$hash=AsusSmartDnsProfile::hash($profile);

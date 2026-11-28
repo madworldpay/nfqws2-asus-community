@@ -4,7 +4,6 @@ import {
   useId,
   useRef,
   useState,
-  type ReactNode,
 } from 'react';
 import { Menu, MenuItem, useMediaQuery } from '@mui/material';
 
@@ -18,12 +17,10 @@ export const RabbitBuildBadge = ({
   state,
   serviceOff,
   confirmServiceOff,
-  children,
 }: {
   state: RabbitBuildState;
   serviceOff: boolean;
   confirmServiceOff: () => Promise<boolean>;
-  children: ReactNode;
 }) => {
   const { t } = useTranslation();
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
@@ -73,7 +70,6 @@ export const RabbitBuildBadge = ({
         : 'rabbit-build-off';
   return (
     <div className="rabbit-build-stage" data-state={state}>
-      <div className="rabbit-build-native">{children}</div>
       {visible && (
         <button
           type="button"

@@ -20,6 +20,12 @@ RAW_SHA = {
     'full_combo': 'ad3672d88dab7a187e14360ac0307e951323b61808bd986b971dfd26632108fe',
     'tcp_oob': 'ffac33e50e459f4b197b64b19f707e282925ae9bc37038cdad0f12aaca26f951',
 }
+AVATAR_IDS = {
+    'tcp_alt1': 'f94ac1feb6be03907445e178',
+    'tcp_hostfake': 'a982d750522f3b2eda4c2fb5',
+    'full_combo': '05d8dff06708190651ad1c70',
+    'tcp_oob': 'd8dcf29d3351df071a21a789',
+}
 BASELINE_SHA = {
     'catalog.json':'ab0c78e7cb1b78c7a4ef7cb61ad3e288ace59a81645f7abf53e30c15ab8e3727',
     'http80.json':'9d4bd22b5936d063f3b3c018d139a108c4e1d4c00e4816620b914c27dece0b28',
@@ -59,6 +65,7 @@ class SupplementalPackTests(unittest.TestCase):
         self.assertEqual([{k:v for k,v in r.items() if k!='source_url'} for r in legacy['entries']],catalog['entries'][:len(legacy['entries'])])
         rows=[r for r in catalog['entries'] if r.get('collection')=='avatar']
         self.assertEqual({r['source_id'] for r in rows},set(RAW_SHA))
+        self.assertEqual({r['source_id']:r['id'] for r in rows},AVATAR_IDS)
         for row in rows:
             self.assertEqual(row['group'],'presets');self.assertEqual(row['kind'],'strategy')
             self.assertEqual(row['sha256'],RAW_SHA[row['source_id']])
@@ -68,6 +75,83 @@ class SupplementalPackTests(unittest.TestCase):
             self.assertNotIn('source_url',row);self.assertEqual(row['unavailable'],[])
             if row['source_id']=='tcp_oob':self.assertEqual(row['title'],'FakeSplit · HTTP/TLS')
         self.assertEqual(len({r['id'] for r in catalog['entries']}),len(catalog['entries']))
+
+    def test_flowseal_presets_resolve_their_exact_bundled_resources(self):
+        expected = {'alt14': 'ALT14', 'fake_tls_auto_alt4': 'FAKE TLS AUTO ALT4'}
+        data = self.additions()
+        rows = [row for row in data['entries'] if row.get('collection') == 'flowseal']
+        self.assertEqual(len(rows), len(expected), 'the Flowseal collection must include both presets')
+        self.assertEqual({row['source_id']: row['title'] for row in rows}, expected)
+        baseline_pool = json.loads((PUBLIC / 'zapret2-pack/resources.json').read_bytes())
+        self.assertFalse(baseline_pool.keys() & data['resources'].keys())
+        pool = baseline_pool | data['resources']
+
+        result = self.php(r"""
+        require $argv[1].'/import-plan.php';
+        $out=[];
+        $owner='ASUS_CLIENTS4="192.0.2.9"'."\n".'ISP_INTERFACE="eth9"'."\n";
+        foreach(AsusZapret2Pack::catalog()['entries'] as $row){
+            if(($row['collection']??null)!=='flowseal')continue;
+            $doc=AsusImportDocument::read(AsusZapret2Pack::documents($row['id']));
+            $selection=['blocks'=>[],'shared'=>[],'ports'=>[],'files'=>[],'dns'=>[],
+                'trusted_lua'=>false,'allow_shared_impact'=>true,'allow_incomplete'=>false];
+            foreach($doc['values'] as $key=>$value){
+                $area=in_array($key,AsusImportConfig::BLOCKS,true)?'blocks':'shared';
+                $selection[$area][]=compact('key','value');
+            }
+            foreach($doc['ports'] as $key=>$value)$selection['ports'][]=compact('key','value');
+            foreach($doc['resources'] as $file)$selection['files'][]=['id'=>$file['id']];
+            $local=[];
+            foreach($doc['package_files'] as $file)$local[]=$file+['state'=>'available','bundled_resource'=>true,
+                'bundled_name'=>$file['name'],'bundled_lua'=>$file['kind']==='lua'];
+            $plan=AsusImportPlan::prepare($doc,$selection,$owner,['files'=>$local,'scan_truncated'=>false],null,'asus-entware');
+            $removed=array_values(array_filter($doc['resources'],fn($file)=>$file['name']==='flowseal-rc-list-google.list'))[0];
+            $incomplete=$doc;
+            $incomplete['resources']=array_values(array_filter($doc['resources'],fn($file)=>$file['id']!==$removed['id']));
+            $selection['files']=array_values(array_filter($selection['files'],fn($file)=>$file['id']!==$removed['id']));
+            $missing=AsusImportPlan::prepare($incomplete,$selection,$owner,['files'=>$local,'scan_truncated'=>false],null,'asus-entware');
+            $out[$row['source_id']]=['row'=>$row,'doc'=>$doc,'plan'=>$plan,'missing'=>$missing];
+        }
+        echo json_encode($out,JSON_THROW_ON_ERROR);
+        """)
+        self.assertEqual(set(result), set(expected))
+        for row in rows:
+            with self.subTest(source_id=row['source_id']):
+                ident = row['source_id']
+                item = result[ident]
+                doc, plan = item['doc'], item['plan']
+                self.assertEqual(item['row']['id'], row['id'])
+                self.assertEqual(item['row']['title'], expected[ident])
+                self.assertEqual((item['row']['group'], item['row']['kind']), ('presets', 'strategy'))
+                self.assertEqual(item['row']['unavailable'], [])
+                self.assertRegex(row['sha256'], r'^[0-9a-f]{64}$')
+                self.assertIn(row['sha256'], doc['context']['comment'])
+
+                resource_ids = data['templates'][row['id']]['resources']
+                all_files = doc['package_files'] + doc['resources']
+                self.assertEqual(doc['package_files'], [])
+                self.assertTrue(doc['audit']['complete'])
+                self.assertEqual(doc['audit']['unresolved'], [])
+                self.assertCountEqual([file['id'] for file in all_files], resource_ids)
+                expected_embedded = {}
+                for file in all_files:
+                    original = pool[file['id']]
+                    self.assertEqual(file['sha256'], original['sha256'])
+                    self.assertEqual(file['byte_length'], original['byte_length'])
+                    if 'data_base64' in original:
+                        raw = base64.b64decode(file['data_base64'], validate=True)
+                        self.assertEqual(len(raw), original['byte_length'])
+                        self.assertEqual(hashlib.sha256(raw).hexdigest(), original['sha256'])
+                        expected_embedded[file['id']] = original['sha256']
+
+                self.assertTrue(plan['ready'], plan['problems'])
+                self.assertEqual(plan['warnings'], [])
+                self.assertEqual({file['id']: file['sha256'] for file in plan['files']}, expected_embedded)
+                self.assertNotIn('RESOURCE_', plan['config'])
+                self.assertIn('ASUS_CLIENTS4="192.0.2.9"', plan['config'])
+                self.assertIn('ISP_INTERFACE="eth9"', plan['config'])
+                self.assertFalse(item['missing']['ready'])
+                self.assertIn('unresolved_file', [p['code'] for p in item['missing']['problems']])
 
     def test_zemidala_catalog_lists_only_eligible_unique_provider_rules(self):
         catalog = self.php("echo json_encode(AsusZapret2Pack::catalog());")
@@ -127,9 +211,10 @@ class SupplementalPackTests(unittest.TestCase):
 
     def test_raw_sources_license_and_dependency_identity_can_be_rechecked_offline(self):
         data=self.additions();collection=data['collections']['avatar']
+        rows=[row for row in data['entries'] if row.get('collection')=='avatar']
         self.assertEqual(collection['commit'],'582e518cddde85187bec0aac9b38dee94f9a4186')
         self.assertEqual(hashlib.sha256(collection['license_text'].encode()).hexdigest(),'7d77b4d431ad88152fab3e33550437729df283dbd9a1dea5ea1776dc8e82b2de')
-        for row in data['entries']:
+        for row in rows:
             source=data['sources'][row['source_id']]
             raw=base64.b64decode(source['data_base64'],validate=True)
             self.assertEqual(hashlib.sha256(raw).hexdigest(),row['sha256'])
@@ -144,7 +229,8 @@ class SupplementalPackTests(unittest.TestCase):
                     asset=next(r for r in pool.values()if r['name']==name)
                     self.assertEqual(asset['sha256'],hashlib.sha256(raw).hexdigest())
                     self.assertEqual(asset['byte_length'],len(raw))
-        for template in data['templates'].values():
+        for row in rows:
+            template=data['templates'][row['id']]
             self.assertEqual({pool[x]['name'] for x in template['resources']},{'zapret-lib.lua','zapret-antidpi.lua'})
             self.assertNotIn('--blob=',template['config'])
 
@@ -183,7 +269,7 @@ class SupplementalPackTests(unittest.TestCase):
 
     def test_arguments_match_originals_except_documented_single_marker_normalization(self):
         data=self.additions()
-        for row in data['entries']:
+        for row in (row for row in data['entries'] if row.get('collection')=='avatar'):
             original=json.loads(base64.b64decode(data['sources'][row['source_id']]['data_base64']))
             program=data['templates'][row['id']]['config'].split('NFQWS_ARGS_CUSTOM="',1)[1].split('"\n',1)[0]
             expected=' --new '.join(x['args']for x in original['profiles']if x['enabled'])
@@ -217,7 +303,7 @@ class SupplementalPackTests(unittest.TestCase):
         for ident in ['0adf38777f40','1c515c0165d9']:
             self.assertIn('permission',deferred[ident]['reason'])
             self.assertNotIn('steps',deferred[ident])
-        full=next(r for r in data['entries']if r['source_id']=='full_combo')
+        full=next(r for r in data['entries']if r.get('collection')=='avatar' and r['source_id']=='full_combo')
         self.assertEqual(full['source_aliases'],['tcp_alt2'])
 
 

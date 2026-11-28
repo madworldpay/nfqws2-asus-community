@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {customMeasurements,customComparison,customScope,targetErrors} from '../webui/web/public/strategy-picker/custom.js';
 import * as customUI from '../webui/web/public/strategy-picker/custom.js';
@@ -149,7 +150,7 @@ async function withUi(check,{preview,plan,mutation,status,job=null,capability=tr
   const element=tagName=>({tagName,hidden:false,disabled:false,checked:false,value:'',textContent:'',childNodes:[],
     listeners:new Map(),classList:{toggle(){}},append(v){this.childNodes.push(v);},replaceChildren(...children){this.childNodes=children;},
     click(){if(this.download)downloads.push(this.download);},
-    addEventListener(type,listener){this.listeners.set(type,listener);}});
+    setAttribute(name,value){this[name]=value;},addEventListener(type,listener){this.listeners.set(type,listener);}});
   const document={hidden:false,documentElement:{lang:'ru'},addEventListener(type,listener){const list=documentEvents.get(type)||new Set();list.add(listener);documentEvents.set(type,list);},removeEventListener(type,listener){documentEvents.get(type)?.delete(listener);},
     createElement:element,getElementById(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);}};
   document.getElementById('search').value='synthesis';document.getElementById('goal-all').checked=true;
@@ -658,14 +659,17 @@ test('Ten custom targets survive preview, comparison and plan; an eleventh is re
   assert.equal(customScope([...hosts,'extra.example.com'],true,'all','ru'),null);
 });
 
-test('JSON report is hidden during active selection and available after terminal publication',async()=>{
-  const job={id:'a'.repeat(32),state:'running',phase:'discovering',restored:false,profiles:[],budget:{cores:4,available_kib:3000000,concurrency:10},search:'synthesis',goal:'all',concurrency:'auto'};
-  await withUi(async ui=>{assert.equal(ui.nodes.get('download').hidden,true);});
+test('Strategy results remain visible without the report download and share buttons',async()=>{
+  for(const tree of ['public','dist']){
+    const page=readFileSync(new URL(`../webui/web/${tree}/strategy-picker/index.html`,import.meta.url),'utf-8');
+    for(const id of ['download','share-report'])assert.equal(page.includes(`id="${id}"`),false,`${tree}: ${id}`);
+  }
   await withUi(async ui=>{
-    assert.equal(ui.nodes.get('download').hidden,true);
-    await ui.update({active:false,job:{...job,state:'completed',phase:'complete',restored:true}});
-    assert.equal(ui.nodes.get('download').hidden,false);
-  },{job});
+    await ui.update({active:false,job:report()});
+    assert.equal(ui.nodes.get('results-section').hidden,false);
+    assert.ok(ui.nodes.get('results').childNodes.length>0);
+    for(const id of ['download','share-report'])assert.equal(ui.nodes.has(id),false,id);
+  });
 });
 
 

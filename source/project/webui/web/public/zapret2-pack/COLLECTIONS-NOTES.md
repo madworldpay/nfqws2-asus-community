@@ -88,3 +88,9 @@ rules require other blobs with unavailable original bytes and are omitted.
 The submitted checks lack the information needed to report our own DPI Detector
 results. Provider labels identify the submitters' reported networks. Regions
 and protocol-specific raw denominators are unknown.
+
+## Flowseal
+
+`ALT14` and `FAKE TLS AUTO ALT4` come from [Flowseal 2.0.0-rc](https://github.com/Flowseal/zapret-discord-youtube/releases/tag/2.0.0-rc), commit `bf168284d61aca3ed4e4b4146399b3673c43c6cb`. The collection retains the exact two Windows source files, license notice and dependency hashes. The router presets expand the common filters inline, omit the Windows launcher and disabled game profiles, and use distinct names for the imported lists and blob bindings. The exact NFQWS2 1.0.8 Lua files are bundled with the presets so importing them does not replace the user's Lua files. Only `FAKE TLS AUTO ALT4` includes the separately pinned `quic-upgrade.lua`.
+
+Local DPI Detector measurements are pending. Date, provider, region, mode, and TCP, HTTP, TLS 1.2, TLS 1.3 and QUIC success ratios are unknown.

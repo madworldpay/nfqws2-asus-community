@@ -49,8 +49,12 @@ main>:not(#results-section){max-width:956px;margin-inline:auto}
 .result-filter-buttons{display:flex;gap:6px;flex-wrap:wrap}
 .result-filter-buttons button{padding:6px 10px;min-height:34px;font-size:13px}
 .result-filter-buttons [aria-pressed=true]{background:#29445e;border-color:#7caacf}
-.result-actions{display:flex;justify-content:flex-end;border-top:1px solid #304156;padding-top:7px;margin-top:8px}
-.result-apply{font-size:13px;padding:4px 10px;min-height:30px}
+.result-actions{display:flex;justify-content:flex-end;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px solid #304156;padding-top:7px;margin-top:8px}
+#result-actions button{font-size:13px;padding:4px 10px;min-height:30px}
+#selected-result-numbers{font-size:13px;color:#a3b3c5;overflow-wrap:anywhere}
+.result-refine-choice{align-items:center;padding:4px;font-size:13px;cursor:pointer}
+.result-refine-choice input{margin:0 5px 0 0}
+.result-refine-choice:has(input:disabled){opacity:.5;cursor:default}
 .result-complete{color:#8fe0b6}
 #round-help{margin-top:8px;font-size:13px}
 #round-help summary{cursor:pointer}

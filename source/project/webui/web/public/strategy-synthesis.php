@@ -296,6 +296,225 @@ final class NfqwsStrategySynthesis
         }
         return $rank;
     }
+    private const REFINEMENT_PROTOCOLS=['http'=>'http','tls12'=>'tls','tls13'=>'tls','quic'=>'quic'];
+
+    /** Stable per-endpoint results, with flaky and unmeasured cells left undecided. */
+    private static function refinementSamples(array $samples,int $minimum):?array
+    {
+        if(!array_is_list($samples)||count($samples)<$minimum||count($samples)>2)return null;
+        $targets=$samples[0]['targets']??null;
+        $context=$samples[0]['context_sha256']??null;
+        foreach([$targets,$context]as $digest)
+            if(!is_string($digest)||!preg_match('/^[a-f0-9]{64}$/D',$digest))return null;
+        $domains=[];$tcp=[];$tcpTotal=$samples[0]['metrics']['tcp']['total']??null;
+        if(!is_int($tcpTotal)||$tcpTotal<1||$tcpTotal>256)return null;
+        foreach($samples as $index=>$sample){
+            $rows=$sample['domains']??null;$passed=$sample['metrics']['tcp']['ok']??null;
+            if(($sample['targets']??null)!==$targets||($sample['context_sha256']??null)!==$context||
+                ($sample['metrics']['tcp']['total']??null)!==$tcpTotal||!is_int($passed)||$passed<0||$passed>$tcpTotal||
+                !is_array($rows)||!$rows||count($rows)>256)return null;
+            $tcp[]=$passed;ksort($rows,SORT_STRING);
+            if($index===1&&array_keys($rows)!==array_keys($domains))return null;
+            foreach($rows as $host=>$row){
+                if(!is_string($host)||!is_array($row))return null;
+                foreach(self::REFINEMENT_PROTOCOLS as $column=>$_){
+                    if(!array_key_exists($column,$row)||($row[$column]!==null&&!is_bool($row[$column])))return null;
+                    $value=$row[$column];
+                    $domains[$host][$column]=$index===0||$domains[$host][$column]===$value?$value:null;
+                }
+            }
+        }
+        return ['targets'=>$targets,'context'=>$context,'domains'=>$domains,'tcp_min'=>min($tcp),'tcp_total'=>$tcpTotal];
+    }
+
+    private static function refinementGoal(string $goal):?array
+    {
+        $selected=NfqwsStrategyPickerGoals::selected($goal);
+        if($goal==='all')return null;
+        return array_fill_keys(array_merge(...array_map(fn($service)=>NfqwsStrategyPickerGoals::DOMAINS[$service],$selected)),true);
+    }
+
+    /** Order a fresh replay without granting acceptance to the archived result. */
+    public static function refinementOpportunity(array $baseline,array $candidate,string $goal):?array
+    {
+        $selected=self::refinementGoal($goal);
+        $before=self::refinementSamples($baseline,2);$after=self::refinementSamples($candidate,2);
+        if($before===null||$after===null||$before['targets']!==$after['targets']||$before['context']!==$after['context']||
+            $before['tcp_total']!==$after['tcp_total']||array_keys($before['domains'])!==array_keys($after['domains']))return null;
+        $gain=0;$lost=0;
+        foreach($before['domains']as $host=>$row)foreach($row as $column=>$prior){
+            $result=$after['domains'][$host][$column];
+            if($prior===true&&$result!==true)$lost++;
+            if($prior===false&&$result===true&&($selected===null||isset($selected[$host])))$gain++;
+        }
+        return $gain>0?[$lost,max(0,$before['tcp_min']-$after['tcp_min']),-$gain]:null;
+    }
+
+    public static function refinementControlsAgree(array $first,array $last):bool
+    {
+        $before=self::refinementSamples($first,2);
+        return $before!==null&&$before===self::refinementSamples($last,2);
+    }
+
+    /** Accept a change only after two comparable, non-regressing measurements. */
+    public static function refinementRank(array $baseline,array $candidate,string $goal,?array $history=null):array
+    {
+        $selected=self::refinementGoal($goal);
+        $before=self::refinementSamples($baseline,2);$after=self::refinementSamples($candidate,2);
+        $incomparable=['eligible'=>false,'reason'=>'incomparable_result','gain'=>0];
+        if($before===null||$after===null||$before['targets']!==$after['targets']||$before['context']!==$after['context']||
+            $before['tcp_total']!==$after['tcp_total']||array_keys($before['domains'])!==array_keys($after['domains']))return $incomparable;
+        $regression=['eligible'=>false,'reason'=>'protocol_regression','gain'=>0];
+        if($after['tcp_min']<$before['tcp_min'])return $regression;
+        if($history!==null){
+            $archived=self::refinementSamples($history,1);
+            if($archived===null)return $incomparable;
+            if($archived['targets']===$before['targets']&&$archived['context']===$before['context']){
+                $protected=$archived['domains'];
+            }else{
+                // Across probe sets compare displayed complete service cells only.
+                $protected=[];
+                foreach(NfqwsStrategyPickerGoals::DOMAINS as $hosts)foreach(self::REFINEMENT_PROTOCOLS as $column=>$_){
+                    foreach($hosts as $host)if(($archived['domains'][$host][$column]??null)!==true)continue 2;
+                    foreach($hosts as $host)$protected[$host][$column]=true;
+                }
+            }
+            foreach($protected as $host=>$row)foreach($row as $column=>$green)
+                if($green===true&&($after['domains'][$host][$column]??null)!==true)return $regression;
+        }
+        $gain=0;
+        foreach($before['domains']as $host=>$row)foreach($row as $column=>$prior){
+            $result=$after['domains'][$host][$column];
+            if($prior===true&&$result!==true)return $regression;
+            if($prior===false&&$result===true&&($selected===null||isset($selected[$host])))$gain++;
+        }
+        return ['eligible'=>$gain>0,'reason'=>$gain>0?'improved':'no_improvement','gain'=>$gain];
+    }
+
+    private static function refinementRule(array $rules,string $axis,string $host):int
+    {
+        foreach($rules as $index=>$rule){
+            if(isset($rule['addresses']))return $index;
+            if($rule['protocol']!==$axis)continue;
+            foreach($rule['domains']as $domain)
+                if($host===$domain||str_ends_with($host,'.'.$domain))return $index;
+        }
+        return count($rules);
+    }
+
+    private static function canSetTlsSni(array $component):bool
+    {
+        return ($component['method']==='fake'||($component['fake']??false)===true)&&
+            ($component['payload']??'default')==='default'&&
+            in_array($component['tls_mod']??'none',['none','random'],true);
+    }
+
+    public static function canRefineMeasuredSni(array $recipe):bool
+    {
+        try{self::compile($recipe);}catch(RuntimeException){return false;}
+        $components=[$recipe['tls']];
+        foreach($recipe['overrides']??[]as $rule){
+            if($rule['protocol']==='tls'&&isset($rule['domains']))$components[]=$rule['component'];
+        }
+        foreach($components as $component){
+            if(!isset($component['window'])&&self::canSetTlsSni($component))return true;
+        }
+        return false;
+    }
+
+    private static function validMeasuredSni(array $names):bool
+    {
+        if(!array_is_list($names)||count($names)>3)return false;
+        $seen=[];
+        foreach($names as $name){
+            if(!is_string($name)||!self::domain($name)||isset($seen[$name]))return false;
+            $seen[$name]=true;
+        }
+        return true;
+    }
+
+    /** Explore one guarded domain rule at a time. The caller binds measured names to the current job. */
+    public static function refinementQueue(array $recipe,array $baseline,array $budget,string $goal,int $limit,array $excluded=[],array $measuredSni=[]):array
+    {
+        if(!self::validMeasuredSni($measuredSni))self::bad();
+        $nameCount=count($measuredSni);
+        $selected=self::refinementGoal($goal);$before=self::refinementSamples($baseline,2);
+        if($before===null||$limit<1)return [];
+        $matrix=self::matrix($budget);$limit=min($limit,$matrix['max_trials']);
+        $required=self::requiredPayloads($recipe);$available=self::budgetPayloads($budget);
+        if(array_diff($required,$available))return [];
+        $rules=$recipe['overrides']??[];$scope=$recipe['custom_scope']??null;
+        if(count($rules)+($scope===null?0:2)>=$matrix['max_rules'])return [];
+        $protected=[];$slots=[];$seen=[];$tlsBases=[];
+        foreach($rules as $rule)foreach($rule['domains']??[]as $host)$protected[$rule['protocol']][$host]=true;
+        foreach($before['domains']as $host=>$row)foreach($row as $column=>$green)
+            if($green===true)$protected[self::REFINEMENT_PROTOCOLS[$column]][$host]=true;
+        $primary=array_fill_keys(array_merge(...array_values(NfqwsStrategyPickerGoals::DOMAINS)),true);
+        $ordered=array_intersect_key($before['domains'],$primary)+$before['domains'];
+        foreach($ordered as $host=>$row){
+            if(($selected!==null&&!isset($selected[$host]))||!self::domain($host))continue;
+            if($scope!==null&&!in_array($host,$scope['protected_domains'],true))continue;
+            foreach($row as $column=>$result){
+                $axis=self::REFINEMENT_PROTOCOLS[$column];
+                if($result!==false||isset($slots[$host][$axis])||$scope!==null&&$axis!=='tls')continue;
+                $index=self::refinementRule($rules,$axis,$host);
+                // A hostlist domain also matches descendants; existing earlier rules still take precedence.
+                foreach($protected[$axis]??[]as $other=>$_)
+                    if(str_ends_with($other,'.'.$host)&&self::refinementRule($rules,$axis,$other)>=$index)continue 2;
+                $active=isset($rules[$index]['domains'])?$rules[$index]['component']:$recipe[$axis];
+                $program=self::component($axis,$active);
+                $slots[$host][$axis]=$index;
+                $seen[$host][$axis][$program]=true;
+                if($nameCount>0&&$axis==='tls'&&self::canSetTlsSni($active))$tlsBases[$host]=$active;
+            }
+        }
+        $options=[];$queue=[];
+        foreach($slots as $axes)foreach($axes as $axis=>$_)
+            $options[$axis]??=self::components($axis,$budget);
+        // Compare each measured name against the existing TLS fake before broadening the search.
+        $steps=$nameCount+max([0,...array_map('count',$options)]);
+        for($step=0;$step<$steps;$step++)foreach($slots as $host=>$axes)foreach($axes as $axis=>$index){
+            if($step<$nameCount){
+                if($axis!=='tls'||!isset($tlsBases[$host]))continue;
+                $component=$tlsBases[$host];
+                $component['tls_sni']=$measuredSni[$step];
+            }else $component=$options[$axis][$step-$nameCount]??null;
+            // These methods can also change the launcher's global hostname cache.
+            if($component===null||$component['method']==='syndata'||isset($component['window']))continue;
+            $program=self::component($axis,$component);
+            if(isset($seen[$host][$axis][$program]))continue;
+            $seen[$host][$axis][$program]=true;
+            $child=$recipe;$child['overrides']=$rules;
+            array_splice($child['overrides'],$index,0,[['protocol'=>$axis,'domains'=>[$host],'component'=>$component]]);
+            if(array_diff(self::requiredPayloads($child),$available))continue;
+            if($excluded!==[]&&($excluded[self::key($child)]??false)===true)continue;
+            $queue[]=$child;if(count($queue)===$limit)return $queue;
+        }
+        return $queue;
+    }
+
+    /** Return the unchanged TLS control followed by its one-domain SNI variants. */
+    public static function measuredSniQueue(array $runs,string $goal,array $names):array
+    {
+        if(!$names||!self::validMeasuredSni($names))return [];
+        $control=self::blank();
+        $template=$control;
+        $template['tls']=['method'=>'fake','fooling'=>'seq','repeats'=>2,'tls_mod'=>'random'];
+        // The refinement selector already enforces paired TLS failure, goal order and green descendants.
+        // Its global fake is only a selector input. Both measured recipes use the domain override.
+        $rule=self::refinementQueue($template,$runs,[],$goal,1,[],[$names[0]])[0]['overrides'][0]??null;
+        if(!isset($rule['component']['tls_sni']))return [];
+        unset($rule['component']['tls_sni']);
+        $control['overrides']=[$rule];
+        $queue=[$control];
+        foreach($names as $name){
+            $candidate=$control;
+            $candidate['overrides'][0]['component']['tls_sni']=$name;
+            $queue[]=$candidate;
+        }
+        return $queue;
+    }
+
     /** Exploratory priority only; one run is never repeated quality evidence. */
     public static function bestImprovements(array $observations,array $control,string $goal='all',int $limit=3):array
     {
@@ -336,6 +555,47 @@ final class NfqwsStrategySynthesis
             $out[]=$row['recipe'];$seen[$key]=true;$protocols[$row['protocols']]=true;if(count($out)>=$limit)return $out;
         }
         return $out;
+    }
+    /** Compare each endpoint across comparable HTTPS samples. Discovery may nominate a recipe from one sample. */
+    public static function serviceAvailability(array $runs,string $goal,int $samples=2):array
+    {
+        $incomparable=['eligible'=>false,'reason'=>'incomparable_result','gain'=>0,'services'=>[]];
+        if(!in_array($samples,[1,2],true)||!array_is_list($runs)||count($runs)!==$samples)return $incomparable;
+        $targets=$runs[0]['targets']??null;$context=$runs[0]['context_sha256']??null;
+        foreach([$targets,$context] as $digest)
+            if(!is_string($digest)||!preg_match('/^[a-f0-9]{64}$/D',$digest))return $incomparable;
+        foreach($runs as $run)
+            if(($run['targets']??null)!==$targets||($run['context_sha256']??null)!==$context)return $incomparable;
+        $selected=NfqwsStrategyPickerGoals::selected($goal);$available=[];
+        foreach($selected as $service){
+            $complete=true;
+            foreach(NfqwsStrategyPickerGoals::DOMAINS[$service] as $host){
+                $tls12=true;$tls13=true;
+                foreach($runs as $run){
+                    $row=$run['domains'][$host]??null;
+                    if(!is_array($row)||!array_key_exists('tls12',$row)||!array_key_exists('tls13',$row))return $incomparable;
+                    $tls12=$tls12&&$row['tls12']===true;
+                    $tls13=$tls13&&$row['tls13']===true;
+                }
+                $complete=$complete&&($service==='youtube'?$tls12&&$tls13:$tls12||$tls13);
+            }
+            if($complete)$available[]=$service;
+        }
+        $confirmed=$samples===2&&count($available)===count($selected);
+        return ['eligible'=>$confirmed,'reason'=>$confirmed?'services_available':'services_unconfirmed','gain'=>count($available),'services'=>$available];
+    }
+    public static function bestAvailableRecipe(array $observations,string $goal,int $samples):?array
+    {
+        $best=null;$priority=null;$blank=self::key(self::blank());
+        foreach(self::usable($observations) as $row){
+            $recipe=$row['recipe'];
+            if(($recipe['basis']??'empty')!=='empty'||isset($recipe['custom_scope'])||self::key($recipe)===$blank)continue;
+            $rank=self::serviceAvailability($row['runs'],$goal,$samples);
+            if($rank['gain']===0)continue;
+            $score=[$rank['gain'],-self::cost($recipe)];
+            if($priority===null||$score>$priority){$best=$recipe;$priority=$score;}
+        }
+        return $best;
     }
     public static function youtubeTls12Complete(array $runs):bool
     {
@@ -390,16 +650,61 @@ final class NfqwsStrategySynthesis
         }
         return $best;
     }
-    public static function youtubeScopedCandidate(array $observations,array $control):?array
+    public static function youtubeScopedCandidate(array $observations,array $control,?array $budget=null,array $excluded=[]):?array
     {
+        if($budget!==null&&($child=self::youtubeScopedChild($observations,$budget,$excluded))!==null)return $child;
         if(self::youtubeTls12Complete($control['runs']??[]))return null;
         $whole=self::mainServicesCandidate($observations,$control,1);
         if($whole===null||$whole['tls']['method']==='pass'||$whole['overrides'])return null;
         $recipe=self::blank();
         $recipe['overrides'][]=['protocol'=>'tls','domains'=>NfqwsStrategyPickerGoals::DOMAINS['youtube'],'component'=>$whole['tls']];
-        self::compile($recipe);
-        return $recipe;
+        return isset($excluded[self::key($recipe)])?null:$recipe;
     }
+
+    /** Probe a different TLS component on YouTube while keeping the measured parent's other rules. */
+    private static function youtubeScopedChild(array $observations,array $budget,array $excluded):?array
+    {
+        $hosts=NfqwsStrategyPickerGoals::DOMAINS['youtube'];$maxRules=self::matrix($budget)['max_rules'];
+        $parent=null;$priority=null;
+        foreach(self::usable($observations)as $row){
+            $recipe=$row['recipe'];$runs=$row['runs'];
+            if(($recipe['basis']??'empty')!=='empty'||isset($recipe['custom_scope'])||
+                count($recipe['overrides']??[])>=$maxRules||self::key($recipe)===self::key(self::blank()))continue;
+            $rank=self::serviceAvailability($runs,NfqwsStrategyPickerGoals::MAIN_SERVICES,count($runs));
+            if($rank['gain']===0)continue;
+            $deficit=false;
+            foreach($runs as $run)foreach($hosts as $host){
+                $tls12=$run['domains'][$host]['tls12']??null;
+                if(!is_bool($tls12))continue 3;
+                if(!$tls12)$deficit=true;
+            }
+            if(!$deficit)continue;
+            $score=[$rank['gain'],-self::cost($recipe)];
+            if($priority===null||$score>$priority){$parent=$recipe;$priority=$score;}
+        }
+        if($parent===null)return null;
+
+        $active=[];
+        foreach($hosts as $host){
+            $component=$parent['tls'];
+            foreach($parent['overrides']??[]as $rule){
+                if($rule['protocol']!=='tls')continue;
+                foreach($rule['domains']as $domain)if($host===$domain||str_ends_with($host,'.'.$domain)){
+                    $component=$rule['component'];break 2;
+                }
+            }
+            $active[]=self::component('tls',$component);
+        }
+        foreach(self::components('tls',$budget)as $component){
+            $program=self::component('tls',$component);
+            if($component['method']==='pass'||array_unique($active)===[$program])continue;
+            $recipe=$parent;
+            $recipe['overrides']=[['protocol'=>'tls','domains'=>$hosts,'component'=>$component],...($parent['overrides']??[])];
+            if(!isset($excluded[self::key($recipe)]))return $recipe;
+        }
+        return null;
+    }
+
     public static function finalistPriority(array $original,array $zero,array $recipe,bool $mainServices):array
     {
         // A rejected variant can still explain the result. Prefer one that
@@ -433,7 +738,7 @@ final class NfqwsStrategySynthesis
     private static function bad():never{throw new RuntimeException('invalid_synthesis_recipe');}
     private static function component(string $protocol,array $c):string
     {
-        if(!isset(self::METHODS[$protocol])||array_diff(array_keys($c),['method','pos','fake','fooling','repeats','seqovl','window','host','payload','tls_mod']))self::bad();
+        if(!isset(self::METHODS[$protocol])||array_diff(array_keys($c),['method','pos','fake','fooling','repeats','seqovl','window','host','payload','tls_mod','tls_sni']))self::bad();
         if(array_key_exists('window',$c)&&($protocol!=='tls'||$c['window']!==1))self::bad();
         $m=$c['method']??null;if(!is_string($m)||!in_array($m,self::METHODS[$protocol],true))self::bad();
         $pos=$c['pos']??'1,midsld';$fake=$c['fake']??false;$fool=$c['fooling']??'none';$n=$c['repeats']??1;$overlap=$c['seqovl']??0;
@@ -441,12 +746,19 @@ final class NfqwsStrategySynthesis
         if(!is_string($pos)||!in_array($pos,self::POSITIONS,true)||!is_bool($fake)||!is_int($n)||!in_array($n,[1,2,3,4,5,6],true)||!is_int($overlap)||!in_array($overlap,self::OVERLAPS,true)||!is_string($fool)||!in_array($fool,$protocol==='quic'?['none','autottl']:self::FOOLING,true)||!is_string($host)||!in_array($host,self::HOSTS,true)||!is_string($payload)||!in_array($payload,array_merge(['default','zero64'],array_keys(self::packagedPayloads())),true)||!is_string($mod)||!isset(self::TLS_MODS[$mod]))self::bad();
         $seg=in_array($m,['multisplit','multidisorder','fakedsplit','fakeddisorder'],true);
         if((isset($c['pos'])&&!$seg)||($overlap&&!in_array($m,['multisplit','multidisorder'],true))||($fake&&($protocol==='quic'||in_array($m,['pass','syndata','tls_client_hello_clone','send'],true)))||($m==='pass'&&array_diff(array_keys($c),['method','window']))||isset($c['host'])&&$m!=='hostfakesplit'||isset($c['tls_mod'])&&($protocol!=='tls'||$m!=='fake'&&!$fake)||isset($c['payload'])&&$m!=='fake'&&!$fake||isset(self::packagedPayloads()[$payload])&&!str_starts_with($payload,$protocol==='quic'?'quic_':'tls_'))self::bad();
+        $sni='';
+        if(array_key_exists('tls_sni',$c)){
+            if($protocol!=='tls'||!self::canSetTlsSni($c)||!is_string($c['tls_sni'])||!self::domain($c['tls_sni']))self::bad();
+            $sni='sni='.$c['tls_sni'];
+        }
         if($m==='pass')return '--lua-desync=pass';
         if($m==='send'){if(array_diff(array_keys($c),['method']))self::bad();return '--lua-desync=send:ipfrag:ipfrag_pos_udp=8';}
         if($m==='syndata'){if(array_diff(array_keys($c),['method']))self::bad();return '--lua-desync=syndata';}
         $f=['none'=>'','seq'=>':tcp_seq=10000','seq1000'=>':tcp_seq=1000','seq2'=>':tcp_seq=2','seqnegative'=>':tcp_seq=-10000','seqlarge'=>':tcp_seq=10000000','ack'=>':tcp_ack=-66000','badsum'=>':badsum','md5'=>':tcp_md5','ts'=>':tcp_ts=-600000:tcp_ts_up','ts1500'=>':tcp_ts=-1500:tcp_ts_up','ts5000'=>':tcp_ts=-5000:tcp_ts_up','autottl'=>':ip_autottl=-2,3-20:ip6_autottl=-2,3-20'][$fool];
         $blob=$payload==='default'?'fake_default_'.($protocol==='tls'?'tls':($protocol==='http'?'http':'quic')):($payload==='zero64'?'0x'.str_repeat('00',64):'synthesis_'.$payload);
-        $modifier=$mod==='none'?'':':tls_mod='.self::TLS_MODS[$mod];
+        $mods=self::TLS_MODS[$mod];
+        if($sni!=='')$mods.=($mods===''?'':',').$sni;
+        $modifier=$mods===''?'':':tls_mod='.$mods;
         $prefix=$fake?'--lua-desync=fake:blob='.$blob.$modifier.$f.':repeats='.$n.' ':'';
         if($m==='fake')return '--lua-desync=fake:blob='.$blob.$modifier.$f.':repeats='.$n;
         if($m==='tls_client_hello_clone')return '--lua-desync=tls_client_hello_clone:blob=fake_default_tls:fallback=fake_default_tls --lua-desync=fake:blob=fake_default_tls'.$f.':repeats='.$n;

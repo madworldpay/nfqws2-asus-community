@@ -6,25 +6,24 @@ Choose 2–10 consecutive runs. The default is two. Enter the number of concurre
 
 Selection requires DPI Detector and common strategy mode with AUTO or LIST.
 
-1. Open **Strategy selection**. Choose **Develop a strategy**, the request pool and **Number of runs — 2 to 10**.
-2. Keep **All services**, or select the services you need. Adding custom sites is optional.
+1. Open **Strategy selection**. Choose **Create a new strategy**, the number of concurrent checks and **Number of runs — 2 to 10**.
+2. Keep the default **Main services**, choose **All services**, or select the services you need. Adding custom sites is optional.
 3. Click **Start selection**, check the goals, request pool and run count, then **Continue**. Subsequent runs start automatically after restoring settings and rechecking conditions.
 4. Wait for the result and **Original settings restored**. Use **Stop and restore** to cancel. Closing the tab also starts restoration.
-5. If the panel recommends replacing the original strategy, choose **Apply this strategy** and confirm. To transfer the result, choose **Download strategy with files**, then open the JSON through the panel's regular import.
+5. Open **Run 1**, **Run 2**, or another run to see its numbered cards. Complete results such as `2/2` are highlighted. Choose one eligible card and click **Apply** to use it. Choose up to five eligible cards across runs and click **Refine** to check improvements. The selected card numbers appear beside the buttons.
 
-**No confirmed improvement** means the comparison finished without a recommendation to replace the original strategy. On failure, the panel shows the reason and restoration state. An unconfirmed restoration blocks a new run; **Download report** remains available.
+**No confirmed improvement** means the comparison finished without a recommendation to replace the original strategy. On failure, the panel shows the reason and restoration state. An unconfirmed restoration blocks a new run.
 
 Custom sites accept up to **10 public domains or IPv4 addresses**. The adjacent availability button transfers the list to diagnostics: choose DNS and start the checks manually. It does not change the strategy or start generation.
 
 An **assembled strategy** is the final candidate built from tested components. “Without bypass methods” means an ordinary connection control, not a discovered bypass. Repeating selection may improve the result as network conditions change, but there is no guarantee; wait for the current run to finish and restore first.
 
-The JSON report becomes available after completion, cancellation or failure and stays hidden while selection is running. **Share with Frank** beside report and strategy downloads opens a review of the same file, with its original name and contents. Sending requires a separate confirmation; applying a strategy remains a separate action.
 
 Two runs are the minimum and the default. Choose a third or later run beforehand if needed. Every run takes fresh measurements; useful methods guide the next search. An error, cancellation or unconfirmed restoration stops the series. The final report shows the selected best result and a summary of every run. Improvement is not guaranteed; applying a strategy is a separate step.
 
 ## How the matrix works
 
-The standalone generator does not require the catalog. Its embedded zapret2 1.0.7 method grammar covers HTTP transformations, TCP splitting/disorder, fake prefixes with valid fooling, split positions and bounded repeats. It assembles independent HTTP/TLS/QUIC components from measurements on this connection, with specific domain overrides before the general AUTO fallback where appropriate. It never generates executable Lua; verified standard libraries and engine-provided blobs are used.
+The standalone generator does not require the catalog. Its embedded zapret2 method grammar covers HTTP transformations, TCP splitting/disorder, fake prefixes with valid fooling, split positions and bounded repeats. It assembles independent HTTP/TLS/QUIC components from measurements on this connection, with specific domain overrides before the general AUTO fallback where appropriate. It never generates executable Lua; verified standard libraries and engine-provided blobs are used.
 
 The matrix varies methods and parameters without allocating every combination. It rechecks a few successful methods and reserves other slots for new candidates informed by previous coverage. New candidates start from an empty basis; the original configuration is used for comparison and restoration. Every candidate receives the same warm-up before measurement. Small or busy devices get up to 16 exploratory candidates, larger devices 24; custom-site runs get up to 11. Leading candidates and the final assembly are measured repeatedly. One run does not exhaust the matrix.
 
@@ -58,7 +57,7 @@ Optional extended search currently tests at most three bounded separate and comb
 
 Connections can briefly interrupt while profiles switch. Leaving the selection screen or closing the page starts restoration. You can also choose “Stop and restore”. Original settings and the former service state are restored after comparison. DNS settings, interfaces, IPv6 and client exclusions are preserved. A recommendation requires a separate “Apply” action, which checks the original configuration and resource fingerprints again under the shared writer lock. Existing original resource files are preserved.
 
-Download the JSON report directly to your device, including after cancellation or failure. Unconfirmed recovery blocks further changes. Automatic restoration never overwrites foreign configuration edits.
+Unconfirmed recovery blocks further changes. Automatic restoration never overwrites foreign configuration edits.
 
 After applying, check video playback and seeking, games and your actual applications. A successful YouTube domain check does not prove video playback. Keeping the original strategy when no improvement is confirmed is a normal outcome.
 
@@ -66,7 +65,7 @@ Before starting, confirmation names the search method and exact service selectio
 
 ## Selection goal
 
-“All services” is the default. Select one or more of YouTube, Discord, Instagram and Torrent trackers to rank only improvements in their fixed native domain checks. Telegram and MTProto settings are excluded. An unrelated TCP improvement cannot win this mode, and an improvement in one selected service cannot hide a regression in another. Global TLS and previously successful YouTube checks remain protected. The full control test set is retained.
+“Main services” (YouTube, Discord and Instagram) is the default. Select one or more of YouTube, Discord, Instagram and Torrent trackers to rank only improvements in their fixed native domain checks. Telegram and MTProto settings are excluded. An unrelated TCP improvement cannot win this mode, and an improvement in one selected service cannot hide a regression in another. Global TLS and previously successful YouTube checks remain protected. The full control test set is retained.
 
 The goal is fixed at admission and recorded in the report alongside per-service HTTP/TLS/QUIC counts. Domain checks do not verify YouTube playback, Discord voice sessions or Instagram feeds. When the checks do not confirm an improvement, the original strategy is retained. Verify the features you use in your apps after applying.
 
@@ -74,4 +73,3 @@ The winning AUTO list is frozen after stopping its daemon, before later recipes 
 
 The normal signed technical channel remains available for diagnosis and closure during selection or recovery; its existing sign-in, CSRF and invitation checks still apply. Configuration mutations remain blocked.
 
-After repeat validation, the result window offers **“Add torrent tracker websites”**, off by default. It extends only the generated HTTPS method to nnmclub.to, rutracker.org, rutor.info and tapochek.net. Excludes, HTTP, QUIC and specific domain overrides remain intact. The displayed measurements describe the base strategy before the extension; repeat the website checks after adding it. Downloads include the referenced lists and standard Lua in one kit; referenced built-in blobs ship with the engine.

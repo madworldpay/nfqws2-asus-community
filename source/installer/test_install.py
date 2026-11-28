@@ -16,6 +16,57 @@ INSTALLER = ROOT / 'install.sh'
 VERSION = '1.3.2-asus6+b67'
 
 
+class InstallerDownloadLimitTests(unittest.TestCase):
+    def test_download_bounds_with_an_existing_background_install_log(self):
+        source = INSTALLER.read_text()
+        downloads = re.findall(r'^download\(\) \{\n.*?^\}', source, re.M | re.S)
+        self.assertEqual(len(downloads), 2)
+        shells = [['/bin/sh']]
+        if busybox := shutil.which('busybox'):
+            shells.append([busybox, 'ash'])
+        for download in downloads:
+            for shell in shells:
+                for client in ('CURL', 'WGET'):
+                    for size in (525, 1025):
+                        with self.subTest(shell=shell, client=client, size=size), tempfile.TemporaryDirectory() as temp:
+                            directory = Path(temp)
+                            downloader = directory / 'downloader'
+                            downloader.write_text(
+                                '#!/bin/sh\n'
+                                'printf "%s\\n" "transfer progress" >&2\n'
+                                'while [ "$#" -gt 1 ]; do\n'
+                                '    case "$1" in -o|-O) destination=$2; break;; esac\n'
+                                '    shift\n'
+                                'done\n'
+                                'head -c "$PAYLOAD_BYTES" /dev/zero > "$destination"\n'
+                            )
+                            downloader.chmod(0o700)
+                            journal = directory / 'install.log'
+                            original = b'x' * 2048
+                            journal.write_bytes(original)
+                            payload = directory / 'manifest'
+                            environment = dict(os.environ, CURL='', WGET='', PAYLOAD_BYTES=str(size))
+                            environment[client] = str(downloader)
+                            command = (
+                                'ulimit -c 0\n'
+                                'fail() { printf "%s\\n" "$1" >&2; exit 1; }\n'
+                                f'{download}\ndownload https://example.com/manifest "$1" 1024'
+                            )
+                            with journal.open('ab') as log:
+                                result = subprocess.run(
+                                    [*shell, '-c', command, 'download-test', str(payload)],
+                                    stdout=log, stderr=log, env=environment, timeout=5,
+                                )
+                            self.assertTrue(journal.read_bytes().startswith(original))
+                            if size <= 1024:
+                                self.assertEqual(result.returncode, 0, journal.read_bytes()[len(original):])
+                                self.assertEqual(payload.stat().st_size, size)
+                            else:
+                                self.assertNotEqual(result.returncode, 0)
+                                if payload.exists():
+                                    self.assertLessEqual(payload.stat().st_size, 1024)
+
+
 class InstallerTests(unittest.TestCase):
     def setUp(self):
         self.installer=INSTALLER
@@ -76,7 +127,9 @@ if action in ['update','install']:
     assert tmp_dir.parent.parent==work/'router/opt/tmp', tmp_dir
 if action=='print-architecture':print(state['arches'],end='')
 elif action=='status':
-    if state['version']:print('Package: nfqws2-asus\nVersion: '+state['version']+'\nStatus: '+state.get('package_status','install ok installed')+'\n')
+    if args[1]=='nfqws-asus-web':
+        if state.get('legacy_panel'):print('Package: nfqws-asus-web\nVersion: 1\nStatus: install user installed\n')
+    elif state['version']:print('Package: nfqws2-asus\nVersion: '+state['version']+'\nStatus: '+state.get('package_status','install ok installed')+'\n')
 elif action=='compare-versions':
     def number(v):return int(v.rsplit('+b',1)[1])
     sys.exit(0 if number(args[1])>number(args[3]) else 1)
@@ -284,7 +337,7 @@ print(digest+'  '+name)
         return [self.router/'opt/bin/busybox',self.router/'bin/busybox',
                 self.router/'opt/libexec/nfqws2-asus/busybox']
 
-    def execute(self, *args):
+    def execute(self, *args, answer=None):
         self.assertTrue(self.installer.is_file(), 'The one-command installer has not been implemented')
         self.state_path.write_text(json.dumps(self.state))
         enabled = self.router / 'tmp/nfqws2-asus/enabled'
@@ -312,6 +365,7 @@ print(digest+'  '+name)
         script.write_text(text)
         shell = ['/bin/busybox', 'ash'] if os.environ.get('INSTALL_TEST_BUSYBOX') else ['/bin/sh']
         result = subprocess.run(shell + [str(script)] + list(args), env={**os.environ, 'INSTALL_FIXTURE': str(self.work)},
+                                input=answer,
                                 text=True, capture_output=True, timeout=15)
         if self.state.get('interrupt_parent'):
             end=time.monotonic()+5
@@ -446,11 +500,41 @@ else:os.execv('/bin/busybox',['/bin/busybox']+sys.argv[1:])
         self.assertEqual(self.installs(),[])
         self.assertFalse(any(x['kind']=='service' for x in self.events))
 
+    def test_legacy_standalone_panel_decline_prevents_package_install(self):
+        self.state['legacy_panel'] = True
+        result = self.execute(answer='нет\n')
+        self.assertIn('старую отдельную панель', result.stderr)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(any(event['kind'] in ('install', 'dependency') for event in self.events))
+
+    def test_legacy_standalone_panel_accept_runs_normal_install(self):
+        self.state['legacy_panel'] = True
+        for answer in ('да\n', '\n'):
+            with self.subTest(answer=answer):
+                self.log.unlink(missing_ok=True)
+                result = self.execute(answer=answer)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn('старую отдельную панель', result.stderr)
+                self.assertTrue(any(event['kind'] == 'install' for event in self.events))
+
     def test_first_install_selects_aarch64_and_keeps_processing_off(self):
         r = self.execute()
         self.assertEqual(r.returncode, 0, r.stdout+r.stderr)
         self.assertEqual(self.installs(), [{'kind':'install','asset':f'nfqws2-asus_{VERSION}_aarch64-3.10.ipk','no_start':'1'}])
         self.assertIn('http://192.168.50.1:90', r.stdout)
+
+    def test_first_asus_install_reads_combined_release_checksums(self):
+        sums = self.http / 'SHA256SUMS'
+        with sums.open('a') as out:
+            out.write(f"{'a' * 64}  nfqws2-keenetic_1.3.3+community108-1_aarch64-3.10.ipk\n")
+            out.write(f"{'b' * 64}  nfqws2-keenetic-community_1.3.3+b109-3_aarch64-3.10.ipk\n")
+
+        result = self.execute()
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.installs(), [
+            {'kind': 'install', 'asset': f'nfqws2-asus_{VERSION}_aarch64-3.10.ipk', 'no_start': '1'},
+        ])
 
     def test_first_install_without_mktemp(self):
         self.tool('mktemp', 'sys.exit(127)')

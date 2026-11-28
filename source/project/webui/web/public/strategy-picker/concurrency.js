@@ -21,11 +21,23 @@ export function recordedPool(job){
   const c={requested:'auto',effective:job?.budget?.concurrency};
   return poolDescription(c)===null?null:c;
 }
-export function planSelection({search,extended,goal,custom,requested,rounds=search==='synthesis'?'2':'1'}){
+export const refinementLimit=5;
+export function validRefinementSeed(seed){
+  const id=value=>typeof value==='string'&&/^[a-f0-9]{32}$/.test(value);
+  const results=seed?.seed_results;
+  return id(seed?.seed_job)&&Array.isArray(results)&&results.length>0&&results.length<=refinementLimit&&
+    results.every(id)&&new Set(results).size===results.length;
+}
+export function planSelection({search,extended,goal,custom,requested,seed=null,rounds=search==='synthesis'?'2':'1'}){
   if(poolChoice(requested)===null)return null;
-  const count=roundChoice(rounds);if(count===null||search==='synthesis'&&count<2||search!=='synthesis'&&count!==1)return null;
+  const count=roundChoice(rounds);
+  if(count===null||search!=='synthesis'&&count!==1)return null;
+  if(seed!==null){
+    if(search!=='synthesis'||extended||custom||!validRefinementSeed(seed)||count!==seed.seed_results.length)return null;
+  }else if(search==='synthesis'&&count<2)return null;
   const s={search,extended,goal};if(requested!=='auto')s.concurrency=requested;
   if(count>1)s.rounds=count;
+  if(seed!==null){s.seed_job=seed.seed_job;s.seed_results=[...seed.seed_results];}
   if(custom){
     const targets=customTargetIdentity(custom.hosts);if(targets===null||typeof custom.only!=='boolean')return null;
     s.custom_hosts=[...custom.hosts].sort();s.custom_only=custom.only;

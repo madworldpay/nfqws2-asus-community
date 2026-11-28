@@ -47,6 +47,14 @@ for(const native of ['1.3.2-69','1.3.2-r69']){
  assert.deepEqual(nativeNotes.releases.map(r=>r.build),[70,71]);
 }
 
+// Keenetic package revisions identify a package within a global Build.
+pages([[release(126),release(128),release(129),release(127)]]);
+assert.deepEqual(await getPackageUpdateNotes('1.3.2+b126-1',128),{
+ from_build:126,to_build:128,complete:true,
+ releases:[{build:127,notes:'Changes 127'},{build:128,notes:'Changes 128'}],
+});
+assert.equal(calls.length,1);
+
 // Do not claim a complete changelog when target/middle text is missing or the
 // fetch is bounded before the last page. Never invent a missing Build.
 pages([[release(70)]]);
@@ -63,6 +71,9 @@ assert.equal(calls.length,4);
 pages([[release(71)]]);
 await assert.rejects(getPackageUpdateNotes('unknown',71));
 await assert.rejects(getPackageUpdateNotes('1.3.2-asus6+b71',71));
+await assert.rejects(getPackageUpdateNotes('1.3.2+b71-1',71));
+await assert.rejects(getPackageUpdateNotes('1.3.2+b70',71));
+await assert.rejects(getPackageUpdateNotes('1.3.2+b70-0',71));
 assert.equal(calls.length,0,'invalid ranges must not contact GitHub');
 pages([[release(71)]]);
 const abort = new AbortController();abort.abort();

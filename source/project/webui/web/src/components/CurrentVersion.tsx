@@ -5,7 +5,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Chip, Stack, Tooltip } from '@mui/material';
+import { createPortal } from 'react-dom';
+import { Chip, Stack, Tooltip, useMediaQuery } from '@mui/material';
 import type { SxProps } from '@mui/system/styleFunctionSx';
 import { useQuery } from '@tanstack/react-query';
 
@@ -29,7 +30,13 @@ import { useTranslation } from '@/hooks/useTranslation';
 
 import { formatPackageVersion } from '@/utils/packageVersion';
 
-export const CurrentVersion = ({ sx }: { sx?: SxProps }) => {
+export const CurrentVersion = ({
+  sx,
+  rabbitSlot,
+}: {
+  sx?: SxProps;
+  rabbitSlot?: HTMLDivElement | null;
+}) => {
   const {
     platform,
     packageVersion,
@@ -46,6 +53,7 @@ export const CurrentVersion = ({ sx }: { sx?: SxProps }) => {
   const { refetch: refreshStatus } = API.status(true);
   const { auth } = useAppStore();
   const { appearance } = useAppearanceStore();
+  const compact = useMediaQuery('(max-width: 599.95px), (max-height: 600px)');
   const [refreshingSession, setRefreshingSession] = useState(false);
   const [sessionError, setSessionError] = useState<string>();
   const [loginOpen, setLoginOpen] = useState(false);
@@ -188,60 +196,46 @@ export const CurrentVersion = ({ sx }: { sx?: SxProps }) => {
         : availableUpdate
           ? 'update'
           : 'idle';
-  const badge = (label: ReactNode, available: boolean) => {
-    const chip =
-      keenetic &&
-      (!authenticated ||
-        (keeneticUpdate.data && updates.data?.check.state !== 'available')) ? (
-        keeneticUpdate.data ? (
-          <Chip
-            component="a"
-            href={keeneticUpdate.data}
-            target="_blank"
-            rel="noopener noreferrer"
-            clickable
-            label={label}
-            size="small"
-            variant="outlined"
-            color="warning"
-            title={t('package_update.badge_available')}
-          />
-        ) : (
-          <Chip label={label} size="small" variant="outlined" />
-        )
+  const badge = (label: ReactNode, available: boolean) =>
+    keenetic &&
+    (!authenticated ||
+      (keeneticUpdate.data && updates.data?.check.state !== 'available')) ? (
+      keeneticUpdate.data ? (
+        <Chip
+          component="a"
+          href={keeneticUpdate.data}
+          target="_blank"
+          rel="noopener noreferrer"
+          clickable
+          label={label}
+          size="small"
+          variant="outlined"
+          color="warning"
+          title={t('package_update.badge_available')}
+        />
       ) : (
-        <Tooltip
-          key={String(label)}
-          title={t(
-            available
-              ? 'package_update.badge_available'
-              : 'package_update.check',
-          )}
-          enterTouchDelay={0}
-        >
-          <Chip
-            label={label}
-            size="small"
-            variant="outlined"
-            color={available ? 'warning' : 'primary'}
-            onClick={() => setOpen(true)}
-            sx={{ cursor: 'pointer' }}
-          />
-        </Tooltip>
-      );
-    return appearance === 'rabbit' ? (
-      <RabbitBuildBadge
-        key={String(label)}
-        state={rabbitState}
-        serviceOff={auth === true && isReady && service === false}
-        confirmServiceOff={confirmServiceOff}
-      >
-        {chip}
-      </RabbitBuildBadge>
+        <Chip label={label} size="small" variant="outlined" />
+      )
     ) : (
-      chip
+      <Tooltip
+        key={String(label)}
+        title={t(
+          available
+            ? 'package_update.badge_available'
+            : 'package_update.check',
+        )}
+        enterTouchDelay={0}
+      >
+        <Chip
+          label={label}
+          size="small"
+          variant="outlined"
+          color={available ? 'warning' : 'primary'}
+          onClick={() => setOpen(true)}
+          sx={{ cursor: 'pointer' }}
+        />
+      </Tooltip>
     );
-  };
   return (
     <>
       <Stack
@@ -259,6 +253,19 @@ export const CurrentVersion = ({ sx }: { sx?: SxProps }) => {
             badges.core || badges.web || badges.build,
           )}
       </Stack>
+      {appearance === 'rabbit' &&
+        !compact &&
+        rabbitSlot &&
+        packageVersion &&
+        rabbitState !== 'unknown' &&
+        createPortal(
+          <RabbitBuildBadge
+            state={rabbitState}
+            serviceOff={auth === true && isReady && service === false}
+            confirmServiceOff={confirmServiceOff}
+          />,
+          rabbitSlot,
+        )}
       <PackageUpdateDialog
         open={open && !loginOpen && auth !== false}
         onClose={close}

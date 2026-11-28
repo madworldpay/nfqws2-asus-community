@@ -167,9 +167,11 @@ final class AsusDpiWorker
             if($job['kind']==='install'){(new AsusDpiInstaller())->install($id);$this->store->update($id,['state'=>'completed','finished_at'=>time()]);return;}
             $dnsFailure=null;$before=$context($dnsFailure);if($dnsFailure!==null)$messages[]=self::dnsMessage('before',$dnsFailure);
             $this->store->update($id,['context_before'=>$before,'messages'=>$messages]);
-            $work=$this->work($id,$options);$binary=isset($this->deps['binary'])?($this->deps['binary'])():(new AsusDpiInstaller())->binary();
+            $work=$this->work($id,$options);$installer=isset($this->deps['binary'])?null:new AsusDpiInstaller();
+            $binary=$installer!==null?$installer->binary():($this->deps['binary'])();
             foreach($job['params']['tests'] as $g) {
-                $this->store->update($id,['current_group'=>$g]);$args=self::arguments($binary,$g,$options);
+                $groupBinary=$g===4?($installer?->sniBinary()??$binary):$binary;
+                $this->store->update($id,['current_group'=>$g]);$args=self::arguments($groupBinary,$g,$options);
                 $r=isset($this->deps['probe'])?($this->deps['probe'])($id,$args,$work,$options['limits']['group_seconds']):(new AsusDpiRuntime())->probe($id,$args,$work,$options['limits']['group_seconds']);
                 $err=$r['stderr']??'';$messageBytes+=strlen($err);if($messageBytes>65536)throw new RuntimeException('output_limit');if($err!=='')$messages[]=['group'=>$g,'text'=>json_decode(json_encode($err,JSON_INVALID_UTF8_SUBSTITUTE))];
                 if(($r['exit']??-1)!==0)throw new RuntimeException('probe_failed');

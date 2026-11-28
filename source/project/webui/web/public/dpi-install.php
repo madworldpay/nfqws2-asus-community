@@ -61,7 +61,7 @@ final class AsusDpiDownload
 final class AsusDpiInstaller
 {
     private string $root;
-    public function __construct(?string $root=null,private int $owner=0,private ?array $artifact=null,private mixed $fetcher=null,private mixed $prober=null,private ?string $legacyBundle=null)
+    public function __construct(?string $root=null,private int $owner=0,private ?array $artifact=null,private mixed $fetcher=null,private mixed $prober=null,private ?string $legacyBundle=null,private ?string $sniBundle=null)
     {$this->root=$root??AsusDpiStore::optPath('/lib/nfqws2-asus/dpi-detector');}
     private function primaryArtifact(): array
     {
@@ -144,6 +144,24 @@ final class AsusDpiInstaller
     {return $this->installedArtifact()===null?['installed'=>false,'version'=>null]:['installed'=>true,'version'=>AsusDpiCatalog::load()['version']];}
     public function binary(): string
     {$a=$this->installedArtifact();if($a===null)throw new RuntimeException('not_installed');return $this->root.'/'.$a['sha256'];}
+    public function sniBinary(): ?string
+    {
+        $installed=$this->installedArtifact();
+        if($installed===null)return null;
+        if(($installed['sni_matches']??false)===true)return $this->root.'/'.$installed['sha256'];
+        $spec=$this->primaryArtifact()['sni_analysis']??null;
+        if(!is_array($spec)||!is_int($spec['size']??null)||$spec['size']<64||$spec['size']>8388608||
+            !is_string($spec['sha256']??null)||!preg_match('/^[a-f0-9]{64}$/D',$spec['sha256']))return null;
+        $path=$this->sniBundle??AsusDpiStore::optPath('/libexec/nfqws2-asus/optional/dpi-detector-arm64-sni');
+        for($parent=$path;$parent!=='/'&&$parent!=='.';$parent=dirname($parent))if(is_link($parent))return null;
+        clearstatcache(true,$path);$s=@lstat($path);
+        if(!$s||($s['mode']&0177777)!==0100755||$s['uid']!==$this->owner||$s['nlink']!==1||$s['size']!==$spec['size'])
+            return null;
+        if(!hash_equals($spec['sha256'],(string)hash_file('sha256',$path)))return null;
+        $header=file_get_contents($path,false,null,0,64);
+        return is_string($header)&&NfqwsOpenWrtDpi::matchesElf($header,['elf_class'=>2,'elf_machine'=>183])?$path:null;
+    }
+    public function supportsSniMatches(): bool {return $this->sniBinary()!==null;}
     /** Only pinned managed executables and their activation marker. Reports,
      * preferences, packaged optional assets and manual files are retained. */
     public function uninstall(): void

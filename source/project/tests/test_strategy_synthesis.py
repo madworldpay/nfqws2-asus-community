@@ -12,6 +12,32 @@ class SynthesisTests(unittest.TestCase):
         self.assertEqual(r.stderr, '')
         return json.loads(r.stdout)
 
+    def test_partial_gain_prioritizes_the_candidate_with_no_lost_domain(self):
+        r=self.php(r"""$s=NfqwsStrategySynthesis::class;
+        $cells=['http'=>true,'tls12'=>true,'tls13'=>true,'quic'=>true];
+        $a=['targets'=>str_repeat('a',64),'context_sha256'=>str_repeat('b',64),
+            'metrics'=>['tcp'=>['ok'=>56,'total'=>110]],
+            'domains'=>['www.youtube.com'=>$cells,'instagram.com'=>array_replace($cells,['http'=>false]),
+                        'www.instagram.com'=>array_replace($cells,['http'=>false])]];
+        $narrow=$a;$narrow['domains']['www.instagram.com']['http']=true;
+        $narrow['metrics']['tcp']['ok']=55;
+        $wide=$narrow;$wide['domains']['instagram.com']['http']=true;$wide['domains']['www.youtube.com']['http']=false;
+        $drift=$a;$drift['metrics']['tcp']['ok']=55;
+        $goal='youtube,discord,instagram';
+        if(!method_exists($s,'refinementOpportunity')||!method_exists($s,'refinementControlsAgree')){
+            echo json_encode(null);return;
+        }
+        echo json_encode([
+            $s::refinementOpportunity([$a,$a],[$narrow,$narrow],$goal),
+            $s::refinementOpportunity([$a,$a],[$wide,$wide],$goal),
+            $s::refinementOpportunity([$a,$a],[$a,$a],$goal),
+            $s::refinementControlsAgree([$a,$a],[$a,$a]),
+            $s::refinementControlsAgree([$a,$a],[$drift,$a]),
+            $s::refinementRank([$a,$a],[$narrow,$narrow],$goal)
+        ]);""")
+        self.assertEqual(r,[[0,1,-1],[1,1,-2],None,True,False,
+                            {'eligible':False,'reason':'protocol_regression','gain':0}])
+
     def test_expanded_common_primitives_are_reachable_without_a_saved_strategy(self):
         r=self.php(r"""$m=new ReflectionMethod(NfqwsStrategySynthesis::class,'components');$out=[];
         foreach(['http','tls','quic']as $p)$out[$p]=$m->invoke(null,$p,['max_repeats'=>6]);echo json_encode($out);""")
@@ -283,42 +309,52 @@ class SynthesisTests(unittest.TestCase):
         self.assertEqual(len(r),13)
         self.assertGreaterEqual(sum(r[-1][p]!={'method':'pass'} for p in ['http','tls','quic']),2)
 
-    def feedback_case(self, archived=False):
+    def feedback_case(self, archived=False, stale_coarse=0):
         # Real scheduler/refinement and state writer. Only external library,
         # service and Detector observations are fixtures, never actual quality.
         code=r"""require $argv[1].'/strategy-synthesis-runtime.php';
         $score=static function($recipe){$r=['targets'=>'same','metrics'=>array_fill_keys(['tcp','http','tls12','tls13','quic'],['ok'=>0,'total'=>1]),
           'domains'=>['www.youtube.com'=>array_fill_keys(['http','tls12','tls13','quic'],false)]];
-          foreach(['http','tls','quic']as $p)if($recipe[$p]!==['method'=>'pass'])foreach($p==='tls'?['tls12','tls13']:[$p]as $column){$r['metrics'][$column]['ok']=1;$r['domains']['www.youtube.com'][$column]=true;}return $r;};
+          foreach(['http','tls','quic']as $p)if($recipe[$p]!==['method'=>'pass'])foreach($p==='tls'?['tls12','tls13']:[$p]as $column){$r['metrics'][$column]['ok']=1;$r['domains']['www.youtube.com'][$column]=true;}
+          $r['youtube']=$r['domains']['www.youtube.com'];return $r;};
         $b=['max_repeats'=>6,'synthesis_payloads'=>[]];$blank=NfqwsStrategySynthesis::blank();
         $observations=[['recipe'=>$blank,'runs'=>[$score($blank),$score($blank)]]];
-        foreach(array_slice(NfqwsStrategySynthesis::queue($b),0,12)as $recipe)$observations[]=['recipe'=>$recipe,'runs'=>[$score($recipe)]];
+        $coarse=NfqwsStrategySynthesis::queue($b);
+        foreach(array_slice($coarse,0,12)as $recipe)$observations[]=['recipe'=>$recipe,'runs'=>[$score($recipe)]];
         $prior=NfqwsStrategySynthesis::refine($observations,$b)[0];$key=NfqwsStrategySynthesis::key($prior);
+        $stale=array_slice($coarse,STALE_COARSE===11?1:0,STALE_COARSE);
+        $blocked=STALE_COARSE===0?[$key]:array_values(array_unique(array_map([NfqwsStrategySynthesis::class,'key'],$stale)));
         $s=new NfqwsStrategyPickerState($argv[2].'/picker',(int)getmyuid());
         $s->write(['id'=>str_repeat('b',32),'goal'=>'all','profiles'=>[],'skipped'=>[],'budget'=>['max_repeats'=>6,'small'=>false],
           'synthesis_memory'=>['version'=>'picker-recipe-memory-v1','knowledge_version'=>NfqwsStrategySynthesis::VERSION,
-            'scope'=>['goal'=>'all','custom_hosts'=>[],'custom_only'=>false],'recipes'=>[],'explored'=>[$key]]]);
+            'scope'=>['goal'=>'all','custom_hosts'=>[],'custom_only'=>false],'recipes'=>[],'explored'=>array_slice($blocked,0,64)]]);
         if(ARCHIVED_CONTEXT){
           $j=$s->read();$old=$j['synthesis_memory'];$j['rounds']=3;
           $j['series']=['archive_version'=>2,'total'=>3,'current'=>3,'completed'=>2,'selected'=>null,'runs'=>[]];
           $j['synthesis_memory']['explored']=array_map(fn($n)=>hash('sha256','newer-'.$n),range(1,64));$s->write($j);
-          foreach([1,2]as $number)$s->round($number)->write(['id'=>$j['id'],'state'=>'completed','restored'=>true,
-            'series_round'=>$number,'goal'=>'all','synthesis_memory'=>$number===1?$old:$j['synthesis_memory']]);
+          foreach([1,2]as $number){
+            $old['explored']=$number===1?$blocked:$j['synthesis_memory']['explored'];
+            $s->round($number)->write(['id'=>$j['id'],'state'=>'completed','restored'=>true,
+                'series_round'=>$number,'goal'=>'all','synthesis_memory'=>$old]);
+          }
         }
         $h=new class($s,$score){use NfqwsStrategySynthesisRuntime;public array $measured=[];
           public function __construct(private $store,private $score){}
           public function run(){try{$this->synthesisRound();}catch(Throwable $e){if($e->getMessage()!=='cancelled')throw $e;}}
           private function synthesisAdmission():void{}private function checkpoint():void{}
           private function synthesisTime():bool{return true;}
+          private function restore():void{$this->phase('restoring',['restored'=>true]);}
           private function phase(string $p,array $e=[]):void{$this->store->write(array_replace($this->store->read(),$e,['phase'=>$p]));}
           private function library(){return new class{public function capture($name){return ['id'=>'original','name'=>$name];}public function entry($id){return ['id'=>$id];}public function synthesis($scope){return ['id'=>'fresh'];}};}
           private function synthesisTrial(array $entry,string $name,?array $recipe,int $repeats,bool $warm=false,?callable $onNative=null,?callable $beforeNative=null):array{
-            if(str_starts_with($name,'Вариант обхода')){$this->measured[]=NfqwsStrategySynthesis::key($recipe);if(count($this->measured)===13)throw new RuntimeException('cancelled');}
+            if(str_starts_with($name,'Вариант обхода')){$this->measured[]=NfqwsStrategySynthesis::key($recipe);if(STALE_COARSE===0&&count($this->measured)===13)throw new RuntimeException('cancelled');}
             return ['id'=>$entry['id'],'name'=>$name,'source'=>$recipe===null?'current':'synthesis',
               'recipe'=>$recipe===null?null:'s-'.substr(NfqwsStrategySynthesis::key($recipe),0,16),
               'components'=>$recipe,'runs'=>array_fill(0,$repeats,($this->score)($recipe??NfqwsStrategySynthesis::blank()))];
-          }};$h->run();echo json_encode(['prior'=>$key,'measured'=>$h->measured]);"""
-        return self.php(code.replace('ARCHIVED_CONTEXT','true' if archived else 'false'))
+          }};$h->run();$job=$s->read();echo json_encode(['prior'=>$key,'blocked'=>$blocked,'measured'=>$h->measured,
+              'first'=>NfqwsStrategySynthesis::key($coarse[0]),'summary'=>$job['matrix']]);"""
+        return self.php(code.replace('ARCHIVED_CONTEXT','true' if archived else 'false')
+                             .replace('STALE_COARSE',str(stale_coarse)))
 
     def test_feedback_does_not_reintroduce_a_program_measured_in_a_previous_round(self):
         r=self.feedback_case()
@@ -331,6 +367,22 @@ class SynthesisTests(unittest.TestCase):
         self.assertEqual(len(r['measured']),13)
         self.assertNotIn(r['prior'],r['measured'])
         self.assertEqual(len(set(r['measured'])),13)
+
+    def test_archive_filtering_can_drain_the_first_slice_before_feedback(self):
+        for earlier in (11, 12):
+            with self.subTest(earlier=earlier):
+                result = self.feedback_case(archived=True, stale_coarse=earlier)
+                self.assertEqual(len(result['blocked']), earlier)
+                self.assertEqual(result['summary']['coarse_candidates'], 12)
+                self.assertEqual(result['summary']['max_trials'], 24)
+                self.assertGreaterEqual(len(result['measured']), 12)
+                self.assertLessEqual(len(result['measured']), 24)
+                self.assertEqual(result['summary']['tested'], len(result['measured']))
+                self.assertGreaterEqual(result['summary']['feedback_batches'], 1)
+                self.assertEqual(len(set(result['measured'])), len(result['measured']))
+                self.assertTrue(set(result['measured']).isdisjoint(result['blocked']))
+                if earlier == 11:
+                    self.assertEqual(result['measured'][0], result['first'])
 
     def test_search_queue_keeps_a_leader_and_reserves_single_protocol_exploration(self):
         # Break caught: eight old leaders plus the same mixed seeds consume
@@ -500,6 +552,70 @@ class SynthesisTests(unittest.TestCase):
         self.assertEqual(r['finalists'][0].get('basis'), 'current')
         self.assertEqual({x['protocol'] for x in r['finalists'][0]['overrides']}, {'http', 'tls'})
         self.assertTrue(all(x.get('basis') != 'current' for x in r['single']))
+
+    def test_from_scratch_measures_one_sni_warmup_and_retests_one_exact_pair_within_budget(self):
+        result = self.php(r"""require $argv[1].'/strategy-synthesis-runtime.php';
+        $store=new NfqwsStrategyPickerState($argv[2].'/picker',getmyuid());
+        $h=new class($store){use NfqwsStrategySynthesisRuntime;
+          public array $calls=[];private ?array $final=null;private bool $regress=false;
+          public function __construct(private $store){}
+          public function run(int $round,bool $regress=false):array{
+            $this->calls=[];$this->final=null;$this->regress=$regress;
+            $this->store->write(['id'=>str_repeat('b',32),'goal'=>'youtube','rounds'=>2,
+              'profiles'=>[],'skipped'=>[],'series'=>['current'=>$round],
+              'budget'=>['small'=>true,'max_repeats'=>6],'deadline'=>null]);
+            try{$this->synthesisRound();}catch(RuntimeException $e){if($e->getMessage()!=='cancelled')throw $e;}
+            return ['calls'=>$this->calls,'matrix'=>$this->store->read()['matrix'],'final'=>$this->final];
+          }
+          private function synthesisAdmission():void{}private function checkpoint():void{}private function restore():void{}
+          private function synthesisTime():bool{return true;}
+          private function synthesisSniSupported():bool{return true;}
+          private function synthesisHistoryRecipes(string $goal,?array $selection=null):array{return [];}
+          private function synthesisPreviouslyExplored(array $job):array{return [];}
+          private function phase(string $p,array $e=[]):void{$this->store->write(array_replace($this->store->read(),$e,['phase'=>$p]));}
+          private function library(){return new class{
+            public function capture($n){return ['id'=>'captured-original','name'=>$n];}
+            public function entry($id){return ['id'=>$id];}
+            public function synthesis($scope){return ['id'=>'empty-infrastructure'];}};}
+          private function synthesisTrial(array $entry,string $name,?array $recipe,int $repeats,bool $warm=false,
+              ?callable $onNative=null,?callable $beforeNative=null,bool $sniControl=false,array $sniTargets=[]):array{
+            if(str_starts_with($name,'Собранная стратегия')){$this->final=$recipe;throw new RuntimeException('cancelled');}
+            $this->calls[]=['name'=>$name,'recipe'=>$recipe,'repeats'=>$repeats,'sni'=>$sniControl,'targets'=>$sniTargets];
+            if($sniControl)$this->synthesisSniControl=['vk.com','2gis.com'];
+            $winning=($recipe['overrides'][0]['component']['tls_sni']??null)==='2gis.com';
+            // Keep the absolute TLS service score green while losing a previously healthy HTTP cell.
+            $http=$winning&&$repeats===2&&$this->regress?'failed':'ok';
+            $rows=[['domain'=>'youtube.com','http'=>$http,'tls12'=>'ok','tls13'=>'ok','quic'=>'unsupported'],
+              ['domain'=>'www.youtube.com','http'=>'ok','tls12'=>$winning?'ok':'failed','tls13'=>'ok','quic'=>'unsupported']];
+            $native=['state'=>'completed','coverage'=>['domains'=>2,'tcp'=>1],
+              'groups'=>[['group'=>2,'document'=>['results'=>['domain_inspection'=>$rows]]],
+                ['group'=>3,'document'=>['results'=>['tcp16'=>[['id'=>'control','status'=>'ok']]]]]]];
+            $run=NfqwsStrategyPickerScore::measure($native);
+            return ['id'=>$entry['id'],'recipe'=>$recipe===null?'control':'s-'.substr(NfqwsStrategySynthesis::key($recipe),0,16),
+              'components'=>$recipe,'runs'=>array_fill(0,$repeats,$run)];
+          }
+        };echo json_encode([$h->run(1),$h->run(2),$h->run(1,true)],JSON_THROW_ON_ERROR);""")
+        first, second, regression = result
+        capture = [call for call in first['calls'] if call['sni']]
+        self.assertEqual(len(capture), 1)
+        self.assertEqual(len(capture[0]['targets']), 24)
+        self.assertIn('www.sberbank.ru', capture[0]['targets'])
+        self.assertEqual(capture[0]['name'], 'Без методов обхода · контроль')
+        self.assertFalse(any(call['sni'] for call in second['calls']))
+        discovery = [call for call in first['calls'] if call['repeats'] == 1]
+        self.assertLessEqual(len(discovery), 16)
+        retested = [call for call in first['calls'] if call['name'] == 'Лучшие варианты · повторная проверка']
+        self.assertGreaterEqual(len(retested), 2)
+        self.assertLessEqual(len(retested), 4)
+        control, variant = [call['recipe'] for call in retested[:2]]
+        self.assertEqual(control, discovery[0]['recipe'])
+        self.assertEqual(variant, discovery[2]['recipe'])
+        self.assertEqual(variant['overrides'][0]['component']['tls_sni'], '2gis.com')
+        self.assertEqual(first['matrix']['sni_candidates'], 2)
+        self.assertEqual(first['matrix']['sni_paired_retest'], 2)
+        self.assertEqual(first['final'], variant)
+        self.assertEqual(regression['matrix']['sni_paired_retest'], 2)
+        self.assertNotIn('tls_sni', json.dumps(regression['final']))
 
     def test_runtime_retests_independent_leaders_and_keeps_empty_basis_in_final(self):
         r=self.php(r"""require $argv[1].'/strategy-synthesis-runtime.php';

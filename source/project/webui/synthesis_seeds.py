@@ -301,7 +301,8 @@ def packed_records(files):
         if group+'.json' in files:
             templates.update(json.loads(files[group+'.json'][0]))
     templates.update(additions['templates'])
-    for collection, entries in (('magisk', catalog['entries']), ('avatar', additions['entries'])):
+    avatar = [row for row in additions['entries'] if row.get('collection') == 'avatar']
+    for collection, entries in (('magisk', catalog['entries']), ('avatar', avatar)):
         for row in entries:
             if row.get('unavailable'):
                 continue

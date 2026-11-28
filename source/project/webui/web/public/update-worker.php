@@ -62,7 +62,8 @@ final class AsusUpdateWorker
         if($this->original($env,$candidate,$id)!==$v['attestation'])throw new RuntimeException('recovery_required');
         $installer=$this->installer($id);$this->ticket($id,'stopping',['installer'=>$installer,'intent'=>$v['intent']]);
         $this->lifecycle->stop(true);if($this->lifecycle->intent()['mode']!=='stopped')throw new RuntimeException('core_stop_failed');
-        $verified=is_file($this->settings($id).'/snapshot.json')&&AsusUpdateSnapshot::verify($env['opt'],$this->settings($id),$this->owner());
+        $settings=$this->settings($id);
+        $verified=is_file(AsusUpdateSnapshot::indexPath($settings))&&AsusUpdateSnapshot::verify($env['opt'],$settings,$this->owner());
         $this->quiescePhase($id,$v,'restoring');$this->ticket($id,'starting');
         $core=$this->lifecycle->restoreCheckpoint($this->store->path('operations/'.$id.'/service-state'));
         if($v['web_running']){$this->lifecycle->web();if(!$this->webHealth())throw new RuntimeException('web_health_failed');}
@@ -82,8 +83,8 @@ final class AsusUpdateWorker
         if($candidate===null||$candidate!==$saved||$candidate['revision']!==$job['revision'])throw new RuntimeException('stale_revision');
         if($fresh){$check=$this->prepare->check(true);if($check['state']!=='available'||$check['candidate']!==$candidate)throw new RuntimeException('stale_revision');}
         AsusUpdatePackage::inspect($this->store->path($base.'/package.ipk'),$candidate,$env['status'],$env['abi'],$env['machine'],$env['opt'],$env['owner']);
-        AsusUpdateSnapshot::estimate($env['opt'],$this->owner());
-        AsusUpdatePackage::space($env['free'],0,0,0);return [$env,$candidate];
+        AsusUpdatePackage::space($env['free'],0,AsusUpdateSnapshot::requiredSpace($env['opt'],$this->owner()),0);
+        return [$env,$candidate];
     }
     private function runtime(string $id):array
     {

@@ -1,15 +1,19 @@
 """Native packaging has its own architecture, dependencies and upgrade contract."""
+from contextlib import redirect_stdout
 from frontend_fixture import copy_public
 import importlib.util
 import gzip
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
 import stat
 import subprocess
+import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('openwrt_builder',ROOT/'openwrt/build.py')
@@ -19,27 +23,31 @@ ENGINE_DIR=os.environ.get('NFQWS_TEST_ENGINE_DIR')
 
 class NativeBuilderTests(unittest.TestCase):
     @unittest.skipUnless(ENGINE_DIR, 'Requires verified upstream engine payloads')
-    def test_local_import_and_generator_operands_ship_with_verified_defaults(self):
+    def test_local_import_and_generator_operands_ship_with_verified_resources(self):
         catalog = ROOT/'webui/web/public/zapret2-pack'
         resources = json.loads((catalog/'resources.json').read_bytes())
         samples = json.loads((catalog/'samples.json').read_bytes())
-        operands = [('lists', row['name'], row) for row in resources.values()
-                    if row['kind'] == 'lists' and 'data_base64' not in row]
-        operands.extend(('blob', sample['name'], resources[sample['key']])
-                        for sample in samples.values())
-        self.assertTrue(samples and len(operands) > len(samples))
+        lists = [row for row in resources.values()
+                 if row['kind'] == 'lists' and 'data_base64' not in row]
+        operands = [('factory/lists', 'package_lists', 'lists/' + row['name'], row['name'], row)
+                    for row in lists]
+        operands.extend(('defaults/blobs', 'resources', 'blob/' + sample['name'],
+                         sample['name'], resources[sample['key']]) for sample in samples.values())
+        self.assertTrue(samples and lists)
         engine = (Path(ENGINE_DIR)/'nfqws2-armv7').read_bytes()
         for series in ['24.10', '25.12']:
             with self.subTest(series=series):
                 files = builder.payload_files(builder.native_metadata(series, 'arm_cortex-a9'), engine)
-                baseline = json.loads(files['usr/share/nfqws2/report-baseline.json'][0])['resources']
-                for kind, name, row in operands:
-                    directory = 'blobs' if kind == 'blob' else 'lists'
-                    data, mode = files[f'usr/share/nfqws2/defaults/{directory}/{name}']
+                baseline = json.loads(files['usr/share/nfqws2/report-baseline.json'][0])
+                for directory, manifest, key, name, row in operands:
+                    data, mode = files[f'usr/share/nfqws2/{directory}/{name}']
                     self.assertEqual((len(data), hashlib.sha256(data).hexdigest(), mode),
                                      (row['byte_length'], row['sha256'], 0o644))
-                    self.assertEqual(baseline[kind+'/'+name],
+                    self.assertEqual(baseline[manifest][key],
                                      {'bytes': row['byte_length'], 'sha256': row['sha256']})
+                    if manifest == 'package_lists':
+                        self.assertNotIn(f'usr/share/nfqws2/defaults/lists/{name}', files)
+                        self.assertNotIn(f'etc/nfqws2/lists/{name}', files)
 
     def test_release_filenames_are_unique_across_series_and_architectures(self):
         names=[]
@@ -50,6 +58,25 @@ class NativeBuilderTests(unittest.TestCase):
                 self.assertEqual(name,f"nfqws2-native_{m['version']}_{arch}.{m['format']}")
                 names.append(name)
         self.assertEqual(len(set(names)),4)
+
+    def test_cli_default_uses_shared_build_for_package_release(self):
+        configured = int((ROOT / 'BUILD_NUMBER').read_text())
+        for series, suffix in (('24.10', ''), ('25.12', 'r')):
+            args = ['build.py', '--series', series, '--arch', 'arm_cortex-a9',
+                    '--cache', '/unused/cache', '--output', '/unused/output']
+            for flags, expected in (([], configured), (['--release', '72'], 72)):
+                with self.subTest(series=series, flags=flags):
+                    # Exercise CLI and real metadata without assembling the package.
+                    def metadata(series, arch, cache, output, offline, upx, release, sign_key):
+                        return builder.native_metadata(series, arch, release)
+
+                    with patch.object(sys, 'argv', args + flags), \
+                         patch.object(builder, 'build_native', side_effect=metadata) as native, \
+                         redirect_stdout(io.StringIO()) as output:
+                        builder.main()
+                    native.assert_called_once()
+                    self.assertIn(f"'version': '1.3.2-{suffix}{expected}'", output.getvalue())
+                    self.assertIn(f"'application_build': {configured}", output.getvalue())
 
     def test_ipk_apk_metadata_is_native_and_does_not_change_entware(self):
         for series,fmt,version in [('24.10','ipk','1.3.2-1'),('25.12','apk','1.3.2-r1')]:

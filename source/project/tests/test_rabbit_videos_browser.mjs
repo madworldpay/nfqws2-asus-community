@@ -26,7 +26,11 @@ try {
     import{Layout}from'./src/components/Layout';import{useAppStore}from'./src/store/useAppStore';
     useAppStore.setState({auth:true});
     window.fixture={loseAuth:()=>useAppStore.getState().setAuth(false),refreshStatus:()=>API.invalidateStatus(),refreshOverview:()=>queryClient.refetchQueries({queryKey:['package-update-overview'],type:'active'})};
-    const routeTree=createRootRoute({component:()=> <Header/>}),router=createRouter({routeTree});
+    function Panel() {
+      const [rabbitSlot, setRabbitSlot] = React.useState(null);
+      return <><Header rabbitSlot={rabbitSlot}/><div ref={setRabbitSlot}/></>;
+    }
+    const routeTree=createRootRoute({component:Panel}),router=createRouter({routeTree});
     createRoot(document.getElementById('root')).render(<QueryClientProvider client={queryClient}><Layout><RouterProvider router={router}/></Layout></QueryClientProvider>);
   `,
     },
@@ -407,11 +411,8 @@ try {
       await menu.waitFor();
       await page.setViewportSize(viewport);
       await menu.waitFor({ state: "hidden" });
-      assert.equal(
-        await trigger.isVisible(),
-        false,
-        "compact views show artwork without a video menu trigger",
-      );
+      await page.locator(".rabbit-build-stage").waitFor({ state: "detached" });
+      assert.equal(await trigger.count(), 0, "compact views hide the rabbit");
       await page.setViewportSize({ width: 1306, height: 900 });
       await trigger.waitFor({ state: "visible" });
       assert.equal(

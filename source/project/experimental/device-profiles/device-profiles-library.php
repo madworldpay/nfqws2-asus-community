@@ -122,6 +122,44 @@ final class NfqwsDeviceProfilesLibrary
             return $this->create('Синтез · пустая основа',AsusImportConfig::replace('',$values),$imported,null,null,$pins);
         });
     }
+    /** Rebind the archived, method-free picker kit to new files. */
+    public function copySynthesis(string $name,self $source,string $id):array
+    {
+        return $this->locked(function()use($name,$source,$id){
+            if($source->owner!==$this->owner||$source->config!==$this->config)
+                throw new RuntimeException('source_changed');
+            $entry=$source->entry($id,$pin);
+            if(($entry['resource_binding_version']??null)!==1||($entry['mutable_files']??null)!==['lists/synthesis-auto.list']||
+                ($entry['files']['lists/synthesis-auto.list']??null)!==hash('sha256',''))
+                throw new RuntimeException('source_changed');
+            $prefix=$source->resources.'/'.$id.'/';
+            $fields=array_flip(['dev','ino','mode','uid','gid','nlink','size','mtime','ctime']);
+            $parentFields=array_flip(['dev','ino','mode','uid','gid']);$files=[];
+            foreach($entry['files']as $relative=>$digest){
+                if($relative==='lists/synthesis-auto.list'){$files[$relative]='';continue;}
+                $bound=$entry['resource_bindings'][$relative];
+                $directory=dirname($prefix.$relative);
+                $file=NfqwsDeviceProfilesPaths::guard($directory,basename($relative),$this->owner);
+                clearstatcache(true,$directory);
+                if(array_intersect_key(lstat($directory)?:[],$parentFields)!==$bound['parent']||
+                    array_intersect_key($source->reader->stat($file)??[],$fields)!==$bound['identity'])
+                    throw new RuntimeException('source_changed');
+                $raw=$source->reader->bytes($file,262144);clearstatcache(true,$directory);
+                if(hash('sha256',$raw)!==$digest||
+                    array_intersect_key($source->reader->stat($file)??[],$fields)!==$bound['identity']||
+                    array_intersect_key(lstat($directory)?:[],$parentFields)!==$bound['parent'])
+                    throw new RuntimeException('source_changed');
+                $files[$relative]=$raw;
+            }
+            if($source->entry($id,$after)!==$entry||$after!==$pin)throw new RuntimeException('source_changed');
+            $config=$entry['config'];
+            if(($config['USER']??null)!=='nobody'||($config['LOG_LEVEL']??null)!=='0')
+                throw new RuntimeException('source_changed');
+            $config=array_intersect_key($config,array_flip(array_merge(AsusImportConfig::BLOCKS,AsusImportConfig::SHARED,AsusImportConfig::PORTS)));
+            $config=array_map(static fn(string $value):string=>str_replace($prefix,'/opt/etc/nfqws2/',$value),$config);
+            return $this->create($name,AsusImportConfig::replace('',$config),[],null,null,null,$files);
+        });
+    }
     public function stock(?string $trustedTemplate=null,bool $packagedInputs=false):array
     {
         if($packagedInputs&&($trustedTemplate!==null||NfqwsPlatform::current()!=='asus-entware'))
@@ -176,17 +214,19 @@ final class NfqwsDeviceProfilesLibrary
             return $this->create($name,$plan['config'],$plan['files'],null,$plan['fingerprints']['config'],$plan['fingerprints']['files']);
         });
     }
-    private function create(string $name,string $raw,array $imported,?string $fixedId=null,?string $expectedSource=null,?array $expectedResources=null):array
+    private function create(string $name,string $raw,array $imported,?string $fixedId=null,?string $expectedSource=null,?array $expectedResources=null,?array $exactFiles=null):array
     {
         if(strlen($name)>256||!preg_match('/^[^\x00-\x1f\x7f]{1,64}$/uD',trim($name)))throw new RuntimeException('invalid_request');
         $displayName=trim($name);
         if($fixedId===null&&count($this->listing())>=8)throw new RuntimeException('library_limit');
         $expectedSource??=hash('sha256',$this->current());
-        $config=NfqwsNativeConfig::parse($raw);$source=AsusShareResources::forPicker($this->config,$this->owner,null,$this->reader);
-        $inventory=$source->inventory();$files=[];$total=0;
-        if($inventory['scan_truncated'])throw new RuntimeException('picker_resource_limit');
-        foreach($inventory['files']as $row)if($row['state']==='available'){
-            $file=$source->read($row['id'],$row['sha256']);$files[$row['kind'].'/'.$row['name']]=base64_decode($file['data_base64'],true);
+        $config=NfqwsNativeConfig::parse($raw);$files=$exactFiles??[];$total=0;
+        if($exactFiles===null){
+            $source=AsusShareResources::forPicker($this->config,$this->owner,null,$this->reader);$inventory=$source->inventory();
+            if($inventory['scan_truncated'])throw new RuntimeException('picker_resource_limit');
+            foreach($inventory['files']as $row)if($row['state']==='available'){
+                $file=$source->read($row['id'],$row['sha256']);$files[$row['kind'].'/'.$row['name']]=base64_decode($file['data_base64'],true);
+            }
         }
         foreach($expectedResources??[] as $path=>$sha){
             if(NfqwsResourcePaths::canonical($path)!==$path)throw new RuntimeException('invalid_state');

@@ -4,18 +4,15 @@ On ASUS with Entware, OpenWrt, Keenetic and Netcraze, the panel imports strategi
 
 <a id="zapret2"></a>
 
-## Choose one of 98 Zapret2 strategies
+## Import a ready-made strategy
 
-Open **Import strategies → Zapret2 library** and leave **Full presets** selected. This section contains 98 complete strategies from Zapret2 Magisk 2.3.10. Select one preset for the configuration you want to import. It already includes the author’s choice of rules.
+Open **Import strategies → Strategies**. Choose from 130 ready-made strategies or 71 provider profiles. The new options in Build 109 are **ALT14** and **FAKE TLS AUTO ALT4** by Flowseal.
 
-1. Find a preset by name, author or technique. The note beside each strategy is yours. Search includes notes saved in this browser for this panel address.
-2. Select the preset to see its strategy blocks, attached files and stock dependencies. The selection includes the preset’s lists, Lua scripts and binary templates (blobs) when it uses them.
-3. Select **Preview** to review the changes. If a required file is missing or differs from the expected version, the preview names it. For a preset with Lua, review the source before confirming that you trust it.
-4. When the preview is ready, select **Save selection**. Starting or restarting NFQWS2 is a separate action.
+1. Find a strategy by name, source or personal note. Notes are saved in the browser for this panel address.
+2. Select the strategy. Open **View details** to see **Contents** and **Changes**.
+3. Select **Apply** to save it. Use **Restart** or **Start** when you are ready to run NFQWS2 with these settings.
 
-On a fresh Keenetic or Netcraze installation, the stock NFQWS2 1.3.3 package stores some Lua files as `.lua.gz`. If the preview lists `zapret-lib.lua`, `zapret-antidpi.lua` or `zapret-auto.lua` as missing, the preset needs matching uncompressed copies. Preview the import again once those dependencies are available.
-
-[See the library, attached files and preview in Build 101](SCREENSHOTS.en.md#zapret2).
+[Earlier examples from Build 101](SCREENSHOTS.en.md#zapret2).
 
 **JSON** is a file containing selected settings from our panel. The router owner saves it
 to transfer settings to another device or share them with another user.
@@ -25,7 +22,7 @@ shows the contents and changes. The result depends on the network where the prof
 ## Import
 
 1. Save or discard your current edits. Click the import icon in the header.
-2. Select **From computer (JSON)** for your own file or **From cloud** for a preset from the catalog. Select up to five JSON files totaling at most 4 MiB: a panel export or its strategy, resources and DNS attachments. Arbitrary JSON is not supported; diagnostics and DPI results are not applied as settings.
+2. Select **From computer (JSON)** for your own file. Select up to five JSON files totaling at most 4 MiB: a panel export or its strategy, resources and DNS attachments. Arbitrary JSON is not supported; diagnostics and DPI results are not applied as settings.
 3. Strategy blocks, lists, blobs, and SmartDNS from the JSON are already selected. Clear any
    unwanted checkboxes. Use **Select all** to select everything again, or select all blobs separately.
 4. Open **Preview**. Check replacements and missing dependencies.
