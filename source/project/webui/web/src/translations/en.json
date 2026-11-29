@@ -690,6 +690,7 @@
     },
     "source_hash": "Source SHA-256",
     "select_all": "Select all",
+    "bulk_unavailable": "These materials could not be included.",
     "clear_selection": "Clear selection",
     "select_blobs": "Select all blobs",
     "clear_blobs": "Clear blobs",

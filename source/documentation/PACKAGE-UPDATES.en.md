@@ -1,8 +1,8 @@
 # Updates
 
-## Upgrading to Build 109
+## Upgrading to Build 110
 
-[Build 109](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build109) covers ASUS/Entware, OpenWrt, Keenetic and Netcraze. Choose your platform and architecture in [Downloads](DOWNLOADS.en.md).
+[Build 110](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build110) covers ASUS/Entware, OpenWrt, Keenetic and Netcraze. Choose your platform and architecture in [Downloads](DOWNLOADS.en.md).
 
 <a id="installer-recovery"></a>
 
@@ -120,6 +120,8 @@ full automatic package rollback in this section applies to ASUS / Entware.
 
 ## Through the panel
 
+On Keenetic and Netcraze, the panel installs a signed package staged on the router. If the build badge opens the GitHub release page, follow the [manual update](#manual-install).
+
 The panel automatically checks current public GitHub releases.
 Click **Check for updates** to find an available release for your platform.
 
@@ -164,6 +166,8 @@ Settings identity is recorded before stopping services and refreshed for the fin
 A partially replaced package is not started without verification: the log is retained and package recovery is required. For a saved `pending_packages` state, use the supported recovery path rather than editing the OPKG/APK database manually.
 
 <a id="manual-install"></a>
+
+If the previous installation was interrupted and its release is unavailable, transfer the verified latest package via SCP or WinSCP and use the manual installation commands below. Install over the existing package to preserve settings.
 
 ## Manually
 
@@ -230,6 +234,8 @@ For an existing installation with stock `nfqws2-keenetic` 1.3.3 and `nfqws-keene
 ```sh
 /opt/bin/opkg install /opt/tmp/nfqws2-keenetic-community.ipk
 ```
+
+If Build 109 stops its package check with “Update the required Entware components first”, use this manual update command after verifying the downloaded IPK’s SHA-256. The check can take longer than Build 109 waits on some routers.
 
 Open the panel at its existing address and check the build number.
 

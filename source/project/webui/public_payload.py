@@ -3,6 +3,7 @@
 Compiled React inputs are not attested here: callers still build from a frozen
 source checkout. Reviewed IDNA files retain their independent pinned supplier.
 """
+import base64
 import hashlib
 import importlib.util
 import json
@@ -13,10 +14,32 @@ from pathlib import Path
 
 ZEMIDALA_OFFLINE = 'zapret2-pack/zemidala-offline.json'
 SYNTHESIS_SEEDS = 'zapret2-pack/synthesis-seeds.json'
+LEGACY_STOCK_LUA = {
+    '36598d78118fd5144c9cfe130bd73981': 'zapret-lib.lua',
+    '927f16944241e3c31a0e0837dc8ba5aa': 'zapret-antidpi.lua',
+    '1ed0934eb5e4387111a47491381bdd17': 'zapret-auto.lua',
+}
+
+
+def packaged_stock_lua(resources, files, lua_root):
+    """Bind the legacy import IDs to the verified factory Lua in this package."""
+    raw, mode = resources
+    rows = json.loads(raw)
+    for ident, name in LEGACY_STOCK_LUA.items():
+        row = rows[ident]
+        if row['kind'] != 'lua' or row['name'] != name or 'data_base64' in row:
+            raise ValueError('invalid legacy stock Lua row: '+name)
+        source, _ = files[lua_root+'/'+name]
+        if not 0 < len(source) <= 262144 or b'\0' in source:
+            raise ValueError('invalid factory Lua: '+name)
+        source.decode('utf-8')
+        row.update(sha256=hashlib.sha256(source).hexdigest(), byte_length=len(source),
+                   encoding='utf8', data_base64=base64.b64encode(source).decode('ascii'))
+    return (json.dumps(rows, ensure_ascii=False, separators=(',', ':'))+'\n').encode(), mode
 
 
 def add_synthesis_seeds(files, web_root, shared_root, lua_root, build_number):
-    """Compile only against the catalog and resource bytes in this package."""
+    """Compile seed observations and bind the import library's factory Lua."""
     here = Path(__file__).resolve().parent
     extractor_spec = importlib.util.spec_from_file_location('nfqws_synthesis_seeds', here/'synthesis_seeds.py')
     extractor = importlib.util.module_from_spec(extractor_spec)
@@ -46,9 +69,16 @@ def add_synthesis_seeds(files, web_root, shared_root, lua_root, build_number):
         if len(raw) > 262144 or any(len(result[p]) > 256 or any(len(row['sources']) > 128 for row in result[p])
                                    for p in extractor.PROTOCOLS):
             raise ValueError('synthesis seed catalog exceeds runtime bounds')
-        files[web_root+'/'+SYNTHESIS_SEEDS] = raw, 0o644
     except (KeyError, TypeError, ValueError) as error:
         raise RuntimeError('Invalid package inputs for synthesis seed catalog') from error
+    # Keep source observations tied to their existing released catalog inputs.
+    # Only the package-local import record uses its compatibly shipped factory Lua.
+    try:
+        resources = packaged_stock_lua(packed['resources.json'], files, lua_root)
+    except (KeyError, TypeError, ValueError) as error:
+        raise RuntimeError('Invalid package inputs for legacy stock Lua') from error
+    files[pack_root+'resources.json'] = resources
+    files[web_root+'/'+SYNTHESIS_SEEDS] = raw, 0o644
 
 
 def zemidala_offline(source, catalog):

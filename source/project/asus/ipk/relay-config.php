@@ -58,27 +58,43 @@ final class AsusRelayConffile
     }
     private function identity(?array $file): ?array
     {return $file===null?null:['ino'=>(string)$file['ino'],'dev'=>(string)$file['dev']];}
-    private function savedStage(): array
+    private function olderVersion(mixed $version): bool
+    {
+        $format='/^([0-9]+\.[0-9]+\.[0-9]+-asus[0-9]+)\+b([1-9][0-9]{0,8})$/D';
+        return is_string($version)&&preg_match($format,$version,$old)&&preg_match($format,$this->version,$next)
+            &&(int)$old[2]<(int)$next[2]&&version_compare($old[1],$next[1],'<=');
+    }
+    private function savedStage(bool $allowOlder=false): array
     {
         $this->directory($this->stage,false,0700);$data=$this->read($this->stage.'/metadata.json',0600,4096);
         try{$m=$data===null?null:json_decode($data['raw'],true,16,JSON_THROW_ON_ERROR);}catch(Throwable $e){throw new RuntimeException('relay_config_invalid');}
-        if(!is_array($m)||array_keys($m)!==['schema','version','factory_sha256','original','original_identity','saved_identity','initialize']||$m['schema']!==1||$m['version']!==$this->version||$m['factory_sha256']!==$this->factoryHash||!is_bool($m['initialize']))throw new RuntimeException('relay_config_invalid');
+        if(!is_array($m)||array_keys($m)!==['schema','version','factory_sha256','original','original_identity','saved_identity','initialize']||$m['schema']!==1||$m['factory_sha256']!==$this->factoryHash||!is_bool($m['initialize']))throw new RuntimeException('relay_config_invalid');
+        if($m['version']!==$this->version&&(!$allowOlder||!$this->olderVersion($m['version'])))throw new RuntimeException('relay_config_invalid');
         $expected=$m['original']===null?['metadata.json']:['file','metadata.json'];$names=array_values(array_diff(scandir($this->stage),['.','..']));sort($names);if($names!==$expected)throw new RuntimeException('relay_config_invalid');
         $saved=$m['original']===null?null:$this->read($this->stage.'/file',0600);
         if(($saved['meta']??null)!==$m['original']||$this->identity($saved)!==$m['saved_identity']||($saved!==null&&$m['initialize']))throw new RuntimeException('relay_config_invalid');
         $identity=$m['original_identity'];
         if($saved===null){if($identity!==null)throw new RuntimeException('relay_config_invalid');}
         elseif(!is_array($identity)||array_keys($identity)!==['ino','dev']||!is_string($identity['ino'])||!is_string($identity['dev'])||!preg_match('/^-?[0-9]{1,20}$/D',$identity['ino'])||!preg_match('/^-?[0-9]{1,20}$/D',$identity['dev']))throw new RuntimeException('relay_config_invalid');
-        return [$m,$saved];
+        return [$m,$saved,$data];
     }
     public function prepare(): void
     {
         $this->locked(function(){
             $this->noLinks($this->stage);
             if(file_exists($this->stage)){
-                [$m]=$this->savedStage();$active=$this->read($this->active,0600);
+                [$m,,$metadata]=$this->savedStage(true);$active=$this->read($this->active,0600);
                 if(($active['meta']??null)!==$m['original']||$this->identity($active)!==$m['original_identity'])throw new RuntimeException('relay_config_changed');
-                // A retry before unpack may reuse this exact transaction, without rewriting it.
+                // A retry of the same build can reuse this transaction unchanged.
+                if($m['version']===$this->version)return;
+                // Adopt an intact older snapshot before unpacking the newer build.
+                $m['version']=$this->version;
+                $path=$this->stage.'/metadata.json';$tmp=$this->parent.'/.relay-preserve-metadata-'.bin2hex(random_bytes(12));
+                try{
+                    $this->write($tmp,json_encode($m,JSON_THROW_ON_ERROR),$metadata['meta']['gid']);
+                    if($this->read($this->active,0600)!==$active||$this->read($path,0600,4096)!==$metadata)throw new RuntimeException('relay_config_changed');
+                    if(!rename($tmp,$path))throw new RuntimeException('relay_config_invalid');
+                }finally{if(is_file($tmp)&&!is_link($tmp))@unlink($tmp);}
                 return;
             }
             $old=$this->read($this->active,0600);$tmp=$this->parent.'/.relay-preserve-'.bin2hex(random_bytes(12));

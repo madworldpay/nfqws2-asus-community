@@ -9,6 +9,20 @@ try {
   const root = fileURLToPath(new URL('../webui/web/src/', import.meta.url));
   await build({ entryPoints: [join(root, 'api/importClient.ts')], outfile: join(dir, 'client.mjs'), bundle: true, alias: { '@': root }, platform: 'node', format: 'esm', logLevel: 'silent' });
   const client = await import(pathToFileURL(join(dir, 'client.mjs')));
+  for (const [status, code] of [[401, 'unauthorized'], [403, 'forbidden']]) {
+    globalThis.fetch = async () => new Response(null, { status });
+    await assert.rejects(
+      client.prepareImport('csrf', ['{}'], client.emptyImportSelection()),
+      { code },
+      'import identifies the authorization failure even when the response has no JSON body',
+    );
+  }
+  globalThis.fetch = async () => new Response(null, { status: 200 });
+  await assert.rejects(
+    client.prepareImport('csrf', ['{}'], client.emptyImportSelection()),
+    { code: 'invalid_response' },
+    'a successful status still requires a complete JSON response',
+  );
   const base = { ready: true, problems: [], warnings: [], required: { files: [], shared: [] }, affected_blocks: [], config: '', changes: [], files: [], draft: null, old_draft: null, digest: 'a'.repeat(64), proof: 'fixture-proof' };
   const addon = { id: 'riot-web', title: 'Riot web', kind: 'scope_domains_v1', domains: ['riotgames.com', 'riotcdn.net'], action: 'scope_extended', note: 'Exclusions retained.' };
   globalThis.fetch = async () => Response.json({ ...base, addons: [{ ...addon, kind: 'run_shell' }] });

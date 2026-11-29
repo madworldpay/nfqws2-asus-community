@@ -133,9 +133,9 @@ final class AsusReportPlatform
                 if(!str_starts_with($key,'NFQWS_')&&!str_starts_with($key,'MODE_'))continue;
                 if($value===null) {++$unresolved;continue;}
                 require_once __DIR__.'/resource-paths.php';$paths=NfqwsResourcePaths::references($value);$unresolved+=$paths['invalid'];
-                foreach($paths['valid'] as $identity) {
-                    $kind=['lists'=>'list','lua'=>'lua','blobs'=>'blob'][$identity['kind']];
-                    $references[$kind][$identity['name']][$source]=true;
+                foreach($paths['valid'] as $reference) {
+                    $kind=['lists'=>'list','lua'=>'lua','blobs'=>'blob'][$reference['kind']];
+                    $references[$kind][$reference['name']][$source]=true;
                 }
                 if(preg_match('~@/(?!opt/etc/nfqws2/(?:lists|lua|blobs)/)~',$value))++$unresolved;
             }

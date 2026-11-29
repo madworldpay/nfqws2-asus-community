@@ -13,6 +13,18 @@ reportCheck($s['ark']['data']['flags']['ark_qoe_enable']['value']==='1','ARK fix
 reportCheck($s['ark']['data']['flags']['ark_ids_enable']['presence']==='absent','absent differs from empty');
 reportCheck($s['process']['data']['running']===true && $s['process']['data']['uid']===65534,'verified process');
 reportCheck($s['engine']['data']['baseline_match']===true,'manifest match');
+$io->files['config'] = 'NFQWS_ARGS="--hostlist=/opt/etc/nfqws2/lists/CANARY_LIST.list"'."\n";
+set_error_handler(static function(int $severity,string $message): bool {
+    if (!(error_reporting() & $severity)) return false;
+    throw new ErrorException($message,0,$severity);
+});
+try {
+    $withReferences=$p->collect();
+} finally {
+    restore_error_handler();
+}
+reportCheck($withReferences['process']['data']['running']===true &&
+    $withReferences['process']['data']['uid']===65534,'resource scan preserves verified NFQWS2 process');
 $encoded=json_encode($s);
 foreach (['CANARY','example.invalid','private-boot-uuid','secret process','0xdeadbeef','/opt/'] as $bad) reportCheck(!str_contains($encoded,$bad),'privacy '.$bad);
 $io->commands['nvram']="productid=CANARY_SECRET\nark_qoe_enable=CANARY_SECRET\n";

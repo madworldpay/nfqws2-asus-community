@@ -4,7 +4,7 @@
 
 [Русский](README.md)
 
-[Build 109 for ASUS, OpenWrt, Keenetic and Netcraze](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build109) · [Choose a package](DOWNLOADS.en.md) · [Guides](#project-guides) · [Telegram chat](https://t.me/nfqws2AsusCommunityChat) · [Donate](#project-support)
+[Build 110 for ASUS, OpenWrt, Keenetic and Netcraze](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build110) · [Choose a package](DOWNLOADS.en.md) · [Guides](#project-guides) · [Telegram chat](https://t.me/nfqws2AsusCommunityChat) · [Donate](#project-support)
 
 <details>
 <summary>All project links</summary>
@@ -29,7 +29,7 @@
 
 **Set up access to YouTube, Instagram and Discord without a VPN — directly on your router.**
 
-Open **Import strategies → Strategies** to browse **201 complete strategies**: 130 under **Ready-made strategies** and 71 under **By provider**. The collection includes 98 Zapret2 Magisk presets and 67 Zemidala strategies. Build 109 adds Flowseal’s **ALT14** and **FAKE TLS AUTO ALT4**. Search by name, author or personal note. Markers beside the scrollbar jump to a source. [How to import](IMPORT.en.md#zapret2).
+Open **Import strategies → Strategies** to browse **201 complete strategies**: 130 under **Ready-made strategies** and 71 under **By provider**. The collection includes 98 Zapret2 Magisk presets and 67 Zemidala strategies. Build 110 adds Flowseal’s **ALT14** and **FAKE TLS AUTO ALT4**. Search by name, author or personal note. Markers beside the scrollbar jump to a source. [How to import](IMPORT.en.md#zapret2).
 
 You can also import your own JSON file or paste NFQWS2 settings from Keenetic. Choose the home devices whose traffic the router should process.
 

@@ -30,10 +30,10 @@
         "version_output": "smartdns 1.2023.43"
       },
       "arm_cortex-a15_neon-vfpv4": {
-        "name": "smartdns-24.10-arm_cortex-a15_neon-vfpv4-ea471e0627c39c6b.ipk",
+        "name": "smartdns-24.10-arm_cortex-a15_neon-vfpv4-6e2abd25a3c3f79f.ipk",
         "url": "https://downloads.openwrt.org/releases/24.10.8/packages/arm_cortex-a15_neon-vfpv4/packages/smartdns_1.2023.43-r1_arm_cortex-a15_neon-vfpv4.ipk",
-        "size": 128694,
-        "sha256": "ea471e0627c39c6b7589778e2de48e3cea53211a33fe9e7abfaed1dbb1473b06",
+        "size": 128705,
+        "sha256": "6e2abd25a3c3f79f16dd5e31852c0da18d48cd7b62d69315746dc2338bb08852",
         "binary_size": 236271,
         "binary_sha256": "65c9e8a7846952275a813b919afec399278173f2d9b37af8bb0eccd77f2b1384",
         "elf_class": 1,
@@ -136,12 +136,12 @@
     },
     "25.12": {
       "arm_cortex-a9": {
-        "name": "smartdns-25.12-arm_cortex-a9-c5060c13940973e5.apk",
+        "name": "smartdns-25.12-arm_cortex-a9-a66a1898db26fb89.apk",
         "url": "https://downloads.openwrt.org/releases/25.12.6/packages/arm_cortex-a9/packages/smartdns-46.1-r1.apk",
         "size": 168514,
-        "sha256": "c5060c13940973e5551dff6241e9730fe8df21216d23f201c14e546cbd17b399",
+        "sha256": "a66a1898db26fb89fcb0cf8c7c6392defbc40bedab3e054b8b069fca0c8cb46b",
         "binary_size": 311319,
-        "binary_sha256": "1de15478ce9d5b1f9fcb4e1c5b04c3deea26fb10bdd43f331463cb06020490c4",
+        "binary_sha256": "974020fab9def754363f775d1e088008dba6b79fb051d170f83e20c84e3a8bb6",
         "elf_class": 1,
         "elf_data": 1,
         "elf_machine": 40,
@@ -175,12 +175,12 @@
         "version_output": "smartdns 46.1"
       },
       "aarch64_cortex-a53": {
-        "name": "smartdns-25.12-aarch64_cortex-a53-20e65a1d26388466.apk",
+        "name": "smartdns-25.12-aarch64_cortex-a53-7741ee7952db8e67.apk",
         "url": "https://downloads.openwrt.org/releases/25.12.6/packages/aarch64_cortex-a53/packages/smartdns-46.1-r1.apk",
-        "size": 182013,
-        "sha256": "20e65a1d263884661d83728540d4aa08973ea946c1f8fa0a9ba9f27366fa3274",
+        "size": 182012,
+        "sha256": "7741ee7952db8e670494a80a4cddf4b65cf8f3cb6f2e79f36d4b24cbf0dabd36",
         "binary_size": 360187,
-        "binary_sha256": "0d851c18461bd21dc1c55fb1d2379711ecaec116216af445028c8284184b9f87",
+        "binary_sha256": "20a36fb667a3b4679ea4631b5340ed7b4dcb983e61b03f9703557d279adc14dd",
         "elf_class": 2,
         "elf_data": 1,
         "elf_machine": 183,
@@ -253,12 +253,12 @@
         "version_output": "smartdns 46.1"
       },
       "x86_64": {
-        "name": "smartdns-25.12-x86_64-14ebe65c82042d1b.apk",
+        "name": "smartdns-25.12-x86_64-847f246bd17a3009.apk",
         "url": "https://downloads.openwrt.org/releases/25.12.6/packages/x86_64/packages/smartdns-46.1-r1.apk",
-        "size": 182641,
-        "sha256": "14ebe65c82042d1b803eae8de66c074bb105e4677a6444534a3b0936edfc707e",
+        "size": 182643,
+        "sha256": "847f246bd17a30097e50471f3ad97d26d21555c4254e4759e61e8b995a141821",
         "binary_size": 356483,
-        "binary_sha256": "17b6aec93006531ea6b20b3d891c64ef60d5ce63196fa1ea0e8fd1cc6ee30f27",
+        "binary_sha256": "8b0f0da127984971986c7a4e1d9a64a9f2394deb74d9ccae12d7de5502017a67",
         "elf_class": 2,
         "elf_data": 1,
         "elf_machine": 62,

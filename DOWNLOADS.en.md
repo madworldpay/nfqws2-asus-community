@@ -1,6 +1,6 @@
 # Downloads
 
-**[Build 109 for all supported platforms](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build109)**
+**[Build 110 for all supported platforms](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build110)**
 
 [Install with one command](QUICKSTART.en.md#install-command). Use the table if you prefer to choose the file manually.
 
@@ -19,15 +19,15 @@ different firmware can run on the same model.
 
 ## Keenetic and Netcraze
 
-The Build 109 panel uses the stock NFQWS2 service with the zapret2 1.0.8 engine and Lua. It requires Entware and the stock `nfqws-keenetic-web` web interface version `3.0.24` or later.
+The Build 110 panel uses the stock NFQWS2 service with the zapret2 1.0.8 engine and Lua. It requires Entware and the stock `nfqws-keenetic-web` web interface version `3.0.24` or later.
 
 To install or move from an earlier revision, run the [universal installer](README.en.md#install-command) over SSH. It verifies the packages and installs the matching pair. Run `opkg print-architecture` to find your architecture. If an entry ends in `_kn`, use the corresponding base architecture.
 
 | Entware architecture | Panel | Engine |
 | --- | --- | --- |
-| `aarch64-3.10` | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build109/nfqws2-keenetic-community_1.3.3%2Bb109-3_aarch64-3.10.ipk) | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build109/nfqws2-keenetic_1.3.3%2Bcommunity108-1_aarch64-3.10.ipk) |
-| `mips-3.4` | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build109/nfqws2-keenetic-community_1.3.3%2Bb109-3_mips-3.4.ipk) | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build109/nfqws2-keenetic_1.3.3%2Bcommunity108-1_mips-3.4.ipk) |
-| `mipsel-3.4` | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build109/nfqws2-keenetic-community_1.3.3%2Bb109-3_mipsel-3.4.ipk) | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build109/nfqws2-keenetic_1.3.3%2Bcommunity108-1_mipsel-3.4.ipk) |
+| `aarch64-3.10` | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build110/nfqws2-keenetic-community_1.3.3%2Bb110-3_aarch64-3.10.ipk) | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build110/nfqws2-keenetic_1.3.3%2Bcommunity108-1_aarch64-3.10.ipk) |
+| `mips-3.4` | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build110/nfqws2-keenetic-community_1.3.3%2Bb110-3_mips-3.4.ipk) | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build110/nfqws2-keenetic_1.3.3%2Bcommunity108-1_mips-3.4.ipk) |
+| `mipsel-3.4` | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build110/nfqws2-keenetic-community_1.3.3%2Bb110-3_mipsel-3.4.ipk) | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build110/nfqws2-keenetic_1.3.3%2Bcommunity108-1_mipsel-3.4.ipk) |
 
 Keenetic specifies MIPSEL for the KN-1711. [Keenetic's instructions for this model](https://support.keenetic.com/carrier/kn-1711/en/20980-installing-the-entware-repository-on-a-usb-drive.html).
 
@@ -46,7 +46,7 @@ Each IPK contains NFQWS2 and the WebUI in RU and EN. SmartDNS is installed
 using a separate button in the panel. The installer
 automatically selects the current package.
 
-[SHA-256 checksums for all packages](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build109/SHA256SUMS).
+[SHA-256 checksums for all packages](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build110/SHA256SUMS).
 The source archive ending in `_source.tar.gz` is available alongside the IPK files in each
 release. For your installed version, choose the sources from the same release.
 [Sources in the repository](source/).

@@ -4,7 +4,7 @@
 
 [English](README.en.md)
 
-[Build 109 для ASUS, OpenWrt, Keenetic и Netcraze](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build109) · [Выбрать пакет](DOWNLOADS.md) · [Документация](#project-guides) · [Чат в Telegram](https://t.me/nfqws2AsusCommunityChat) · [Поддержать проект](#project-support)
+[Build 110 для ASUS, OpenWrt, Keenetic и Netcraze](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build110) · [Выбрать пакет](DOWNLOADS.md) · [Документация](#project-guides) · [Чат в Telegram](https://t.me/nfqws2AsusCommunityChat) · [Поддержать проект](#project-support)
 
 <details>
 <summary>Все ссылки проекта</summary>
@@ -29,7 +29,7 @@
 
 **Настройте доступ к YouTube, Instagram и Discord без VPN — прямо на роутере.**
 
-Откройте **«Импорт стратегий → Стратегии»**. В импорте **201 полная стратегия**. В разделе «Готовые стратегии» 130 вариантов, в разделе «По провайдерам» 71. В их числе 98 пресетов Zapret2 Magisk и 67 стратегий Zemidala. Build 109 добавляет два варианта Flowseal — **ALT14** и **FAKE TLS AUTO ALT4**. Поиск учитывает название, автора и личную заметку. Метки рядом с полосой прокрутки ведут к блокам источников. [Как импортировать](IMPORT.md#zapret2).
+Откройте **«Импорт стратегий → Стратегии»**. В импорте **201 полная стратегия**. В разделе «Готовые стратегии» 130 вариантов, в разделе «По провайдерам» 71. В их числе 98 пресетов Zapret2 Magisk и 67 стратегий Zemidala. Build 110 добавляет два варианта Flowseal — **ALT14** и **FAKE TLS AUTO ALT4**. Поиск учитывает название, автора и личную заметку. Метки рядом с полосой прокрутки ведут к блокам источников. [Как импортировать](IMPORT.md#zapret2).
 
 В том же окне можно открыть свой JSON или вставить текст NFQWS2 с Keenetic. В панели выберите домашние устройства, трафик которых должен обрабатывать роутер.
 

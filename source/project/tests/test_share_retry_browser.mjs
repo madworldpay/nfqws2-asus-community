@@ -58,7 +58,8 @@ try {
       : new URLSearchParams(raw);
     const cmd = p.get('cmd'); let value;
     const guidance = req.headers['x-fixture'] === 'guidance';
-    calls.push({ cmd, guidance });
+    const bulkFailure = req.headers['x-fixture'] === 'bulk-failure';
+    calls.push({ cmd, guidance, bulkFailure });
     switch (cmd) {
       case 'sharestates': value = { mail: guidance ? { configured: false, code: 'not_configured' } : { configured: true, code: 'ready', sharing_v3: true, sharing_v4: true }, dpi: { installed: { installed: true }, history: [] }, saved: { reports: [], code: 'ready', skipped: 0, scan_truncated: false } }; break;
       case 'shareinventory': value = { files: guidance ? [resourceMeta] : [], skipped: 0, scan_truncated: false }; break;
@@ -70,6 +71,9 @@ try {
         if (guidance) await new Promise(resolve => heldDrafts.push(resolve));
         value = { blocks: [{ key: 'NFQWS_ARGS', value: '--filter-tcp=443' }], config: initial }; break;
       case 'login': res.statusCode = 401; value = { error: 'auth_required' }; break;
+      case 'supportreport':
+        assert.equal(bulkFailure, true);
+        res.statusCode = 503; value = { error: 'unavailable' }; break;
       case 'sharelocation': value = { available: false }; break;
       case 'shareanalyze': value = { config_sha256: 'a'.repeat(64), audit: { references: [], missing: [], unresolved: [], complete: true } }; break;
       case 'shareprepare': {
@@ -87,6 +91,7 @@ try {
         }
         const selection = JSON.parse(p.get('selection')); prepared++;
         assert.equal(selection.strategy.mode, 'config');
+        if (bulkFailure) assert.equal(selection.report, undefined, 'failed diagnostics cannot enter the export');
         assert.equal(selection.strategy.config, initial);
         if (guidance) assert.deepEqual(selection.dns, [{
           source_id: 'draft', source_sha256: draftDns.sha256, upstreams: [],
@@ -121,7 +126,36 @@ try {
     res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(value));
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  browser = await chromium.launch({ headless: true, ...(process.env.NFQWS_CHROMIUM_EXECUTABLE ? { executablePath: process.env.NFQWS_CHROMIUM_EXECUTABLE } : {}) });
+  browser = await chromium.launch({ headless: true, args: ['--disable-gpu', '--disable-gpu-compositing', '--disable-background-networking'], ...(process.env.NFQWS_CHROMIUM_EXECUTABLE ? { executablePath: process.env.NFQWS_CHROMIUM_EXECUTABLE } : {}) });
+  const bulkPage = await browser.newPage({
+    acceptDownloads: true,
+    extraHTTPHeaders: { 'x-fixture': 'bulk-failure' },
+  });
+  await bulkPage.addInitScript(() => { window.showSaveFilePicker = undefined; });
+  bulkPage.setDefaultTimeout(5000);
+  await bulkPage.goto(`http://127.0.0.1:${server.address().port}/?ru`);
+  await bulkPage.getByRole('button', { name: 'Выбрать всё', exact: true }).first().click();
+  await bulkPage.getByRole('progressbar').waitFor({ state: 'hidden' });
+  assert.ok(calls.some(call => call.bulkFailure && call.cmd === 'supportreport'));
+  const strategyCheck = bulkPage.getByRole('checkbox', { name: 'Стратегии', exact: true });
+  assert.equal(await strategyCheck.isChecked(), true, 'bulk export retains the loaded strategy when diagnostics fail');
+  const diagnosticsCheck = bulkPage.getByRole('checkbox', { name: 'Диагностика роутера', exact: true });
+  assert.equal(await diagnosticsCheck.isChecked(), false, 'failed diagnostics stay unselected');
+  await bulkPage.getByRole('alert').filter({ hasText: /Диагностика роутера/ }).waitFor();
+  assert.ok(!calls.some(call => call.bulkFailure && ['shareprepare', 'sharesend'].includes(call.cmd)));
+  await bulkPage.getByLabel('Для какого сайта или задачи', { exact: false }).fill('YouTube');
+  await bulkPage.getByLabel('Интернет-провайдер', { exact: false }).fill('Diagnostic ISP');
+  await bulkPage.getByRole('button', { name: 'Предпросмотр', exact: true }).first().click();
+  const bulkDownload = bulkPage.getByRole('button', { name: 'Скачать JSON', exact: true });
+  const downloading = bulkPage.waitForEvent('download');
+  await bulkDownload.click();
+  const receipt = await downloading;
+  const exported = JSON.parse(await readFile(await receipt.path(), 'utf8'));
+  assert.deepEqual(exported.files.map(file => file.type), ['strategy']);
+  assert.ok(!calls.some(call => call.bulkFailure && call.cmd === 'sharesend'));
+  await bulkPage.close();
+  console.log('PASS bulk export retains and downloads the available strategy after diagnostics fail');
+
   for (const lang of ['ru', 'en']) {
     const pack = JSON.parse(await readFile(join(web, `src/translations/${lang}.json`), 'utf8'));
     const guidancePage = await browser.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true, hasTouch: true, extraHTTPHeaders: { 'x-fixture': 'guidance' } });

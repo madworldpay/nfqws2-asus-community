@@ -81,6 +81,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { shareMailUnavailableReason } from '@/utils/shareAvailability';
 
 type ShareErrorCode = keyof TranslationSchema['share']['errors'];
+type BulkMaterial = 'strategy' | 'resources' | 'dns' | 'report';
 function FrankComment({
   value,
   disabled,
@@ -218,6 +219,7 @@ export const ShareDialog = ({
   const [error, setError] = useState<ShareErrorCode | ''>('');
   const [help, setHelp] = useState(false);
   const [previewNotice, setPreviewNotice] = useState(false);
+  const [bulkUnavailable, setBulkUnavailable] = useState<BulkMaterial[]>([]);
   const [saved, setSaved] = useState<'native' | 'browser'>();
   const revision = useRef({ value: 0 });
   const pending = useRef(false);
@@ -353,31 +355,68 @@ export const ShareDialog = ({
   const selectEverything = () =>
     perform('collect', async () => {
       invalidate();
-      const draft = form.draft ?? (await getStrategyDraft(token));
-      const inventory = await getShareInventory(token);
-      const sources = await getShareDnsSources(token);
-      const picked = await readBulkResources(
-        inventory.files,
-        files.copies,
-        (meta) => readShareResource(token, meta),
-      );
-      const diagnostic = report?.proof
-        ? report
-        : await downloadSupportReport(token, () =>
-            useAppStore.getState().setAuth(false),
+      setBulkUnavailable([]);
+      const loaded = await Promise.allSettled([
+        form.draft ?? getStrategyDraft(token),
+        (async () => {
+          const inventory = await getShareInventory(token);
+          const picked = await readBulkResources(
+            inventory.files,
+            files.copies,
+            (meta) => readShareResource(token, meta),
           );
+          return { inventory, ...picked };
+        })(),
+        getShareDnsSources(token),
+        report?.proof
+          ? report
+          : downloadSupportReport(token, () =>
+              useAppStore.getState().setAuth(false),
+            ),
+      ] as const);
+      if (!mounted.current) return;
+      for (const item of loaded) {
+        if (
+          item.status === 'rejected' &&
+          (item.reason instanceof ShareError ||
+            item.reason instanceof SupportReportError) &&
+          ['unauthorized', 'forbidden'].includes(item.reason.code)
+        )
+          throw item.reason;
+      }
+      const [strategy, resources, sources, diagnostic] = loaded;
+      const unavailable: BulkMaterial[] = [];
+      invalidate();
+      if (strategy.status === 'fulfilled') {
+        setStrategySelected(true);
+        setForm((old) => ({ ...old, draft: strategy.value, full: true }));
+      } else {
+        setStrategySelected(false);
+        unavailable.push('strategy');
+      }
+      if (resources.status === 'fulfilled') setFiles(resources.value);
+      else {
+        setFiles((old) => ({ ...old, selected: [] }));
+        unavailable.push('resources');
+      }
+      if (sources.status === 'fulfilled')
+        setDns(selectAllDns(sources.value.sources, dns));
+      else {
+        setDns([]);
+        unavailable.push('dns');
+      }
+      if (diagnostic.status === 'fulfilled' && diagnostic.value.proof) {
+        setReport(diagnostic.value);
+        setReportSelected(true);
+      } else {
+        setReportSelected(false);
+        unavailable.push('report');
+      }
+      setBulkUnavailable(unavailable);
       const latest = state?.saved.reports[0];
       const legacy = state?.dpi.history.find(
         (r) => r.kind === 'run' && r.completed_tests.length > 0,
       );
-      if (!mounted.current) return;
-      invalidate();
-      setReport(diagnostic);
-      setReportSelected(true);
-      setStrategySelected(true);
-      setForm((old) => ({ ...old, draft, full: true }));
-      setFiles({ inventory, selected: picked.selected, copies: picked.copies });
-      setDns(selectAllDns(sources.sources, dns));
       setDpi(
         dpi ??
           (latest
@@ -389,6 +428,7 @@ export const ShareDialog = ({
     });
   const clearEverything = () => {
     invalidate();
+    setBulkUnavailable([]);
     setReportSelected(false);
     setStrategySelected(false);
     setDpi(undefined);
@@ -578,6 +618,14 @@ export const ShareDialog = ({
               {t('share.clear_selection')}
             </Button>
           </Stack>
+          {bulkUnavailable.length > 0 && (
+            <Alert severity="warning">
+              {t('share.bulk_unavailable')}{' '}
+              {bulkUnavailable
+                .map((kind) => t(`share.kinds.${kind}`))
+                .join(', ')}
+            </Alert>
+          )}
           <FormControlLabel
             control={
               <Checkbox

@@ -9,6 +9,7 @@ final class NfqwsKeeneticUpdate
 {
     private const PACKAGE = 'nfqws2-keenetic-community';
     private const MAX_PACKAGE = 33554432;
+    private const PREFLIGHT_TIMEOUT_SECONDS = 60;
     private const INBOX = 'keenetic-release/';
     private const ENTWARE_PATH = '/opt/bin:/opt/sbin:/usr/sbin:/usr/bin:/sbin:/bin';
 
@@ -182,11 +183,11 @@ final class NfqwsKeeneticUpdate
             $service = NfqwsPlatform::serviceStatus('keenetic-entware');
             if (!is_string($before) || $service['status'] !== 0) throw new RuntimeException('invalid_state');
 
-            // Entware opkg needs its package tools on PATH even during a dry run.
+            // A dry run also reads the full archive on older Entware routers.
             $preflight = NfqwsPlatform::run([
                 '/opt/bin/busybox', 'env', 'PATH='.self::ENTWARE_PATH, 'LANG=C', 'HOME=/',
                 '/opt/bin/opkg', '--noaction', 'install', $archive,
-            ], 15);
+            ], self::PREFLIGHT_TIMEOUT_SECONDS);
             self::verifyPlan($preflight, $installed['version'], $job['package_version']);
             $this->archive('operations/'.$id.'/package.ipk', $package['sha256'], $package['size']);
             $this->store->update($id, ['phase' => 'installing']);

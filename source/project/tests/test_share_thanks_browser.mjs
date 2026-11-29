@@ -27,11 +27,11 @@ try {
   ` }, bundle: true, platform: 'browser', format: 'iife', outfile: join(dir, 'fixture.js'),
   jsx: 'automatic', logLevel: 'silent', tsconfig: join(web, 'tsconfig.app.json') });
   const script = await readFile(join(dir, 'fixture.js'));
-  const gif = await readFile(join(web, 'public/community/rabbit-respect-once.gif'));
+  const animation = await readFile(join(web, 'public/community/rabbit-respect-once.webp'));
   server = createServer((req, res) => {
     const path = req.url.split('?')[0];
     if (path === '/fixture.js') { res.setHeader('Content-Type', 'text/javascript'); res.end(script); }
-    else if (path === '/community/rabbit-respect-once.gif') { res.setHeader('Content-Type', 'image/gif'); res.end(gif); }
+    else if (path === '/community/rabbit-respect-once.webp') { res.setHeader('Content-Type', 'image/webp'); res.end(animation); }
     else { res.setHeader('Content-Type', 'text/html'); res.end('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;min-height:300vh;background:#0b1119"><div id="root"></div><script src="/fixture.js"></script></body></html>'); }
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -39,19 +39,21 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   page.setDefaultTimeout(4000);
   await page.goto(`http://127.0.0.1:${server.address().port}`);
-  const image = page.locator('img[src*="rabbit-respect-once.gif"]');
+  const image = page.locator('img[src*="rabbit-respect-once.webp"]');
   assert.equal(await image.count(), 0, 'No approval before accepted send');
   await page.getByRole('button', { name: 'New accepted send' }).click();
   const frank = page.getByRole('button', { name: 'Фрэнк', exact: true });
   await frank.waitFor();
   assert.equal(await page.getByRole('status').innerText(), 'Фрэнк одобряет...');
+  await image.evaluate(img => img.decode());
+  assert.equal(await image.evaluate(img => img.naturalWidth), 418);
   const initial = await image.getAttribute('src');
   for (let i = 0; i < 27; i++) await frank.click();
   assert.equal(await image.getAttribute('src'), initial, '27 clicks must not replay');
   assert.equal(await page.getByRole('status').innerText(), 'Фрэнк одобряет...');
   await frank.click();
   const replay = await image.getAttribute('src');
-  assert.notEqual(replay, initial, 'The 28th click replays the existing one-shot GIF');
+  assert.notEqual(replay, initial, 'The 28th click replays the existing one-shot animation');
   assert.equal(await page.getByRole('status').innerText(), 'Фрэнк наблюдает...');
   for (let i = 0; i < 28; i++) await frank.click();
   assert.notEqual(await image.getAttribute('src'), replay, 'Each subsequent group of 28 replays once');

@@ -690,6 +690,7 @@
     },
     "source_hash": "Исходный SHA-256",
     "select_all": "Выбрать всё",
+    "bulk_unavailable": "Не удалось включить следующие материалы.",
     "clear_selection": "Снять выбор",
     "select_blobs": "Выбрать все шаблоны",
     "clear_blobs": "Снять выбор шаблонов",

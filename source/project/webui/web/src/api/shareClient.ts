@@ -179,16 +179,14 @@ export async function shareRequest(
     body: new URLSearchParams({ cmd, csrf_token: csrf, ...params }),
     signal: AbortSignal.timeout(timeout),
   });
+  if (response.status === 401 || response.status === 403) {
+    void response.body?.cancel().catch(() => {});
+    throw new ShareError(response.status === 401 ? 'unauthorized' : 'forbidden');
+  }
   const value = await read(response, max);
   if (!response.ok)
     throw new ShareError(
-      response.status === 401
-        ? 'unauthorized'
-        : response.status === 403
-          ? 'forbidden'
-          : object(value) && typeof value.error === 'string'
-            ? value.error
-            : 'unavailable',
+      object(value) && typeof value.error === 'string' ? value.error : 'unavailable',
     );
   return value;
 }
