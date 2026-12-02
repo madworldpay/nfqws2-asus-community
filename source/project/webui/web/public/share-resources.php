@@ -162,7 +162,7 @@ final class AsusShareResources
         }
         throw new RuntimeException('source_changed');
     }
-    public function prepare(array $selections): array
+    public function prepare(array $selections,array $referenceHashes=[]): array
     {
         if(!array_is_list($selections)||count($selections)>self::COUNT_LIMIT)throw new RuntimeException('invalid_request');
         $out=[];$seen=[];$total=0;
@@ -173,9 +173,12 @@ final class AsusShareResources
                 if($row['encoding']!=='utf8'||!is_string($v['text'])||strlen($v['text'])>self::FILE_LIMIT||preg_match('//u',$v['text'])!==1||str_contains($v['text'],"\0"))throw new RuntimeException('invalid_resource');
                 $raw=$v['text'];
             }
-            $total+=strlen($raw);if($total>self::TOTAL_LIMIT)throw new RuntimeException('output_limit');
+            $sha=hash('sha256',$raw);
+            if(($referenceHashes[$row['id']]??null)!==$sha){
+                $total+=strlen($raw);if($total>self::TOTAL_LIMIT)throw new RuntimeException('output_limit');
+            }
             $out[]=['id'=>$row['id'],'kind'=>$row['kind'],'name'=>basename($row['name']),'encoding'=>$row['encoding'],
-                'source_sha256'=>$row['sha256'],'byte_length'=>strlen($raw),'sha256'=>hash('sha256',$raw),'data_base64'=>base64_encode($raw)];
+                'source_sha256'=>$row['sha256'],'byte_length'=>strlen($raw),'sha256'=>$sha,'data_base64'=>base64_encode($raw)];
         }
         return $out;
     }

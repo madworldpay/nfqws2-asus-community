@@ -69,6 +69,25 @@ class Zapret2PackTests(unittest.TestCase):
         self.assertTrue(audit['complete'])
         self.assertEqual(audit['unresolved'], [])
 
+    def test_catalog_lua_keeps_trust_only_for_its_exact_content_addressed_export(self):
+        result = self.php(r"""
+        $ids=AsusZapret2Pack::catalog()['entries'];
+        $preset=array_values(array_filter($ids,fn($x)=>$x['id']==='ba5c701ca2735199e8653598'))[0];
+        $doc=AsusImportDocument::read(AsusZapret2Pack::documents($preset['id']));
+        $asset=array_values(array_filter($doc['resources'],fn($x)=>$x['name']==='z2-discord_urgent_sni.lua'))[0];
+        $raw=base64_decode($asset['data_base64'],true);
+        $exportId=fn($sha)=>substr(hash('sha256',"lua\0imported/".$sha.'.lua'),0,32);
+        $changed=$raw."\n";
+        echo json_encode([
+            AsusZapret2Pack::containsLua($asset['id'],$raw),
+            AsusZapret2Pack::containsLua($exportId($asset['sha256']),$raw),
+            AsusZapret2Pack::containsLua(str_repeat('b',32),$raw),
+            AsusZapret2Pack::containsLua($exportId($asset['sha256']),$changed),
+            AsusZapret2Pack::containsLua($exportId(hash('sha256',$changed)),$changed),
+        ]);
+        """)
+        self.assertEqual(result, [True, True, False, False, False])
+
     def test_entire_offline_library_resolves_in_the_normal_import_preview(self):
         result = self.php("""
         require $argv[1].'/import-plan.php';

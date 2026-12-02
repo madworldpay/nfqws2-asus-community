@@ -14,11 +14,18 @@ HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parent
 PACKAGE = 'nfqws2-keenetic-community'
 CORE_PACKAGE = 'nfqws2-keenetic'
-STOCK_VERSION = '1.3.3'
-PACKAGE_REVISION = 3
-# The released core is unchanged and remains the panel's exact dependency.
-CORE_VERSION = f'{STOCK_VERSION}+community108-1'
+STOCK_VERSION = '1.4.2'
+PACKAGE_REVISION = 4
+CORE_VERSION = f'{STOCK_VERSION}+community111-1'
 CORE_SHA256 = {
+    'aarch64-3.10': 'ed88797bdd10ece4fef6b8922270e980526a5903d3d3c5767377f69a10366d98',
+    'mips-3.4': '898908a1b692a5b64dc58fffe980dfd5ae9912570b717f48e660073ac303dda6',
+    'mipsel-3.4': '461af18e2b72aecbdd840c2215050949f3dc2cb6fd6d080de6dc6e7dfc309100',
+}
+BRIDGE_STOCK_VERSION = '1.3.3'
+BRIDGE_REVISION = 3
+BRIDGE_CORE_VERSION = '1.3.3+community108-1'
+BRIDGE_CORE_SHA256 = {
     'aarch64-3.10': 'fb7727993b9b8be1ae78ad02a89927f11a1b915bc0f9ce063e728d206945e13f',
     'mips-3.4': '1439875f2fcfc8231c5741f880402e6205053f7a80f1b82de9645590d2cffd11',
     'mipsel-3.4': '1e09b97229d3de0394fed08b9be48d77c3466a5ef4e4a15069ed340207b35af7',
@@ -26,9 +33,9 @@ CORE_SHA256 = {
 WEB_STOCK = 'nfqws-keenetic-web_3.0.24_all_entware.ipk'
 WEB_SHA = '767b7003db0057d1d46513dcdd6c8c87dc666732a2f7b8c6d756b15cd7900565'
 TARGETS = {
-    'aarch64-3.10': ('arm64', '1315b74b9cf243a78dd0a23a5ebd8b7c94c6067e29a5713dbcf0541aedea9c91'),
-    'mips-3.4': ('mips', 'f0d3bf7389f796e9b07481629d52fe687bda2dcd01b4a1f5518532d5c9ea7245'),
-    'mipsel-3.4': ('mipsel', '3da1a9a57cfcc16d243fe128024ecfb2c8f11802d932643ea46509e8ec0465b5'),
+    'aarch64-3.10': ('arm64', 'dcb197880828b9581fd84decca4615317c18aeb6fe72e361347e3a78ae2fd6f4'),
+    'mips-3.4': ('mips', '5b4f46a463af2887610e2a103b6d98ad1495f9c491709f52ee096e8fe8624a50'),
+    'mipsel-3.4': ('mipsel', '31917fa3aec7b28ba65da776eb417edb4d7fd3db039c2970663fab0c090f43cd'),
 }
 WEB = 'opt/share/nfqws-asus-web'
 PUBLIC = 'opt/share/www/nfqws/nfqws-community'
@@ -45,6 +52,28 @@ spec.loader.exec_module(entware)
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
+
+
+# Full artwork and prebuilt compact copies are pinned; final panels retain full artwork.
+BRIDGE_ARTWORK = {'export-e9a226cd.png': ('57fe7e7696ee3638b487a11168a88ea05b0d4c2596ca0afce551a41014e9d9a4', '97f6af67990c187d176eb2242726ef1c8f92cdaa2f30d3d5f89e4befa86c9ace'), 'import-937c2946.png': ('892eeb1e98e6764ef69c52af1eef585c7059e9533e945109b02e46d90fe33224', 'c9878f7c2cf407f117aa8bd1aae9b19b3f3b5196a4c6709da6c544481c50e992'), 'rabbit-respect-once.gif': ('72835fe9b34e1ccf1da5b81d00262c8666638f9656380d12953081aa2efd839e', 'aa16c7762c7f9faede115cb4e17b20a02f24596d7833c390fb2e757d83dce349')}
+
+def select_bridge_artwork(files, bridge):
+    result = dict(files)
+    if not bridge:
+        return result
+    for name, (source_sha, compact_sha) in BRIDGE_ARTWORK.items():
+        path = PUBLIC + '/community/' + name
+        original = files.get(path)
+        if original is None or digest(original[0]) != source_sha:
+            raise ValueError('Bridge artwork source mismatch: ' + name)
+        compact = HERE / 'bridge-artwork' / name
+        if compact.is_symlink() or not compact.is_file():
+            raise ValueError('Bridge artwork copy mismatch: ' + name)
+        raw = compact.read_bytes()
+        if digest(raw) != compact_sha:
+            raise ValueError('Bridge artwork copy mismatch: ' + name)
+        result[path] = raw, original[1]
+    return result
 
 
 def document(value):
@@ -166,6 +195,7 @@ def panel(dist):
     result[PUBLIC+'/brand.php'] = (HERE/'brand.php').read_bytes(), 0o644
     result[WEB+'/keenetic-stock.php'] = (HERE/'stock.php').read_bytes(), 0o644
     result[WEB+'/keenetic-smartdns.php'] = (HERE/'smartdns.php').read_bytes(), 0o644
+    result[LIB+'/keenetic-pair-service.sh'] = entware.local('keenetic/pair-service.sh', True)
     result[WEB+'/platform-profile.json'] = (b'{"schema_version":1,"platform":"keenetic-entware"}\n', 0o644)
     manifest = json.loads(files[WEB+'/manifest.json'][0])
     manifest.update(name='NFQWS2 · Keenetic / Netcraze', short_name='NFQWS2', start_url='/nfqws-community/')
@@ -210,12 +240,14 @@ def panel(dist):
 
 def build(args):
     _, vendor_web, _=vendor_package(args.cache/WEB_STOCK, WEB_SHA)
-    common=panel(args.dist)
+    common=select_bridge_artwork(panel(args.dist), args.bridge)
     detector=json.loads((PROJECT/'openwrt/dpi-assets.json').read_bytes())
     number=(PROJECT/'BUILD_NUMBER').read_text().strip()
     if not number.isdecimal() or int(number)<1:
         raise ValueError('Invalid community build number')
-    version=f'{STOCK_VERSION}+b{number}-{PACKAGE_REVISION}'
+    core_version=BRIDGE_CORE_VERSION if args.bridge else CORE_VERSION
+    version=(f'{BRIDGE_STOCK_VERSION}+b{number}-{BRIDGE_REVISION}' if args.bridge
+             else f'{STOCK_VERSION}+b{number}-{PACKAGE_REVISION}')
     engine_spec=importlib.util.spec_from_file_location('nfqws_engine_release', PROJECT/'core/engine_release.py')
     engine_release=importlib.util.module_from_spec(engine_spec)
     engine_spec.loader.exec_module(engine_release)
@@ -228,7 +260,14 @@ def build(args):
         machine=int.from_bytes(binary[18:20], 'little' if binary[5]==1 else 'big')
         if binary[:4]!=b'\x7fELF' or [binary[4],binary[5],machine]!=[artifact['elf_class'],artifact['elf_data'],artifact['elf_machine']]:
             raise ValueError('Unexpected target ELF: '+arch)
-        stock, core=core_package(args.cache, arch, checksum, engine, binary)
+        if args.bridge:
+            retained=args.cache/f'{CORE_PACKAGE}_{BRIDGE_CORE_VERSION}_{arch}.ipk'
+            _, stock, _=vendor_package(retained, BRIDGE_CORE_SHA256[arch])
+            if stock[CORE_BINARY][0] != binary:
+                raise ValueError('Retained Keenetic engine differs: '+arch)
+            core=None
+        else:
+            stock, core=core_package(args.cache, arch, checksum, engine, binary)
         if stock.keys()&vendor_web.keys():
             raise ValueError('Core payload collides with the vendor web package')
         files=dict(common)
@@ -253,7 +292,7 @@ def build(args):
             resources[key]={'bytes':len(raw),'sha256':digest(raw)}
         factory_index=''.join(f'{checksum}  {path}\n' for path,checksum in sorted(core_factory))
         files[SHARE+'/keenetic-core-factory.sha256']=factory_index.encode(),0o644
-        for name in ('local-guarded-ts.lua', 'local-tls13-stun.lua'):
+        for name in ('local-guarded-ts.lua', 'local-tls13-stun.lua', 'local-flowseal-compat.lua'):
             raw, _ = entware.local('asus/lua/'+name)
             key = 'lua/'+name
             files[SHARE+'/factory/'+key] = raw, 0o644
@@ -274,14 +313,16 @@ def build(args):
             raise ValueError('Community payload collides with a stock package')
         control=('Package: '+PACKAGE+'\nVersion: '+version+'\nArchitecture: '+arch+'\n'
             'Maintainer: NFQWS2 Community\nLicense: MIT\nSection: net\n'
-            'Depends: '+CORE_PACKAGE+' (= '+CORE_VERSION+'), nfqws-keenetic-web (>= 3.0.24), busybox, flock, php8-cgi, php8-mod-session, php8-mod-openssl, ca-bundle\n'
+            'Depends: '+CORE_PACKAGE+' (= '+core_version+'), nfqws-keenetic-web (>= 3.0.24), busybox, flock, php8-cgi, php8-mod-session, php8-mod-openssl, ca-bundle\n'
             'Conflicts: nfqws2-asus, nfqws-asus-web\n'
             'Description: Community panel for the stock KeeneticOS nfqws2 service\n').encode()
         controls={'control':(control,0o644),'preinst':entware.local('keenetic/preinst',True),
                   'postinst':entware.local('keenetic/postinst',True)}
         package=ipk(controls, files, omit_directories=SHARED_DIRS)
-        for name, content in ((f'{CORE_PACKAGE}_{CORE_VERSION}_{arch}.ipk',core),
-                              (f'{PACKAGE}_{version}_{arch}.ipk',package)):
+        outputs=[(f'{PACKAGE}_{version}_{arch}.ipk',package)]
+        if core is not None:
+            outputs.insert(0,(f'{CORE_PACKAGE}_{core_version}_{arch}.ipk',core))
+        for name, content in outputs:
             with (args.output/name).open('xb') as f:
                 f.write(content)
             print(f'{digest(content)}  {name}')
@@ -292,4 +333,6 @@ if __name__=='__main__':
     for arg in ('cache','dist','output'):
         parser.add_argument('--'+arg,required=True,type=Path)
     parser.add_argument('--arch',action='append',choices=TARGETS)
+    parser.add_argument('--bridge', action='store_true',
+                        help='Build only the companion panel compatible with the Build 110 core')
     build(parser.parse_args())

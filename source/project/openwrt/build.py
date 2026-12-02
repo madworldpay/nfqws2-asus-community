@@ -166,6 +166,7 @@ def payload_files(target,engine,source=None):
         if path.is_file():files['usr/share/nfqws2/defaults/lists/'+path.name]=(path.read_bytes(),0o644)
     files['usr/share/nfqws2/defaults/lua/local-guarded-ts.lua']=((ROOT/'asus/lua/local-guarded-ts.lua').read_bytes(),0o644)
     files['usr/share/nfqws2/defaults/lua/local-tls13-stun.lua']=((ROOT/'asus/lua/local-tls13-stun.lua').read_bytes(),0o644)
+    files['usr/share/nfqws2/defaults/lua/local-flowseal-compat.lua']=((ROOT/'asus/lua/local-flowseal-compat.lua').read_bytes(),0o644)
     if source is not None:
         for name,data in source.items():
             prefix='opt/etc/nfqws2/'

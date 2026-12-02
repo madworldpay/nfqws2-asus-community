@@ -36,6 +36,12 @@ class PackageUpdateWatchdogTests(unittest.TestCase):
         r=subprocess.run([str(NATIVE),'-n',str(self.driver),str(PUBLIC),str(self.base),str(os.getuid()),str(seconds)],capture_output=True,text=True,timeout=5)
         self.assertEqual(r.returncode,0,r.stderr);self.assertEqual(r.stderr,'')
         return json.loads(r.stdout)
+    def test_finished_prepare_guard_cannot_interrupt_the_following_apply(self):
+        self.driver.write_text(self.driver.read_text().replace("$s->update($j['id'],['state'=>'prepared']);$s->update($j['id'],['state'=>'applying']);", ""))
+        result = self.run_child("$s->update($id,['state'=>'prepared']);$s->update($id,['state'=>'applying']);usleep(350000);")
+        self.assertEqual(result.get('state'), 'applying', result)
+        self.assertFalse(any((self.base/'state/operations').glob('*/cancel.json')))
+
     def test_deadline_cancels_only_own_preinstall_child(self):
         unrelated=subprocess.Popen(['/bin/sleep','5']);self.addCleanup(lambda: (unrelated.terminate(),unrelated.wait()) if unrelated.poll() is None else None)
         result=self.run_child("usleep(700000);file_put_contents($argv[2].'/unexpected','installed');")

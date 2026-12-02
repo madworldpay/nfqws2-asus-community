@@ -1,4 +1,8 @@
-# NFQWS2 1.0.7
+# Current Build 111 engine: zapret2 1.0.8
+
+The active manifest is `project/core/engine-release.json`: commit `93fbe9af8110107f44b70dba1ee956a0902f65b6`, with both patches in `project/core/patches/`. The exact verified engine/Lua archive is `sources/zapret2-1.0.8-verified-build110.tar.gz`; Build 111 retains its bytes. Upstream source is `sources/zapret2-v1.0.8.tar.gz`. The section below is retained historical provenance for provider 1.3.3, not the current engine recipe. Do not mix the historical 1.0.7 patches/binaries with the current 1.0.8 manifest.
+
+# Historical provider NFQWS2 1.0.7 recipe
 
 Пакет поставщика: NFQWS2 Keenetic 1.3.3, commit `afd9f6a8a1be6b7ca28afc722a1be81946c41c6b`.
 Движок: zapret2 `038c97e5819df10f8e8c22a2f1fffe57f2f7379b` (`v1.0.7`, Lua compatibility 6).
@@ -20,7 +24,7 @@ build.yml `24d184d2dd11701c794fcf48136fff8ba4edaf503e5f01c4dc8ed8da51f93ada`.
 [журнал выпуска](https://github.com/nfqws/nfqws2-keenetic/actions/runs/41995173819).
 Соответствующий архив — `sources/zlib-1.4.tar.gz`, tag `v1.4`, commit
 `99623ef7097352da7993ba614161fd6a311e046e`; его SHA256 и размеры закреплены
-в `metadata/source-inputs.json`, ссылки на семь build jobs — в `metadata/engine-provenance.json`.
+в `metadata/source-inputs.json`, ссылки на семь build jobs — в `metadata/engine-provenance-provider133-historical.json`.
 При повторной компиляции замените выбор zlib через latest в сохранённом workflow
 на закреплённый `v1.4` и проверьте архив по manifest. `zlib-1.3.2.tar.gz` сохранён
 для старых тестовых fixtures и не описывает зависимость текущих движков.

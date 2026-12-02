@@ -22,6 +22,15 @@ fi
 msg() { if [ "$NFQWS_MT_LANG" = ru ]; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
 fail() { msg "$1" "$2" >&2; exit 1; }
 findexe() { for d in /opt/bin /opt/sbin /usr/bin /usr/sbin /bin /sbin; do if [ -x "$d/$1" ]; then printf '%s\n' "$d/$1"; return 0; fi; done; return 1; }
+owned_native_service() {
+    if [ "$NFQWS_MT_METHOD" = entware ]; then
+        # The generated Entware service passes the runner path as an argument
+        # and does not contain its absolute filename. Trust its exact template.
+        printf '%s  %s\n' '85649350bdda9fbce2e55c9619b4bd36589626d2076042a86455ef25a499c634' "$service" |
+            sha256sum -c - >/dev/null 2>&1 && return 0
+    fi
+    grep -F "$candidate/run.py" "$service" >/dev/null
+}
 root=''
 unit=''
 container=''
@@ -160,7 +169,7 @@ else
     if [ -e "$candidate" ] || [ -L "$candidate" ] || [ -e "$service" ] || [ -L "$service" ]; then
         if [ "${NFQWS_MT_FRESH_ONLY:-no}" = yes ]; then exit 18; fi
         [ -d "$candidate" ] && [ ! -L "$candidate" ] && [ -f "$candidate/config.json" ] && [ ! -L "$candidate/config.json" ] && [ -f "$candidate/run.py" ] && [ -f "$service" ] && [ ! -L "$service" ] || fail 'Incomplete previous MTProto installation; nothing was changed.' 'Прежняя установка MTProto неполна; ничего не изменено.'
-        grep -F "$candidate/run.py" "$service" >/dev/null && grep -F 'from proxy.tg_ws_proxy import main' "$candidate/run.py" >/dev/null || fail 'These files are not our previous MTProto installation; nothing was changed.' 'Эти файлы не являются нашей прежней установкой MTProto; ничего не изменено.'
+        owned_native_service && grep -F 'from proxy.tg_ws_proxy import main' "$candidate/run.py" >/dev/null || fail 'These files are not our previous MTProto installation; nothing was changed.' 'Эти файлы не являются нашей прежней установкой MTProto; ничего не изменено.'
         if [ "$NFQWS_MT_METHOD" = entware ]; then
             settings_python=/opt/bin/python3
         else
@@ -257,12 +266,13 @@ curlbin=$(findexe curl) || fail 'curl is required.' 'Нужна программ
 printf '' | sha256sum >/dev/null 2>&1 || fail 'sha256sum is required.' 'Нужна программа sha256sum.'
 work=$(mktemp -d /tmp/nfqws-mtproto.XXXXXX)
 msg 'Downloading verified proxy source...' 'Скачивание исходников прокси с проверкой...'
+# Flowseal v1.12.0: pin the reviewed source archive, independent of Docker.
 "$curlbin" -fL --connect-timeout 10 --max-time 120 --retry 2 \
-    'https://codeload.github.com/Flowseal/tg-ws-proxy/tar.gz/6690b788432fd0f59b0f38e228494bcd6bede1ca' -o "$work/source.tgz"
-printf '%s  %s\n' '8e93c7c17074f49ba69f97abae75d196317c215eb278e943d3c5f3b073b4c145' "$work/source.tgz" | sha256sum -c -
+    'https://codeload.github.com/Flowseal/tg-ws-proxy/tar.gz/3fc8b9ee984fc36f52d59b2323735dc8d681864d' -o "$work/source.tgz"
+printf '%s  %s\n' '4816eae1880ea9973835860e33ecee3a71dbb105822ea7ba3719f9b4d2fddafa' "$work/source.tgz" | sha256sum -c -
 mkdir "$work/source"
 tar -xzf "$work/source.tgz" -C "$work/source"
-source="$work/source/tg-ws-proxy-6690b788432fd0f59b0f38e228494bcd6bede1ca"
+source="$work/source/tg-ws-proxy-3fc8b9ee984fc36f52d59b2323735dc8d681864d"
 fi
 
 if [ "$NFQWS_MT_METHOD" = docker ]; then

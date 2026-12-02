@@ -1,8 +1,8 @@
 # Updates
 
-## Upgrading to Build 110
+## Upgrading to Build 111
 
-[Build 110](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build110) covers ASUS/Entware, OpenWrt, Keenetic and Netcraze. Choose your platform and architecture in [Downloads](DOWNLOADS.en.md).
+[Build 111](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build111) covers ASUS/Entware, OpenWrt, Keenetic and Netcraze. Choose your platform and architecture in [Downloads](DOWNLOADS.en.md).
 
 <a id="installer-recovery"></a>
 
@@ -120,7 +120,27 @@ full automatic package rollback in this section applies to ASUS / Entware.
 
 ## Through the panel
 
-On Keenetic and Netcraze, the panel installs a signed package staged on the router. If the build badge opens the GitHub release page, follow the [manual update](#manual-install).
+### Update Keenetic and Netcraze from Build 110 to Build 111 in the panel
+
+Open an Entware SSH session as `root` and run this once to prepare the signed packages.
+
+```sh
+(
+  umask 077
+  nfqws_dir=$(mktemp -d /tmp/nfqws2-stage.XXXXXX) || exit 1
+  trap 'rm -rf "$nfqws_dir"' 0
+  PATH=/opt/bin:$PATH
+  curl -fL --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 60 \
+    https://raw.githubusercontent.com/madworldpay/nfqws2-asus-community/build111/install.sh \
+    -o "$nfqws_dir/install.sh" &&
+  sh "$nfqws_dir/install.sh" --stage-panel-update
+)
+```
+
+Select **Update** in the panel. When the transitional panel opens, select **Update** again. The final installed pair is `nfqws2-keenetic 1.4.2+community111-1` and `nfqws2-keenetic-community 1.4.2+b111-4`. The transitional panel also reports Build 111; check both package versions to distinguish the completed migration.
+
+If the router cannot reach GitHub, transfer the installer and signed release files with SCP or WinSCP and run `sh install.sh --stage-panel-update /opt/tmp/build111-assets`. See the [manual update guide](PACKAGE-UPDATES.en.md#manual-install) and [file transfer example](PACKAGE-UPDATES.en.md#scp) for a direct manual update.
+
 
 The panel automatically checks current public GitHub releases.
 Click **Check for updates** to find an available release for your platform.
@@ -229,15 +249,21 @@ After installing the IPK or APK, check the panel version, settings and prior ser
 
 ### Keenetic and Netcraze
 
-For an existing installation with stock `nfqws2-keenetic` 1.3.3 and `nfqws-keenetic-web` 3.0.24 or later, download the `nfqws2-keenetic-community` IPK for your Entware architecture. Copy it as `/opt/tmp/nfqws2-keenetic-community.ipk` and run:
+Use the [Build 111 installer](https://raw.githubusercontent.com/madworldpay/nfqws2-asus-community/build111/install.sh) over SSH as root when the panel is unavailable. Save it as `install.sh`, then run:
 
 ```sh
-/opt/bin/opkg install /opt/tmp/nfqws2-keenetic-community.ipk
+PATH=/opt/bin:$PATH sh install.sh
 ```
 
-If Build 109 stops its package check with “Update the required Entware components first”, use this manual update command after verifying the downloaded IPK’s SHA-256. The check can take longer than Build 109 waits on some routers.
+The installer verifies the signed pair and installs core `1.4.2+community111-1` with panel `1.4.2+b111-4`. Do not install the final panel alone over the old 1.3.3 core. Save your settings first; after completion verify both versions, settings and the previous service state.
 
-Open the panel at its existing address and check the build number.
+For an offline transfer intended for the **panel update**, copy `install.sh`, `SHA256SUMS-keenetic.txt` and its `.sig`, `keenetic-pairs.tsv` and its `.sig`, `rollback-keenetic-pairs.tsv` and its `.sig`, plus the four architecture-matched IPKs (old core from Build 110, Build 111 bridge panel, final core and final panel) into `/opt/tmp/build111-assets`. Preserve the original basenames, then run:
+
+```sh
+PATH=/opt/bin:$PATH sh /opt/tmp/build111-assets/install.sh --stage-panel-update /opt/tmp/build111-assets
+```
+
+This only stages verified input files; complete both Update steps in the panel. It is not an offline manual installation. A direct SSH installation using `sh install.sh` needs access to the release downloads.
 
 ## If an old panel cannot find an update
 

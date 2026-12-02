@@ -30,11 +30,15 @@ final class AsusShareContributions
         $hasStrategy=isset($selection['strategy']);$hasFiles=isset($selection['resources']);$hasDns=isset($selection['dns']);
         if(!$hasStrategy&&!$hasFiles&&!$hasDns)return [];
         if(!is_array($selection['context']??null))throw new RuntimeException('invalid_request');$context=AsusShareStrategy::context($selection['context']);
+        // Only exact verified package bytes can become metadata-only references.
+        $inventory=$hasStrategy?$this->resources->inventory():null;
+        $referenceHashes=[];
+        foreach($inventory['files']??[] as $file)if(($file['bundled_resource']??false)===true)$referenceHashes[$file['id']]=$file['sha256'];
         $chosen=[];$reason='';
         if($hasFiles) {
             if(!is_array($selection['resources']))throw new RuntimeException('invalid_request');$r=$selection['resources'];self::keys($r,['files','missing_reason'],['files','missing_reason']);
             if(!is_array($r['files'])||!is_string($r['missing_reason'])||preg_match('//u',$r['missing_reason'])!==1||preg_match_all('/./us',$r['missing_reason'])>2000)throw new RuntimeException('invalid_request');
-            $chosen=$this->resources->prepare($r['files']);$reason=trim($r['missing_reason']);
+            $chosen=$this->resources->prepare($r['files'],$referenceHashes);$reason=trim($r['missing_reason']);
         }
         $strategy=null;$bindings=[];$ids=array_column($chosen,'id');
         if($hasStrategy) {
@@ -46,7 +50,6 @@ final class AsusShareContributions
         }
         // One inventory snapshot binds automatic dependencies to the exact hashes
         // checked by the audit; prepare() then verifies those bytes again.
-        $inventory=$hasStrategy?$this->resources->inventory():null;
         $audit=$hasStrategy?AsusShareDependencies::analyze($selection['strategy'],$workingConfig,$inventory,$ids):['scope'=>'files_only','references'=>[],'missing'=>[],'unresolved'=>[],'blob_bindings'=>(object)[],'complete'=>true];
         foreach($audit['unresolved'] as $row)if($row['kind']==='global_lua_outside_selection')throw new RuntimeException('strategy_scope_incomplete');
         // A portable strategy collects its referenced Lua/blob bytes. Lists
@@ -60,8 +63,8 @@ final class AsusShareContributions
             if($file['state']!=='available')throw new RuntimeException('resource_unavailable');
             $automatic[]=['id'=>$file['id'],'source_sha256'=>$file['sha256']];$ids[]=$file['id'];
         }
-        if($automatic)$chosen=array_merge($chosen,$this->resources->prepare($automatic));
-        if(count($chosen)>AsusShareResources::COUNT_LIMIT||array_sum(array_column($chosen,'byte_length'))>AsusShareResources::TOTAL_LIMIT)throw new RuntimeException('output_limit');
+        if($automatic)$chosen=array_merge($chosen,$this->resources->prepare($automatic,$referenceHashes));
+        if(count($chosen)>AsusShareResources::COUNT_LIMIT)throw new RuntimeException('output_limit');
         if($hasStrategy){
             $reviewed=$inventory;$sent=[];foreach($chosen as $file)$sent[$file['id']]=$file;
             foreach($reviewed['files'] as &$row)if(isset($sent[$row['id']])){
@@ -114,6 +117,7 @@ final class AsusShareContributions
                         'byte_length'=>$file['byte_length'],'sha256'=>$file['sha256'],'aliases'=>$file['aliases']];
                 }else $embedded[]=$file;
             }
+            if(array_sum(array_column($embedded,'byte_length'))>AsusShareResources::TOTAL_LIMIT)throw new RuntimeException('output_limit');
             $resources=['type'=>'nfqws2_resources','schema_version'=>$hasStrategy?2:1,'context'=>$context,'files'=>$embedded,'audit'=>$wireAudit];
             if($hasStrategy)$resources['package_files']=$package;
             $out['resources']=self::raw($resources,786432);

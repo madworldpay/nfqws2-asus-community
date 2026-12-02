@@ -67,30 +67,30 @@ and dependency checks are not connectivity tests. No strategy or device was run.
 
 ## Zemidala
 
-Snapshot: `zemidala/nfqws2-strategies` commit
-`ceb68b94cecf3494eba202a64c54dce5243fef8c`. The full Git tree, pinned README and
-`.github/ISSUE_TEMPLATE/strategy.yml` were inspected. The Build 106 maintainer
-confirmed permission to bundle the selected rules with Zemidala attribution.
+The package uses [zemidala/nfqws2-strategies](https://github.com/zemidala/nfqws2-strategies/tree/df247323d97d806af7842fb4968586720e83a1ce),
+commit `df247323d97d806af7842fb4968586720e83a1ce`. All 67 existing rule chains and
+card IDs are preserved. The 16 new chains are present in the upstream submission
+queue, including 15 TLS rules and one HTTP rule. The package still includes
+Zemidala attribution. Contributor hashes and submitted targets stay upstream.
 
-The package index contains 67 distinct rules from 134 records, including 53
-whose source record is in the submission queue. Build 106 packages the
-selected rule chains alongside the index. Contributor hashes and submitted
-targets stay at the upstream source.
+The common packager checks the roster and hash of every bundled rule. The
+`NFQWS_ZEMIDALA_OFFLINE_INPUT` option uses the same checks. The index also pins
+the size and SHA-256 of every source page for the online fallback.
 
-The common packager checks the roster and the content of each bundled rule
-against the index. The `NFQWS_ZEMIDALA_OFFLINE_INPUT` option supports local
-verification with the same hash checks.
+Rules use the existing `user.list`. Thirteen rules reference `tls_clienthello`
+and use the verified stock file under a separate resource name. Rules requiring
+unverified original blobs remain excluded.
 
-The adapter scopes each rule to its HTTP or TLS payload and the user's existing
-`user.list`. Eleven distinct rules reference `tls_clienthello` and use the
-verified vendor stock file under a separate resource name. Seven distinct
-rules require other blobs with unavailable original bytes and are omitted.
-The submitted checks lack the information needed to report our own DPI Detector
-results. Provider labels identify the submitters' reported networks. Regions
-and protocol-specific raw denominators are unknown.
+DPI Detector runs: 0. Provider labels come from submissions. Test date,
+confirmed provider, region, mode, and TCP, HTTP, TLS 1.2, TLS 1.3 and QUIC
+success ratios are unknown.
 
 ## Flowseal
 
-`ALT14` and `FAKE TLS AUTO ALT4` come from [Flowseal 2.0.0-rc](https://github.com/Flowseal/zapret-discord-youtube/releases/tag/2.0.0-rc), commit `bf168284d61aca3ed4e4b4146399b3673c43c6cb`. The collection retains the exact two Windows source files, license notice and dependency hashes. The router presets expand the common filters inline, omit the Windows launcher and disabled game profiles, and use distinct names for the imported lists and blob bindings. The exact NFQWS2 1.0.8 Lua files are bundled with the presets so importing them does not replace the user's Lua files. Only `FAKE TLS AUTO ALT4` includes the separately pinned `quic-upgrade.lua`.
+`ALT14`, `FAKE TLS AUTO ALT4`, `YouTube WS`, and `YouTube WS2` come from [Flowseal 2.0.0-rc2](https://github.com/Flowseal/zapret-discord-youtube/releases/tag/2.0.0-rc2), commit `fddfee67f0d1a381e8d58c47a89763b4436bf277`. ALT14 keeps its existing ID and uses the updated YouTube rule. FAKE TLS AUTO ALT4 also keeps its ID. Its upstream change removed a Windows debug switch, so its router rule stays the same.
+
+The collection retains the four source files, the license notice and the dependency hashes. The router presets expand the common filters inline and omit the Windows launcher, per-user Windows lists and disabled game profiles. Imported lists and blob bindings use distinct names. Each preset includes the exact NFQWS2 1.0.8 Lua files so importing it preserves the user's Lua files. FAKE TLS AUTO ALT4 also includes `quic-upgrade.lua`.
+
+WS and WS2 bundle `wssize-compensate.lua` under a separate name and enable the hostname cache required by the source rules. The Git blob proof covers the Git file. The resource checksum covers the exact bytes from the release archive, whose line endings differ. The router service provides packet capture for these rules.
 
 Local DPI Detector measurements are pending. Date, provider, region, mode, and TCP, HTTP, TLS 1.2, TLS 1.3 and QUIC success ratios are unknown.

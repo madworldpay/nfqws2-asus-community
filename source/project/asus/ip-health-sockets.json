@@ -88,6 +88,50 @@
           "mode": 493
         }
       }
+    },
+    {
+      "abi": "aarch64-3.10",
+      "php_version": "8.4.27",
+      "version": "8.4.27-1",
+      "architecture": "aarch64-3.10",
+      "filename": "php8-mod-sockets_8.4.27-1_aarch64-3.10.ipk",
+      "size": 40540,
+      "sha256": "4ec3136723485ff2d6e9c87aaa4fb534a6810d412465328f5f8fa84c08b4a5a2",
+      "php_package_version": "8.4.27-1",
+      "files": {
+        "opt/etc/php8/20_sockets.ini": {
+          "size": 21,
+          "sha256": "587cefd856e6159855674b2bc344b15c2787dfda02240f1509728bd53cf1e8d8",
+          "mode": 420
+        },
+        "opt/lib/php8/sockets.so": {
+          "size": 112712,
+          "sha256": "4fff2b718937ffa1f3333ac2e2e05546f60cc7a05249c966b703690eec17daba",
+          "mode": 493
+        }
+      }
+    },
+    {
+      "abi": "armv7-3.2",
+      "php_version": "8.4.27",
+      "version": "8.4.27-1",
+      "architecture": "armv7-3.2",
+      "filename": "php8-mod-sockets_8.4.27-1_armv7-3.2.ipk",
+      "size": 34978,
+      "sha256": "9e166753c118c68806128e4e9097d3ba52a5f5408ec4824a70c025cecf7f4238",
+      "php_package_version": "8.4.27-1",
+      "files": {
+        "opt/etc/php8/20_sockets.ini": {
+          "size": 21,
+          "sha256": "587cefd856e6159855674b2bc344b15c2787dfda02240f1509728bd53cf1e8d8",
+          "mode": 420
+        },
+        "opt/lib/php8/sockets.so": {
+          "size": 79852,
+          "sha256": "d1c3b134b96ec85b542f68fc7a68f9238f00c5cbdf8c491dc8189bdb0fa32745",
+          "mode": 493
+        }
+      }
     }
   ]
 }

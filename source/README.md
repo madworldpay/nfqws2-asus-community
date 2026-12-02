@@ -1,38 +1,18 @@
-# Исходники
+# Build 111 source distribution
 
-Исходники ASUS и OpenWrt находятся в [теге Build 108](https://github.com/madworldpay/nfqws2-asus-community/tree/build108/source). Для обновлённой ревизии Keenetic и Netcraze используйте архив `nfqws2-community-build108-keenetic-r3_source.tar.gz` из того же выпуска и [инструкцию по сборке](BUILD-KEENETIC.md).
+This tree contains the Build 111 community project, installer, upstream source archives, build recipes and license notices for ASUS/Entware, native OpenWrt, Keenetic and Netcraze. Current user instructions are in the root of the exact [build111 tag](https://github.com/madworldpay/nfqws2-asus-community/tree/build111).
 
-- [project/](project/) — общий WebUI, адаптации ASUS/Entware и OpenWrt, службы, модуль ASUS, тесты и серверная часть.
-- [sources/](sources/) — исходники движка, SmartDNS, BusyBox, lighttpd и библиотек.
-- [recipes/](recipes/) — конфигурации, патчи и рецепты сборки модуля, движка и DPI.
-- [metadata/](metadata/) — точные версии, происхождение и SHA256 компонентов.
-- [documentation/](documentation/) — снимок инструкций при подготовке исходников выпуска. Лицензии компонентов сохранены.
-- [installer/](installer/) — установщик одной командой и его проверки.
+- `project/`: community code, static resources, tests, exact input manifests and licenses; no local caches or installed dependencies.
+- `installer/`: the Build 111 universal installer, including the signed Keenetic staging action.
+- `sources/`: upstream source distributions and the exact verified engine input archive. Historical sources are retained for legacy targets and attribution; current engine selection is `project/core/engine-release.json`.
+- `recipes/`: engine/module/DPI recipes and the Build 111 Entware source/config snapshot.
+- `metadata/`: provenance and file hashes. `engine-provenance-provider133-historical.json` records historical provider binaries, not the current engine.
+- `documentation/`: localized release documentation snapshot.
 
-Проверка файлов в Linux: `sha256sum -c SHA256SUMS`.
+Run `sha256sum -c SHA256SUMS` from this directory. The deterministic release source archive preserves modes and contents, normalizes ownership and timestamps, sorts members and omits the gzip filename/time header. It excludes Git state, node_modules, caches, private signing keys, router configuration and operational receipts.
 
-[Актуальные пользовательские инструкции](../README.md) находятся в корне
-репозитория. Для точного воспроизведения установленного пакета используйте
-архив соответствующего выпуска; документация в нём сохраняет состояние на момент сборки.
+For Keenetic builds see [BUILD-KEENETIC.md](BUILD-KEENETIC.md). For Entware dependencies see [recipes/entware-build111/README.md](recipes/entware-build111/README.md). Each component retains its license; the project MIT license does not replace third-party terms.
 
-## Исходники ядра для модуля 87U
+For the legacy kernel module, join `sources/linux-merlin-26e1f3f1-kernel-sdk.tar.gz.part-*` in filename order before running the recipe in `recipes/legacy-module/`. The expected complete archive hash is in `metadata/kernel-archive-parts.json`.
 
-Архив ядра разбит на пять частей. Перед сборкой соедините их из этого каталога:
-
-```sh
-cat sources/linux-merlin-26e1f3f1-kernel-sdk.tar.gz.part-* > sources/linux-merlin-26e1f3f1-kernel-sdk.tar.gz
-```
-
-Windows, командная строка:
-
-```bat
-copy /b sources\linux-merlin-26e1f3f1-kernel-sdk.tar.gz.part-001+sources\linux-merlin-26e1f3f1-kernel-sdk.tar.gz.part-002+sources\linux-merlin-26e1f3f1-kernel-sdk.tar.gz.part-003+sources\linux-merlin-26e1f3f1-kernel-sdk.tar.gz.part-004+sources\linux-merlin-26e1f3f1-kernel-sdk.tar.gz.part-005 sources\linux-merlin-26e1f3f1-kernel-sdk.tar.gz
-```
-
-SHA256 исходного архива указан в `metadata/kernel-archive-parts.json`.
-После соединения используйте [рецепт модуля](recipes/legacy-module/README.md).
-Архив соответствующих исходников приложен к каждому [выпуску](https://github.com/madworldpay/nfqws2-asus-community/releases). Выбирайте тот же выпуск, из которого установлен пакет ASUS/Entware или OpenWrt.
-
-Контрольные суммы в documentation/SHA256SUMS фиксируют IPK/APK на момент сборки исходников. Полный SHA256SUMS выпуска, включая архив и подписанную метадату, находится среди release assets.
-
-При подготовке подписанного канала ASUS запустите `python3 .github/publish-asus-channel.py /путь/к/public.json` из корня репозитория. Скрипт проверит подпись и обновит данные значка вместе с каналом.
+The embedded `project/UPSTREAM.md` and `project/THIRD-PARTY-NOTICES.txt` are kept byte-identical to the package build inputs for reproduction. Corrected Build 111 version selections are recorded in `metadata/build111-selection.json`, the current root UPSTREAM documents and the documentation snapshot; historical statements inside retained build inputs do not override these manifests.

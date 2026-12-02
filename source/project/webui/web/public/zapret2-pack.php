@@ -53,9 +53,23 @@ final class AsusZapret2Pack
 
     public static function containsLua(string $id, string $bytes): bool
     {
-        $asset = self::resourcePool()[$id] ?? null;
-        return ($asset['kind'] ?? null) === 'lua'
-            && ($asset['data_base64'] ?? null) === base64_encode($bytes);
+        $resources = self::resourcePool();
+        $encoded = base64_encode($bytes);
+        $asset = $resources[$id] ?? null;
+        if (($asset['kind'] ?? null) === 'lua' && ($asset['data_base64'] ?? null) === $encoded) {
+            return true;
+        }
+        // A regular export identifies an applied Lua by its content-addressed path.
+        $sha = hash('sha256', $bytes);
+        $name = 'imported/'.$sha.'.lua';
+        if ($id !== substr(hash('sha256', "lua\0".$name), 0, 32)) return false;
+        foreach ($resources as $asset) {
+            if ($asset['kind'] === 'lua' && $asset['sha256'] === $sha
+                && $asset['byte_length'] === strlen($bytes) && ($asset['data_base64'] ?? null) === $encoded) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static function zemidalaRecord(array $row, ?AsusProfileCatalogTransport $source): array

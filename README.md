@@ -4,7 +4,7 @@
 
 [English](README.en.md)
 
-[Build 110 для ASUS, OpenWrt, Keenetic и Netcraze](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build110) · [Выбрать пакет](DOWNLOADS.md) · [Документация](#project-guides) · [Чат в Telegram](https://t.me/nfqws2AsusCommunityChat) · [Поддержать проект](#project-support)
+[Build 111 для ASUS, OpenWrt, Keenetic и Netcraze](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build111) · [Выбрать пакет](DOWNLOADS.md) · [Документация](#project-guides) · [Чат в Telegram](https://t.me/nfqws2AsusCommunityChat) · [Поддержать проект](#project-support)
 
 <details>
 <summary>Все ссылки проекта</summary>
@@ -29,7 +29,7 @@
 
 **Настройте доступ к YouTube, Instagram и Discord без VPN — прямо на роутере.**
 
-Откройте **«Импорт стратегий → Стратегии»**. В импорте **201 полная стратегия**. В разделе «Готовые стратегии» 130 вариантов, в разделе «По провайдерам» 71. В их числе 98 пресетов Zapret2 Magisk и 67 стратегий Zemidala. Build 110 добавляет два варианта Flowseal — **ALT14** и **FAKE TLS AUTO ALT4**. Поиск учитывает название, автора и личную заметку. Метки рядом с полосой прокрутки ведут к блокам источников. [Как импортировать](IMPORT.md#zapret2).
+Откройте **«Импорт стратегий → Стратегии»**. В импорте **220 полных стратегий**. В разделе «Готовые стратегии» 133 варианта, в разделе «По провайдерам» 87. В их числе 98 пресетов Zapret2 Magisk и 83 стратегии Zemidala. Build 111 добавляет Flowseal **YouTube WS** и **YouTube WS2** из 2.0.0-rc2, обновляет ALT14, а также 25 профилей nfqws-menu и добавляет `general`. Поиск учитывает название, автора и личную заметку. Метки рядом с полосой прокрутки ведут к блокам источников. [Как импортировать](IMPORT.md#zapret2).
 
 В том же окне можно открыть свой JSON или вставить текст NFQWS2 с Keenetic. В панели выберите домашние устройства, трафик которых должен обрабатывать роутер.
 
@@ -37,7 +37,7 @@
 
 Панель устанавливается в текущую прошивку. На ASUS с Asuswrt-Merlin, Keenetic и Netcraze она использует Entware. Для OpenWrt выпускаются нативные пакеты.
 
-**Keenetic и Netcraze.** Панель сообщества использует штатную службу `nfqws2-keenetic`. В домашней сети она открывается по адресу `http://<адрес-роутера>:90/nfqws-community/`. Панель и движок zapret2 1.0.8 доступны для ARM64, MIPS и MIPSEL. [Установка](INSTALL.md#keenetic) · [Пакеты по архитектурам](DOWNLOADS.md#keenetic).
+**Keenetic и Netcraze.** Панель сообщества использует штатную службу `nfqws2-keenetic`. В домашней сети она открывается по адресу `http://<адрес-роутера>:90/nfqws-community/`. Панель и движок zapret2 1.0.8 доступны для ARM64, MIPS и MIPSEL. [Установка](INSTALL.md#keenetic) · [Пакеты по архитектурам](DOWNLOADS.md#keenetic). С Build 110 сначала [подготовьте подписанные пакеты](PACKAGE-UPDATES.md#panel-update), затем выполните два обновления через панель.
 
 **Бесплатно · RU / EN**
 

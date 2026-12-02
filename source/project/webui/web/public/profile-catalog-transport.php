@@ -159,7 +159,7 @@ final class AsusProfileCatalogTransport
             throw new RuntimeException('resource_unavailable');
         }
         $deadline = microtime(true) + 12;
-        $origin = 'https://raw.githubusercontent.com/zemidala/nfqws2-strategies/ceb68b94cecf3494eba202a64c54dce5243fef8c/';
+        $origin = 'https://raw.githubusercontent.com/zemidala/nfqws2-strategies/df247323d97d806af7842fb4968586720e83a1ce/';
         $raw = ($this->read)($origin.$path, $bytes, $deadline);
         if (microtime(true) > $deadline || !is_string($raw) || strlen($raw) !== $bytes ||
             !hash_equals($sha256, hash('sha256', $raw))) {

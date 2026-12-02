@@ -30,6 +30,13 @@ final class AsusUpdateApi
     }
     private static function checkResult(array $value):array
     {
+        if (($value['candidate']['format'] ?? null) === 'keenetic-pair-v2') {
+            $candidate = $value['candidate'];
+            $candidate['core_version'] = explode('+', $candidate['core_version'], 2)[0];
+            $value['candidate'] = array_intersect_key($candidate, array_flip([
+                'revision', 'package_version', 'core_version', 'web_version', 'build', 'notes', 'package',
+            ]));
+        }
         // Native preparation keeps manager-only metadata internally. Older
         // frontends require this exact shared four-field package projection.
         if(is_array($value['candidate']['package']??null))$value['candidate']['package']=array_intersect_key($value['candidate']['package'],array_flip(['family','filename','size','sha256']));
@@ -54,7 +61,7 @@ final class AsusUpdateApi
             $job = $id === '' ? null : $dispatch->status($id);
             $check = ['state' => 'checking', 'code' => null, 'candidate' => null, 'installed_version' => null];
             // opkg can report an unpacked package while installation is in progress.
-            if (($job['state'] ?? null) !== 'applying') {
+            if (!in_array($job['state'] ?? null, ['preparing', 'applying'], true)) {
                 try {
                     $check = $keenetic->check();
                 } catch (RuntimeException $error) {

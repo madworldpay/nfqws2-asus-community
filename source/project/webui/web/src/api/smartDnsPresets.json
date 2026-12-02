@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source": "DPI Detector v5.0.0-alpha.21",
   "source_commit": "a09d03b58d452c71bd63a9b3d410713dd22049f6",
-  "source_sha256": "52707b3e160db4402d8b84d79b735a5c83c704195c3f292e66f9227f81354f6c",
+  "source_sha256": "ad136d44f0b6767e5b72a967fc46886ee2dba79a82d264a37f7dfb5b4f47e686",
   "native_source_sha256": "f273f8d65cd0077ea53075f2f952879675335058def1bacc3d4747b0b054b5c5",
   "bootstrap_source_sha256": "e307beac3efc4de94271d235afdc7089470b03bd3c242ff4f77d85c2b878242b",
   "presets": [
@@ -14,7 +14,9 @@
       "port": 443,
       "tls_name": "dns.google",
       "url": "https://dns.google/dns-query",
-      "bootstrap": ["8.8.8.8"]
+      "bootstrap": [
+        "8.8.8.8"
+      ]
     },
     {
       "id": "google-dot",
@@ -24,7 +26,9 @@
       "port": 853,
       "tls_name": "dns.google",
       "url": "",
-      "bootstrap": ["8.8.8.8"]
+      "bootstrap": [
+        "8.8.8.8"
+      ]
     },
     {
       "id": "cloudflare-doh",
@@ -34,7 +38,9 @@
       "port": 443,
       "tls_name": "cloudflare-dns.com",
       "url": "https://cloudflare-dns.com/dns-query",
-      "bootstrap": ["1.1.1.1"]
+      "bootstrap": [
+        "1.1.1.1"
+      ]
     },
     {
       "id": "cloudflare-dot",
@@ -44,7 +50,9 @@
       "port": 853,
       "tls_name": "cloudflare-dns.com",
       "url": "",
-      "bootstrap": ["1.1.1.1"]
+      "bootstrap": [
+        "1.1.1.1"
+      ]
     },
     {
       "id": "quad9-doh",
@@ -54,7 +62,9 @@
       "port": 443,
       "tls_name": "dns.quad9.net",
       "url": "https://dns.quad9.net/dns-query",
-      "bootstrap": ["9.9.9.9"]
+      "bootstrap": [
+        "9.9.9.9"
+      ]
     },
     {
       "id": "quad9-dot",
@@ -64,7 +74,9 @@
       "port": 853,
       "tls_name": "dns.quad9.net",
       "url": "",
-      "bootstrap": ["9.9.9.9"]
+      "bootstrap": [
+        "9.9.9.9"
+      ]
     },
     {
       "id": "dpi-doh-74f48bdf58d0",
@@ -74,7 +86,9 @@
       "port": 443,
       "tls_name": "family.adguard-dns.com",
       "url": "https://family.adguard-dns.com/dns-query",
-      "bootstrap": ["94.140.14.15"]
+      "bootstrap": [
+        "94.140.14.15"
+      ]
     },
     {
       "id": "dpi-dot-e4a4a40c97c1",
@@ -84,7 +98,9 @@
       "port": 853,
       "tls_name": "family.adguard-dns.com",
       "url": "",
-      "bootstrap": ["94.140.14.15"]
+      "bootstrap": [
+        "94.140.14.15"
+      ]
     },
     {
       "id": "dpi-doh-32c6b015030e",
@@ -94,7 +110,10 @@
       "port": 443,
       "tls_name": "dns.adguard.com",
       "url": "https://dns.adguard.com/dns-query",
-      "bootstrap": ["94.140.14.14", "94.140.15.15"]
+      "bootstrap": [
+        "94.140.14.14",
+        "94.140.15.15"
+      ]
     },
     {
       "id": "dpi-dot-870411710ff9",
@@ -104,7 +123,10 @@
       "port": 853,
       "tls_name": "dns.adguard.com",
       "url": "",
-      "bootstrap": ["94.140.14.14", "94.140.15.15"]
+      "bootstrap": [
+        "94.140.14.14",
+        "94.140.15.15"
+      ]
     },
     {
       "id": "dpi-doh-6e44898cdc25",
@@ -114,7 +136,9 @@
       "port": 443,
       "tls_name": "unfiltered.adguard-dns.com",
       "url": "https://unfiltered.adguard-dns.com/dns-query",
-      "bootstrap": ["94.140.14.140"]
+      "bootstrap": [
+        "94.140.14.140"
+      ]
     },
     {
       "id": "dpi-dot-498b88d2a26e",
@@ -124,7 +148,9 @@
       "port": 853,
       "tls_name": "unfiltered.adguard-dns.com",
       "url": "",
-      "bootstrap": ["94.140.14.140"]
+      "bootstrap": [
+        "94.140.14.140"
+      ]
     },
     {
       "id": "dpi-doh-33e891008b1a",
@@ -134,7 +160,10 @@
       "port": 443,
       "tls_name": "dns.adguard-dns.com",
       "url": "https://dns.adguard-dns.com/dns-query",
-      "bootstrap": ["94.140.14.14", "94.140.15.15"]
+      "bootstrap": [
+        "94.140.14.14",
+        "94.140.15.15"
+      ]
     },
     {
       "id": "dpi-dot-c6dbd530283f",
@@ -144,7 +173,10 @@
       "port": 853,
       "tls_name": "dns.adguard-dns.com",
       "url": "",
-      "bootstrap": ["94.140.14.14", "94.140.15.15"]
+      "bootstrap": [
+        "94.140.14.14",
+        "94.140.15.15"
+      ]
     },
     {
       "id": "dpi-doh-8fb2538f1414",
@@ -154,7 +186,10 @@
       "port": 443,
       "tls_name": "dns.alidns.com",
       "url": "https://dns.alidns.com/dns-query",
-      "bootstrap": ["223.5.5.5", "223.6.6.6"]
+      "bootstrap": [
+        "223.5.5.5",
+        "223.6.6.6"
+      ]
     },
     {
       "id": "dpi-dot-32fcc8c18505",
@@ -164,7 +199,10 @@
       "port": 853,
       "tls_name": "dns.alidns.com",
       "url": "",
-      "bootstrap": ["223.5.5.5", "223.6.6.6"]
+      "bootstrap": [
+        "223.5.5.5",
+        "223.6.6.6"
+      ]
     },
     {
       "id": "dpi-doh-e690612909be",
@@ -174,7 +212,10 @@
       "port": 443,
       "tls_name": "doh.cleanbrowsing.org",
       "url": "https://doh.cleanbrowsing.org/doh/security-filter",
-      "bootstrap": ["185.228.168.9", "185.228.169.9"]
+      "bootstrap": [
+        "185.228.168.9",
+        "185.228.169.9"
+      ]
     },
     {
       "id": "dpi-dot-9bc2f434f4ce",
@@ -184,7 +225,10 @@
       "port": 853,
       "tls_name": "security-filter-dns.cleanbrowsing.org",
       "url": "",
-      "bootstrap": ["185.228.168.9", "185.228.169.9"]
+      "bootstrap": [
+        "185.228.168.9",
+        "185.228.169.9"
+      ]
     },
     {
       "id": "dpi-doh-89de1781c71d",
@@ -194,7 +238,9 @@
       "port": 443,
       "tls_name": "mozilla.cloudflare-dns.com",
       "url": "https://mozilla.cloudflare-dns.com/dns-query",
-      "bootstrap": ["1.1.1.1"]
+      "bootstrap": [
+        "1.1.1.1"
+      ]
     },
     {
       "id": "dpi-doh-692701ec53a8",
@@ -204,7 +250,10 @@
       "port": 443,
       "tls_name": "security.cloudflare-dns.com",
       "url": "https://security.cloudflare-dns.com/dns-query",
-      "bootstrap": ["1.1.1.2", "1.0.0.2"]
+      "bootstrap": [
+        "1.1.1.2",
+        "1.0.0.2"
+      ]
     },
     {
       "id": "dpi-dot-08786feee754",
@@ -214,7 +263,10 @@
       "port": 853,
       "tls_name": "security.cloudflare-dns.com",
       "url": "",
-      "bootstrap": ["1.1.1.2", "1.0.0.2"]
+      "bootstrap": [
+        "1.1.1.2",
+        "1.0.0.2"
+      ]
     },
     {
       "id": "dpi-doh-657086b51566",
@@ -224,7 +276,9 @@
       "port": 443,
       "tls_name": "dns.cloudflare.com",
       "url": "https://dns.cloudflare.com/dns-query",
-      "bootstrap": ["1.1.1.1"]
+      "bootstrap": [
+        "1.1.1.1"
+      ]
     },
     {
       "id": "dpi-doh-ef45bc4697b2",
@@ -234,7 +288,9 @@
       "port": 443,
       "tls_name": "1dot1dot1dot1.cloudflare-dns.com",
       "url": "https://1dot1dot1dot1.cloudflare-dns.com/dns-query",
-      "bootstrap": ["1.1.1.1"]
+      "bootstrap": [
+        "1.1.1.1"
+      ]
     },
     {
       "id": "dpi-dot-fc0575c2d6e8",
@@ -244,7 +300,9 @@
       "port": 853,
       "tls_name": "1dot1dot1dot1.cloudflare-dns.com",
       "url": "",
-      "bootstrap": ["1.1.1.1"]
+      "bootstrap": [
+        "1.1.1.1"
+      ]
     },
     {
       "id": "dpi-doh-fb82cb819cc2",
@@ -254,7 +312,9 @@
       "port": 443,
       "tls_name": "cloudflare-dns.com",
       "url": "https://1.0.0.1/dns-query",
-      "bootstrap": ["1.0.0.1"]
+      "bootstrap": [
+        "1.0.0.1"
+      ]
     },
     {
       "id": "dpi-dot-4e908f91d8f2",
@@ -264,7 +324,9 @@
       "port": 853,
       "tls_name": "cloudflare-dns.com",
       "url": "",
-      "bootstrap": ["1.0.0.1"]
+      "bootstrap": [
+        "1.0.0.1"
+      ]
     },
     {
       "id": "dpi-doh-21b8d4e809e5",
@@ -274,7 +336,9 @@
       "port": 443,
       "tls_name": "cloudflare-dns.com",
       "url": "https://1.1.1.1/dns-query",
-      "bootstrap": ["1.1.1.1"]
+      "bootstrap": [
+        "1.1.1.1"
+      ]
     },
     {
       "id": "dpi-dot-8bf704a0b632",
@@ -284,7 +348,9 @@
       "port": 853,
       "tls_name": "cloudflare-dns.com",
       "url": "",
-      "bootstrap": ["1.1.1.1"]
+      "bootstrap": [
+        "1.1.1.1"
+      ]
     },
     {
       "id": "dpi-doh-c0d6f5a01c30",
@@ -294,7 +360,9 @@
       "port": 443,
       "tls_name": "one.one.one.one",
       "url": "https://one.one.one.one/dns-query",
-      "bootstrap": ["1.1.1.1"]
+      "bootstrap": [
+        "1.1.1.1"
+      ]
     },
     {
       "id": "dpi-dot-1ebc82ac6191",
@@ -304,7 +372,9 @@
       "port": 853,
       "tls_name": "one.one.one.one",
       "url": "",
-      "bootstrap": ["1.1.1.1"]
+      "bootstrap": [
+        "1.1.1.1"
+      ]
     },
     {
       "id": "dpi-doh-58cadc2d68a8",
@@ -314,7 +384,10 @@
       "port": 443,
       "tls_name": "dns.comss.one",
       "url": "https://dns.comss.one/dns-query",
-      "bootstrap": ["83.220.169.155", "212.109.195.93"]
+      "bootstrap": [
+        "83.220.169.155",
+        "212.109.195.93"
+      ]
     },
     {
       "id": "dpi-doh-418ef0e714db",
@@ -324,7 +397,10 @@
       "port": 443,
       "tls_name": "doh.comss.one",
       "url": "https://doh.comss.one/dns-query",
-      "bootstrap": ["83.220.169.155", "212.109.195.93"]
+      "bootstrap": [
+        "83.220.169.155",
+        "212.109.195.93"
+      ]
     },
     {
       "id": "dpi-dot-62f1af3762d8",
@@ -334,7 +410,10 @@
       "port": 853,
       "tls_name": "dns.comss.one",
       "url": "",
-      "bootstrap": ["83.220.169.155", "212.109.195.93"]
+      "bootstrap": [
+        "83.220.169.155",
+        "212.109.195.93"
+      ]
     },
     {
       "id": "dpi-doh-58cbd38d5988",
@@ -344,7 +423,10 @@
       "port": 443,
       "tls_name": "freedns.controld.com",
       "url": "https://freedns.controld.com/p0",
-      "bootstrap": ["76.76.2.11", "76.76.10.11"]
+      "bootstrap": [
+        "76.76.2.11",
+        "76.76.10.11"
+      ]
     },
     {
       "id": "dpi-dot-27d15c146e94",
@@ -354,7 +436,10 @@
       "port": 853,
       "tls_name": "freedns.controld.com",
       "url": "",
-      "bootstrap": ["76.76.2.11", "76.76.10.11"]
+      "bootstrap": [
+        "76.76.2.11",
+        "76.76.10.11"
+      ]
     },
     {
       "id": "dpi-doh-7b89e76335a6",
@@ -364,7 +449,10 @@
       "port": 443,
       "tls_name": "dns.sb",
       "url": "https://dns.sb/dns-query",
-      "bootstrap": ["185.222.222.222", "45.11.45.11"]
+      "bootstrap": [
+        "185.222.222.222",
+        "45.11.45.11"
+      ]
     },
     {
       "id": "dpi-dot-1408d2c68e0d",
@@ -374,7 +462,10 @@
       "port": 853,
       "tls_name": "dot.sb",
       "url": "",
-      "bootstrap": ["185.222.222.222", "45.11.45.11"]
+      "bootstrap": [
+        "185.222.222.222",
+        "45.11.45.11"
+      ]
     },
     {
       "id": "dpi-doh-477d0ed0dce1",
@@ -384,7 +475,9 @@
       "port": 443,
       "tls_name": "doh.dns4all.eu",
       "url": "https://doh.dns4all.eu/dns-query",
-      "bootstrap": ["194.0.5.3"]
+      "bootstrap": [
+        "194.0.5.3"
+      ]
     },
     {
       "id": "dpi-dot-5b6dd83163a6",
@@ -394,7 +487,9 @@
       "port": 853,
       "tls_name": "dot.dns4all.eu",
       "url": "",
-      "bootstrap": ["194.0.5.3"]
+      "bootstrap": [
+        "194.0.5.3"
+      ]
     },
     {
       "id": "dpi-doh-39820413851e",
@@ -404,7 +499,9 @@
       "port": 443,
       "tls_name": "dnsforge.de",
       "url": "https://dnsforge.de/dns-query",
-      "bootstrap": ["176.9.93.198"]
+      "bootstrap": [
+        "176.9.93.198"
+      ]
     },
     {
       "id": "dpi-dot-bda4642d4d9d",
@@ -414,7 +511,9 @@
       "port": 853,
       "tls_name": "dnsforge.de",
       "url": "",
-      "bootstrap": ["176.9.93.198"]
+      "bootstrap": [
+        "176.9.93.198"
+      ]
     },
     {
       "id": "dpi-doh-65c2861b9186",
@@ -424,7 +523,9 @@
       "port": 444,
       "tls_name": "dns.geohide.ru",
       "url": "https://dns.geohide.ru:444/dns-query",
-      "bootstrap": ["45.155.204.190"]
+      "bootstrap": [
+        "45.155.204.190"
+      ]
     },
     {
       "id": "dpi-dot-d6eed3fc6273",
@@ -434,7 +535,9 @@
       "port": 853,
       "tls_name": "dns.geohide.ru",
       "url": "",
-      "bootstrap": ["45.155.204.190"]
+      "bootstrap": [
+        "45.155.204.190"
+      ]
     },
     {
       "id": "dpi-doh-ad18c79dda58",
@@ -444,7 +547,10 @@
       "port": 443,
       "tls_name": "dns.digitale-gesellschaft.ch",
       "url": "https://dns.digitale-gesellschaft.ch/dns-query",
-      "bootstrap": ["185.95.218.42", "185.95.218.43"]
+      "bootstrap": [
+        "185.95.218.42",
+        "185.95.218.43"
+      ]
     },
     {
       "id": "dpi-dot-3a54adec3a8b",
@@ -454,7 +560,10 @@
       "port": 853,
       "tls_name": "dns.digitale-gesellschaft.ch",
       "url": "",
-      "bootstrap": ["185.95.218.42", "185.95.218.43"]
+      "bootstrap": [
+        "185.95.218.42",
+        "185.95.218.43"
+      ]
     },
     {
       "id": "dpi-dot-9ee48efafbb0",
@@ -464,7 +573,9 @@
       "port": 853,
       "tls_name": "dns.google",
       "url": "",
-      "bootstrap": ["8.8.4.4"]
+      "bootstrap": [
+        "8.8.4.4"
+      ]
     },
     {
       "id": "dpi-dot-34e7c3b3b29e",
@@ -474,7 +585,9 @@
       "port": 853,
       "tls_name": "dns.google",
       "url": "",
-      "bootstrap": ["8.8.8.8"]
+      "bootstrap": [
+        "8.8.8.8"
+      ]
     },
     {
       "id": "dpi-doh-f9ebdfa9d2b9",
@@ -484,7 +597,9 @@
       "port": 443,
       "tls_name": "doh.libredns.gr",
       "url": "https://doh.libredns.gr/dns-query",
-      "bootstrap": ["116.202.176.26"]
+      "bootstrap": [
+        "116.202.176.26"
+      ]
     },
     {
       "id": "dpi-dot-c4364fbc9398",
@@ -494,7 +609,9 @@
       "port": 853,
       "tls_name": "dot.libredns.gr",
       "url": "",
-      "bootstrap": ["116.202.176.26"]
+      "bootstrap": [
+        "116.202.176.26"
+      ]
     },
     {
       "id": "dpi-doh-51725bdb1224",
@@ -504,7 +621,9 @@
       "port": 443,
       "tls_name": "dns.mullvad.net",
       "url": "https://dns.mullvad.net/dns-query",
-      "bootstrap": ["194.242.2.2"]
+      "bootstrap": [
+        "194.242.2.2"
+      ]
     },
     {
       "id": "dpi-dot-b058d38cda37",
@@ -514,7 +633,9 @@
       "port": 853,
       "tls_name": "dns.mullvad.net",
       "url": "",
-      "bootstrap": ["194.242.2.2"]
+      "bootstrap": [
+        "194.242.2.2"
+      ]
     },
     {
       "id": "dpi-doh-7c95e2fda9d3",
@@ -524,7 +645,10 @@
       "port": 443,
       "tls_name": "dns.nextdns.io",
       "url": "https://dns.nextdns.io/dns-query",
-      "bootstrap": ["45.90.28.0", "45.90.30.0"]
+      "bootstrap": [
+        "45.90.28.0",
+        "45.90.30.0"
+      ]
     },
     {
       "id": "dpi-dot-85f6a1519144",
@@ -534,7 +658,10 @@
       "port": 853,
       "tls_name": "dns.nextdns.io",
       "url": "",
-      "bootstrap": ["45.90.28.0", "45.90.30.0"]
+      "bootstrap": [
+        "45.90.28.0",
+        "45.90.30.0"
+      ]
     },
     {
       "id": "dpi-doh-38a8a55286ec",
@@ -544,7 +671,10 @@
       "port": 443,
       "tls_name": "dns.opendns.com",
       "url": "https://dns.opendns.com/dns-query",
-      "bootstrap": ["208.67.220.220", "208.67.222.222"]
+      "bootstrap": [
+        "208.67.220.220",
+        "208.67.222.222"
+      ]
     },
     {
       "id": "dpi-doh-3bfe576fea8f",
@@ -554,7 +684,10 @@
       "port": 443,
       "tls_name": "doh.opendns.com",
       "url": "https://doh.opendns.com/dns-query",
-      "bootstrap": ["208.67.220.220", "208.67.222.222"]
+      "bootstrap": [
+        "208.67.220.220",
+        "208.67.222.222"
+      ]
     },
     {
       "id": "dpi-dot-98d37b890ff9",
@@ -564,7 +697,10 @@
       "port": 853,
       "tls_name": "dns.opendns.com",
       "url": "",
-      "bootstrap": ["208.67.220.220", "208.67.222.222"]
+      "bootstrap": [
+        "208.67.220.220",
+        "208.67.222.222"
+      ]
     },
     {
       "id": "dpi-doh-c857d73d7d3f",
@@ -574,7 +710,9 @@
       "port": 443,
       "tls_name": "dns11.quad9.net",
       "url": "https://dns11.quad9.net/dns-query",
-      "bootstrap": ["9.9.9.11"]
+      "bootstrap": [
+        "9.9.9.11"
+      ]
     },
     {
       "id": "dpi-dot-b34c8ef2edc2",
@@ -584,7 +722,9 @@
       "port": 853,
       "tls_name": "dns11.quad9.net",
       "url": "",
-      "bootstrap": ["9.9.9.11"]
+      "bootstrap": [
+        "9.9.9.11"
+      ]
     },
     {
       "id": "dpi-doh-37e9101e5da8",
@@ -594,7 +734,9 @@
       "port": 443,
       "tls_name": "dns10.quad9.net",
       "url": "https://dns10.quad9.net/dns-query",
-      "bootstrap": ["9.9.9.10"]
+      "bootstrap": [
+        "9.9.9.10"
+      ]
     },
     {
       "id": "dpi-dot-2a7c95ff9368",
@@ -604,7 +746,9 @@
       "port": 853,
       "tls_name": "dns10.quad9.net",
       "url": "",
-      "bootstrap": ["9.9.9.10"]
+      "bootstrap": [
+        "9.9.9.10"
+      ]
     },
     {
       "id": "dpi-doh-1c746bc25fb5",
@@ -614,7 +758,9 @@
       "port": 443,
       "tls_name": "dns12.quad9.net",
       "url": "https://dns12.quad9.net/dns-query",
-      "bootstrap": ["9.9.9.12"]
+      "bootstrap": [
+        "9.9.9.12"
+      ]
     },
     {
       "id": "dpi-dot-a3adfe51ccca",
@@ -624,7 +770,9 @@
       "port": 853,
       "tls_name": "dns12.quad9.net",
       "url": "",
-      "bootstrap": ["9.9.9.12"]
+      "bootstrap": [
+        "9.9.9.12"
+      ]
     },
     {
       "id": "dpi-doh-8bc1a93dfae9",
@@ -634,7 +782,9 @@
       "port": 443,
       "tls_name": "anycast.uncensoreddns.org",
       "url": "https://anycast.uncensoreddns.org/dns-query",
-      "bootstrap": ["91.239.100.100"]
+      "bootstrap": [
+        "91.239.100.100"
+      ]
     },
     {
       "id": "dpi-dot-b1643e3830e8",
@@ -644,7 +794,9 @@
       "port": 853,
       "tls_name": "unicast.censurfridns.dk",
       "url": "",
-      "bootstrap": ["89.233.43.71"]
+      "bootstrap": [
+        "89.233.43.71"
+      ]
     },
     {
       "id": "dpi-doh-097cf6051d25",
@@ -654,7 +806,9 @@
       "port": 443,
       "tls_name": "wikimedia-dns.org",
       "url": "https://wikimedia-dns.org/dns-query",
-      "bootstrap": ["185.71.138.138"]
+      "bootstrap": [
+        "185.71.138.138"
+      ]
     },
     {
       "id": "dpi-dot-0b93ae7e7017",
@@ -664,7 +818,9 @@
       "port": 853,
       "tls_name": "wikimedia-dns.org",
       "url": "",
-      "bootstrap": ["185.71.138.138"]
+      "bootstrap": [
+        "185.71.138.138"
+      ]
     },
     {
       "id": "dpi-doh-5a458ea8a216",
@@ -674,7 +830,9 @@
       "port": 443,
       "tls_name": "xbox-dns.ru",
       "url": "https://xbox-dns.ru/dns-query",
-      "bootstrap": ["111.88.96.55"]
+      "bootstrap": [
+        "111.88.96.55"
+      ]
     },
     {
       "id": "dpi-dot-78d48a061f32",
@@ -684,7 +842,9 @@
       "port": 853,
       "tls_name": "xbox-dns.ru",
       "url": "",
-      "bootstrap": ["111.88.96.55"]
+      "bootstrap": [
+        "111.88.96.55"
+      ]
     },
     {
       "id": "dpi-doh-a2ec8ec2e460",
@@ -694,7 +854,9 @@
       "port": 443,
       "tls_name": "safe.dot.dns.yandex.net",
       "url": "https://safe.dot.dns.yandex.net/dns-query",
-      "bootstrap": ["77.88.8.88"]
+      "bootstrap": [
+        "77.88.8.88"
+      ]
     },
     {
       "id": "dpi-dot-5bb3f2c732aa",
@@ -704,7 +866,9 @@
       "port": 853,
       "tls_name": "safe.dot.dns.yandex.net",
       "url": "",
-      "bootstrap": ["77.88.8.88"]
+      "bootstrap": [
+        "77.88.8.88"
+      ]
     },
     {
       "id": "dpi-doh-ef5118bd0067",
@@ -714,7 +878,10 @@
       "port": 443,
       "tls_name": "common.dot.dns.yandex.net",
       "url": "https://common.dot.dns.yandex.net/dns-query",
-      "bootstrap": ["77.88.8.1", "77.88.8.8"]
+      "bootstrap": [
+        "77.88.8.1",
+        "77.88.8.8"
+      ]
     },
     {
       "id": "dpi-dot-719f9d529336",
@@ -724,7 +891,10 @@
       "port": 853,
       "tls_name": "common.dot.dns.yandex.net",
       "url": "",
-      "bootstrap": ["77.88.8.1", "77.88.8.8"]
+      "bootstrap": [
+        "77.88.8.1",
+        "77.88.8.8"
+      ]
     }
   ]
 }

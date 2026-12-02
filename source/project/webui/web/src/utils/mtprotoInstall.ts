@@ -28,9 +28,10 @@ export function suggestMtprotoServer(
   return validServer(panelHost) ? panelHost : '';
 }
 
-// Multi-architecture image used by the reference installation (amd64 / arm64).
+// Reviewed LordArrin 1.13.0 image with Flowseal 1.12.0 (linux/amd64, linux/arm64).
+// OCI layers verify /sbin/tini, /opt/venv/bin/python and our existing CLI.
 export const MTPROTO_DOCKER_IMAGE =
-  'lordarrin/tg-ws-proxy@sha256:429b6481be0b23f3d595b3830c3b5cdec1dd303368f5a5d08211848115a42b1d';
+  'lordarrin/tg-ws-proxy@sha256:61d266beed8b9a0a570ce58d7f3e43bceb1ba73efdd1bb56b5b8fe8dc0433e11';
 
 // The pinned image's entrypoint resets argv; override it for the verified WS/80 route.
 // pclead.co.uk is already in that image's relay pool. Owners can change the ENV

@@ -155,5 +155,51 @@
     "sha256": "1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce",
     "bytes": 398643,
     "note": "Classic Lua linked statically into the official x86 engine; other shipped families use LuaJIT. Cached official archive verified against its recorded SHA256."
+  },
+  {
+    "file": "busybox-1.38.0.tar.bz2",
+    "url": "https://www.busybox.net/downloads/busybox-1.38.0.tar.bz2",
+    "sha256": "34f9ea6ff8636f2c9241153b9114eefa9e65674a45318ae1ef95bb5f31c53bb2",
+    "bytes": 2695723,
+    "recipe_hash": "34f9ea6ff8636f2c9241153b9114eefa9e65674a45318ae1ef95bb5f31c53bb2"
+  },
+  {
+    "file": "lighttpd-1.4.85.tar.xz",
+    "url": "https://download.lighttpd.net/lighttpd/releases-1.4.x/lighttpd-1.4.85.tar.xz",
+    "sha256": "18de51b393bac4a6827879e1a7ff377c169e414bae92cd245091d80fc2601d13",
+    "bytes": 897120,
+    "recipe_hash": "18de51b393bac4a6827879e1a7ff377c169e414bae92cd245091d80fc2601d13"
+  },
+  {
+    "file": "entware-e5da3bb3.tar.gz",
+    "url": "https://codeload.github.com/Entware/Entware/tar.gz/e5da3bb34ba6df7426aeccc82ba68555a913fe36",
+    "sha256": "619be92c99385ffaf957839774b4389884280f7dc7165d1ffedef59d0367a611",
+    "bytes": 2830113,
+    "recipe_hash": null
+  },
+  {
+    "file": "entware-packages-ba369d80.tar.gz",
+    "url": "https://codeload.github.com/Entware/entware-packages/tar.gz/ba369d808393304d947df07b4c8d193b19de1513",
+    "sha256": "1cd912a0e11d3a1d79a5ba044bb078d74e6a6a1902d348ffce77a8f0e19050a1",
+    "bytes": 15550898,
+    "recipe_hash": null
+  },
+  {
+    "file": "smartdns-Release48.5-source.tar.gz",
+    "url": "https://codeload.github.com/pymumu/smartdns/tar.gz/2cfe33407d6effb547759c97b775940f0407ff96",
+    "sha256": "5916b9c28a3e59bfcdbd71f798bda531234313bae3cb65fa05e59b26dbc2335d",
+    "bytes": 934135
+  },
+  {
+    "file": "tg-ws-proxy-1.12.0-source.tar.gz",
+    "url": "https://codeload.github.com/Flowseal/tg-ws-proxy/tar.gz/3fc8b9ee984fc36f52d59b2323735dc8d681864d",
+    "sha256": "4816eae1880ea9973835860e33ecee3a71dbb105822ea7ba3719f9b4d2fddafa",
+    "bytes": 1765165
+  },
+  {
+    "file": "provider142-source.tar.gz",
+    "url": "https://codeload.github.com/nfqws/nfqws2-keenetic/tar.gz/a28981462217a3776eed3dbabbd838b35a82add3",
+    "sha256": "aff05dcc6d4416f426710df324799e24dce483315863a35e6f34fd738b21e5c0",
+    "bytes": 53917
   }
 ]

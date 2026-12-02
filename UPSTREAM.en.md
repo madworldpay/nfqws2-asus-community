@@ -19,13 +19,7 @@ The full list of attributions and terms is preserved in [THIRD-PARTY-NOTICES.txt
 This is an independent community adaptation for ASUS/Entware and OpenWrt, not an official
 package from ASUS, Entware, or the authors of the original projects.
 
-In the **ASUS/Entware** packages, the SmartDNS installer uses the official
-[Release48.4](https://github.com/pymumu/smartdns/releases/tag/Release48.4).
-The sizes and SHA256 checksums of the ARM/AArch64 packages, engine, and bundled libraries are pinned
-in `support/smartdns-catalog.json`. The binaries are unchanged and are not included
-in the main IPK: they are downloaded after the user's consent. The engine's license is GPLv3. The stock init/UI
-and installation scripts from that package are not run. Sources, attribution, and
-license terms: [pymumu/smartdns](https://github.com/pymumu/smartdns/tree/Release48.4).
+For new SmartDNS installations on ASUS and supported Keenetic/Netcraze targets, the installer selects official [Release48.5](https://github.com/pymumu/smartdns/releases/tag/Release48.5). An existing Release48.4 installation is preserved by a panel update. The optional downloaded binaries are pinned in `source/project/support/smartdns-catalog.json`; stock provider installation/init scripts are not executed. SmartDNS retains GPLv3 and its upstream notices.
 
 The **native OpenWrt packages** use the system PHP, uhttpd, and firewall4.
 The bundled SmartDNS comes from official OpenWrt packages: 1.2023.43 for 24.10
@@ -40,19 +34,19 @@ Native packages do not include the legacy ASUS kernel module or the private Entw
   `afd9f6a8a1be6b7ca28afc722a1be81946c41c6b`, package v1.3.3; MIT, original attribution preserved.
 - `webui/`: https://github.com/nfqws/nfqws-keenetic-web — imported commit
   `c225df3`; MIT, original attribution preserved. The interface has been adapted for ASUS.
-- NFQWS2 ARMv7/AArch64 and Lua come from the specified package. The AArch64 binary
-  is preserved byte for byte; the ARMv7 binary was unpacked from UPX for compatible
-  process checks on the legacy kernel. The engine's machine code and algorithms were not rewritten;
-  its zapret2 version is v1.0.7,
-  `038c97e5819df10f8e8c22a2f1fffe57f2f7379b`.
-  Sources: https://github.com/bol-van/zapret2/tree/038c97e5819df10f8e8c22a2f1fffe57f2f7379b
-  The supplier's build recipe and patches are in `core/.github/workflows/`
-  and `core/patches/`. The main project's license is MIT; third-party libraries
-  retain their own licenses.
-- lighttpd 1.4.82-2 and mod_cgi of the same version come from Entware armv7sf-k3.2/aarch64-k3.10
+- Build 111 ships zapret2 **1.0.8**, commit
+  `93fbe9af8110107f44b70dba1ee956a0902f65b6`, with the two recorded fastpath patches.
+  Engine binaries and matching Lua are bound by `source/project/core/engine-release.json`;
+  the verified Build 110 engine inputs are retained unchanged.
+- Keenetic/Netcraze final packages use provider **nfqws2-keenetic v1.4.2**, commit
+  `a28981462217a3776eed3dbabbd838b35a82add3`, with the community engine above.
+  Provider scripts/default resources and the engine have separate versions; **1.4.2 is not a zapret2 engine version**.
+  The compatibility bridge retains the old exact core `1.3.3+community108-1`.
+  [Provider source](https://github.com/nfqws/nfqws2-keenetic/tree/a28981462217a3776eed3dbabbd838b35a82add3); MIT notices retained.
+- lighttpd 1.4.85-1 and mod_cgi of the same version come from Entware armv7sf-k3.2/aarch64-k3.10
   (BSD-3-Clause). They are installed at private paths, without the standard S80lighttpd.
-  Sources: https://github.com/lighttpd/lighttpd1.4/tree/lighttpd-1.4.82
-  Entware recipe: https://github.com/Entware/entware-packages/tree/master/net/lighttpd
+  Sources: https://github.com/lighttpd/lighttpd1.4/tree/lighttpd-1.4.85
+  Entware recipe: https://github.com/Entware/entware-packages/tree/ba369d808393304d947df07b4c8d193b19de1513/net/lighttpd
   mod_rewrite and mod_setenv are built into this binary.
 - For Entware `armv7sf-k2.6`, private BusyBox
   1.36.1-1b and lighttpd/mod_cgi 1.4.71-1 have been added to the ARMv7 package. Sources:
@@ -67,12 +61,12 @@ Native packages do not include the legacy ASUS kernel module or the private Entw
   in the release source archive.
 - Exact URLs and SHA256 checksums of binary inputs are recorded in `asus/assets.json`.
   The build refuses to use a file with a mismatched checksum.
-- BusyBox 1.37.0-6 from Entware (GPL-2.0) is used as a private shell
+- BusyBox 1.38.0-5 from Entware (GPL-2.0) is used as a private shell
   and set of utilities for this service only. Global Entware symlinks are unchanged.
   This removes the dependency on the limited ASUS shell and the first-installation error
   in the standard BusyBox, whose preinst already requires `/opt/bin/busybox`.
-  BusyBox sources: https://busybox.net/downloads/busybox-1.37.0.tar.bz2
-  Entware build: https://github.com/Entware/Entware/tree/36db8558ac7840d993cb11df1e47e0326d681077/package/utils/busybox
+  BusyBox sources: https://busybox.net/downloads/busybox-1.38.0.tar.bz2
+  Entware build: https://github.com/Entware/Entware/tree/e5da3bb34ba6df7426aeccc82ba68555a913fe36/package/utils/busybox
 - Frontend dependency license notices are added to the combined package
   from the modules installed according to `yarn.lock`.
 
@@ -97,11 +91,7 @@ ASUS browser favicon: https://www.asus.com/favicon.ico (PNG supplied by ASUS; AS
 
 DPI Detector: https://github.com/Runnin4ik/dpi-detector, MIT. Optional binaries are pinned to v5.0.0-alpha.21 / a09d03b58d452c71bd63a9b3d410713dd22049f6. The original notice is in support/dpi-detector-MIT.txt; the catalog of URLs, SHA256 checksums, and sizes is in support/dpi-catalog.json. For `armv7-2.6`, the ARM package contains a compatible ARMv5TE soft-float build of the same unchanged sources; the algorithms have not been changed. The file is supplied as non-executable data and activated after consent, with SHA256, ELF, and version checks. For `armv7-3.2` and AArch64, the official downloadable files are preserved; postinst does not run DPI. Recipe and tools: `asus/dpi/legacy/README.md` and `build.py`.
 
-Engine 1.0.7 and its Lua are shipped together on ASUS/Entware and native OpenWrt.
-The existing provider fastpath patch is rebased to 1.0.7; experimental partial-SNI changes are not included.
-Version 1.0.7 rejects repeated list-file references of the same type within one profile;
-verify saved configurations with the new engine before enabling the service.
-Public packet templates retain their separately reviewed 1.0.6 source attribution.
+Engine 1.0.8 and matching Lua are supplied on all supported platforms. The two fastpath patches are recorded in the engine manifest; experimental partial-SNI changes are not included. Saved configurations must still pass engine validation.
 
 ## Libraries and additional notices
 
@@ -118,3 +108,7 @@ patches, and recipes. The exact build was reproduced for the 87U module; a full 
 external libraries is not claimed. [Download the sources](DOWNLOADS.en.md).
 
 [Project documentation](README.en.md#documentation).
+
+## Build 111 source snapshots
+
+Modern ARM Entware packages use BusyBox **1.38.0-5**, lighttpd/mod_cgi **1.4.85-1**, and PHP sockets **8.4.27-1**. Legacy armv7-2.6 pins are retained separately. The exact upstream archives, Entware recipes, configurations and hashes are described in [source/recipes/entware-build111/README.md](source/recipes/entware-build111/README.md). MTProto inputs: [dependency selection](source/project/docs/MTPROTO-DEPENDENCIES.md).

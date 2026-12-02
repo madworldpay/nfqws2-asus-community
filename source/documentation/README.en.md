@@ -4,7 +4,7 @@
 
 [Русский](README.md)
 
-[Build 109 for ASUS, OpenWrt, Keenetic and Netcraze](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build109) · [Choose a package](DOWNLOADS.en.md) · [Guides](#project-guides) · [Telegram chat](https://t.me/nfqws2AsusCommunityChat) · [Donate](#project-support)
+[Build 111 for ASUS, OpenWrt, Keenetic and Netcraze](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build111) · [Choose a package](DOWNLOADS.en.md) · [Guides](#project-guides) · [Telegram chat](https://t.me/nfqws2AsusCommunityChat) · [Donate](#project-support)
 
 <details>
 <summary>All project links</summary>
@@ -29,7 +29,7 @@
 
 **Set up access to YouTube, Instagram and Discord without a VPN — directly on your router.**
 
-Open **Import strategies → Strategies** to browse **201 complete strategies**: 130 under **Ready-made strategies** and 71 under **By provider**. The collection includes 98 Zapret2 Magisk presets and 67 Zemidala strategies. Build 109 adds Flowseal’s **ALT14** and **FAKE TLS AUTO ALT4**. Search by name, author or personal note. Markers beside the scrollbar jump to a source. [How to import](IMPORT.en.md#zapret2).
+Open **Import strategies → Strategies** to browse **220 complete strategies**: 133 under **Ready-made strategies** and 87 under **By provider**. The collection includes 98 Zapret2 Magisk presets and 83 Zemidala strategies. Build 111 adds Flowseal’s **YouTube WS** and **YouTube WS2** from 2.0.0-rc2, updates ALT14 and 25 nfqws-menu profiles, and adds `general`. Search by name, author or personal note. Markers beside the scrollbar jump to a source. [How to import](IMPORT.en.md#zapret2).
 
 You can also import your own JSON file or paste NFQWS2 settings from Keenetic. Choose the home devices whose traffic the router should process.
 
@@ -37,7 +37,7 @@ Test video playback, seeking and voice calls separately.
 
 The panel runs on your existing firmware. It uses Entware on ASUS routers running Asuswrt-Merlin and on Keenetic and Netcraze routers. OpenWrt uses native packages.
 
-**Keenetic and Netcraze.** The community panel uses the stock `nfqws2-keenetic` service. On your LAN, open `http://<router-address>:90/nfqws-community/`. The panel and zapret2 1.0.8 engine are available for ARM64, MIPS and MIPSEL. [Installation](INSTALL.en.md#keenetic) · [Package architectures](DOWNLOADS.en.md#keenetic).
+**Keenetic and Netcraze.** The community panel uses the stock `nfqws2-keenetic` service. On your LAN, open `http://<router-address>:90/nfqws-community/`. The panel and zapret2 1.0.8 engine are available for ARM64, MIPS and MIPSEL. [Installation](INSTALL.en.md#keenetic) · [Package architectures](DOWNLOADS.en.md#keenetic). From Build 110, [stage the signed packages](PACKAGE-UPDATES.en.md#panel-update), then complete both panel update steps.
 
 **Free · RU / EN**
 

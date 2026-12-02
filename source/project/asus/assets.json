@@ -58,5 +58,37 @@
   "nfqws2-keenetic_1.3.3_all_entware.ipk": {
     "url": "https://github.com/nfqws/nfqws2-keenetic/releases/download/v1.3.3/nfqws2-keenetic_1.3.3_all_entware.ipk",
     "sha256": "499258e8a32aaf407c8b57c24c44696a50edc776a35fb41a449283faaabd6c55"
+  },
+  "busybox_1.38.0-5_aarch64-3.10.ipk": {
+    "url": "https://bin.entware.net/aarch64-k3.10/busybox_1.38.0-5_aarch64-3.10.ipk",
+    "sha256": "50b0eb8b1c08d5ea7c56c9039a2910a61161d57bac944a8e2cfd14a87aa2be3f"
+  },
+  "lighttpd_1.4.85-1_aarch64-3.10.ipk": {
+    "url": "https://bin.entware.net/aarch64-k3.10/lighttpd_1.4.85-1_aarch64-3.10.ipk",
+    "sha256": "5256751a5c576c918014537d9f5d9c9d0c7c87ef9408eee88ca30fa013c48bd2"
+  },
+  "lighttpd-mod-cgi_1.4.85-1_aarch64-3.10.ipk": {
+    "url": "https://bin.entware.net/aarch64-k3.10/lighttpd-mod-cgi_1.4.85-1_aarch64-3.10.ipk",
+    "sha256": "e526ef877c283daec396a05a488a8fcb60cec12857f195f68577395468e90eaa"
+  },
+  "php8-mod-sockets_8.4.27-1_aarch64-3.10.ipk": {
+    "url": "https://bin.entware.net/aarch64-k3.10/php8-mod-sockets_8.4.27-1_aarch64-3.10.ipk",
+    "sha256": "4ec3136723485ff2d6e9c87aaa4fb534a6810d412465328f5f8fa84c08b4a5a2"
+  },
+  "busybox_1.38.0-5_armv7-3.2.ipk": {
+    "url": "https://bin.entware.net/armv7sf-k3.2/busybox_1.38.0-5_armv7-3.2.ipk",
+    "sha256": "a1e2e07e8bfad13ab8cd83e7cd1cc04874e3892a2f90ed7b7ffb99cf9ca4391f"
+  },
+  "lighttpd_1.4.85-1_armv7-3.2.ipk": {
+    "url": "https://bin.entware.net/armv7sf-k3.2/lighttpd_1.4.85-1_armv7-3.2.ipk",
+    "sha256": "8d5a2fc5621fef538b93a19da035a50f1f655a1b44e135d06afe509c90b36a6f"
+  },
+  "lighttpd-mod-cgi_1.4.85-1_armv7-3.2.ipk": {
+    "url": "https://bin.entware.net/armv7sf-k3.2/lighttpd-mod-cgi_1.4.85-1_armv7-3.2.ipk",
+    "sha256": "73a2795eb2580b97c3102ac1e6144275308fce09e2362b1a98ff78373ee84f06"
+  },
+  "php8-mod-sockets_8.4.27-1_armv7-3.2.ipk": {
+    "url": "https://bin.entware.net/armv7sf-k3.2/php8-mod-sockets_8.4.27-1_armv7-3.2.ipk",
+    "sha256": "9e166753c118c68806128e4e9097d3ba52a5f5408ec4824a70c025cecf7f4238"
   }
 }

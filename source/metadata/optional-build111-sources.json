@@ -1,0 +1,14 @@
+[
+  {
+    "file": "smartdns-Release48.5-source.tar.gz",
+    "url": "https://codeload.github.com/pymumu/smartdns/tar.gz/2cfe33407d6effb547759c97b775940f0407ff96",
+    "sha256": "5916b9c28a3e59bfcdbd71f798bda531234313bae3cb65fa05e59b26dbc2335d",
+    "bytes": 934135
+  },
+  {
+    "file": "tg-ws-proxy-1.12.0-source.tar.gz",
+    "url": "https://codeload.github.com/Flowseal/tg-ws-proxy/tar.gz/3fc8b9ee984fc36f52d59b2323735dc8d681864d",
+    "sha256": "4816eae1880ea9973835860e33ecee3a71dbb105822ea7ba3719f9b4d2fddafa",
+    "bytes": 1765165
+  }
+]

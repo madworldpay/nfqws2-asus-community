@@ -77,11 +77,26 @@ class SupplementalPackTests(unittest.TestCase):
         self.assertEqual(len({r['id'] for r in catalog['entries']}),len(catalog['entries']))
 
     def test_flowseal_presets_resolve_their_exact_bundled_resources(self):
-        expected = {'alt14': 'ALT14', 'fake_tls_auto_alt4': 'FAKE TLS AUTO ALT4'}
+        expected = {
+            'alt14': 'ALT14', 'fake_tls_auto_alt4': 'FAKE TLS AUTO ALT4',
+            'youtube_ws': 'YouTube WS', 'youtube_ws2': 'YouTube WS2',
+        }
         data = self.additions()
         rows = [row for row in data['entries'] if row.get('collection') == 'flowseal']
-        self.assertEqual(len(rows), len(expected), 'the Flowseal collection must include both presets')
         self.assertEqual({row['source_id']: row['title'] for row in rows}, expected)
+        ids = {row['source_id']: row['id'] for row in rows}
+        self.assertEqual(ids['alt14'], '52fea63dc33eb5448f74a479')
+        self.assertEqual(ids['fake_tls_auto_alt4'], '656ae72a5e2a3c9711aa02cd')
+        alt14 = data['templates'][ids['alt14']]['config']
+        self.assertIn('--lua-desync=multidisorder:pos=1,midsld:ip_id=zero', alt14)
+        self.assertEqual(alt14.count('--lua-desync=multidisorder:pos=1,midsld:ip_id=zero'), 1)
+        for ident in ('youtube_ws', 'youtube_ws2'):
+            template = data['templates'][ids[ident]]
+            helper = next(data['resources'][resource] for resource in template['resources']
+                          if data['resources'].get(resource, {}).get('name') == 'flowseal-wssize-compensate.lua')
+            self.assertEqual(helper['sha256'], '5b71c51f5b2931cc83e08f03b26ee61a3aabd1163bff3a38ba893cc79c98ae61')
+            self.assertIn('--ipcache-hostname=1', template['config'])
+            self.assertIn('--in-range=-s1 --lua-desync=wssize_compensate --in-range=x', template['config'])
         baseline_pool = json.loads((PUBLIC / 'zapret2-pack/resources.json').read_bytes())
         self.assertFalse(baseline_pool.keys() & data['resources'].keys())
         pool = baseline_pool | data['resources']
@@ -156,8 +171,8 @@ class SupplementalPackTests(unittest.TestCase):
     def test_zemidala_catalog_lists_only_eligible_unique_provider_rules(self):
         catalog = self.php("echo json_encode(AsusZapret2Pack::catalog());")
         rows = [r for r in catalog['entries'] if r.get('collection') == 'zemidala']
-        self.assertEqual(len(rows), 67)
-        self.assertEqual(len({row['id'] for row in rows}), 67)
+        self.assertEqual(len(rows), 83)
+        self.assertEqual(len({row['id'] for row in rows}), 83)
         self.assertTrue(all(row['group'] == 'presets' and row['attribution'] == 'Zemidala' for row in rows))
         self.assertFalse(any('source_page' in row or 'steps' in row for row in rows))
 
@@ -179,7 +194,8 @@ class SupplementalPackTests(unittest.TestCase):
         """)
         self.assertEqual(result[0], '{}')
         self.assertEqual([url.split('/data/')[-1] for url, _ in result[1]], ['AS123.json', 'pending/AS123.json'])
-        self.assertTrue(all(url.startswith('https://raw.githubusercontent.com/zemidala/nfqws2-strategies/')
+        self.assertTrue(all(url.startswith('https://raw.githubusercontent.com/zemidala/nfqws2-strategies/'
+                                           'df247323d97d806af7842fb4968586720e83a1ce/')
                             and cap == 2 for url, cap in result[1]))
         self.assertEqual(result[2], ['resource_unavailable', 'resource_unavailable'])
 

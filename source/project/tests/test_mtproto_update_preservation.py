@@ -29,7 +29,7 @@ class PreservationTests(unittest.TestCase):
         self.state = self.base / 'state.json'
         self.state.write_text(json.dumps({'running': True, 'calls': [], 'probe_fail': False}))
         archive = self.base / 'source.tgz'
-        prefix = 'tg-ws-proxy-6690b788432fd0f59b0f38e228494bcd6bede1ca/'
+        prefix = 'tg-ws-proxy-3fc8b9ee984fc36f52d59b2323735dc8d681864d/'
         with tarfile.open(archive, 'w:gz') as tar:
             for name, content in {'proxy/__init__.py': '', 'proxy/_aes.py': 'Cipher=algorithms=modes=None',
                                   'utils/__init__.py': '', 'LICENSE': 'fixture',
@@ -58,7 +58,11 @@ elif a[0]=='stop':s['running']=False
 elif a[0]=='start' or (a[0]=='enable' and '--now' in a):s['running']=True
 json.dump(s,open(p,'w'));sys.exit(0 if ok else 1)
 ''')
-        self.tool('curl', f'import shutil,sys\na=sys.argv[1:];shutil.copyfile({str(archive)!r},a[a.index("-o")+1])\n')
+        self.tool('curl', f'''import shutil,sys
+a=sys.argv[1:]
+assert 'https://codeload.github.com/Flowseal/tg-ws-proxy/tar.gz/3fc8b9ee984fc36f52d59b2323735dc8d681864d' in a, 'Installer requested an unverified upstream revision'
+shutil.copyfile({str(archive)!r},a[a.index('-o')+1])
+''')
         self.tool('id', 'print(0)\n')
         self.tool('sleep', 'pass\n')
 
@@ -90,7 +94,7 @@ json.dump(s,open(p,'w'));sys.exit(0 if ok else 1)
             raw = raw.replace(before, after)
         raw = raw.replace('PATH=', 'PATH=' + str(self.bin) + ':', 1)
         raw = raw.replace('for d in /', 'for d in ' + str(self.bin) + ' /', 1)
-        raw = raw.replace('8e93c7c17074f49ba69f97abae75d196317c215eb278e943d3c5f3b073b4c145', hashlib.sha256(self.archive.read_bytes()).hexdigest())
+        raw = raw.replace('4816eae1880ea9973835860e33ecee3a71dbb105822ea7ba3719f9b4d2fddafa', hashlib.sha256(self.archive.read_bytes()).hexdigest())
         # Empty Python modules stand in for the pinned dependency download.
         raw = raw.replace('cp -R "$source/proxy" "$source/utils" "$source/LICENSE" "$root/app/"',
                           'cp -R "$source/proxy" "$source/utils" "$source/LICENSE" "$source/httpx.py" "$source/h2.py" "$source/certifi.py" "$root/app/"')
@@ -101,6 +105,28 @@ json.dump(s,open(p,'w'));sys.exit(0 if ok else 1)
                           "\nNFQWS_MT_ACTION=" + action + "\nNFQWS_MT_PORT=24443\nNFQWS_MT_KEY=" + proposed_key +
                           "\nNFQWS_MT_LINK='https://t.me/proxy?server=proxy.example.org&port=24443&secret=dd" + proposed_key + "'\n" + raw)
         return subprocess.run(['/bin/sh', str(script)], capture_output=True, text=True, timeout=15)
+
+    def test_generated_entware_service_is_recognized_on_update(self):
+        self.installed()
+        (self.base / 'opt/etc/init.d').mkdir(parents=True)
+        entware_bin = self.base / 'opt/bin'
+        entware_bin.mkdir()
+        (entware_bin / 'opkg').symlink_to(self.bin / 'id')
+        (entware_bin / 'python3').symlink_to(sys.executable)
+        template = SOURCE.read_text().split('cat > "$work/service" <<\'SH\'\n', 1)[1]
+        generated = template.split('\nSH\n', 1)[0] + '\n'
+        self.service.write_text(generated)
+        self.service.chmod(0o755)
+        result = self.run_installer(method='entware', preflight=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(result.stdout.startswith('18443:' + KEY + ':'), 'Existing connection must be used')
+
+        modified = generated.replace('root=/opt/share/nfqws-mtproto', 'root=/opt/share/foreign-mtproto')
+        self.assertNotEqual(generated, modified)
+        self.service.write_text(modified)
+        result = self.run_installer(method='entware', preflight=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('not our previous MTProto installation', result.stderr)
 
     def test_running_update_keeps_connection_and_full_config_then_repeats(self):
         self.installed()
@@ -119,6 +145,21 @@ json.dump(s,open(p,'w'));sys.exit(0 if ok else 1)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads((self.candidate / 'config.json').read_text())['secret'], KEY)
         self.assertFalse(json.loads(self.state.read_text())['running'], 'An update must not leave a previously stopped proxy running')
+
+    def test_corrupt_download_keeps_previous_config_and_running_service(self):
+        self.installed()
+        before = (self.candidate / 'config.json').read_bytes()
+        self.tool('curl', f'''import pathlib,sys
+a=sys.argv[1:]
+pathlib.Path(a[a.index('-o')+1]).write_bytes(pathlib.Path({str(self.archive)!r}).read_bytes() + b'corrupt')
+''')
+        result = self.run_installer()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((self.candidate / 'config.json').read_bytes(), before)
+        state = json.loads(self.state.read_text())
+        self.assertTrue(state['running'])
+        self.assertFalse(any(call[0] in ['stop', 'start', 'enable'] for call in state['calls']))
+        self.assertNotIn(KEY, result.stdout + result.stderr)
 
     def test_duplicate_or_partial_config_is_warned_without_changes(self):
         self.installed(raw='{"port":18443,"secret":"' + KEY + '","secret":"' + NEW_KEY + '"}')

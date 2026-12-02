@@ -1,6 +1,6 @@
 # Загрузки
 
-**[Build 110 для всех поддерживаемых платформ](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build110)**
+**[Build 111 для всех поддерживаемых платформ](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build111)**
 
 [Установить одной командой](QUICKSTART.md#install-command). Для ручного выбора файла используйте таблицу ниже.
 
@@ -19,19 +19,29 @@
 
 ## Keenetic и Netcraze
 
-Панель Build 110 использует штатную службу NFQWS2 с движком и Lua zapret2 1.0.8. Нужны Entware и штатная веб-панель `nfqws-keenetic-web` версии `3.0.24` или новее.
+Панель Build 111 использует штатную службу NFQWS2 с движком и Lua zapret2 1.0.8. Нужны Entware и штатная веб-панель `nfqws-keenetic-web` версии `3.0.24` или новее.
 
 Для установки или перехода со старой ревизии запустите [универсальный установщик](README.md#install-command) по SSH. Он проверит пакеты и установит подходящую пару. Узнать архитектуру можно командой `opkg print-architecture`. Если рядом есть вариант с суффиксом `_kn`, используйте основную архитектуру без этого суффикса.
 
 | Архитектура Entware | Панель | Движок |
 | --- | --- | --- |
-| `aarch64-3.10` | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build110/nfqws2-keenetic-community_1.3.3%2Bb110-3_aarch64-3.10.ipk) | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build110/nfqws2-keenetic_1.3.3%2Bcommunity108-1_aarch64-3.10.ipk) |
-| `mips-3.4` | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build110/nfqws2-keenetic-community_1.3.3%2Bb110-3_mips-3.4.ipk) | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build110/nfqws2-keenetic_1.3.3%2Bcommunity108-1_mips-3.4.ipk) |
-| `mipsel-3.4` | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build110/nfqws2-keenetic-community_1.3.3%2Bb110-3_mipsel-3.4.ipk) | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build110/nfqws2-keenetic_1.3.3%2Bcommunity108-1_mipsel-3.4.ipk) |
+| `aarch64-3.10` | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build111/nfqws2-keenetic-community_1.4.2%2Bb111-4_aarch64-3.10.ipk) | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build111/nfqws2-keenetic_1.4.2%2Bcommunity111-1_aarch64-3.10.ipk) |
+| `mips-3.4` | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build111/nfqws2-keenetic-community_1.4.2%2Bb111-4_mips-3.4.ipk) | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build111/nfqws2-keenetic_1.4.2%2Bcommunity111-1_mips-3.4.ipk) |
+| `mipsel-3.4` | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build111/nfqws2-keenetic-community_1.4.2%2Bb111-4_mipsel-3.4.ipk) | [IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build111/nfqws2-keenetic_1.4.2%2Bcommunity111-1_mipsel-3.4.ipk) |
 
 Для Extra KN-1711 производитель указывает MIPSEL. [Инструкция Keenetic для этой модели](https://support.keenetic.ru/eaeu/extra/kn-1711/ru/20980-installing-the-entware-repository-on-a-usb-drive.html).
 
 После установки откройте `http://<адрес-роутера>:90/nfqws-community/`.
+
+### Переходная панель с Build 110
+
+[Подготовьте подписанные файлы](PACKAGE-UPDATES.md#panel-update), затем дважды выполните обновление через панель. Итоговые версии: ядро `1.4.2+community111-1`, панель `1.4.2+b111-4`. Переходная панель ниже сохраняет ядро `1.3.3+community108-1` и не является финальной парой.
+
+| Entware | Переходная панель |
+| --- | --- |
+| `aarch64-3.10` | [1.3.3+b111-3](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build111/nfqws2-keenetic-community_1.3.3%2Bb111-3_aarch64-3.10.ipk) |
+| `mips-3.4` | [1.3.3+b111-3](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build111/nfqws2-keenetic-community_1.3.3%2Bb111-3_mips-3.4.ipk) |
+| `mipsel-3.4` | [1.3.3+b111-3](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build111/nfqws2-keenetic-community_1.3.3%2Bb111-3_mipsel-3.4.ipk) |
 
 ## ASUS и OpenWrt
 
@@ -46,7 +56,7 @@
 отдельной кнопкой в панели. Установщик
 сам выбирает актуальный пакет.
 
-[Контрольные суммы SHA‑256 для всех пакетов](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build110/SHA256SUMS).
+[Контрольные суммы SHA‑256 для всех пакетов](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build111/SHA256SUMS).
 Архив исходников с окончанием `_source.tar.gz` находится рядом с IPK в каждом
 выпуске. Для установленной версии выбирайте исходники из того же выпуска.
 [Исходники в репозитории](source/).

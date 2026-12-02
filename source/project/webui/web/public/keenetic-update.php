@@ -9,7 +9,6 @@ final class NfqwsKeeneticUpdate
 {
     private const PACKAGE = 'nfqws2-keenetic-community';
     private const MAX_PACKAGE = 33554432;
-    private const PREFLIGHT_TIMEOUT_SECONDS = 60;
     private const INBOX = 'keenetic-release/';
     private const ENTWARE_PATH = '/opt/bin:/opt/sbin:/usr/sbin:/usr/bin:/sbin:/bin';
 
@@ -22,7 +21,7 @@ final class NfqwsKeeneticUpdate
         return $installed;
     }
 
-    private function archive(string $name, string $digest, ?int $length = null): string
+    private function archive(string $name, string $digest, ?int $length = null, bool $verify = true): string
     {
         $path = $this->store->path($name);
         clearstatcache(true, $path);
@@ -32,6 +31,7 @@ final class NfqwsKeeneticUpdate
             || ($length !== null && $stat['size'] !== $length)) {
             throw new RuntimeException('invalid_package');
         }
+        if (!$verify) return $path;
         $actual = hash_file('sha256', $path);
         if (!is_string($actual) || !hash_equals($digest, $actual)) {
             throw new RuntimeException('download_hash');
@@ -40,28 +40,65 @@ final class NfqwsKeeneticUpdate
     }
 
     public function check(): array
+    { return $this->candidate(true); }
+
+    private function candidate(bool $verify): array
     {
         $installed = $this->installed();
         $result = [
             'state' => 'unconfigured', 'candidate' => null, 'code' => null,
             'installed_version' => $installed['version'],
         ];
-        $sums = $this->store->readFile(self::INBOX.'SHA256SUMS-keenetic.txt', 1024);
+        $pairs = NfqwsKeeneticUpdateRelease::supportsPairs($installed['version'])
+            ? $this->store->readFile(self::INBOX.'keenetic-pairs.tsv', 4096) : null;
+        // A final v2 panel cannot interpret a legacy bridge manifest as its next update.
+        if ($pairs === null && str_starts_with($installed['version'], '1.4.2+')) return $result;
+        $manifest = $pairs === null ? 'SHA256SUMS-keenetic.txt' : 'keenetic-pairs.tsv';
+        $sums = $pairs ?? $this->store->readFile(self::INBOX.$manifest, 1024);
         if ($sums === null) return $result;
-        $signature = $this->store->readFile(self::INBOX.'SHA256SUMS-keenetic.txt.sig', 384);
+        $signature = $this->store->readFile(self::INBOX.$manifest.'.sig', 384);
         $key = AsusUpdateStore::installed('share/nfqws2-asus/update-release-key.pem');
         AsusUpdateStore::noLinks($key);
         $publicKey = @file_get_contents($key, false, null, 0, 8193);
         if ($signature === null || !is_string($publicKey) || strlen($publicKey) > 8192) {
             throw new RuntimeException('signature_unavailable');
         }
-        $candidate = NfqwsKeeneticUpdateRelease::candidate(
-            $sums, $signature, $publicKey, $installed['architecture'], $installed['version']
-        );
+        if ($pairs !== null) {
+            $core = NfqwsEntwarePackage::installed('nfqws2-keenetic');
+            if ($core === null || $core['architecture'] !== $installed['architecture']) {
+                throw new RuntimeException('unsupported_version');
+            }
+            $candidate = NfqwsKeeneticUpdateRelease::pairCandidate(
+                $sums, $signature, $publicKey, $installed['architecture'], $installed['version'], $core['version']
+            );
+        } else {
+            $candidate = NfqwsKeeneticUpdateRelease::candidate(
+                $sums, $signature, $publicKey, $installed['architecture'], $installed['version']
+            );
+        }
         if ($candidate === null) return array_replace($result, ['state' => 'current']);
         $package = $candidate['package'];
-        $path = $this->archive(self::INBOX.$package['sha256'].'.ipk', $package['sha256']);
+        $path = $this->archive(self::INBOX.$package['sha256'].'.ipk', $package['sha256'], null, $verify);
         $candidate['package']['size'] = filesize($path);
+        if (isset($candidate['core_package'])) {
+            $oldPairs = $this->store->readFile(self::INBOX.'rollback-keenetic-pairs.tsv', 4096);
+            $oldSignature = $this->store->readFile(self::INBOX.'rollback-keenetic-pairs.tsv.sig', 384);
+            $bridgeSums = $this->store->readFile(self::INBOX.'SHA256SUMS-keenetic.txt', 1024);
+            $bridgeSignature = $this->store->readFile(self::INBOX.'SHA256SUMS-keenetic.txt.sig', 384);
+            if ($oldPairs === null || $oldSignature === null || $bridgeSums === null || $bridgeSignature === null) {
+                throw new RuntimeException('rollback_unavailable');
+            }
+            $candidate += NfqwsKeeneticUpdateRelease::rollbackPair($oldPairs, $oldSignature, $bridgeSums, $bridgeSignature,
+                $publicKey, $installed['architecture'], $installed['version'], $core['version']);
+            $corePackage = $candidate['core_package'];
+            $corePath = $this->archive(self::INBOX.$corePackage['sha256'].'.ipk', $corePackage['sha256'], null, $verify);
+            $candidate['core_package']['size'] = filesize($corePath);
+            foreach (['rollback_core', 'rollback_panel'] as $name) {
+                $rollback = $candidate[$name];
+                $path = $this->archive(self::INBOX.$rollback['sha256'].'.ipk', $rollback['sha256'], null, $verify);
+                $candidate[$name]['size'] = filesize($path);
+            }
+        }
         $candidate += ['core_version' => '1.3.3', 'web_version' => '0.1.4', 'notes' => ''];
         return array_replace($result, ['state' => 'available', 'candidate' => $candidate]);
     }
@@ -71,57 +108,136 @@ final class NfqwsKeeneticUpdate
         return new AsusUpdateGuard($this->store);
     }
 
+    /** Only signed metadata and archive sizes are read in the HTTP request. */
     public function prepare(string $revision, string $requestId): array
     {
         $lease = $this->guard()->mutationLease();
         try {
-            $check = $this->check();
+            $check = $this->candidate(false);
             $candidate = $check['candidate'];
-            if ($candidate === null || !hash_equals($candidate['revision'], $revision)) {
-                throw new RuntimeException('stale_revision');
-            }
-            $job = $this->store->reserve($revision, $requestId, $candidate + [
-                'previous_version' => $check['installed_version'],
-            ]);
-            $id = $job['id'];
-            if (!$this->store->claimPrepare($id)) return $this->store->readOperation($id);
+            if ($candidate === null || !hash_equals($candidate['revision'], $revision)) throw new RuntimeException('stale_revision');
+            $job = $this->store->reserve($revision, $requestId, $candidate + ['previous_version' => $check['installed_version']]);
+            $launch = $this->store->claimPrepare($job['id']);
+        } finally { flock($lease, LOCK_UN); fclose($lease); }
+        if (!$launch) return $this->store->readOperation($job['id']);
+        try {
+            $argv = $this->prepareArgv('guard-prepare', $job['id']);
+            $lookup = $this->store->path('operations/'.$job['id'].'/unused-prepare.pid');
+            if (@lstat($lookup) !== false) throw new RuntimeException('launch_failed');
+            $process = @proc_open(['/opt/bin/busybox', 'start-stop-daemon', '-S', '-b', '-p', $lookup,
+                '-x', $argv[0], '--', ...array_slice($argv, 1)],
+                [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'a'], 2 => ['file', '/dev/null', 'a']],
+                $pipes, '/', ['PATH' => self::ENTWARE_PATH, 'LANG' => 'C', 'HOME' => '/']);
+            if (!is_resource($process) || proc_close($process) !== 0) throw new RuntimeException('launch_failed');
+        } catch (Throwable $e) {
+            $current = $this->store->readOperation($job['id']);
+            if ($current['state'] === 'preparing') return $this->store->update($job['id'], ['state' => 'failed', 'code' => AsusUpdatePrepare::code($e)]);
+        }
+        return $this->store->readOperation($job['id']);
+    }
+
+    private function prepareArgv(string $mode, string $id): array
+    {
+        $worker = AsusUpdateStore::installed('lib/nfqws2-asus/keenetic-update-worker.php');
+        AsusUpdateStore::noLinks($worker);$s = @lstat($worker);
+        if (!$s || ($s['mode'] & 0170000) !== 0100000 || $s['uid'] !== 0 || $s['nlink'] !== 1
+            || ($s['mode'] & 0022) !== 0 || $s['size'] > 16384) throw new RuntimeException('unsupported_runtime');
+        return ['/opt/bin/php-cgi', '-q', '-d', 'register_argc_argv=1', '-d', 'max_execution_time=0',
+            '-d', 'max_input_time=-1', '-f', $worker, '--', $mode, $id];
+    }
+
+    public function guardPrepare(string $id): void
+    {
+        require_once __DIR__.'/update-watchdog.php';
+        $work = $this->store->lease('operations/'.$id.'/prepare.lock');
+        try {
+            $job = $this->store->readOperation($id);$identity = AsusUpdateLifecycle::identity(getmypid());
+            if ($job['state'] !== 'preparing' || $job['boot_id'] !== AsusUpdateStore::boot()
+                || $identity === null || $identity['uid'] !== 0) throw new RuntimeException('invalid_state');
+            $this->store->update($id, ['identity' => $identity]);
+            (new AsusUpdateWatchdog($this->store))->run($id, $this->prepareArgv('complete-prepare', $id), AsusUpdateStore::uptime() + 300);
+        } finally { flock($work, LOCK_UN); fclose($work); }
+    }
+
+    /** Detached, bounded preparation: no service or package-manager mutation. */
+    public function completePrepare(string $id): array
+    {
+        $lease = $this->store->lease('apply.lock');
+        try {
+            $job = $this->store->readOperation($id);
+            if ($job['state'] !== 'preparing' || $job['boot_id'] !== AsusUpdateStore::boot()
+                || $this->store->readFile('operations/'.$id.'/cancel.json', 1024) !== null) throw new RuntimeException('invalid_state');
             try {
-                $package = $candidate['package'];
-                $source = $this->archive(self::INBOX.$package['sha256'].'.ipk', $package['sha256'], $package['size']);
-                $path = 'operations/'.$id.'/package.ipk';
-                $destination = $this->store->path($path);
-                $input = fopen($source, 'rb');
-                if (!$input) throw new RuntimeException('download_failed');
-                $mask = umask(0077);
-                try {
-                    $output = fopen($destination, 'xb');
-                } finally {
-                    umask($mask);
+                $check = $this->check();$candidate = $check['candidate'];
+                $saved = json_decode($this->store->readFile('operations/'.$id.'/candidate.json') ?? '', true, 16, JSON_THROW_ON_ERROR);
+                if (!is_array($candidate) || $candidate + ['previous_version' => $check['installed_version']] !== $saved
+                    || $candidate['revision'] !== $job['revision']) throw new RuntimeException('stale_revision');
+                if (isset($candidate['core_package'])) $this->store->directory('operations/'.$id.'/rollback');
+                $this->store->update($id, ['phase' => 'downloading']);
+                foreach (['package' => 'package.ipk', 'core_package' => 'core-package.ipk',
+                    'rollback_core' => 'rollback/core.ipk', 'rollback_panel' => 'rollback/panel.ipk'] as $key => $filename) {
+                    if (!isset($candidate[$key])) continue;
+                    $package = $candidate[$key];
+                    $source = $this->archive(self::INBOX.$package['sha256'].'.ipk', $package['sha256'], $package['size']);
+                    $path = 'operations/'.$id.'/'.$filename;
+                    $destination = $this->store->path($path);
+                    $input = fopen($source, 'rb');
+                    if (!$input) throw new RuntimeException('download_failed');
+                    $mask = umask(0077);
+                    try {
+                        $output = fopen($destination, 'xb');
+                    } finally {
+                        umask($mask);
+                    }
+                    try {
+                        if (!$output || stream_copy_to_stream($input, $output, self::MAX_PACKAGE + 1) !== $package['size']
+                            || !fflush($output)) throw new RuntimeException('download_failed');
+                    } finally {
+                        fclose($input);
+                        if (is_resource($output)) fclose($output);
+                    }
+                    $this->store->update($id, ['phase' => 'checking_package']);
+                    $this->archive($path, $package['sha256'], $package['size']);
+                    $this->store->update($id, ['phase' => 'downloading']);
                 }
-                try {
-                    if (!$output || stream_copy_to_stream($input, $output, self::MAX_PACKAGE + 1) !== $package['size']
-                        || !fflush($output)) throw new RuntimeException('download_failed');
-                } finally {
-                    fclose($input);
-                    if (is_resource($output)) fclose($output);
+                if (isset($candidate['core_package'])) {
+                    require_once __DIR__.'/keenetic-pair-apply.php';
+                    $this->store->update($id, ['phase' => 'validating']);
+                    $candidate['runtime_sha256'] = NfqwsKeeneticPairApply::stage($this->store, $id);
+                    $this->store->writeFile('operations/'.$id.'/candidate.json', json_encode($candidate, JSON_THROW_ON_ERROR));
+                    $files = [];
+                    foreach (['rollback_core' => 'core.ipk', 'rollback_panel' => 'panel.ipk'] as $key => $name) {
+                        $files[$name] = ['mode' => 0600, 'size' => $candidate[$key]['size'], 'sha256' => $candidate[$key]['sha256']];
+                    }
+                    $this->store->writeFile('operations/'.$id.'/rollback/cleanup-index.json', json_encode(['files' => $files], JSON_THROW_ON_ERROR));
                 }
-                $this->archive($path, $package['sha256'], $package['size']);
-                return $this->store->update($id, [
-                    'state' => 'prepared', 'phase' => 'validating',
-                    'prepared_uptime' => AsusUpdateStore::uptime(),
-                    'runtime_digest' => $this->preparedDigest($candidate),
-                ]);
+                return $this->store->withRetryLock(function() use ($id, $candidate) {
+                    if ($this->store->readFile('operations/'.$id.'/cancel.json', 1024) !== null) throw new RuntimeException('timed_out');
+                    if ($this->store->readOperation($id)['state'] !== 'preparing') throw new RuntimeException('interrupted');
+                    return $this->store->update($id, [
+                        'state' => 'prepared', 'phase' => 'validating',
+                        'prepared_uptime' => AsusUpdateStore::uptime(),
+                        'runtime_digest' => $this->preparedDigest($candidate),
+                    ]);
+                });
             } catch (Throwable $e) {
+                $job = $this->store->readOperation($id);
+                if ($job['state'] !== 'preparing') return $job;
                 return $this->store->update($id, ['state' => 'failed', 'code' => AsusUpdatePrepare::code($e)]);
             }
-        } finally {
-            flock($lease, LOCK_UN);
-            fclose($lease);
-        }
+        } finally { flock($lease, LOCK_UN); fclose($lease); }
     }
 
     private function preparedDigest(array $candidate): string
     {
+        if (($candidate['format'] ?? null) === 'keenetic-pair-v2') {
+            return hash('sha256', json_encode([
+                'keenetic-pair-v2', $candidate['revision'], $candidate['package_version'],
+                $candidate['core_version'], $candidate['previous_version'], $candidate['previous_core_version'],
+                $candidate['package'], $candidate['core_package'], $candidate['rollback_core'], $candidate['rollback_panel'],
+                $candidate['rollback_revision'], $candidate['runtime_sha256'],
+            ], JSON_THROW_ON_ERROR));
+        }
         return hash('sha256', $candidate['revision'].$candidate['package']['sha256']);
     }
 
@@ -129,6 +245,14 @@ final class NfqwsKeeneticUpdate
     {
         $lease = $this->guard()->mutationLease();
         try {
+            $raw = $this->store->readFile('operations/'.$id.'/candidate.json');
+            $candidate = $raw === null ? null : json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
+            if (($candidate['format'] ?? null) === 'keenetic-pair-v2') {
+                require_once __DIR__.'/keenetic-pair-apply.php';
+                $runtime = NfqwsKeeneticPairApply::runtime($this->store, $id, $candidate);
+                $job = $this->store->readOperation($id);
+                if (!hash_equals($job['runtime_digest'] ?? '', $this->preparedDigest($candidate))) throw new RuntimeException('stale_revision');
+            }
             $claim = $this->store->claimApply($id, $revision, $requestId);
         } finally {
             flock($lease, LOCK_UN);
@@ -142,9 +266,12 @@ final class NfqwsKeeneticUpdate
         if (@lstat($lookup) !== false) {
             return $this->store->update($id, ['state' => 'failed', 'code' => 'launch_failed']);
         }
+        $command = isset($runtime)
+            ? ['/opt/bin/busybox', 'start-stop-daemon', '-S', '-b', '-p', $lookup, '-x', '/bin/sh', '--', $runtime.'/run.sh', $id]
+            : ['/opt/bin/busybox', 'start-stop-daemon', '-S', '-b', '-p', $lookup, '-x', '/opt/bin/php-cgi',
+                '--', '-q', '-d', 'register_argc_argv=1', '-f', $worker, '--', $id];
         $process = @proc_open(
-            ['/opt/bin/busybox', 'start-stop-daemon', '-S', '-b', '-p', $lookup, '-x', '/opt/bin/php-cgi',
-                '--', '-q', '-d', 'register_argc_argv=1', '-f', $worker, '--', $id],
+            $command,
             [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'a'], 2 => ['file', '/dev/null', 'a']],
             $pipes, '/', ['PATH' => self::ENTWARE_PATH, 'LANG' => 'C', 'HOME' => '/']
         );
@@ -172,6 +299,11 @@ final class NfqwsKeeneticUpdate
                 || !hash_equals($job['runtime_digest'], $this->preparedDigest($candidate))) {
                 throw new RuntimeException('stale_revision');
             }
+            if (($candidate['format'] ?? null) === 'keenetic-pair-v2') {
+                require_once __DIR__.'/keenetic-pair-apply.php';
+                NfqwsKeeneticPairApply::install($this->store, $id, $candidate, $lock);
+                return;
+            }
             $installed = $this->installed();
             $package = $candidate['package'];
             if ($installed['version'] !== $candidate['previous_version']
@@ -183,11 +315,11 @@ final class NfqwsKeeneticUpdate
             $service = NfqwsPlatform::serviceStatus('keenetic-entware');
             if (!is_string($before) || $service['status'] !== 0) throw new RuntimeException('invalid_state');
 
-            // A dry run also reads the full archive on older Entware routers.
+            // Entware opkg needs its package tools on PATH even during a dry run.
             $preflight = NfqwsPlatform::run([
                 '/opt/bin/busybox', 'env', 'PATH='.self::ENTWARE_PATH, 'LANG=C', 'HOME=/',
                 '/opt/bin/opkg', '--noaction', 'install', $archive,
-            ], self::PREFLIGHT_TIMEOUT_SECONDS);
+            ], 90);
             self::verifyPlan($preflight, $installed['version'], $job['package_version']);
             $this->archive('operations/'.$id.'/package.ipk', $package['sha256'], $package['size']);
             $this->store->update($id, ['phase' => 'installing']);

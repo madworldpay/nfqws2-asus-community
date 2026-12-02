@@ -102,6 +102,7 @@ final class AsusUpdateGuard
         if(NfqwsPlatform::native()){require_once __DIR__.'/openwrt-update-guard.php';return (new NfqwsOpenWrtUpdateGuard($this->store,$this->owner))->mutationLease();}
         $f=$this->store->lease('apply.lock',true);
         try{$t=$this->ticket();if($t!==null&&$t['boot_id']===AsusUpdateStore::boot()&&($this->worker($t)||$this->installer($t)))throw new RuntimeException('busy');
+            if(NfqwsPlatform::current()==='keenetic-entware'){require_once __DIR__.'/keenetic-pair-guard.php';NfqwsKeeneticPairGuard::assertRecovered($this->store);}
             $this->store->reconcile(AsusUpdateStore::boot(),AsusUpdateStore::uptime());
             $job=$this->store->status()['active'];if(($job['state']??null)==='applying'){
                 $identity=$job['identity']??null;

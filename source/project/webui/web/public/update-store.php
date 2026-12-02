@@ -72,7 +72,7 @@ final class AsusUpdateStore
     /** Independent leases keep long work out of the short journal lock. */
     public function lease(string $name,bool $shared=false)
     {
-        if(!in_array($name,['apply.lock','check.lock'],true)&&!preg_match('~^operations/[a-f0-9]{32}/(?:work|critical)\.lock$~D',$name))throw new RuntimeException('invalid_request');
+        if(!in_array($name,['apply.lock','check.lock'],true)&&!preg_match('~^operations/[a-f0-9]{32}/(?:work|prepare|critical|manager)\.lock$~D',$name))throw new RuntimeException('invalid_request');
         $p=$this->path($name);$s=$this->regular($p,0);$mask=umask(0077);try{$f=@fopen($p,$s?'r+be':'x+be');}finally{umask($mask);}if(!$f){$this->regular($p,0);$f=@fopen($p,'r+be');}if(!$f)throw new RuntimeException('invalid_state');
         $a=fstat($f);$s=$this->regular($p,0);if(!$s||$s['ino']!==$a['ino']||$s['dev']!==$a['dev']){fclose($f);throw new RuntimeException('invalid_state');}
         if(!flock($f,($shared?LOCK_SH:LOCK_EX)|LOCK_NB)){fclose($f);throw new RuntimeException('busy');}return $f;
@@ -124,11 +124,22 @@ final class AsusUpdateStore
         $rollback='operations/'.$id.'/rollback';
         if($this->readFile($rollback.'/staging.json')!==null)$this->pruneTree($rollback,'staging.json',true,false,true,NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_INDEX_FILES);
         $this->pruneTree($rollback,'cleanup-index.json',false,false,true,NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_INDEX_FILES);
-        $partial=$this->readFile('operations/'.$id.'/runtime/staging.json')!==null;
-        $this->pruneTree('operations/'.$id.'/runtime',$partial?'staging.json':'closure.json',$partial,true,false,null);
+        if($this->owner===0&&NfqwsPlatform::current()==='keenetic-entware'&&$this->readFile('operations/'.$id.'/pair-runtime.json',1024)!==null){
+            require_once __DIR__.'/keenetic-pair-apply.php';NfqwsKeeneticPairApply::pruneRuntime($this,$id);
+        }
+        $this->pruneRuntime($id);
         foreach(['apk-keys-prepare','apk-keys-apply']as $ring){$partial=$this->readFile('operations/'.$id.'/'.$ring.'/staging.json')!==null;$this->pruneTree('operations/'.$id.'/'.$ring,$partial?'staging.json':'keys-index.json',$partial);}
-        foreach(['quiesce.json','quiesce-result.json','quiesce-recovery-error.json','quiesce-guardian.log','package.ipk','package.apk','recovery-data.gz','native-preflight.json','quiesced.json','apk-commit.json','original-payload.json','original-settings.json','quiesced-settings.json','manager.log','opkg.log','rollback-opkg.log','rollback-verify.log','rollback-finalized.json','rollback-result.json','rollback-failure.json','rollback-finalize-error.json','update-failure.json','web-started.json','services-stopped.json','dns-resume.json','dns-resume-quiesced-before.json','dns-resume-quiesced-after.json','snapshot.json','candidate.json','manifest.json','manifest.sig','apply.json','work.lock','critical.lock','guard.json','apply-budget.json','cancel.json','boundary.json','preflight-error.json','network.json'] as $name){$p=$dir.'/'.$name;$s=@lstat($p);if($s&&($s['mode']&0170000)===0100000&&$s['uid']===$this->owner&&$s['nlink']===1)@unlink($p);}
+        foreach(['quiesce.json','quiesce-result.json','quiesce-recovery-error.json','quiesce-guardian.log','package.ipk','core-package.ipk','package.apk','recovery-data.gz','native-preflight.json','quiesced.json','apk-commit.json','original-payload.json','original-settings.json','quiesced-settings.json','manager.log','opkg.log','rollback-opkg.log','rollback-normalize-remove.log','rollback-normalize-install.log','rollback-verify.log','rollback-finalized.json','rollback-result.json','rollback-failure.json','rollback-finalize-error.json','update-failure.json','web-started.json','services-stopped.json','dns-resume.json','dns-resume-quiesced-before.json','dns-resume-quiesced-after.json','snapshot.json','candidate.json','pair-runtime.json','manifest.json','manifest.sig','apply.json','work.lock','prepare.lock','critical.lock','manager.lock','manager-result.json','preserved-factory-lists.json','guard.json','apply-budget.json','cancel.json','boundary.json','preflight-error.json','network.json'] as $name){$p=$dir.'/'.$name;$s=@lstat($p);if($s&&($s['mode']&0170000)===0100000&&$s['uid']===$this->owner&&$s['nlink']===1)@unlink($p);}
         @rmdir($dir);
+    }
+    /** Prune only the indexed runtime for this validated operation id. */
+    public function pruneRuntime(string $id): void
+    {
+        self::id($id);$base='operations/'.$id.'/runtime';
+        $partial=$this->readFile($base.'/staging.json')!==null;
+        $this->pruneTree($base,$partial?'staging.json':'closure.json',$partial,true,false,null);
+        $parent=$this->path('operations/'.$id);$s=@lstat($parent);
+        if($s&&($s['mode']&0170000)===0040000&&$s['uid']===$this->owner&&($s['mode']&0777)===0700)@rmdir($parent);
     }
     private function pruneSettingsIndex(string $name): void
     {

@@ -6,7 +6,7 @@ On ASUS with Entware, OpenWrt, Keenetic and Netcraze, the panel imports strategi
 
 ## Import a ready-made strategy
 
-Open **Import strategies → Strategies**. Choose from 130 ready-made strategies or 71 provider profiles. The new options in Build 109 are **ALT14** and **FAKE TLS AUTO ALT4** by Flowseal.
+Open **Import strategies → Strategies**. Choose from 133 ready-made strategies or 87 provider profiles. Build 111 adds Flowseal **YouTube WS** and **YouTube WS2**, updates ALT14 and 25 nfqws-menu profiles, and adds `general`. The collection contains 220 complete strategies, including 98 Magisk presets and 83 Zemidala entries.
 
 1. Find a strategy by name, source or personal note. Notes are saved in the browser for this panel address.
 2. Select the strategy. Open **View details** to see **Contents** and **Changes**.

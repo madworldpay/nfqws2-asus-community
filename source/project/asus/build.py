@@ -47,9 +47,9 @@ TARGETS = {
                      'engine_member': 'opt/usr/bin/nfqws2'},
 }
 for arch, target in TARGETS.items():
-    for component, stem in [('busybox', 'busybox_1.37.0-6'),
-                            ('lighttpd', 'lighttpd_1.4.82-2'),
-                            ('mod_cgi', 'lighttpd-mod-cgi_1.4.82-2')]:
+    for component, stem in [('busybox', 'busybox_1.38.0-5'),
+                            ('lighttpd', 'lighttpd_1.4.85-1'),
+                            ('mod_cgi', 'lighttpd-mod-cgi_1.4.85-1')]:
         target[component+'_asset'] = f'{stem}_{arch}.ipk'
 
 
@@ -362,6 +362,7 @@ def build_one(cache, output, offline, arch, build_number=None, web_dist=None):
     core['opt/usr/bin/nfqws2'] = engine, 0o755
     core['opt/etc/nfqws2/lua/local-guarded-ts.lua'] = local('asus/lua/local-guarded-ts.lua')
     core['opt/etc/nfqws2/lua/local-tls13-stun.lua'] = local('asus/lua/local-tls13-stun.lua')
+    core['opt/etc/nfqws2/lua/local-flowseal-compat.lua'] = local('asus/lua/local-flowseal-compat.lua')
     conffiles = add_lua_factory_resources(core)
     core['opt/lib/nfqws2-asus/lua-upgrade.php'] = local('asus/lua-upgrade.php')
     blob_bundle.add_bundle(core, 'opt/share/nfqws2-asus', 'opt/share/nfqws2-asus/defaults')

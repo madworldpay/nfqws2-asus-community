@@ -370,8 +370,10 @@ else:
     def test_newer_conflicting_broken_or_ambiguous_targets_stop_before_download(self):
         f = self.fixture
         newer_panel = self.version.replace(f"+b{self.build}-", f"+b{int(self.build) + 1}-")
+        major, minor, patch = (int(value) for value in self.versions["mipsel-3.4"][0].split("+", 1)[0].split("."))
+        newer_core = f"{major}.{minor}.{patch + 1}"
         for changes, downloads in [
-            ({"packages": {CORE: "1.3.4"}}, DISCOVERY),
+            ({"packages": {CORE: newer_core}}, DISCOVERY),
             ({"packages": {PANEL: newer_panel}}, DISCOVERY),
             ({"packages": {"nfqws2-asus": "1"}}, DISCOVERY),
             ({"packages": {PANEL: self.version}, "status": "install user unpacked"}, DISCOVERY),

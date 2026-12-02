@@ -84230,3 +84230,10 @@ Copyright notice:
 
   Jean-loup Gailly        Mark Adler
   jloup@gzip.org          madler@alumni.caltech.edu
+
+
+Build 111 selection addendum
+BusyBox 1.38.0-5 (GPL-2.0): official upstream 1.38.0 source and Entware e5da3bb34ba6df7426aeccc82ba68555a913fe36 recipe/config/patches are included under source/sources and source/recipes/entware-build111.
+lighttpd/mod_cgi 1.4.85-1 (BSD-3-Clause): official upstream source and Entware feed ba369d808393304d947df07b4c8d193b19de1513 are included.
+nfqws2-keenetic provider 1.4.2 (MIT), commit a28981462217a3776eed3dbabbd838b35a82add3: scripts/default resources; community engine remains zapret2 1.0.8. Original notices retained.
+Native optional MTProto source: Flowseal tg-ws-proxy 1.12.0, commit 3fc8b9ee984fc36f52d59b2323735dc8d681864d; exact dependency selection and original notices are retained in the installer/project sources.

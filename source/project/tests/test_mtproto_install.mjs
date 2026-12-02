@@ -425,6 +425,11 @@ if __name__ == '__main__':
   );
 
   assert.match(good.stdout, /Telegram.*verified|проверен.*Telegram/i);
+  assert.equal(
+    good.state.calls.find((args) => args[0] === "pull")?.[1],
+    "lordarrin/tg-ws-proxy@sha256:61d266beed8b9a0a570ce58d7f3e43bceb1ba73efdd1bb56b5b8fe8dc0433e11",
+    "Pull the reviewed amd64/arm64 image, independent of moving latest",
+  );
   assert.ok(
     !good.state.calls.some((a) => a[0] === "rm"),
     "Successful upstream readiness retains the new container",
@@ -471,7 +476,7 @@ if __name__ == '__main__':
   const linux = api.buildMtprotoInstall("linux", input, "en");
   assert.ok(
     linux.includes(
-      "8e93c7c17074f49ba69f97abae75d196317c215eb278e943d3c5f3b073b4c145",
+      "4816eae1880ea9973835860e33ecee3a71dbb105822ea7ba3719f9b4d2fddafa",
     ),
   );
   assert.ok(

@@ -65,7 +65,8 @@ export class PackageUpdateError extends Error {
 }
 const ASUS_VERSION = /^[0-9]+\.[0-9]+\.[0-9]+-asus[1-9][0-9]*\+b[1-9][0-9]*$/;
 const NATIVE_VERSION = /^[0-9]+\.[0-9]+\.[0-9]+-r?[1-9][0-9]*$/;
-const KEENETIC_VERSION = /^1\.3\.3\+b([1-9][0-9]{0,8})-[1-9][0-9]{0,8}$/;
+const KEENETIC_VERSION =
+  /^(1\.3\.3|1\.4\.2)\+b([1-9][0-9]{0,8})-[1-9][0-9]{0,8}$/;
 const validVersion = (v: string) =>
   ASUS_VERSION.test(v) || NATIVE_VERSION.test(v) || KEENETIC_VERSION.test(v);
 const HEX32 = /^[a-f0-9]{32}$/;
@@ -136,8 +137,8 @@ function candidate(value: unknown): PackageCandidate {
   const native = NATIVE_VERSION.test(value.package_version);
   const filenameMatches = keenetic
     ? ['aarch64-3.10', 'mips-3.4', 'mipsel-3.4'].includes(String(p.family)) &&
-      value.core_version === '1.3.3' &&
-      value.build === Number(keenetic[1]) &&
+      value.core_version === keenetic[1] &&
+      value.build === Number(keenetic[2]) &&
       p.filename ===
         `nfqws2-keenetic-community_${value.package_version}_${p.family}.ipk`
     : native

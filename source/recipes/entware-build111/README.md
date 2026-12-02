@@ -1,0 +1,10 @@
+# Build 111 Entware corresponding sources
+
+The package input hashes remain in `project/asus/assets.json`. This snapshot contains upstream sources and the official Entware build recipes for the new modern-ARM inputs; it does not claim that a local binary rebuild was performed.
+
+- BusyBox 1.38.0-5: `sources/busybox-1.38.0.tar.bz2`, SHA-256 `34f9ea6ff8636f2c9241153b9114eefa9e65674a45318ae1ef95bb5f31c53bb2`, verified against `PKG_HASH`. Full official Entware tree at `e5da3bb34ba6df7426aeccc82ba68555a913fe36` is `sources/entware-e5da3bb3.tar.gz`. The extracted `entware/package/utils/busybox/` includes the recipe, Config.in defaults and all patches. `entware/configs/` contains the official aarch64-3.10 and armv7-3.2 configurations at that revision.
+- lighttpd/mod_cgi 1.4.85-1: `sources/lighttpd-1.4.85.tar.xz`, SHA-256 `18de51b393bac4a6827879e1a7ff377c169e414bae92cd245091d80fc2601d13`, verified against `PKG_HASH`. Official Entware feed revision `ba369d808393304d947df07b4c8d193b19de1513` is `sources/entware-packages-ba369d80.tar.gz`. The extracted `entware-packages/net/lighttpd/` includes recipe, stock files and patches.
+
+Source URLs, downloaded archive hashes and byte lengths are recorded in `metadata/entware-build111-sources.json`. All paths above are relative to the source root, except the extracted recipe/config paths, which are relative to this directory. The full trees retain the original build machinery and notices. Use the Entware build tree for the selected ABI, its official configuration, matching feed revision and package recipe; place each verified upstream tarball in the Entware `dl/` directory, then run the normal `make package/busybox/compile V=s` or `make package/lighttpd/compile V=s` target after toolchain preparation. These are upstream reproduction instructions, not a byte-identical rebuild receipt.
+
+The legacy armv7-2.6 BusyBox 1.36.1/lighttpd 1.4.71 sources and recipes remain in this source distribution. BusyBox retains GPL-2.0 and bzip2 notices; lighttpd retains BSD-3-Clause; Entware recipe notices are preserved.

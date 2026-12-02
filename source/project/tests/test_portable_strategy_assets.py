@@ -11,7 +11,7 @@ import tempfile
 import unittest
 import uuid
 
-from test_dpi_normalize import PHP, PUBLIC
+from test_dpi_normalize import PHP, PUBLIC, ROOT
 from nfqws_support.share import validate_share
 from nfqws_support.validation import InvalidReport
 from test_share_v4 import file as envelope_file
@@ -179,6 +179,30 @@ class PortableStrategyAssets(unittest.TestCase):
                 else:
                     self.assertEqual(self.php_envelope(env), 'ok')
                     self.assertEqual(len(validate_share(json.dumps(env).encode(), env['submission_id']).files), 2)
+
+    def test_complete_export_excludes_exact_package_lists_from_the_embedded_limit(self):
+        files = {'lists/' + p.name: p.read_bytes()
+                 for p in sorted((ROOT / 'asus/zapret2-pack-lists').glob('*.list.gz'))}
+        self.assertEqual(len(files), 5)
+        self.assertGreater(sum(map(len, files.values())), 524288)
+        selected = [{'id': hashlib.sha256(b'lists\0' + key.split('/')[1].encode()).hexdigest()[:32],
+                     'source_sha256': hashlib.sha256(raw).hexdigest()} for key, raw in files.items()]
+
+        def export(paths, package):
+            args = '--filter-tcp=443 ' + ' '.join('--hostlist=/opt/etc/nfqws2/' + path for path in paths)
+            strategy = {'mode': 'blocks', 'context': CTX,
+                        'draft': {'blocks': [{'key': 'NFQWS_ARGS', 'value': args}]}}
+            return self.call(files=files, package=package, strategy=strategy,
+                             config=f'NFQWS_ARGS="{args}"\n', selected=selected)
+
+        result = self.resources(export(files, files))
+        self.assertEqual(result['files'], [])
+        self.assertEqual({f['name'] for f in result['package_files']}, {k.split('/')[1] for k in files})
+        self.assertTrue(result['audit']['complete'])
+        self.assertEqual(export(files, {}).get('error'), 'output_limit')
+        smallest = min(files, key=lambda path: len(files[path]))
+        self.assertGreater(sum(len(raw) for path, raw in files.items() if path != smallest), 524288)
+        self.assertEqual(export([smallest], files).get('error'), 'output_limit')
 
     def test_closed_package_metadata_and_types_reject_on_both_receivers(self):
         original = self.resources(self.call(package={'lua/custom.lua': LUA}))

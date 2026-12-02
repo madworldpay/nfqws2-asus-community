@@ -17,10 +17,10 @@ final class AsusUpdateWatchdog
         $this->store->writeFile('operations/'.$id.'/apply-budget.json',json_encode($budget,JSON_THROW_ON_ERROR));
         return $budget['seconds'];
     }
-    private function interrupt(string $id,string $code): void
+    private function interrupt(string $id,string $code,string $state): void
     {
-        $this->store->withRetryLock(function()use($id,$code){$job=$this->store->readOperation($id);
-            if(in_array($job['state'],['preparing','applying'],true))$this->store->update($id,['state'=>'interrupted','code'=>$code]);
+        $this->store->withRetryLock(function()use($id,$code,$state){$job=$this->store->readOperation($id);
+            if($job['state']===$state)$this->store->update($id,['state'=>'interrupted','code'=>$code]);
         });
     }
     private function boundary(string $id): bool
@@ -57,13 +57,19 @@ final class AsusUpdateWatchdog
             // Both stream leases and proc_open descriptors close on exec. The
             // child's final preflight opens its own independent critical lease.
             while($status['running']){
-                if(AsusUpdateStore::uptime()>=$this->deadline($id,$deadline)){
+                if(AsusUpdateStore::uptime()>=$this->deadline($id,$deadline)&&$this->store->readOperation($id)['state']===$job['state']){
                     $f=null;try{$f=$this->store->lease('operations/'.$id.'/critical.lock');}
                     catch(RuntimeException $e){if($e->getMessage()!=='busy')throw $e;}
                     if($f!==null)try{
                         if(!$this->boundary($id)){
-                            $this->store->writeFile('operations/'.$id.'/cancel.json',json_encode(['code'=>'timed_out'],JSON_THROW_ON_ERROR));$reason='timed_out';
-                            $now=AsusUpdateLifecycle::identity($pid);
+                            // Serialize cancellation with prepared/applying publication: an
+                            // old preparation guardian cannot cancel the following apply.
+                            $cancelled=$this->store->withRetryLock(function()use($id,$job){
+                                if($this->store->readOperation($id)['state']!==$job['state'])return false;
+                                $this->store->writeFile('operations/'.$id.'/cancel.json',json_encode(['code'=>'timed_out'],JSON_THROW_ON_ERROR));return true;
+                            });
+                            if(!$cancelled)continue;
+                            $reason='timed_out';$now=AsusUpdateLifecycle::identity($pid);
                             // Direct unreaped child + boot/start/uid continuity;
                             // exec can legitimately change its executable name.
                             if($identity!==null&&$now!==null&&$identity['start_ticks']===$now['start_ticks']&&$identity['boot_id']===$now['boot_id']&&$now['uid']===$this->owner){
@@ -88,7 +94,7 @@ final class AsusUpdateWatchdog
                 try{do{$status=proc_get_status($restore);if(!$status['running'])break;usleep(20000);}while(true);}finally{proc_close($restore);}
                 if($this->store->readOperation($id)['state']==='applying')$this->store->update($id,['state'=>'failed','code'=>'recovery_required']);
             }}catch(Throwable $e){if($this->store->readOperation($id)['state']==='applying')$this->store->update($id,['state'=>'failed','code'=>'recovery_required']);}
-            $this->interrupt($id,$reason);
+            $this->interrupt($id,$reason,$job['state']);
         }
     }
 }

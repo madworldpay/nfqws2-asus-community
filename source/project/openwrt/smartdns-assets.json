@@ -30,10 +30,10 @@
         "version_output": "smartdns 1.2023.43"
       },
       "arm_cortex-a15_neon-vfpv4": {
-        "name": "smartdns-24.10-arm_cortex-a15_neon-vfpv4-6e2abd25a3c3f79f.ipk",
+        "name": "smartdns-24.10-arm_cortex-a15_neon-vfpv4-ea471e0627c39c6b.ipk",
         "url": "https://downloads.openwrt.org/releases/24.10.8/packages/arm_cortex-a15_neon-vfpv4/packages/smartdns_1.2023.43-r1_arm_cortex-a15_neon-vfpv4.ipk",
-        "size": 128705,
-        "sha256": "6e2abd25a3c3f79f16dd5e31852c0da18d48cd7b62d69315746dc2338bb08852",
+        "size": 128694,
+        "sha256": "ea471e0627c39c6b7589778e2de48e3cea53211a33fe9e7abfaed1dbb1473b06",
         "binary_size": 236271,
         "binary_sha256": "65c9e8a7846952275a813b919afec399278173f2d9b37af8bb0eccd77f2b1384",
         "elf_class": 1,
