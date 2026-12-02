@@ -27,7 +27,7 @@
 [![GitHub Stars](https://img.shields.io/github/stars/madworldpay/nfqws2-asus-community?style=flat&logo=github)](https://github.com/madworldpay/nfqws2-asus-community/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange)](LICENSE)
 
-NFQWS2 COMMUNITY is a free Russian- and English-language router panel for ASUSWRT-Merlin, OpenWrt, Keenetic and Netcraze. It uses Entware on ASUS, Keenetic and Netcraze and native packages on OpenWrt. NFQWS2 processes traffic directly on the router without a VPN tunnel.
+NFQWS2 COMMUNITY is a router web panel for ASUSWRT-Merlin, OpenWrt, Keenetic and Netcraze. It uses Entware on ASUS, Keenetic and Netcraze and native packages on OpenWrt. NFQWS2 processes traffic directly on the router without a VPN tunnel.
 
 ## What you get
 
