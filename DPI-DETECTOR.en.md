@@ -1,6 +1,6 @@
 # DPI Detector
 
-**Build 99 interface.** The original terminal is available since Build 88, TXT downloads and protected removal since Build 91, and separate Service checks since Build 96. The DPI Detector button opens the window directly in the panel. [Running over SSH](#run-over-ssh) is also supported.
+The **DPI Detector** button opens the original terminal and **Service checks** directly in the panel. You can download TXT reports or remove them from the report list. [Running over SSH](#run-over-ssh) is also supported.
 
 DPI Detector is a separate, optional tool by [Runnin4ik](https://github.com/Runnin4ik/dpi-detector). It helps compare DNS, HTTP, TLS, QUIC and connections to network targets. NFQWS2 does not require Detector. Detector does not select or change a strategy automatically.
 
@@ -36,9 +36,9 @@ Test the required service from a selected device after changing a strategy. **Co
 
 ## Service checks
 
-Starting with Build 96, a separate **Service checks** view in the Detector window covers Facebook, YouTube and Discord. It supplements the original menu with HTTP status, redirect, bytes read and network errors for fixed control domains. Switching closes the window's original terminal; concurrent checks are excluded.
+A separate **Service checks** view in the Detector window covers Facebook, YouTube and Discord. It supplements the original menu with HTTP status, redirect, bytes read and network errors for fixed control domains. Switching closes the window's original terminal; concurrent checks are excluded.
 
-Since Build 97 choose **Router local DNS** (`127.0.0.1:53`, including SmartDNS when connected) or **System DNS**. The selection applies only to these control requests and is recorded in TXT; it changes neither router settings nor the original Detector’s independent DNS tests. DNS errors are distinct, with no hidden resolver fallback.
+Choose **Router local DNS** (`127.0.0.1:53`, including SmartDNS when connected) or **System DNS**. The selection applies only to these control requests and is recorded in TXT; it changes neither router settings nor the original Detector’s independent DNS tests. DNS errors are distinct, with no hidden resolver fallback.
 
 Select a service and click **Run service check**. Each run checks the selected service’s three URLs sequentially, from nine fixed targets in total:
 
@@ -62,7 +62,7 @@ The original TXT stays local and may contain network information. Sending prepar
 
 ## Architectures
 
-The shared interface is intended for ASUS/Entware and native OpenWrt. An NFQWS2 package for an architecture does not imply that a compatible Detector is available.
+The panel supports Detector on ASUS with Entware, OpenWrt, Keenetic and Netcraze where the architecture is supported. An NFQWS2 package for an architecture does not imply that a compatible Detector is available.
 
 | Family | Pinned Detector variant |
 | --- | --- |
@@ -77,7 +77,7 @@ This limits Detector, not NFQWS2 or SmartDNS. Artifact support and a launch chec
 After installing Detector, you can also open its original menu on the router:
 
 ```sh
-# ASUS / Entware
+# ASUS, Keenetic and Netcraze with Entware
 /opt/bin/nfqws2-dpi
 
 # OpenWrt

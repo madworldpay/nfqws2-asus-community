@@ -111,4 +111,4 @@ external libraries is not claimed. [Download the sources](DOWNLOADS.en.md).
 
 ## Build 111 source snapshots
 
-Modern ARM Entware packages use BusyBox **1.38.0-5**, lighttpd/mod_cgi **1.4.85-1**, and PHP sockets **8.4.27-1**. Legacy armv7-2.6 pins are retained separately. The exact upstream archives, Entware recipes, configurations and hashes are described in [source/recipes/entware-build111/README.md](source/recipes/entware-build111/README.md). MTProto inputs: [dependency selection](source/project/docs/MTPROTO-DEPENDENCIES.md).
+Modern ARM Entware packages use BusyBox **1.38.0-5**, lighttpd/mod_cgi **1.4.85-1**, and PHP sockets **8.4.27-1**. Legacy armv7-2.6 pins are retained separately. The exact upstream archives, Entware recipes, configurations and hashes are described in [source/recipes/entware-build111/README.md](../recipes/entware-build111/README.md). MTProto inputs: [dependency selection](../project/docs/MTPROTO-DEPENDENCIES.md).

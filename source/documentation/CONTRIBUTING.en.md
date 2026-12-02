@@ -48,7 +48,7 @@ You can still describe the problem if some details are missing.
 
 Suggestions, documentation fixes, and Pull Requests are welcome. Describe
 the problem your change solves and how you tested it. For the project code, use
-[source/project/](source/project/); the current instructions are in the repository root.
+[source/project/](../project/); the current instructions are in the repository root.
 Component origins and licenses are documented in [UPSTREAM.en.md](UPSTREAM.en.md).
 
 [Project documentation](README.en.md#documentation).

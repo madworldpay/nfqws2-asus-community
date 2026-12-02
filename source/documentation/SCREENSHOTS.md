@@ -16,25 +16,25 @@
 
 Кнопка **«Импорт стратегий»** находится в шапке панели Keenetic и Netcraze.
 
-[![Шапка панели Build 101 с кнопкой «Импорт стратегий»](images/screenshots/build101-keenetic-import-ru.png)](images/screenshots/build101-keenetic-import-ru.png)
+[![Шапка панели Build 101 с кнопкой «Импорт стратегий»](../../images/screenshots/build101-keenetic-import-ru.png)](../../images/screenshots/build101-keenetic-import-ru.png)
 
 ### Найдите полный пресет
 
 В разделе **«Полные пресеты»** 98 записей. Над списком находится поиск, рядом с каждой стратегией есть поле для личной заметки.
 
-[![98 полных пресетов Zapret2 и поля для заметок](images/screenshots/build101-zapret2-library-ru.png)](images/screenshots/build101-zapret2-library-ru.png)
+[![98 полных пресетов Zapret2 и поля для заметок](../../images/screenshots/build101-zapret2-library-ru.png)](../../images/screenshots/build101-zapret2-library-ru.png)
 
 ### Посмотрите состав
 
 В этом пресете вместе выбраны пять файлов. Это скрипт Lua, бинарный шаблон и три списка.
 
-[![Пять отмеченных файлов одного пресета Zapret2](images/screenshots/build101-zapret2-resources-ru.png)](images/screenshots/build101-zapret2-resources-ru.png)
+[![Пять отмеченных файлов одного пресета Zapret2](../../images/screenshots/build101-zapret2-resources-ru.png)](../../images/screenshots/build101-zapret2-resources-ru.png)
 
 ### Проверьте зависимости
 
 Если в конфигурации нет нужных версий Lua, предпросмотр указывает имена файлов до сохранения стратегии.
 
-[![Предпросмотр показывает, какие Lua нужны выбранному пресету](images/screenshots/build101-zapret2-preview-ru.png)](images/screenshots/build101-zapret2-preview-ru.png)
+[![Предпросмотр показывает, какие Lua нужны выбранному пресету](../../images/screenshots/build101-zapret2-preview-ru.png)](../../images/screenshots/build101-zapret2-preview-ru.png)
 
 <a id="build100"></a>
 

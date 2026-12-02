@@ -109,4 +109,4 @@ libmnl1.0.5 (LGPLv2.1), libnfnetlink1.0.2 и libnetfilter_queue1.0.5 (GPLv2).
 
 ## Снимки исходников Build 111
 
-Для современных ARM Entware используются BusyBox **1.38.0-5**, lighttpd/mod_cgi **1.4.85-1** и PHP sockets **8.4.27-1**. Входы старой ветки armv7-2.6 сохранены отдельно. Точные исходные архивы, рецепты Entware, конфигурации и SHA-256 описаны в [source/recipes/entware-build111/README.md](source/recipes/entware-build111/README.md). Входы MTProto: [описание зависимостей](source/project/docs/MTPROTO-DEPENDENCIES.md).
+Для современных ARM Entware используются BusyBox **1.38.0-5**, lighttpd/mod_cgi **1.4.85-1** и PHP sockets **8.4.27-1**. Входы старой ветки armv7-2.6 сохранены отдельно. Точные исходные архивы, рецепты Entware, конфигурации и SHA-256 описаны в [source/recipes/entware-build111/README.md](../recipes/entware-build111/README.md). Входы MTProto: [описание зависимостей](../project/docs/MTPROTO-DEPENDENCIES.md).

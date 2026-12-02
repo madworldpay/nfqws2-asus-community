@@ -6,13 +6,13 @@ On ASUS with Entware, OpenWrt, Keenetic and Netcraze, the panel imports strategi
 
 ## Import a ready-made strategy
 
-Open **Import strategies → Strategies**. Choose from 133 ready-made strategies or 87 provider profiles. Build 111 adds Flowseal **YouTube WS** and **YouTube WS2**, updates ALT14 and 25 nfqws-menu profiles, and adds `general`. The collection contains 220 complete strategies, including 98 Magisk presets and 83 Zemidala entries.
+Open **Import strategies → Strategies**. The list includes ready-made strategies and provider profiles, including Zapret2 Magisk presets and profiles from Zemidala, Flowseal and nfqws-menu.
 
 1. Find a strategy by name, source or personal note. Notes are saved in the browser for this panel address.
 2. Select the strategy. Open **View details** to see **Contents** and **Changes**.
 3. Select **Apply** to save it. Use **Restart** or **Start** when you are ready to run NFQWS2 with these settings.
 
-[Earlier examples from Build 101](SCREENSHOTS.en.md#zapret2).
+[Archived import screenshots](SCREENSHOTS.en.md#zapret2).
 
 **JSON** is a file containing selected settings from our panel. The router owner saves it
 to transfer settings to another device or share them with another user.
@@ -38,7 +38,7 @@ Local WAN, queue, and client settings are not replaced with someone else's setti
 
 SmartDNS is imported only into the draft. To apply DNS, open SmartDNS and click
 **Check profile → Connect**, then confirm that DNS works. Importing does not switch the active DNS.
-Since Build 91, once initial loading finishes, the SmartDNS editor picks up the saved imported draft while the form has no unsaved manual edits. Review its contents in SmartDNS before connecting; preview uses the server-saved profile.
+Once initial loading finishes, the SmartDNS editor picks up the saved imported draft while the form has no unsaved manual edits. Review its contents in SmartDNS before connecting; preview uses the server-saved profile.
 
 **Undo last import** restores the previous data if it has not been
 edited separately since the import.
@@ -47,7 +47,7 @@ If the import save response is lost, use **Check result** or **Retry the same wr
 
 ## Add-ons
 
-Since Build 92, optional add-ons below the base strategy come from a separate signed catalog. Select a base strategy, then the required add-ons: every checkbox starts off. **Preview** shows added domains, configuration changes and other affected blocks. Only explicitly selected changes are applied after **Save selection**.
+Optional add-ons below the base strategy come from a separate signed catalog. Select a base strategy, then the required add-ons: every checkbox starts off. **Preview** shows added domains, configuration changes and other affected blocks. Only explicitly selected changes are applied after **Save selection**.
 
 **Riot** means Riot service web domains processed using the selected base strategy. Game UDP, matches and voice chat are not verified. The add-on extends domain coverage while retaining algorithms, ports, devices and exclusions. An unrestricted strategy is not narrowed. If safe composition is impossible, the preview explains why; deselect the add-on to import the base profile separately.
 
@@ -101,7 +101,7 @@ materials. They are submitted to the project with **Send**, rather than posted i
 
 On Windows, select downloaded `.json` files in the normal file dialog. Do not rename
 the extension or manually copy parameters from a formatted email.
-The preset catalog contains provider profiles and global strategies.
+The preset catalog contains provider profiles and ready-made strategies.
 To share a successful profile, use **Export / share**: specify
 the provider and result, check the preview, and click **Send**.
 

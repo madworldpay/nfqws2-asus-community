@@ -30,21 +30,11 @@ Check the router's exact release and architecture:
 cat /etc/openwrt_release
 ```
 
-For manual 24.10 installation, choose the IPK matching **both the OpenWrt series and `DISTRIB_ARCH`**, compare its SHA256 with the matching entry in the release’s `SHA256SUMS`, and copy it to the router’s `/tmp`. Then use `opkg install /tmp/package-name.ipk`. For 25.12, use the shared installer: it selects and downloads the current APK and prepares signature verification separately from the system key store. The installer does not consume a manually copied APK. ASUS/Entware and native OpenWrt packages
-have different names and architectures; use the matching variant.
+For a manual update, choose the package for both your OpenWrt series and exact `DISTRIB_ARCH`. Compare its SHA-256 with the entry in the same release. Use `opkg` for the IPK on 24.10 or `apk` with the release signing key for the APK on 25.12. [Manual commands](PACKAGE-UPDATES.en.md#manual-install).
 
-### Transfer a downloaded file
+### How to transfer the downloaded package
 
-For an IPK, use WinSCP: select **SCP**, the router address, user `root`
-and destination directory `/tmp`. Or run this **on your computer**:
-
-```sh
-scp -O "./package.ipk" root@192.168.1.1:/tmp/package.ipk
-```
-
-Replace the package name and IP with yours. After comparing SHA256 against the release’s `SHA256SUMS`, install the OpenWrt 24.10 IPK
-**in the router's SSH session**: `opkg install /tmp/package.ipk`.
-For OpenWrt 25.12, retain the APK signature verification procedure described above.
+Copy the IPK or APK into `/tmp` on the router using SCP or WinSCP. The APK also requires the release signing key. [SCP and WinSCP instructions](PACKAGE-UPDATES.en.md#scp).
 
 If Samba/ksmbd is already configured on OpenWrt, open the USB share in File Explorer,
 for example as `\\192.168.1.1\USB`, and copy the file normally.
@@ -125,6 +115,6 @@ Official information: [OpenWrt device catalog](https://openwrt.org/toh/start),
 `opkg remove nfqws2-native` (24.10) or `apk del nfqws2-native` (25.12) stops our
 services and removes their rules while retaining user settings. It removes the
 application; the OpenWrt firmware remains installed.
-Native integration source: [source/project/openwrt](source/project/openwrt/).
+Native integration source: [source/project/openwrt](../../source/project/openwrt/).
 
 [Project documentation](README.en.md#documentation).

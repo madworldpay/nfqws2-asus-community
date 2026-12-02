@@ -1,8 +1,8 @@
 # Updates
 
-## Upgrading to Build 111
+## Latest release
 
-[Build 111](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build111) covers ASUS/Entware, OpenWrt, Keenetic and Netcraze. Choose your platform and architecture in [Downloads](DOWNLOADS.en.md).
+[The latest release](https://github.com/madworldpay/nfqws2-asus-community/releases/latest) covers ASUS/Entware, OpenWrt, Keenetic and Netcraze. Choose your platform and architecture in [Downloads](DOWNLOADS.en.md).
 
 <a id="installer-recovery"></a>
 
@@ -120,30 +120,7 @@ full automatic package rollback in this section applies to ASUS / Entware.
 
 ## Through the panel
 
-### Update Keenetic and Netcraze from Build 110 to Build 111 in the panel
-
-Open an Entware SSH session as `root` and run this once to prepare the signed packages.
-
-```sh
-(
-  umask 077
-  nfqws_dir=$(mktemp -d /tmp/nfqws2-stage.XXXXXX) || exit 1
-  trap 'rm -rf "$nfqws_dir"' 0
-  PATH=/opt/bin:$PATH
-  curl -fL --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 60 \
-    https://raw.githubusercontent.com/madworldpay/nfqws2-asus-community/build111/install.sh \
-    -o "$nfqws_dir/install.sh" &&
-  sh "$nfqws_dir/install.sh" --stage-panel-update
-)
-```
-
-Select **Update** in the panel. When the transitional panel opens, select **Update** again. The final installed pair is `nfqws2-keenetic 1.4.2+community111-1` and `nfqws2-keenetic-community 1.4.2+b111-4`. The transitional panel also reports Build 111; check both package versions to distinguish the completed migration.
-
-If the router cannot reach GitHub, transfer the installer and signed release files with SCP or WinSCP and run `sh install.sh --stage-panel-update /opt/tmp/build111-assets`. See the [manual update guide](PACKAGE-UPDATES.en.md#manual-install) and [file transfer example](PACKAGE-UPDATES.en.md#scp) for a direct manual update.
-
-
-The panel automatically checks current public GitHub releases.
-Click **Check for updates** to find an available release for your platform.
+On ASUS and OpenWrt, select **Check for updates** to find the latest compatible release on GitHub. On Keenetic and Netcraze, the panel uses the signed package set staged for the installed version. For the specific migration from Build 110, see [the steps below](#keenetic-110-to-111). You can also use [manual installation](#manual-install).
 
 **Changes since your version** shows the descriptions of all published
 intermediate builds, including the target build, from oldest to newest.
@@ -185,13 +162,44 @@ Settings identity is recorded before stopping services and refreshed for the fin
 
 A partially replaced package is not started without verification: the log is retained and package recovery is required. For a saved `pending_packages` state, use the supported recovery path rather than editing the OPKG/APK database manually.
 
+<a id="keenetic-110-to-111"></a>
+
+### Update Keenetic and Netcraze from Build 110 to Build 111 in the panel
+
+Open an Entware SSH session as `root` and run this once to prepare the signed packages.
+
+```sh
+(
+  umask 077
+  nfqws_dir=$(mktemp -d /tmp/nfqws2-stage.XXXXXX) || exit 1
+  trap 'rm -rf "$nfqws_dir"' 0
+  PATH=/opt/bin:$PATH
+  curl -fL --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 60 \
+    https://raw.githubusercontent.com/madworldpay/nfqws2-asus-community/build111/install.sh \
+    -o "$nfqws_dir/install.sh" &&
+  sh "$nfqws_dir/install.sh" --stage-panel-update
+)
+```
+
+Select **Update** in the panel. When the transitional panel opens, select **Update** again. The final installed pair is `nfqws2-keenetic 1.4.2+community111-1` and `nfqws2-keenetic-community 1.4.2+b111-4`. The transitional panel also reports Build 111; check both package versions to distinguish the completed migration.
+
+For this specific migration without access to GitHub from the router, copy `install.sh`, `SHA256SUMS-keenetic.txt` and its `.sig`, `keenetic-pairs.tsv` and its `.sig`, `rollback-keenetic-pairs.tsv` and its `.sig`, plus the four architecture-matched IPKs (old core from Build 110, Build 111 bridge panel, final core and final panel) into `/opt/tmp/build111-assets`. Preserve the original basenames, then run:
+
+```sh
+PATH=/opt/bin:$PATH sh /opt/tmp/build111-assets/install.sh --stage-panel-update /opt/tmp/build111-assets
+```
+
+This only stages verified input files; complete both Update steps in the panel. It is not an offline manual installation. A direct SSH installation using `sh install.sh` needs access to the release downloads.
+
+For a direct manual update, use the [manual installation instructions](#manual-install).
+
 <a id="manual-install"></a>
 
 If the previous installation was interrupted and its release is unavailable, transfer the verified latest package via SCP or WinSCP and use the manual installation commands below. Install over the existing package to preserve settings.
 
 ## Manually
 
-These commands update an existing panel directly through the package manager. Open the release page, download the package for your firmware and architecture, and compare its SHA‑256 with the matching line in `SHA256SUMS`. Back up your settings and lists first. Wait for any update or recovery already running in the panel to finish.
+Use the package manager for ASUS and OpenWrt. On Keenetic and Netcraze, use the universal installer to install the matching signed pair. Open the release page, download the package for your firmware and architecture, and compare its SHA‑256 with the matching line in `SHA256SUMS`. Back up your settings and lists first. Wait for any update or recovery already running in the panel to finish.
 
 <a id="scp"></a>
 
@@ -249,21 +257,13 @@ After installing the IPK or APK, check the panel version, settings and prior ser
 
 ### Keenetic and Netcraze
 
-Use the [Build 111 installer](https://raw.githubusercontent.com/madworldpay/nfqws2-asus-community/build111/install.sh) over SSH as root when the panel is unavailable. Save it as `install.sh`, then run:
+If the panel is unavailable, download the [current universal installer](https://raw.githubusercontent.com/madworldpay/nfqws2-asus-community/main/install.sh) as `install.sh` and run it over Entware SSH as root:
 
 ```sh
 PATH=/opt/bin:$PATH sh install.sh
 ```
 
-The installer verifies the signed pair and installs core `1.4.2+community111-1` with panel `1.4.2+b111-4`. Do not install the final panel alone over the old 1.3.3 core. Save your settings first; after completion verify both versions, settings and the previous service state.
-
-For an offline transfer intended for the **panel update**, copy `install.sh`, `SHA256SUMS-keenetic.txt` and its `.sig`, `keenetic-pairs.tsv` and its `.sig`, `rollback-keenetic-pairs.tsv` and its `.sig`, plus the four architecture-matched IPKs (old core from Build 110, Build 111 bridge panel, final core and final panel) into `/opt/tmp/build111-assets`. Preserve the original basenames, then run:
-
-```sh
-PATH=/opt/bin:$PATH sh /opt/tmp/build111-assets/install.sh --stage-panel-update /opt/tmp/build111-assets
-```
-
-This only stages verified input files; complete both Update steps in the panel. It is not an offline manual installation. A direct SSH installation using `sh install.sh` needs access to the release downloads.
+The installer verifies the signed pair and installs the matching service and panel. Save your settings first. After completion, check both package versions, settings and the previous service state.
 
 ## If an old panel cannot find an update
 

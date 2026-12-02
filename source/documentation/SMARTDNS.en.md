@@ -1,6 +1,6 @@
 # SmartDNS
 
-The SmartDNS wizard is available on ASUS/Entware and OpenWrt. The description of the `dnsmasq.postconf` hook and `/opt` paths below applies to ASUS/Entware; native OpenWrt uses its own dnsmasq integration.
+The SmartDNS wizard is available on ASUS with Entware and OpenWrt. The `dnsmasq.postconf` hook and `/opt` paths below describe ASUS. OpenWrt uses its own dnsmasq integration. On ARM64 Keenetic and Netcraze, the panel starts SmartDNS on `127.0.0.1:6054`. Select it separately in the router DNS settings.
 
 ## Current DNS and returning to the previous route
 
@@ -162,7 +162,7 @@ If the connection fails or another service changes the DNS path, the panel shows
 A browser's built-in DoH, a phone's Private DNS, or DNS inside a VPN may bypass
 the router's DNS. Check the actual query path when results differ.
 
-The original DPI Detector DNS test independently queries its own public UDP/DoT/DoH resolver list. Its percentage does not verify the entire SmartDNS chain or client DNS. Service checks use router system name resolution for their URLs. [How these checks differ](DPI-DETECTOR.en.md).
+The original DPI Detector DNS test independently queries its own public UDP/DoT/DoH resolver list. Its percentage does not verify the entire SmartDNS chain or client DNS. Service checks can use the router local DNS on `127.0.0.1:53` or the system DNS. [How these checks differ](DPI-DETECTOR.en.md).
 
 If DNS is part of a successful profile, select it together with the strategy in
 **Export / share**, check the preview, and send the result to the project.
