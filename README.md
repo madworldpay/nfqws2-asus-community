@@ -28,6 +28,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange)](LICENSE)
 [![ЮMoney](https://img.shields.io/badge/ЮMoney-4100119670967911-8B3FFD)](https://yoomoney.ru/to/4100119670967911)
 [![Boosty · поддержать](https://img.shields.io/badge/Boosty-поддержать-F15F2C)](https://boosty.to/madworldpay/donate)
+[![CloudTips](https://img.shields.io/badge/CloudTips-2F65F8)](https://pay.cloudtips.ru/p/0fc92e97)
 [![Криптокошельки](https://img.shields.io/badge/%D0%9A%D1%80%D0%B8%D0%BF%D1%82%D0%BE%D0%BA%D0%BE%D1%88%D0%B5%D0%BB%D1%8C%D0%BA%D0%B8-6D5BD0)](#crypto-wallets)
 
 NFQWS2 COMMUNITY — веб-панель для ASUSWRT-Merlin, OpenWrt, Keenetic и Netcraze. На ASUS, Keenetic и Netcraze используется Entware, для OpenWrt выпускаются нативные пакеты. NFQWS2 обрабатывает трафик прямо на роутере без VPN-туннеля.
