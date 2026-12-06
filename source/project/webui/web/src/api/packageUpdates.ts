@@ -48,6 +48,7 @@ export type PackageOperation = {
   package_version: string;
   installed_version?: string;
   core_state?: 'running' | 'waiting_for_wan' | 'stopped';
+  smartdns_resume?: 'pending' | 'restored' | 'failed' | 'unconfirmed';
   settings_verified?: boolean;
   code: string | null;
   service_intent: 'running' | 'waiting_for_wan' | 'stopped' | null;
@@ -55,6 +56,29 @@ export type PackageOperation = {
 export type PackageOverview = {
   check: PackageCheck;
   operation: PackageOperation | null;
+};
+export type PackageRollbackCandidate = {
+  revision: string;
+  version: string;
+  installed_version: string;
+};
+export type PackageRollbackOperation = PackageRollbackCandidate & {
+  id: string;
+  state:
+    | 'queued'
+    | 'preparing'
+    | 'applying'
+    | 'restored'
+    | 'reverted'
+    | 'cancelled'
+    | 'failed'
+    | 'recovery_required';
+  code: string | null;
+};
+export type PackageRollbackOverview = {
+  candidate: PackageRollbackCandidate | null;
+  operation: PackageRollbackOperation | null;
+  checkpoint_pending?: true;
 };
 export class PackageUpdateError extends Error {
   code: string;
@@ -65,10 +89,32 @@ export class PackageUpdateError extends Error {
 }
 const ASUS_VERSION = /^[0-9]+\.[0-9]+\.[0-9]+-asus[1-9][0-9]*\+b[1-9][0-9]*$/;
 const NATIVE_VERSION = /^[0-9]+\.[0-9]+\.[0-9]+-r?[1-9][0-9]*$/;
-const KEENETIC_VERSION =
-  /^(1\.3\.3|1\.4\.2)\+b([1-9][0-9]{0,8})-[1-9][0-9]{0,8}$/;
+const STOCK_PART = '(?:0|[1-9][0-9]{0,5})';
+const KEENETIC_VERSION = new RegExp(
+  `^(${STOCK_PART}(?:\\.${STOCK_PART}){2})\\+b([1-9][0-9]{0,8})-([1-9][0-9]{0,8})$`,
+);
+function keeneticVersion(value: string) {
+  const match = KEENETIC_VERSION.exec(value);
+  if (!match || match[0] !== value || value.length > 40) return null;
+  const [, stock, build, revision] = match;
+  if (stock === '1.3.3' || stock === '1.4.2')
+    return { stock, build: Number(build) };
+
+  // Match the stock and Build floors enforced by the signed pair verifier.
+  const [major, minor, patch] = stock.split('.').map(Number);
+  const modernStock =
+    major > 1 || (major === 1 && (minor > 5 || (minor === 5 && patch >= 2)));
+  const modernBuild = Number(build);
+  if (
+    !modernStock ||
+    modernBuild < 112 ||
+    (modernBuild === 112 && Number(revision) < 4)
+  )
+    return null;
+  return { stock, build: modernBuild };
+}
 const validVersion = (v: string) =>
-  ASUS_VERSION.test(v) || NATIVE_VERSION.test(v) || KEENETIC_VERSION.test(v);
+  ASUS_VERSION.test(v) || NATIVE_VERSION.test(v) || keeneticVersion(v) !== null;
 const HEX32 = /^[a-f0-9]{32}$/;
 const HEX64 = /^[a-f0-9]{64}$/;
 const record = (v: unknown): v is Record<string, unknown> =>
@@ -133,12 +179,12 @@ function candidate(value: unknown): PackageCandidate {
     !keys(p, ['family', 'filename', 'size', 'sha256'])
   )
     return invalid();
-  const keenetic = value.package_version.match(KEENETIC_VERSION);
+  const keenetic = keeneticVersion(value.package_version);
   const native = NATIVE_VERSION.test(value.package_version);
   const filenameMatches = keenetic
     ? ['aarch64-3.10', 'mips-3.4', 'mipsel-3.4'].includes(String(p.family)) &&
-      value.core_version === keenetic[1] &&
-      value.build === Number(keenetic[2]) &&
+      value.core_version === keenetic.stock &&
+      value.build === keenetic.build &&
       p.filename ===
         `nfqws2-keenetic-community_${value.package_version}_${p.family}.ipk`
     : native
@@ -187,8 +233,8 @@ function check(value: unknown): PackageCheck {
       typeof value.installed_version === 'string' &&
       (ASUS_VERSION.test(c.package_version) !==
         ASUS_VERSION.test(value.installed_version) ||
-        KEENETIC_VERSION.test(c.package_version) !==
-          KEENETIC_VERSION.test(value.installed_version) ||
+        (keeneticVersion(c.package_version) !== null) !==
+          (keeneticVersion(value.installed_version) !== null) ||
         c.package_version.includes('-r') !==
           value.installed_version.includes('-r'))
     )
@@ -212,6 +258,7 @@ function operation(value: unknown): PackageOperation {
     'installed_version',
     'core_state',
     'settings_verified',
+    'smartdns_resume',
   ];
   if (
     !record(value) ||
@@ -254,6 +301,14 @@ function operation(value: unknown): PackageOperation {
   if (value.core_state !== undefined && !coreState(value.core_state))
     return invalid();
   if (
+    value.smartdns_resume !== undefined &&
+    (typeof value.smartdns_resume !== 'string' ||
+      !['pending', 'restored', 'failed', 'unconfirmed'].includes(
+        value.smartdns_resume,
+      ))
+  )
+    return invalid();
+  if (
     value.settings_verified !== undefined &&
     typeof value.settings_verified !== 'boolean'
   )
@@ -273,6 +328,8 @@ async function request(
       credentials: 'same-origin',
       redirect: 'error',
       cache: 'no-store',
+      headers:
+        cmd === 'packageupdatestatus' ? { 'X-NFQWS-Update-DNS': '1' } : {},
       body: new URLSearchParams({ cmd, csrf_token: csrf, ...params }),
       signal: controller.signal,
     });
@@ -386,6 +443,84 @@ export async function getPackageUpdate(
   const value = await getPackageUpdateOverview(csrf, id);
   return value.operation ?? invalid();
 }
+
+const rollbackStates = [
+  'queued',
+  'preparing',
+  'applying',
+  'restored',
+  'reverted',
+  'cancelled',
+  'failed',
+  'recovery_required',
+] as const;
+const rollbackCandidateKeys = ['revision', 'version', 'installed_version'];
+function rollbackValue(value: unknown): PackageRollbackOverview {
+  if (
+    !record(value) ||
+    !keys(
+      value,
+      'checkpoint_pending' in value
+        ? ['candidate', 'operation', 'checkpoint_pending']
+        : ['candidate', 'operation'],
+    ) ||
+    ('checkpoint_pending' in value && value.checkpoint_pending !== true)
+  )
+    return invalid();
+  for (const kind of ['candidate', 'operation'] as const) {
+    const item = value[kind];
+    if (item === null) continue;
+    if (
+      !record(item) ||
+      !keys(
+        item,
+        kind === 'operation'
+          ? [...rollbackCandidateKeys, 'id', 'state', 'code']
+          : rollbackCandidateKeys,
+      ) ||
+      typeof item.revision !== 'string' ||
+      !HEX64.test(item.revision) ||
+      typeof item.version !== 'string' ||
+      !ASUS_VERSION.test(item.version) ||
+      typeof item.installed_version !== 'string' ||
+      !ASUS_VERSION.test(item.installed_version)
+    )
+      return invalid();
+    if (
+      kind === 'operation' &&
+      (typeof item.id !== 'string' ||
+        !HEX32.test(item.id) ||
+        !rollbackStates.some((state) => state === item.state) ||
+        !code(item.code))
+    )
+      return invalid();
+  }
+  return value as PackageRollbackOverview;
+}
+
+export async function getPackageRollback(csrf: string) {
+  return rollbackValue(await request(csrf, 'packagerollbackstatus', {}));
+}
+
+export async function startPackageRollback(
+  csrf: string,
+  revision: string,
+  requestId: string,
+) {
+  const result = rollbackValue(
+    await request(csrf, 'packagerollbackapply', {
+      revision,
+      request_id: requestId,
+      consent: 'rollback',
+    }),
+  );
+  if (
+    result.operation?.id !== requestId ||
+    result.operation.revision !== revision
+  )
+    return invalid();
+  return result;
+}
 export function packageUpdateBadges(
   checkResult: PackageCheck | undefined,
   installed: string | undefined,
@@ -407,9 +542,10 @@ export function packageUpdateBadges(
     core:
       !!installed &&
       c.core_version !==
-        (NATIVE_VERSION.test(installed)
-          ? installed.replace(/-r?[1-9][0-9]*$/, '')
-          : installed.replace(/\+b[0-9]+$/, '')),
+        (keeneticVersion(installed)?.stock ??
+          (NATIVE_VERSION.test(installed)
+            ? installed.replace(/-r?[1-9][0-9]*$/, '')
+            : installed.replace(/\+b[0-9]+$/, ''))),
     web: webNew,
     build: c.build > Number(build ?? 0),
   };

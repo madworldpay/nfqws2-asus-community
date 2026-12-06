@@ -88,6 +88,7 @@ function directive(raw,depth, line,path,value) {
     return emit(raw)
 }
 BEGIN {
+    if (managed_live!="" && (mode!="render" || managed_live!="1")) {bad=1;exit 2}
     if (mode=="render") {
         n=split(configs,paths,"\n");for (i=1;i<=n;i++) if (paths[i]!="") allowed[paths[i]]=1
         if (!configuration(main,1)) bad=1
@@ -97,5 +98,8 @@ BEGIN {
 {if (!directive($0,1)) {bad=1;exit 2}}
 END {
     if (bad) exit 2
-    if (mode!="includes" && (!emit("no-resolv") || !emit("server=127.0.0.1#6054"))) exit 2
+    if (mode!="includes") {
+        target=managed_live=="1" ? "servers-file=/tmp/nfqws2-smartdns-forward/servers.conf" : "server=127.0.0.1#6054"
+        if (!emit("no-resolv") || !emit(target)) exit 2
+    }
 }

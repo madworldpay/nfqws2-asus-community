@@ -33,7 +33,7 @@ final class NfqwsKeeneticPairApply
         if ($runtime !== null) $runtime->pruneRuntime($id);
     }
 
-    public static function stage(AsusUpdateStore $store, string $id): string
+    public static function stage(AsusUpdateStore $store, string $id, ?array $originalActor = null): string
     {
         if (NfqwsPlatform::current() !== 'keenetic-entware'
             || NfqwsPlatform::readProfile(__DIR__.'/platform-profile.json') !== 'keenetic-entware') throw new RuntimeException('unsupported_runtime');
@@ -50,7 +50,12 @@ final class NfqwsKeeneticPairApply
             if (!$s || ($s['mode'] & 0170000) !== 0100000 || $s['uid'] !== 0 || $s['nlink'] !== 1
                 || ($s['mode'] & 0022) !== 0 || $s['size'] > 4194304) throw new RuntimeException('unsupported_runtime');
             $bytes += $s['size'];if ($bytes > 33554432) throw new RuntimeException('runtime_limit');
-            $files[$name] = ['mode' => $mode, 'size' => $s['size'], 'sha256' => hash_file('sha256', $path)];
+            $digest = hash_file('sha256', $path);
+            if ($name === 'pair-service.sh' && $originalActor !== null
+                && $originalActor !== ['mode' => $s['mode'] & 0777, 'size' => $s['size'], 'sha256' => $digest]) {
+                throw new RuntimeException('settings_changed');
+            }
+            $files[$name] = ['mode' => $mode, 'size' => $s['size'], 'sha256' => $digest];
         }
         if (disk_free_space($root) < $bytes + 16777216) throw new RuntimeException('insufficient_space');
         $store->writeFile($base.'/staging.json', json_encode(['files' => $files], JSON_THROW_ON_ERROR));
@@ -153,7 +158,7 @@ final class NfqwsKeeneticPairApply
             foreach ($versions as $name => [$old, $new]) {
                 $target = $rollback ? $old : $new;
                 $actions = ['Upgrading '.$name.' on root from '.$old.' to '.$target.'...'];
-                if ($rollback) $actions[] = 'Package '.$name.' ('.$old.') installed in root is up to date.';
+                if ($rollback || $old === $new) $actions[] = 'Package '.$name.' ('.$old.') installed in root is up to date.';
                 if ($rollback) foreach ([$old, $new] as $from) {
                     $actions[] = 'Downgrading '.$name.' on root from '.$from.' to '.$target.'...';
                     $actions[] = 'Upgrading '.$name.' on root from '.$from.' to '.$target.'...';
@@ -295,12 +300,119 @@ final class NfqwsKeeneticPairApply
         return ['status' => $status, 'output' => explode("\n", rtrim($raw))];
     }
 
-    private static function manager(AsusUpdateStore $store, string $id, array $candidate, array $paths, bool $rollback, $lease, bool &$changed): void
+    private static function opkgMetadata(string $name, int $limit): string
+    {
+        $path = AsusUpdateStore::installed('lib/opkg/'.$name);
+        AsusUpdateStore::noLinks($path);
+        clearstatcache(true, $path);$stat = @lstat($path);
+        if (!$stat || ($stat['mode'] & 0170022) !== 0100000 || $stat['uid'] !== 0
+            || $stat['nlink'] !== 1 || $stat['size'] < 1 || $stat['size'] > $limit) {
+            throw new RuntimeException('recovery_required');
+        }
+        $raw = @file_get_contents($path, false, null, 0, $limit + 1);
+        clearstatcache(true, $path);
+        $fields = array_fill_keys(['dev', 'ino', 'uid', 'mode', 'nlink', 'size', 'mtime', 'ctime'], true);
+        $after = @lstat($path);
+        if (!is_string($raw) || strlen($raw) !== $stat['size'] || !$after
+            || array_intersect_key($after, $fields) !== array_intersect_key($stat, $fields)) {
+            throw new RuntimeException('recovery_required');
+        }
+        return $raw;
+    }
+
+    /** Include Auto-Installed flags omitted by Entware's opkg status output. */
+    private static function foreignIntent(): array
+    {
+        $sections = [];
+        foreach (preg_split('/\n[ \t]*\n/', trim(self::opkgMetadata('status', 1048576))) as $section) {
+            $fields = AsusUpdatePackage::fields($section);
+            if (!in_array($fields['Package'] ?? null, ['nfqws2-keenetic', 'nfqws2-keenetic-community'], true)) $sections[] = $section;
+        }
+        $database = AsusUpdatePackage::database(implode("\n\n", $sections));ksort($database);
+        foreach ($database as &$entry) ksort($entry);unset($entry);
+        return $database;
+    }
+
+    private static function verifyOrphanedRollback(array $plan, array $candidate, array $paths, array $foreign): void
+    {
+        $dependencies = static function (string $path): array {
+            $control = AsusUpdatePackage::nativeControl($path);
+            return array_map('trim', explode(',', $control['Depends'] ?? ''));
+        };
+        $shared = array_intersect($dependencies($paths['package']), $dependencies($paths['rollback_panel']));
+        $filtered = [];$seen = [];$orphan = null;
+        foreach ($plan['output'] as $line) {
+            if ($orphan !== null) {
+                if ($line !== 'Removing package '.$orphan.' from root...') throw new RuntimeException('dependency_change');
+                $orphan = null;continue;
+            }
+            if (preg_match('/^([a-z0-9][a-z0-9+._-]{0,80}) was autoinstalled and is now orphaned, removing\.$/D', $line, $match)) {
+                $orphan = $match[1];
+                if (isset($seen[$orphan]) || !in_array($orphan, $shared, true)
+                    || ($foreign[$orphan]['Auto-Installed'] ?? null) !== 'yes') throw new RuntimeException('dependency_change');
+                $seen[$orphan] = true;continue;
+            }
+            $filtered[] = $line;
+        }
+        if ($seen === [] || $orphan !== null) throw new RuntimeException('dependency_change');
+        self::verifyPlan(['status' => $plan['status'], 'output' => $filtered], $candidate, true);
+    }
+
+    /** Remove only the unpacked panel whose failed postinst makes opkg miscount shared dependencies. */
+    private static function removeUnpackedPanel(AsusUpdateStore $store, string $id, array $candidate, array $files,
+        array $foreign, array $prefix, $lease, bool &$changed): void
+    {
+        $panel = 'nfqws2-keenetic-community';$arch = $candidate['package']['family'];
+        $status = NfqwsPlatform::run([...$prefix, 'status', $panel], 15, [], 65536);
+        if ($status['status'] !== 0) throw new RuntimeException('recovery_required');
+        $entry = AsusUpdatePackage::fields(implode("\n", $status['output']));
+        if (($entry['Package'] ?? null) !== $panel || ($entry['Version'] ?? null) !== $candidate['package_version']
+            || ($entry['Architecture'] ?? null) !== $arch
+            || !preg_match('/^install (?:ok|user) unpacked$/D', $entry['Status'] ?? '')
+            || NfqwsEntwarePackage::installed('nfqws2-keenetic') !== ['version' => $candidate['core_version'], 'architecture' => $arch]
+            || self::foreignIntent() !== $foreign) throw new RuntimeException('recovery_required');
+
+        $expected = [];
+        foreach ($files as $name => $_) {
+            if (preg_match('~^(?:etc/(?:nfqws2|nfqws-asus-web|smartdns)(?:/|$)|var/|lib/nfqws2-asus/(?:keenetic-pair-runtimes|manual-pair-))~', $name)) {
+                throw new RuntimeException('recovery_required');
+            }
+            $expected[] = '/opt/'.$name;
+        }
+        sort($expected, SORT_STRING);
+        $listed = explode("\n", rtrim(self::opkgMetadata('info/'.$panel.'.list', strlen(implode("\n", $expected)) + 1), "\n"));
+        sort($listed, SORT_STRING);
+        if ($listed !== $expected) throw new RuntimeException('recovery_required');
+        foreach (['prerm', 'postrm', 'conffiles'] as $hook) {
+            $path = AsusUpdateStore::installed('lib/opkg/info/'.$panel.'.'.$hook);
+            clearstatcache(true, $path);
+            if (@lstat($path) !== false) throw new RuntimeException('recovery_required');
+        }
+        NfqwsKeeneticPairPackage::verify($files);
+        $plan = NfqwsPlatform::run([...$prefix, '--noaction', 'remove', $panel], 120, [3 => $lease]);
+        if ($plan['status'] !== 0 || array_values(array_filter($plan['output'], static fn(string $line): bool => $line !== ''))
+            !== ['Removing package '.$panel.' from root...']) throw new RuntimeException('dependency_change');
+        self::archives($store, $id, $candidate);
+        $result = self::runManager($store, $id, [...$prefix, 'remove', $panel], $lease, $changed);
+        $store->writeFile('operations/'.$id.'/rollback-normalize-remove.log', implode("\n", $result['output']));
+        $status = NfqwsPlatform::run([...$prefix, 'status', $panel], 15, [], 65536);
+        if ($result['status'] !== 0 || $status['status'] !== 0 || trim(implode("\n", $status['output'])) !== ''
+            || self::foreignIntent() !== $foreign) throw new RuntimeException('recovery_required');
+    }
+
+    private static function manager(AsusUpdateStore $store, string $id, array $candidate, array $paths, bool $rollback, $lease, bool &$changed, ?callable $repair = null): void
     {
         $flags = $rollback ? ['--force-downgrade'] : [];
         $archives = $rollback ? [$paths['rollback_core'], $paths['rollback_panel']] : [$paths['core_package'], $paths['package']];
         $prefix = ['/opt/bin/busybox', 'env', 'PATH=/opt/bin:/opt/sbin:/usr/sbin:/usr/bin:/sbin:/bin', 'LANG=C', '/opt/bin/opkg'];
-        self::verifyPlan(NfqwsPlatform::run([...$prefix, ...$flags, '--noaction', 'install', ...$archives], 120, [3 => $lease]), $candidate, $rollback);
+        $plan = NfqwsPlatform::run([...$prefix, ...$flags, '--noaction', 'install', ...$archives], 120, [3 => $lease]);
+        try {
+            self::verifyPlan($plan, $candidate, $rollback);
+        } catch (RuntimeException $error) {
+            if ($repair === null) throw $error;
+            $repair($plan, $prefix);
+            self::verifyPlan(NfqwsPlatform::run([...$prefix, ...$flags, '--noaction', 'install', ...$archives], 120, [3 => $lease]), $candidate, $rollback);
+        }
         self::archives($store, $id, $candidate);
         $result = self::runManager($store, $id, [...$prefix, ...$flags, 'install', ...$archives], $lease, $changed);
         $store->writeFile('operations/'.$id.'/'.($rollback ? 'rollback-opkg.log' : 'opkg.log'), implode("\n", $result['output']));
@@ -311,9 +423,11 @@ final class NfqwsKeeneticPairApply
     {
         $work = $store->lease('operations/'.$id.'/work.lock');$critical = $store->lease('operations/'.$id.'/critical.lock');
         $runtime = self::runtime($store, $id, $candidate);$base = 'operations/'.$id;
-        $snapshot = null;$original = null;$changed = false;$started = null;$quiesce = null;
+        $snapshot = null;$original = null;$changed = false;$started = null;$quiesce = null;$foreignIntent = null;$normalizedPanel = false;
         try {
             $paths = self::archives($store, $id, $candidate);self::versions($candidate, true);$foreign = self::foreign();
+            // The exceptional removal requires a verified native intent baseline.
+            try {$foreignIntent = self::foreignIntent();} catch (RuntimeException $unavailable) {}
             $arch = $candidate['package']['family'];$inventories = [];
             foreach ([['core_package', 'nfqws2-keenetic', 'core_version', null],
                 ['package', 'nfqws2-keenetic-community', 'package_version', 'core_version'],
@@ -373,13 +487,25 @@ final class NfqwsKeeneticPairApply
                     if ($changed) {
                         if ($snapshot === null || self::service($runtime, 'status', null, $lease)['state'] !== 'stopped') throw new RuntimeException('recovery_required');
                         $quiesce['phase'] = 'restoring';$store->writeFile($base.'/quiesce.json', json_encode($quiesce, JSON_THROW_ON_ERROR));
-                        self::manager($store, $id, $candidate, $paths, true, $lease, $changed);
+                        $repair = null;
+                        if ($code === 'install_failed' && $foreignIntent !== null) {
+                            $repair = static function (array $plan, array $prefix) use ($store, $id, $candidate, $paths, $inventories,
+                                $snapshot, $foreignIntent, $lease, &$changed, &$normalizedPanel): void {
+                                self::verifyOrphanedRollback($plan, $candidate, $paths, $foreignIntent);
+                                NfqwsKeeneticPairSnapshot::verifyBackup($store, $snapshot);
+                                self::removeUnpackedPanel($store, $id, $candidate, $inventories['package'], $foreignIntent, $prefix, $lease, $changed);
+                                $normalizedPanel = true;
+                            };
+                        }
+                        self::manager($store, $id, $candidate, $paths, true, $lease, $changed, $repair);
                         self::normalizeOldIntent($store, $id, $candidate, $paths, $oldFiles, $lease, $changed);self::versions($candidate, true);
                         NfqwsKeeneticPairSnapshot::restore($store, $id, $snapshot);NfqwsKeeneticPairPackage::verify($oldFiles);
                         foreach (array_diff_key($newFiles, $oldFiles) as $name => $_) {
                             if (!NfqwsKeeneticPairPackage::mutable($name) && @lstat(AsusUpdateStore::installed($name)) !== false) throw new RuntimeException('recovery_required');
                         }
-                        if (self::foreign() !== $foreign) throw new RuntimeException('recovery_required');
+                        if (self::foreign() !== $foreign || $normalizedPanel && self::foreignIntent() !== $foreignIntent) {
+                            throw new RuntimeException('recovery_required');
+                        }
                     }
                     NfqwsKeeneticPairPackage::verify($oldFiles);
                     if (hash_file('sha256', AsusUpdateStore::installed('etc/nfqws2/nfqws2.conf')) !== $configHash) throw new RuntimeException('recovery_required');

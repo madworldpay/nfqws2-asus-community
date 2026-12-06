@@ -14,6 +14,7 @@ import {
 import type { DnsPreview, Profile } from '@/api/smartDnsProfile';
 
 import { InlineHelp } from '@/components/InlineHelp';
+import { smartDnsUpstreamCheckLabel } from '@/components/smartDnsUpstreamCheck';
 
 import { useTranslation } from '@/hooks/useTranslation';
 
@@ -22,13 +23,30 @@ export const SmartDnsPreview = ({
   profile,
   onApply,
   disabled,
+  liveEdit = false,
 }: {
   preview: DnsPreview;
   profile: Profile;
   onApply: VoidFunction;
   disabled: boolean;
+  liveEdit?: boolean;
 }) => {
   const { t } = useTranslation();
+  const upstreamChecks = profile.upstreams.flatMap((server) => {
+    const label = smartDnsUpstreamCheckLabel(preview, server.id, t);
+    return label ? [{ server, label }] : [];
+  });
+  const selectedChecks = preview.checks.filter(
+    (check) => check.selected_domain && check.name,
+  );
+  const readiness = preview.checks.find(
+    (check) => check.stage === 'profile' && check.name === 'example.com',
+  );
+  const describeFamilies = ({
+    A,
+    AAAA,
+  }: NonNullable<DnsPreview['checks'][number]['family_status']>) =>
+    `IPv4 · ${t(`smartdns.preview.family.${A}`)}, IPv6 · ${t(`smartdns.preview.family.${AAAA}`)}`;
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus();
@@ -39,11 +57,27 @@ export const SmartDnsPreview = ({
         {t('smartdns.preview.title')}
       </Typography>
       <Stack direction="row" alignItems="center">
-        <Typography variant="body2">{t('smartdns.preview.checked')}</Typography>
+        <Typography variant="body2">
+          {t(
+            liveEdit
+              ? 'smartdns.live.preview_ready'
+              : preview.dns_answered === true
+                ? 'smartdns.preview.checked'
+                : 'smartdns.preview.configuration_checked',
+          )}
+        </Typography>
         <InlineHelp title={t('smartdns.preview.details')}>
           <Stack spacing={2}>
-            <Typography>{t('smartdns.preview.scope')}</Typography>
-            <Typography>{t('smartdns.preview.change')}</Typography>
+            <Typography>
+              {t(
+                liveEdit
+                  ? 'smartdns.live.preview_scope'
+                  : 'smartdns.preview.scope',
+              )}
+            </Typography>
+            {!liveEdit && (
+              <Typography>{t('smartdns.preview.change')}</Typography>
+            )}
           </Stack>
         </InlineHelp>
       </Stack>
@@ -74,6 +108,57 @@ export const SmartDnsPreview = ({
             .join('; ')}
         </Alert>
       )}
+      {upstreamChecks.length > 0 && (
+        <Accordion disableGutters>
+          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+            {t('smartdns.preview.upstream_checks')}
+          </AccordionSummary>
+          <AccordionDetails>
+            <Stack spacing={0.75}>
+              <Typography variant="caption" color="text.secondary">
+                {t('smartdns.preview.upstream_checks_hint')}
+              </Typography>
+              {upstreamChecks.map(({ server, label }) => (
+                <Typography
+                  key={server.id}
+                  variant="body2"
+                  sx={{ overflowWrap: 'anywhere' }}
+                >
+                  {server.label || server.address} · {label}
+                </Typography>
+              ))}
+            </Stack>
+          </AccordionDetails>
+        </Accordion>
+      )}
+      {selectedChecks.length > 0 && (
+        <Accordion disableGutters>
+          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+            {t('smartdns.preview.selected_checks')}
+          </AccordionSummary>
+          <AccordionDetails>
+            <Stack spacing={0.75}>
+              <Typography variant="caption" color="text.secondary">
+                {t('smartdns.preview.selected_checks_hint')}
+              </Typography>
+              {selectedChecks.map((check) => (
+                <Typography
+                  key={check.name}
+                  variant="body2"
+                  sx={{ overflowWrap: 'anywhere' }}
+                >
+                  {check.name} ·{' '}
+                  {check.family_status
+                    ? describeFamilies(check.family_status)
+                    : t(`smartdns.preview.family.${check.code === 'timed_out' ? 'timeout' : 'not_checked'}`)}
+                  {typeof check.response_ms === 'number' &&
+                    ` · ${check.response_ms} ${t('smartdns.preview.milliseconds')}`}
+                </Typography>
+              ))}
+            </Stack>
+          </AccordionDetails>
+        </Accordion>
+      )}
       <Accordion disableGutters>
         <AccordionSummary expandIcon={<ExpandMoreIcon />}>
           {t('smartdns.preview.config')}
@@ -94,14 +179,19 @@ export const SmartDnsPreview = ({
         </AccordionDetails>
       </Accordion>
       {preview.dns_answered !== true && (
-        <Alert severity="warning">{t('smartdns.preview.no_dns_answer')}</Alert>
+        <Alert severity="warning">
+          {t('smartdns.preview.no_dns_answer')}
+          {readiness?.family_status && (
+            <Typography variant="body2">{describeFamilies(readiness.family_status)}</Typography>
+          )}
+        </Alert>
       )}
       <Button
         variant="contained"
         disabled={disabled || preview.dns_answered !== true}
         onClick={onApply}
       >
-        {t('smartdns.connect')}
+        {t(liveEdit ? 'smartdns.live.apply' : 'smartdns.connect')}
       </Button>
     </Stack>
   );

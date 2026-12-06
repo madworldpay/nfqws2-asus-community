@@ -26,10 +26,11 @@ fi
 /opt/etc/init.d/S81nfqws-asus-web start || exit $?
 if [ "${NFQWS_ASUS_NO_START:-0}" = 1 ]; then
     echo 'Diagnostic install: start NFQWS2 after selecting a test client.'
-    asus_migration_complete || exit $?
-    [ ! -f /opt/lib/nfqws2-asus/smartdns/control.sh ] || /bin/sh /opt/lib/nfqws2-asus/smartdns/control.sh queue-resume || exit $?
-    exit 0
+else
+    /opt/etc/init.d/S51nfqws2 start || exit $?
 fi
-/opt/etc/init.d/S51nfqws2 start || exit $?
-[ ! -f /opt/lib/nfqws2-asus/smartdns/control.sh ] || /bin/sh /opt/lib/nfqws2-asus/smartdns/control.sh queue-resume || exit $?
 asus_migration_complete || exit $?
+smartdns_control=/opt/lib/nfqws2-asus/smartdns/control.sh
+if [ -f "$smartdns_control" ] && ! /bin/sh "$smartdns_control" queue-resume >/dev/null 2>&1; then
+    printf '%s\n' 'Автоматический запуск SmartDNS не удался. Проверьте его состояние в панели.' >&2 || :
+fi

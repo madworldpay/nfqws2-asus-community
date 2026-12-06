@@ -61,6 +61,46 @@ for(const [version,installed,family,format]of [
  await assert.rejects(api.checkPackageUpdate('csrf'),e=>e.code==='invalid_response');
 }
 
+function keeneticOffer(installed, stock, family, build=113, release=4) {
+ const version=`${stock}+b${build}-${release}`;
+ return {...available,installed_version:installed,candidate:{...candidate,
+  package_version:version,core_version:stock,build,
+  package:{family,filename:`nfqws2-keenetic-community_${version}_${family}.ipk`,size:1000,sha256:'b'.repeat(64)}}};
+}
+const keeneticInstalled='1.5.2+b112-4';
+const keeneticNext=keeneticOffer(keeneticInstalled,'1.5.2','mipsel-3.4');
+for(const offer of [keeneticNext,keeneticOffer(keeneticInstalled,'1.5.3','mips-3.4'),
+ keeneticOffer(keeneticInstalled,'2.0.0','aarch64-3.10'),keeneticOffer('1.4.2+b111-4','1.5.2','mips-3.4',112),
+ keeneticOffer('1.3.3+b110-3','1.3.3','aarch64-3.10',111,3)]) {
+ globalThis.fetch=async()=>Response.json(offer);
+ assert.deepEqual(await api.checkPackageUpdate('csrf'),offer);
+}
+assert.deepEqual(api.packageUpdateBadges(keeneticNext,keeneticInstalled,'0.1.4','112'),{core:false,web:false,build:true});
+const keeneticOperation={...operation,package_version:keeneticNext.candidate.package_version};
+globalThis.fetch=async(_url,{body})=>{
+ switch(body.get('cmd')) {
+  case 'packageupdateprepare':return Response.json({...keeneticOperation,state:'prepared'});
+  case 'packageupdateapply':return Response.json(keeneticOperation);
+  default:return Response.json({check:{state:'current',code:null,candidate:null,installed_version:keeneticOperation.package_version},
+   operation:{...keeneticOperation,state:'succeeded',installed_version:keeneticOperation.package_version}});
+ }
+};
+assert.equal((await api.preparePackageUpdate('csrf',candidate.revision,'d'.repeat(32))).state,'prepared');
+assert.equal((await api.applyPackageUpdate('csrf',operation.id,candidate.revision,'e'.repeat(32))).state,'applying');
+assert.equal((await api.getPackageUpdate('csrf',operation.id)).state,'succeeded');
+for(const invalidOffer of [
+ keeneticOffer(keeneticInstalled,'1.5.1','mipsel-3.4'),keeneticOffer(keeneticInstalled,'1.05.2','mipsel-3.4'),
+ keeneticOffer(keeneticInstalled,'1.5.2','mipsel-3.4',112,3),keeneticOffer(keeneticInstalled,'1.5.2','x86_64'),
+ {...keeneticNext,installed_version:'1.3.2-r112'},
+ {...keeneticNext,candidate:{...keeneticNext.candidate,core_version:'1.5.3'}},
+ {...keeneticNext,candidate:{...keeneticNext.candidate,build:114}},
+ {...keeneticNext,candidate:{...keeneticNext.candidate,package:{...keeneticNext.candidate.package,filename:'nfqws2-native_1.5.2-113_x86_64.ipk'}}},
+]) {
+ globalThis.fetch=async()=>Response.json(invalidOffer);
+ await assert.rejects(api.checkPackageUpdate('csrf'),e=>e.code==='invalid_response');
+}
+console.log('PASS: Keenetic modern and legacy check, prepare, apply, status and tamper rejection');
+
 globalThis.fetch = async () => Response.json({ error: 'busy' }, { status: 409 });
 await assert.rejects(api.checkPackageUpdate('csrf', false), error => error.code === 'busy');
 // The protected PHP entry rejects an expired session before emitting JSON.

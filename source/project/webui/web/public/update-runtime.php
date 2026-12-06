@@ -63,6 +63,13 @@ final class AsusUpdateRuntime
         }
         $app=$config['application']??$opt.'/share/nfqws-asus-web';AsusUpdateStore::noLinks($app);$php=glob($app.'/*.php')?:[];
         foreach($php as $p)$add('app/'.basename($p),$p,0600);
+        $manual=$config['manual_restore']??null;
+        if($manual!==null){
+            AsusUpdateStore::noLinks($manual);
+            foreach(['application','request','rebind','admission','worker','execution','runtime','host'] as $name){
+                $file='rollback-'.$name.'.php';$add('app/'.$file,$manual.'/'.$file,0600);
+            }
+        }
         $add('worker.php',$config['entry']??$opt.'/lib/nfqws2-asus/update/worker.php',0600);
         $add('update-launch',$config['launcher']??$opt.'/libexec/nfqws2-asus/update-launch',0700);
         $resources=$config['resources']??$opt.'/share/nfqws2-asus';$add('resources/package-manifest.schema.json',$resources.'/package-manifest.schema.json',0600);
@@ -71,8 +78,11 @@ final class AsusUpdateRuntime
         $mask=umask(0077);$files=[];
         try{if(!mkdir($destination,0700))throw new RuntimeException('invalid_state');
             $planned=[];foreach($sources as $name=>$source)$planned[$name]=['mode'=>$source['mode'],'size'=>$source['size'],'sha256'=>$source['sha256']];$scripts=[];
-            foreach(['check.sh'=>'preflight','run.sh'=>'guard-apply'] as $name=>$mode){
-                $check=$mode==='preflight';$scripts[$name]="#!/bin/sh\n[ \"\$#\" = ".($check?'2':'1')." ] || exit 1\nexec ".implode(' ',array_map('escapeshellarg',self::arguments($destination,$loader,$planned))).' -- '.$mode.' "$1"'.($check?' "$2"':'')."\n";
+            $verbs=$manual===null?['check.sh'=>'preflight','run.sh'=>'guard-apply']:['check.sh'=>'restore-preflight','run.sh'=>'panel-execute'];
+            foreach($verbs as $name=>$mode){
+                $argc=$name==='check.sh'?2:($manual===null?1:3);
+                $tail=match($argc){1=>'',2=>' "$2"',3=>' "$2" "$3"'};
+                $scripts[$name]="#!/bin/sh\n[ \"\$#\" = ".$argc." ] || exit 1\nexec ".implode(' ',array_map('escapeshellarg',self::arguments($destination,$loader,$planned))).' -- '.$mode.' "$1"'.$tail."\n";
                 $planned[$name]=['mode'=>0700,'size'=>strlen($scripts[$name]),'sha256'=>hash('sha256',$scripts[$name])];
             }
             // Persist ownership before copying any bulk bytes. A killed stage

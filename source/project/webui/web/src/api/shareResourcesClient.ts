@@ -49,7 +49,7 @@ export type DnsSource = {
   profile: Profile;
   complete: boolean;
   warnings: { line: number; code: string }[];
-  scope: 'upstreams_and_domain_rules';
+  scope: 'upstreams_and_domain_rules' | 'managed_profile';
 };
 export type DnsSources = {
   sources: DnsSource[];
@@ -60,6 +60,7 @@ export type DnsSelection = {
   source_sha256: string;
   upstreams: DnsUpstream[];
   records: { index: number; value: StaticRecord }[];
+  include_profile_settings?: true;
 };
 const record = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);

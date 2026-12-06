@@ -129,7 +129,7 @@ final class AsusUpdateStore
         }
         $this->pruneRuntime($id);
         foreach(['apk-keys-prepare','apk-keys-apply']as $ring){$partial=$this->readFile('operations/'.$id.'/'.$ring.'/staging.json')!==null;$this->pruneTree('operations/'.$id.'/'.$ring,$partial?'staging.json':'keys-index.json',$partial);}
-        foreach(['quiesce.json','quiesce-result.json','quiesce-recovery-error.json','quiesce-guardian.log','package.ipk','core-package.ipk','package.apk','recovery-data.gz','native-preflight.json','quiesced.json','apk-commit.json','original-payload.json','original-settings.json','quiesced-settings.json','manager.log','opkg.log','rollback-opkg.log','rollback-normalize-remove.log','rollback-normalize-install.log','rollback-verify.log','rollback-finalized.json','rollback-result.json','rollback-failure.json','rollback-finalize-error.json','update-failure.json','web-started.json','services-stopped.json','dns-resume.json','dns-resume-quiesced-before.json','dns-resume-quiesced-after.json','snapshot.json','candidate.json','pair-runtime.json','manifest.json','manifest.sig','apply.json','work.lock','prepare.lock','critical.lock','manager.lock','manager-result.json','preserved-factory-lists.json','guard.json','apply-budget.json','cancel.json','boundary.json','preflight-error.json','network.json'] as $name){$p=$dir.'/'.$name;$s=@lstat($p);if($s&&($s['mode']&0170000)===0100000&&$s['uid']===$this->owner&&$s['nlink']===1)@unlink($p);}
+        foreach(['quiesce.json','quiesce-result.json','quiesce-recovery-error.json','quiesce-guardian.log','package.ipk','core-package.ipk','package.apk','recovery-data.gz','native-preflight.json','quiesced.json','apk-commit.json','original-payload.json','original-settings.json','quiesced-settings.json','manager.log','opkg.log','rollback-opkg.log','rollback-normalize-remove.log','rollback-normalize-install.log','rollback-verify.log','rollback-finalized.json','rollback-result.json','rollback-failure.json','rollback-finalize-error.json','update-failure.json','checkpoint-pin.json','checkpoint-reconcile.json','checkpoint-reconcile.pid','web-started.json','services-stopped.json','dns-resume.json','dns-resume-quiesced-before.json','dns-resume-quiesced-after.json','snapshot.json','candidate.json','pair-runtime.json','manifest.json','manifest.sig','apply.json','work.lock','prepare.lock','critical.lock','manager.lock','manager-result.json','preserved-factory-lists.json','guard.json','apply-budget.json','cancel.json','boundary.json','preflight-error.json','network.json'] as $name){$p=$dir.'/'.$name;$s=@lstat($p);if($s&&($s['mode']&0170000)===0100000&&$s['uid']===$this->owner&&$s['nlink']===1)@unlink($p);}
         @rmdir($dir);
     }
     /** Prune only the indexed runtime for this validated operation id. */
@@ -234,14 +234,19 @@ final class AsusUpdateStore
     public function update(string $id,array $patch): array
     {
         self::id($id);return $this->withRetryLock(function()use($id,$patch){$db=$this->db();if(!isset($db['operations'][$id]))throw new RuntimeException('missing_operation');$job=$db['operations'][$id];
-            $allowed=['state','code','identity','prepared_uptime','apply_request_id','intent','installed_version','core_state','settings_verified','finished_at','phase','runtime_digest','failure_phase','failure_code'];
+            $allowed=['state','code','identity','prepared_uptime','apply_request_id','intent','installed_version','core_state','settings_verified','finished_at','phase','runtime_digest','failure_phase','failure_code','checkpoint_pin'];
             foreach($patch as $k=>$_)if(!in_array($k,$allowed,true))throw new RuntimeException('invalid_state');
             $next=$patch['state']??$job['state'];$transitions=['preparing'=>['preparing','prepared','failed','interrupted'],'prepared'=>['prepared','applying','failed','interrupted'],'applying'=>['applying','succeeded','failed','interrupted']];
             if(!in_array($next,$transitions[$job['state']]??[],true))throw new RuntimeException('invalid_transition');
+            if(array_key_exists('checkpoint_pin',$patch)&&($next!=='succeeded'||($patch['phase']??null)!=='finished'||
+                !self::checkpointPin($patch['checkpoint_pin'])))throw new RuntimeException('invalid_state');
             if(in_array($next,['failed','interrupted'],true))$patch=array_merge(self::failurePatch($job,$patch['code']??'interrupted'),$patch);
             if(in_array($next,self::TERMINAL,true))$patch['finished_at']=time();$db['operations'][$id]=array_replace($job,$patch);$result=$db['operations'][$id];$this->rotate($db);$this->save($db);return $result;
         });
     }
+    public static function checkpointPin(mixed $value):bool
+    {return is_array($value)&&array_keys($value)===['slot','receipt_sha256']&&in_array($value['slot'],['a','b'],true)&&
+        is_string($value['receipt_sha256'])&&preg_match('/^[a-f0-9]{64}$/D',$value['receipt_sha256'])===1;}
     public function readOperation(string $id): array
     {self::id($id);return $this->withRetryLock(function()use($id){$db=$this->db();if(!isset($db['operations'][$id]))throw new RuntimeException('missing_operation');return $db['operations'][$id];});}
     public function claimApply(string $id,string $revision,string $requestId): array

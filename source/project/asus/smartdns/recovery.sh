@@ -6,12 +6,22 @@ umask 077
 case "$2" in ''|*[!a-f0-9]*) exit 2;; esac
 [ "${#2}" = 32 ] || exit 2
 command=$1;request=$2
-case "$command" in guard|rollback|confirm|forward|dns) :;; *) exit 2;; esac
+case "$command" in guard|rollback|cold-stock|confirm|forward|dns) :;; *) exit 2;; esac
 . /jffs/nfqws2-asus-smartdns/native-common.sh || exit 2
 IFS= read -r sd_current_boot < /proc/sys/kernel/random/boot_id || exit 2
 sd_lock;result=$?
 [ "$result" = 0 ] || exit "$result"
 sd_state_load && [ "$sd_request_id" = "$request" ] || exit 2
+if [ "$sd_schema" = 2 ]; then
+    sd_protected "$sd_root/live-bootstrap.sh" - -rwx------ && . "$sd_root/live-bootstrap.sh" &&
+        slb_load || { sd_unlock;exit 2; }
+fi
+
+if [ "$command" = cold-stock ]; then
+    [ "$sd_schema" = 2 ] && sd_protected "$sd_root/live-old-boot.sh" - -rwx------ && . "$sd_root/live-old-boot.sh" &&
+        sdb_cold_stock "$request"
+    result=$?;sd_unlock;exit "$result"
+fi
 
 if [ "$command" = dns ]; then sd_dns53;result=$?;sd_unlock;exit "$result";fi
 if [ "$command" = forward ]; then
@@ -21,6 +31,7 @@ if [ "$command" = forward ]; then
 fi
 
 if [ "$command" = rollback ]; then
+    if [ "$sd_schema" = 2 ]; then slb_control_restore;exit $?;fi
     sd_rollback;result=$?;sd_unlock;exit "$result"
 fi
 [ "$sd_boot_id" = "$sd_current_boot" ] || exit 2
@@ -53,8 +64,18 @@ if [ "$sd_runtime_pid" = 0 ]; then
     # The guardian creates the child, so PHP/browser loss cannot leave an
     # unknown engine between launch and transfer of ownership.
     sd_unlock
-    /bin/sh /opt/lib/nfqws2-asus/smartdns/runtime.sh start "$request" </dev/null >/dev/null 2>&1 7>&- 8>&- 9>&- &
-    sd_owned_child=$!;sd_owned_ticks=$(sd_startof "$sd_owned_child");sd_start_wait=0
+    if [ "$sd_schema" = 2 ]; then
+        if ! slb_start_initial "$request"; then
+            sd_lock && sd_state_load && slb_complete_restore
+            sd_unlock
+            exit 2
+        fi
+    else
+        /bin/sh /opt/lib/nfqws2-asus/smartdns/runtime.sh start "$request" </dev/null >/dev/null 2>&1 7>&- 8>&- 9>&- &
+        sd_owned_child=$!
+        sd_owned_ticks=$(sd_startof "$sd_owned_child")
+    fi
+    sd_start_wait=0
     while [ "$sd_start_wait" -lt 5 ]; do
         if sd_state_load && [ "$sd_runtime_pid" = "$sd_owned_child" ] && sd_runtime_alive; then break;fi
         sd_same "$sd_owned_child" "$sd_owned_ticks" || break
@@ -62,12 +83,17 @@ if [ "$sd_runtime_pid" = 0 ]; then
     done
     sd_lock && sd_state_load || exit 2
     if [ "$sd_guard_pid" != "$$" ] || [ "$sd_runtime_pid" != "$sd_owned_child" ] || ! sd_runtime_alive; then
-        if sd_same "$sd_owned_child" "$sd_owned_ticks"; then
-            kill -TERM "$sd_owned_child" 2>/dev/null || :;"$sd_bb" sleep 1
-            if sd_same "$sd_owned_child" "$sd_owned_ticks"; then kill -KILL "$sd_owned_child" 2>/dev/null || :;fi
+        if [ "$sd_schema" = 2 ]; then
+            slb_complete_restore || :
+        else
+            if sd_same "$sd_owned_child" "$sd_owned_ticks"; then
+                kill -TERM "$sd_owned_child" 2>/dev/null || :;"$sd_bb" sleep 1
+                if sd_same "$sd_owned_child" "$sd_owned_ticks"; then kill -KILL "$sd_owned_child" 2>/dev/null || :;fi
+            fi
+            wait "$sd_owned_child" 2>/dev/null || :
+            sd_rollback || :
         fi
-        wait "$sd_owned_child" 2>/dev/null || :
-        sd_rollback || :;sd_unlock;exit 2
+        sd_unlock;exit 2
     fi
 fi
 [ ! -L "$sd_root/ready" ] || exit 2
@@ -88,6 +114,11 @@ while :; do
     # A failed durable transition must not turn into a DNS restart every
     # second. Keep the owner/lease and allow an explicit verified retry.
     if [ "$sd_stalled" = 1 ] && [ "$sd_phase" != rolled_back ]; then sd_unlock;continue;fi
+    if [ "$sd_schema" = 2 ] && slb_restore_mark_matches && [ "$sd_phase" != rolled_back ]; then
+        slb_complete_restore || sd_stalled=1
+        sd_unlock
+        continue
+    fi
     case "$sd_phase" in
         rolled_back)
             sd_unlock
@@ -95,7 +126,16 @@ while :; do
             exit 0;;
         confirmed)
             if [ "$sd_leased" = 1 ]; then exec 8>&- 9>&-;sd_leased=0;fi
-            if [ "$sd_signal" = 1 ] || [ ! -d "$sd_opt" ] || [ ! -x "$sd_runtime_exe" ] || ! sd_runtime_alive; then sd_log runtime_lost;sd_rollback || sd_stalled=1;fi;;
+            if [ "$sd_signal" = 1 ] || [ ! -d "$sd_opt" ] || [ ! -x "$sd_runtime_exe" ] || ! sd_runtime_alive; then
+                sd_log runtime_lost
+                if [ "$sd_schema" = 2 ]; then slb_complete_restore || sd_stalled=1
+                else sd_rollback || sd_stalled=1;fi
+            elif [ "$sd_schema" = 2 ]; then
+                slg_tick "$request" "$sd_current_boot" >/dev/null || :
+                sd_unlock
+                slb_maybe_finish "$request" "$sd_current_boot" || :
+                continue
+            fi;;
         prepared|awaiting_confirmation)
             sd_expired=0
             if [ "$sd_phase" = prepared ]; then sd_before "$sd_prepare_end" || sd_expired=1

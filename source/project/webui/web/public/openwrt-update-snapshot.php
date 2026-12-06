@@ -15,7 +15,7 @@ final class NfqwsOpenWrtUpdateSnapshot
         if(!self::keys($value,['files','bytes'])||!is_array($value['files'])||!is_int($value['bytes'])||$value['bytes']<0||$value['bytes']>NfqwsUpdateSnapshotLimits::BYTES)throw new RuntimeException('invalid_state');
         $files=[];$bytes=0;
         foreach($value['files']as $name=>$r){
-            if(!is_string($name)||strlen($name)>4096||!preg_match('~^etc/(?:nfqws2(?:/[A-Za-z0-9_+.-]{1,128})*|config/nfqws2-web|nfqws2-web/(?:auth\.json|support-relay\.json|update-channel\.json|smartdns/(?:draft|resume-intent)\.json))$~D',$name)||array_intersect(explode('/',$name),['.','..'])||!is_array($r)||!in_array($r['type']??null,['file','link'],true))throw new RuntimeException('invalid_state');
+            if(!is_string($name)||strlen($name)>4096||!preg_match('~^etc/(?:nfqws2(?:/[A-Za-z0-9_+.-]{1,128})*|config/nfqws2-web|nfqws2-web/(?:auth\.json|support-relay\.json|update-channel\.json|smartdns/(?:draft|layout|resume-intent)\.json))$~D',$name)||array_intersect(explode('/',$name),['.','..'])||!is_array($r)||!in_array($r['type']??null,['file','link'],true))throw new RuntimeException('invalid_state');
             $link=$r['type']==='link';$consent=!$link&&$name==='etc/nfqws2-web/smartdns/resume-intent.json';
             $expected=['type','uid','gid','mode','size','sha256','stock'];if($link)$expected[]='target';if($consent)$expected[]='consent';
             if(!self::keys($r,$expected)||$name==='etc/nfqws2'&&!$link||!is_int($r['uid'])||$r['uid']<0||$r['uid']>4294967295||!is_int($r['gid'])||$r['gid']<0||$r['gid']>4294967295||!is_int($r['mode'])||$r['mode']<0||$r['mode']>0777||!is_int($r['size'])||$r['size']<0||$r['size']>($link?4096:16777216)||!is_string($r['sha256'])||!preg_match('/^[a-f0-9]{64}$/D',$r['sha256'])||!is_bool($r['stock']))throw new RuntimeException('invalid_state');
@@ -75,7 +75,7 @@ final class NfqwsOpenWrtUpdateSnapshot
             $remember($name,$record);
         };
         $scan('etc/nfqws2');$scan('etc/config/nfqws2-web');
-        foreach(['auth.json','support-relay.json','update-channel.json','smartdns/draft.json','smartdns/resume-intent.json']as $name)$scan('etc/nfqws2-web/'.$name);
+        foreach(['auth.json','support-relay.json','update-channel.json','smartdns/draft.json','smartdns/layout.json','smartdns/resume-intent.json']as $name)$scan('etc/nfqws2-web/'.$name);
         ksort($files);return ['files'=>$files,'bytes'=>$bytes];
     }
     /** A bounded settings identity, independent of whether backup copies exist. */

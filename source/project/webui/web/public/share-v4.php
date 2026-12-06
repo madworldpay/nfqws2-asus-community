@@ -44,7 +44,15 @@ final class AsusShareV4Payloads
             $ids=[];
             foreach($v['sources'] as $source) {
                 if($source['id']!==$source['origin']||isset($ids[$source['id']])||$source['complete']!==($source['warnings']===[]))throw new RuntimeException('invalid_dns_resource');$ids[$source['id']]=true;
-                AsusShareDns::validateExport($source['profile']);
+                if($source['scope']!==AsusShareDns::MANAGED_SCOPE) {
+                    AsusShareDns::validateExport($source['profile']);
+                    continue;
+                }
+                try {
+                    AsusShareDns::validateExport($source['profile'],true);
+                    if(count($v['sources'])!==1||!hash_equals($source['sha256'],AsusSmartDnsProfile::portableHash($source['profile'])))
+                        throw new RuntimeException('invalid_dns_resource');
+                }catch(RuntimeException $e){throw new RuntimeException('invalid_dns_resource');}
             }
         }else {
             if(trim($v['operator'])===''||trim($v['purpose'])==='')throw new RuntimeException('invalid_strategy');

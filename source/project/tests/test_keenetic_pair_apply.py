@@ -24,10 +24,11 @@ def archive(entries):
     return gzip.compress(raw.getvalue(), mtime=0)
 
 
-def package(name, version, files, core_version=None):
+def package(name, version, files, core_version=None, extra_dependency=False):
     control = f'Package: {name}\nVersion: {version}\nArchitecture: mipsel-3.4\n'
     if core_version:
-        control += f'Depends: nfqws2-keenetic (= {core_version})\n'
+        control += f'Depends: nfqws2-keenetic (= {core_version})'
+        control += ', php8-cgi\n' if extra_dependency else '\n'
     return archive({'debian-binary': (b'2.0\n', 0o644),
                     'control.tar.gz': (archive({'control': (control.encode(), 0o644), 'conffiles': (b'/opt/etc/nfqws2/nfqws2.conf\n/opt/etc/nfqws2/lists/user.list\n' if name == 'nfqws2-keenetic' else b'', 0o644)}), 0o644),
                     'data.tar.gz': (archive(files), 0o644)})
@@ -87,9 +88,9 @@ esac
                          'opt/share/www/nfqws/nfqws-community/new-file.txt': (b'new only\n', 0o644)}
             packages = {
                 'old_core': package('nfqws2-keenetic', pair.OLD_CORE, old_files),
-                'old_panel': package('nfqws2-keenetic-community', pair.BRIDGE, old_panel, pair.OLD_CORE),
+                'old_panel': package('nfqws2-keenetic-community', pair.BRIDGE, old_panel, pair.OLD_CORE, failure.startswith('panel-unpacked')),
                 'core': package('nfqws2-keenetic', pair.CORE, new_files),
-                'panel': package('nfqws2-keenetic-community', pair.FINAL, new_panel, pair.CORE),
+                'panel': package('nfqws2-keenetic-community', pair.FINAL, new_panel, pair.CORE, failure.startswith('panel-unpacked')),
             }
             hashes = {key: hashlib.sha256(value).hexdigest() for key, value in packages.items()}
             for key, data in packages.items():
@@ -120,6 +121,15 @@ esac
             state = {'nfqws2-keenetic': pair.OLD_CORE, 'nfqws2-keenetic-community': pair.BRIDGE}
             (opt / 'versions.json').write_text(json.dumps(state))
             (opt / 'injected-failure').write_text(failure)
+            if failure.startswith('panel-unpacked'):
+                (opt / 'lib/opkg/info').mkdir(parents=True)
+                (opt / 'lib/opkg/status').write_text(
+                    'Package: php8-cgi\nVersion: 8.4.27-1\n'
+                    'Architecture: mipsel-3.4\nStatus: install ok installed\nAuto-Installed: yes\n')
+                panel_list = opt / 'lib/opkg/info/nfqws2-keenetic-community.list'
+                panel_list.write_text(''.join(f'/{name}\n' for name in new_panel))
+                (opt / 'lib/opkg/status').chmod(0o644)
+                panel_list.chmod(0o644)
             if failure.startswith('sidecar-'):
                 (opt / 'etc/nfqws2/lists/user.list-opkg').write_bytes(b'owner sidecar\n' if failure == 'sidecar-owner' else b'old signed default list\n')
                 (opt / 'etc/nfqws2/lists/user.list-opkg').chmod(0o600)
@@ -128,8 +138,12 @@ esac
 import gzip,io,json,pathlib,sys,tarfile,subprocess,os,signal
 opt=pathlib.Path('/opt');a=sys.argv[1:];state=json.loads((opt/'versions.json').read_text())
 wants=json.loads((opt/'wants.json').read_text()) if (opt/'wants.json').exists() else {}
+failure=(opt/'injected-failure').read_text()
+panel='nfqws2-keenetic-community'
+unpacked=opt/'unpacked-panel'
 def emit(name):
- print('Package: '+name+'\\nVersion: '+state[name]+'\\nArchitecture: mipsel-3.4\\nStatus: '+wants.get(name,'install')+' ok installed\\n')
+ current='unpacked' if name==panel and unpacked.exists() else 'installed'
+ print('Package: '+name+'\\nVersion: '+state[name]+'\\nArchitecture: mipsel-3.4\\nStatus: '+wants.get(name,'install')+' ok '+current+'\\n')
 def read(path):
  with tarfile.open(path) as outer:
   control=tarfile.open(fileobj=io.BytesIO(outer.extractfile('control.tar.gz').read()))
@@ -143,11 +157,15 @@ if a[:1]==['status']:
 if 'remove' in a:
  names=a[a.index('remove')+1:]
  if '--noaction' in a:
-  if (opt/'injected-failure').read_text()=='panel-preinst-foreign-dep':print('Removing package unrelated from root...')
+  if failure in ['panel-preinst-foreign-dep','panel-unpacked-foreign-remove']:print('Removing package unrelated from root...')
   for name in names:print('Removing package '+name+' from root...')
  else:
   with (opt/'opkg-events').open('a') as log:log.write('normalize-remove '+','.join(names)+'\\n')
   for name in names:state.pop(name,None);wants.pop(name,None)
+  if panel in names and unpacked.exists():
+   for name in (opt/'lib/opkg/info/nfqws2-keenetic-community.list').read_text().splitlines():
+    pathlib.Path(name).unlink()
+   unpacked.unlink()
   (opt/'versions.json').write_text(json.dumps(state));(opt/'wants.json').write_text(json.dumps(wants))
  sys.exit(0)
 if 'install' not in a:sys.exit(90)
@@ -170,6 +188,10 @@ if dry:
    verb='Downgrading' if rollback else 'Upgrading'
    print(f'{verb} {name} on root from {state[name]} to {version}...')
  if failure=='foreign-plan':print('Installing unrelated (1.0) to root...')
+ if rollback and unpacked.exists():
+  name='unrelated' if failure=='panel-unpacked-unrelated-rollback' else 'php8-cgi'
+  print(name+' was autoinstalled and is now orphaned, removing.')
+  print('Removing package '+name+' from root...')
  sys.exit(0)
 normalizing=not rollback and all('1.3.3' in fields['Version'] for fields,files in items)
 with (opt/'opkg-events').open('a') as log:log.write(('rollback' if rollback else 'normalize-install' if normalizing else 'install')+'\\n')
@@ -193,6 +215,15 @@ for fields,files in items:
   target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(body);target.chmod(mode)
  state[name]=version;wants[name]='install';(opt/'versions.json').write_text(json.dumps(state));(opt/'wants.json').write_text(json.dumps(wants))
  print('Configuring '+name+'.')
+ if not rollback and name==panel and failure.startswith('panel-unpacked'):
+  unpacked.touch()
+  if failure=='panel-unpacked-foreign-intent':
+   meta=opt/'lib/opkg/status';meta.write_text(meta.read_text().replace('Auto-Installed: yes','Auto-Installed: no'))
+  if failure=='panel-unpacked-unexpected-list':
+   with (opt/'lib/opkg/info/nfqws2-keenetic-community.list').open('a') as f:f.write('/opt/etc/nfqws2/nfqws2.conf\\n')
+  if failure=='panel-unpacked-removal-hook':
+   (opt/'lib/opkg/info/nfqws2-keenetic-community.prerm').touch()
+  sys.exit(7)
  if not rollback and name=='nfqws2-keenetic' and failure=='parent-death':
   os.kill(os.getppid(),signal.SIGKILL);sys.exit(7)
  if rollback and failure=='restore-stage-exists':
@@ -238,7 +269,11 @@ if(RUNNING)NfqwsPlatform::run(['/opt/etc/init.d/S51nfqws2','start']);
 $api=new NfqwsKeeneticUpdate($store);
 try{
  $check=$api->check();$prepared=$api->prepare($check['candidate']['revision'],str_repeat('a',32));
- for($n=0;$n<500&&$prepared['state']==='preparing';$n++){usleep(20000);$prepared=(new AsusUpdateDispatch($store))->status($prepared['id']);}
+ for($n=0;$n<500&&$prepared['state']==='preparing';$n++){
+  usleep(20000);
+  try{$prepared=(new AsusUpdateDispatch($store))->status($prepared['id']);}
+  catch(RuntimeException $e){if($e->getMessage()!=='busy')throw $e;}
+ }
  if($prepared['state']!=='prepared'){echo json_encode(['job'=>$prepared]);exit;}
  if(DETACHED){
   file_put_contents(PUBLIC.'/keenetic-update.php','<?php exit(88);');
@@ -318,14 +353,18 @@ finally {NfqwsPlatform::run(['/opt/etc/init.d/S51nfqws2','stop']);}
         self.assertEqual(value['sidecar'], 'old signed default list\n')
         self.assertEqual(value['sidecar_mode'], 0o600)
 
-    def test_sidecar_preservation_rejects_owner_data_and_unknown_new_bytes(self):
-        for failure, expected in [('sidecar-owner', 'owner sidecar\n'), ('sidecar-unknown', 'old signed default list\n')]:
-            with self.subTest(failure=failure):
-                value = self.run_transaction(failure)
-                self.assertEqual(value['job']['state'], 'failed', value)
-                self.assertTrue(value['proofs']['rollback-result.json']['restored'])
-                self.assertEqual(value['sidecar'], expected)
-                self.assertEqual(value['sidecar_mode'], 0o600)
+    def test_preserves_owner_sidecar_replaced_by_the_signed_new_default(self):
+        value = self.run_transaction('sidecar-owner')
+        self.assertEqual(value['job']['state'], 'succeeded', value)
+        self.assertEqual(value['sidecar'], 'owner sidecar\n')
+        self.assertEqual(value['sidecar_mode'], 0o600)
+
+    def test_sidecar_preservation_rejects_unknown_new_bytes(self):
+        value = self.run_transaction('sidecar-unknown')
+        self.assertEqual(value['job']['state'], 'failed', value)
+        self.assertTrue(value['proofs']['rollback-result.json']['restored'])
+        self.assertEqual(value['sidecar'], 'old signed default list\n')
+        self.assertEqual(value['sidecar_mode'], 0o600)
 
     def test_pair_preflight_accepts_a_bounded_slow_router_without_changing_service(self):
         value = self.run_transaction('slow-plan')
@@ -375,6 +414,29 @@ finally {NfqwsPlatform::run(['/opt/etc/init.d/S51nfqws2','stop']);}
                 self.assertEqual(value['config'], 'owner config retained\n')
                 self.assertTrue(value['service']['service'])
                 self.assertEqual(value['guard'], 'allowed')
+
+    def test_failed_panel_postinst_restores_exact_pair_without_removing_auto_dependency(self):
+        value = self.run_transaction('panel-unpacked', running=False)
+        self.assertEqual(value['job']['code'], 'install_failed', value)
+        self.assertEqual(value['events'], ['install', 'normalize-remove nfqws2-keenetic-community', 'rollback'])
+        self.assertTrue(value['proofs']['rollback-result.json']['restored'])
+        self.assertEqual(value['versions'],
+                         {'nfqws2-keenetic': pair.OLD_CORE, 'nfqws2-keenetic-community': pair.BRIDGE})
+        self.assertEqual(value['config'], 'owner config retained\n')
+        self.assertEqual(value['list'], 'owner list retained\n')
+        self.assertFalse(value['service']['service'])
+        self.assertEqual(value['guard'], 'allowed')
+
+    def test_failed_panel_recovery_refuses_unverified_paths_and_foreign_changes(self):
+        for failure in ('panel-unpacked-foreign-remove', 'panel-unpacked-foreign-intent',
+                        'panel-unpacked-unexpected-list', 'panel-unpacked-removal-hook',
+                        'panel-unpacked-unrelated-rollback'):
+            with self.subTest(failure=failure):
+                value = self.run_transaction(failure, running=False)
+                self.assertEqual(value['job']['code'], 'recovery_required', value)
+                self.assertEqual(value['events'], ['install'])
+                self.assertFalse(value['service']['service'])
+                self.assertEqual(value['guard'], 'recovery_required')
 
     def test_new_factory_path_collision_preserves_owner_override_before_install(self):
         value = self.run_transaction(owner_new_blob=True)

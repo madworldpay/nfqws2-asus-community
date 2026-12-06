@@ -1,0 +1,81 @@
+{
+  "build": 112,
+  "engine": {
+    "asset": "zapret2-1.0.8-verified-build110.tar.gz",
+    "sha256": "8289190ab0cfd12a44eb02b1419dde06abd81adf94eb4916887ae9ed82e3a625",
+    "version": "1.0.8",
+    "commit": "93fbe9af8110107f44b70dba1ee956a0902f65b6",
+    "provider": "zapret2+fastpath",
+    "default_resources_provider": "nfqws2-keenetic",
+    "patches": {
+      "001-tls-reasm-fastpath.patch": "35ae3f6fcf52def6478b85933302a71a6b75d39c0613a49d14e285b5b4fd4633",
+      "002-zapret-1.0.8-fastpath-host-state.patch": "cec8f2570c2b3278da12b6abb91bc68c9b5f68d7c9e0a49d6bca93c9812b0579"
+    },
+    "members": {
+      "engine/arm": "0ac72fc3753e31c719040ffd0ee32621092785b5b9f8e32302bc210c81717d8e",
+      "engine/arm64": "906ace94c4b04838ab01ccd8bb6b4c40f1ee9be8092d4cebe637f974a9acd05f",
+      "engine/mips": "6409c42263c40c66b90acc4a1ccc886a591aa28ce355a70446d5bb56d483f445",
+      "engine/mipsel": "8a64f1b2497c1d5dc8b9e11f2a8a5ba74be1ff158affc87cad16eed4403f7ff3",
+      "engine/mips64": "3e57aade6401f7e57845fb7740927154579febb2bc6ed5c5487d3dfbc2e6ae06",
+      "engine/x86": "a49d22845ae303ccdf8f685b9253a83f32a8844021c84119059147dda35d6fd9",
+      "engine/x86_64": "aa871dd732bcf3565b70df3f9fb59da1a398f90af34c2f68e266567ddef61e53",
+      "lua/zapret-antidpi.lua": "ff6165a12d37915a98caef6462fe5bdd0138e567e447d1f65e33b5bb4e398424",
+      "lua/zapret-auto.lua": "030eb5e592438f47bc22d8f425f000f193649f80078aaebeb4e2f91622e9f4c6",
+      "lua/zapret-lib.lua": "79046853613128d8fcba19921a90ec91187f877ead6b893b155c1d7f7804e74e",
+      "lua/zapret-obfs.lua": "a6a3808d1dd21977aeae34603289b46e09dd8ebc4aef31ba6544224faaa2444b",
+      "lua/zapret-pcap.lua": "6866c37c92fbc62075accf94228da48af618c7f416edc682eba99b2196e05f45",
+      "lua/zapret-tests.lua": "82664cb50a751a531b63dce094ac03de5045b16b489e726ff32a9a1034811459"
+    }
+  },
+  "keenetic": {
+    "provider_version": "1.5.2",
+    "provider_commit": "648e65a77e1cb593312048ae07fd5e8c43889838",
+    "provider_source": "sources/provider152-source.tar.gz",
+    "provider_source_sha256": "4059b061d7e3802597d521ae36a060855d89fe417cb3dd34f374d5abf604ea7d",
+    "provider_inputs": {
+      "aarch64-3.10": "7d8713cddb77a9ceee753b07b392bcdc9c3e8f55c29dc3fe7d49e27a3f78c7ce",
+      "mips-3.4": "d5957e565273c52b68f8218f2de3cbbdaa64913033fb72f8a7ff71a46c54e431",
+      "mipsel-3.4": "74bb24e3ce9c47e327fb1d243aa770d0a89788aea3f9f44de19829c5d3c49812"
+    },
+    "core": "1.5.2+community112-1",
+    "panel": "1.5.2+b112-5",
+    "stock_web": "3.0.24"
+  },
+  "catalog": {
+    "flowseal_version": "2.0.0",
+    "flowseal_presets": 26,
+    "zemidala_presets": 88,
+    "community_signed_profiles": 31
+  },
+  "packages": {
+    "nfqws2-asus_1.3.2-asus6+b112_aarch64-3.10.ipk": "17ddf2e526a6114c87876ae5de55b1b59ea65085ab3f8c2012ab700516895192",
+    "nfqws2-asus_1.3.2-asus6+b112_armv7.ipk": "99c0c3b6224e42bfdf70ccd3dceb5e776adeb8b3ecf81983e9a062676d5d7736",
+    "nfqws2-keenetic-community_1.5.2+b112-5_aarch64-3.10.ipk": "a9b02eb184b0a21365ae53005223457bc26203083bf826bc1eaf862ad8f849fc",
+    "nfqws2-keenetic-community_1.5.2+b112-5_mips-3.4.ipk": "e1a08a95252a7ad7de9074fcfa353b00a310185379542fd11764f7c469a6d06d",
+    "nfqws2-keenetic-community_1.5.2+b112-5_mipsel-3.4.ipk": "5ba87ca6c6605da3bdf4f9d82c7fc266ae4c0493b41ce540345eb0ddf5f2dd6b",
+    "nfqws2-keenetic_1.5.2+community112-1_aarch64-3.10.ipk": "5909d3e13c737c2e58f17127b85e5a84cd5195a1dcdc7a870bcb3372912d89c4",
+    "nfqws2-keenetic_1.5.2+community112-1_mips-3.4.ipk": "5bbe30407e171a12ea2b64168a5f43145a3d5752feebb74510d3500824b97be1",
+    "nfqws2-keenetic_1.5.2+community112-1_mipsel-3.4.ipk": "099af808a5faa0d04bc0d08c8bf0042f42d17241ea8c93431d42864e812aaff5",
+    "nfqws2-native_1.3.2-112_aarch64_cortex-a53.ipk": "25e864825badea5109814efb7e81ac3147a783e066b1bbb379b4a8d7cf9dcee2",
+    "nfqws2-native_1.3.2-112_arm_cortex-a15_neon-vfpv4.ipk": "a0f07aadf2d6e817d5f836b4b0062707660b40ff9c5a6acff387ec42063ce34e",
+    "nfqws2-native_1.3.2-112_arm_cortex-a7_neon-vfpv4.ipk": "e1b93d7d4ceadd81780c5c42b430632ab55cd60cdf5cab9114e1226bc33aebc6",
+    "nfqws2-native_1.3.2-112_arm_cortex-a9.ipk": "123773c6bfbab86b1d8b507d57e70ae5b1c257c905722434500aecf5b22b89cf",
+    "nfqws2-native_1.3.2-112_i386_pentium4.ipk": "600fc67c6efa6be843e9babe4658d011c099d07a063c4fc42c32839acced4664",
+    "nfqws2-native_1.3.2-112_mips64_octeonplus.ipk": "4527bd6ae9a8576bef45bee8b328f2f826248d725920046b4f99e431bc3ae72c",
+    "nfqws2-native_1.3.2-112_mips_24kc.ipk": "c3eb48d37fb80d20a3d8321c6d494015df6bf02da9046903f09bc03dec72f1b7",
+    "nfqws2-native_1.3.2-112_mipsel_24kc.ipk": "cd4e01abc385161442002e077b5641fb1ea66f540d8e0f67a753e40d6ef324c4",
+    "nfqws2-native_1.3.2-112_mipsel_74kc.ipk": "59de57fe46f2aaff21c9db54763c4da4ae6cc5fee1949694875fd2e2ecbbd236",
+    "nfqws2-native_1.3.2-112_x86_64.ipk": "4b4349124ffa1c82d07d2ef9eb5772a5d63a02261011e6423c3c86ad10646d3f",
+    "nfqws2-native_1.3.2-r112_aarch64_cortex-a53.apk": "0e78910eb04826162f44894f05103f63f11273333b70865ed310ece81a301e46",
+    "nfqws2-native_1.3.2-r112_arm_cortex-a15_neon-vfpv4.apk": "d194f8579e988469ec749e7070b0ebeee65d205221d8b869979941a349b67dea",
+    "nfqws2-native_1.3.2-r112_arm_cortex-a7_neon-vfpv4.apk": "ca834b2e7ee071d8863b140c9cf230c8b92c785b2873f326e631b3fb0dc9d542",
+    "nfqws2-native_1.3.2-r112_arm_cortex-a9.apk": "846d19bc6920f49fdbf6c005222928567bb208c6d3173a83faca47df01043731",
+    "nfqws2-native_1.3.2-r112_i386_pentium4.apk": "2e56b8fbbd00c369529512f3c24b9616b707ed248c94e13b8b8fd21bf5f08eb4",
+    "nfqws2-native_1.3.2-r112_mips64_octeonplus.apk": "f2b0b1c2e2d831189b6bef8b40ebb12110a50f61701995607cfac003f80441dc",
+    "nfqws2-native_1.3.2-r112_mips_24kc.apk": "00d4d3786c7cadd8e38c6923d35d022c252daadd7775ccd001454a0839c9dc68",
+    "nfqws2-native_1.3.2-r112_mipsel_24kc.apk": "a8ba39ea8c9877a6a8bc0f57c05f0cfe0daaacd8a073933b7b1c7ec6309d01ab",
+    "nfqws2-native_1.3.2-r112_mipsel_74kc.apk": "985473d2450fe3cb6d6c67930b41b1fa270861a6f6cf39eb29ac6cada87d2d0f",
+    "nfqws2-native_1.3.2-r112_x86_64.apk": "4c650d551c7cb1cbe846f6b9a19a3075fcaeef94df4b8d12650abdfb81dae274"
+  },
+  "asus_smartdns_source_inventory": "metadata/asus-smartdns-build112.json"
+}

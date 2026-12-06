@@ -3,6 +3,7 @@ require_once __DIR__.'/openwrt-update-manifest.php';
 require_once __DIR__.'/openwrt-update-manager.php';
 require_once __DIR__.'/openwrt-update-snapshot.php';
 require_once __DIR__.'/openwrt-apk-trust.php';
+require_once __DIR__.'/openwrt-update-staged.php';
 
 /** Native preparation is read-only with respect to services and installed packages. */
 final class NfqwsOpenWrtUpdatePrepare implements NfqwsUpdatePreparation
@@ -15,7 +16,13 @@ final class NfqwsOpenWrtUpdatePrepare implements NfqwsUpdatePreparation
             'ram_free'=>disk_free_space($this->store->path()),'runtime_bytes'=>16777216,'root'=>'/'];
     }
     private function source():AsusUpdateSource
-    {return $this->source??new AsusGithubUpdateSource(0,'/etc/ssl/certs/ca-certificates.crt',['metadata'=>15,'download'=>180],'openwrt');}
+    {
+        if ($this->source !== null) return $this->source;
+        $path = $this->store->path(NfqwsOpenWrtStagedUpdateSource::DIRECTORY);
+        clearstatcache(true, $path);
+        if (@lstat($path) !== false) return new NfqwsOpenWrtStagedUpdateSource($this->store);
+        return new AsusGithubUpdateSource(0,'/etc/ssl/certs/ca-certificates.crt',['metadata'=>15,'download'=>180],'openwrt');
+    }
     public function key():string
     {
         if($this->publicKey!==null)return $this->publicKey;$p=($this->options['resources']??'/usr/share/nfqws2').'/update-release-key.pem';

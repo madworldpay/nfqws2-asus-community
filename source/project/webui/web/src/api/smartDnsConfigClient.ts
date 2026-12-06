@@ -1,5 +1,12 @@
 import { DpiError, request } from '@/api/dpiClient';
-import type { DnsPreview, Profile } from '@/api/smartDnsProfile';
+import { isSmartDnsLayout, type SmartDnsLayout } from '@/api/smartDnsLayout';
+import {
+  canonicalDnsCacheWarmupDomains,
+  dnsCacheWarmupDomains,
+  withDnsCacheWarmupDomains,
+  type DnsPreview,
+  type Profile,
+} from '@/api/smartDnsProfile';
 
 export type ConfigStatus = {
   schema_version: 1;
@@ -22,6 +29,27 @@ export type ConfigStatus = {
   checks: { ok: boolean; code?: string }[];
   conflicts: string[];
 };
+export type SmartDnsLiveCapability = {
+  schema_version: 1;
+  active_profile_hash: string;
+  runtime_request_id?: string;
+};
+export type SmartDnsLiveOperation = {
+  schema_version: 1;
+  state:
+    | 'validating'
+    | 'preview_ready'
+    | 'applying'
+    | 'applied'
+    | 'failed'
+    | 'rolled_back'
+    | 'conflict';
+  request_id: string;
+  preview_id: string | null;
+  profile_hash: string;
+  active_profile_hash: string;
+  code: string | null;
+};
 export type Checkup = {
   schema_version: 1;
   items: {
@@ -42,6 +70,11 @@ export type ConfigView = {
   status: ConfigStatus;
   draft: Profile | null;
   active_profile: Profile | null;
+  layout?: SmartDnsLayout;
+  warmup_supported?: true;
+  live_capability?: SmartDnsLiveCapability;
+  live_operation?: SmartDnsLiveOperation;
+  live_retryable_request_id?: string;
   resume_code?: string | null;
   confirmed_profile?: Profile | null;
   routing?: 'managed' | 'external' | 'unknown' | 'inactive';
@@ -56,6 +89,40 @@ export type ConfigView = {
 };
 const ID = /^[a-f0-9]{32}$/;
 const HASH = /^[a-f0-9]{64}$/;
+function isLiveCapability(value: unknown): value is SmartDnsLiveCapability {
+  const c = value as SmartDnsLiveCapability;
+  return (
+    c?.schema_version === 1 &&
+    typeof c.active_profile_hash === 'string' &&
+    HASH.test(c.active_profile_hash)
+  );
+}
+function isLiveOperation(value: unknown): value is SmartDnsLiveOperation {
+  const op = value as SmartDnsLiveOperation;
+  return (
+    op?.schema_version === 1 &&
+    [
+      'validating',
+      'preview_ready',
+      'applying',
+      'applied',
+      'failed',
+      'rolled_back',
+      'conflict',
+    ].includes(op.state) &&
+    typeof op.request_id === 'string' &&
+    ID.test(op.request_id) &&
+    (op.preview_id === null
+      ? op.state !== 'preview_ready'
+      : typeof op.preview_id === 'string' && ID.test(op.preview_id)) &&
+    typeof op.profile_hash === 'string' &&
+    HASH.test(op.profile_hash) &&
+    typeof op.active_profile_hash === 'string' &&
+    HASH.test(op.active_profile_hash) &&
+    (op.code === null ||
+      (typeof op.code === 'string' && /^[a-z0-9_]{1,64}$/.test(op.code)))
+  );
+}
 function status(v: unknown): ConfigStatus {
   const s = v as ConfigStatus;
   if (
@@ -107,6 +174,21 @@ export async function getSmartDnsConfigStatus(
 ): Promise<ConfigView> {
   const c = (await call(csrf, 'smartdnsconfigstatus')) as ConfigView;
   status(c?.status);
+  if (c.layout !== undefined && !isSmartDnsLayout(c.layout))
+    throw new DpiError('invalid_response');
+  if (c.warmup_supported !== true) delete c.warmup_supported;
+  if (!isLiveCapability(c.live_capability)) delete c.live_capability;
+  else if (
+    typeof c.live_capability.runtime_request_id !== 'string' ||
+    !ID.test(c.live_capability.runtime_request_id)
+  )
+    delete c.live_capability.runtime_request_id;
+  if (!isLiveOperation(c.live_operation)) delete c.live_operation;
+  if (
+    c.live_operation?.state !== 'applying' ||
+    c.live_retryable_request_id !== c.live_operation.request_id
+  )
+    delete c.live_retryable_request_id;
   return c;
 }
 
@@ -116,6 +198,21 @@ export const smartDnsConfigQuery = (csrf: string) => ({
   staleTime: 0,
   retry: false as const,
 });
+
+export function smartDnsVerifiedActiveHash(view: ConfigView): string | null {
+  const hash = view.status.active_profile_hash;
+  return view.status.state === 'confirmed' &&
+    typeof hash === 'string' &&
+    HASH.test(hash) &&
+    view.routing === 'managed' &&
+    view.active_profile?.schema_version === 1 &&
+    Array.isArray(view.active_profile.upstreams) &&
+    view.active_profile.upstreams.length > 0 &&
+    Array.isArray(view.active_profile.records) &&
+    !view.resume_code
+    ? hash
+    : null;
+}
 
 export function smartDnsConnectionState(view?: ConfigView) {
   if (view?.keenetic_runtime) return view.keenetic_runtime;
@@ -152,12 +249,50 @@ export async function switchKeeneticSmartDns(
 export async function saveSmartDnsDraft(
   csrf: string,
   profile: Profile,
+  keepWarmupDomains = false,
 ): Promise<string> {
+  const warmup = profile.performance?.cache_warmup_domains;
+  const draft =
+    warmup === undefined
+      ? profile
+      : withDnsCacheWarmupDomains(
+          profile,
+          keepWarmupDomains ? dnsCacheWarmupDomains(profile) : [],
+        );
   const c = (await call(csrf, 'smartdnsdraft', {
-    profile: JSON.stringify(profile),
+    profile: JSON.stringify(draft),
   })) as { profile_hash: string };
   if (!HASH.test(c?.profile_hash ?? '')) throw new DpiError('invalid_response');
   return c.profile_hash;
+}
+export async function saveSmartDnsCacheWarmup(
+  csrf: string,
+  activeHash: string,
+  runtimeRequestId: string,
+  domains: string[],
+): Promise<{ profile_hash: string; domains: string[] }> {
+  const saved = (await call(csrf, 'smartdnscachewarmup', {
+    active_profile_hash: activeHash,
+    runtime_request_id: runtimeRequestId,
+    domains: JSON.stringify(domains),
+  })) as { profile_hash: string; domains: string[] };
+  if (
+    saved?.profile_hash !== activeHash ||
+    JSON.stringify(saved.domains) !==
+      JSON.stringify(canonicalDnsCacheWarmupDomains(domains))
+  )
+    throw new DpiError('invalid_response');
+  return saved;
+}
+export async function saveSmartDnsLayout(
+  csrf: string,
+  layout: SmartDnsLayout,
+): Promise<SmartDnsLayout> {
+  const c = (await call(csrf, 'smartdnslayout', {
+    layout: JSON.stringify(layout),
+  })) as { layout?: unknown };
+  if (!isSmartDnsLayout(c?.layout)) throw new DpiError('invalid_response');
+  return c.layout;
 }
 export async function validateSmartDnsDraft(
   csrf: string,
@@ -175,9 +310,10 @@ export async function getSmartDnsPreview(
   csrf: string,
   id: string,
 ): Promise<DnsPreview> {
-  const p = (await call(csrf, 'smartdnspreview', {
-    preview_id: id,
-  })) as DnsPreview;
+  return preview(await call(csrf, 'smartdnspreview', { preview_id: id }));
+}
+function preview(value: unknown): DnsPreview {
+  const p = value as DnsPreview;
   if (
     !p ||
     p.schema_version !== 1 ||
@@ -192,6 +328,87 @@ export async function getSmartDnsPreview(
   )
     throw new DpiError('invalid_response');
   return p;
+}
+export async function getSmartDnsLivePreview(
+  csrf: string,
+  id: string,
+  activeHash: string,
+): Promise<DnsPreview> {
+  const result = preview(
+    await call(csrf, 'smartdnslivepreview', {
+      preview_id: id,
+      active_profile_hash: activeHash,
+    }),
+  );
+  if (result.id !== id) throw new DpiError('invalid_response');
+  return result;
+}
+
+function liveOperation(
+  value: unknown,
+  id: string,
+  profileHash: string,
+  activeHash: string,
+): SmartDnsLiveOperation {
+  if (
+    !isLiveOperation(value) ||
+    value.request_id !== id ||
+    value.profile_hash !== profileHash ||
+    value.active_profile_hash !== activeHash
+  )
+    throw new DpiError('invalid_response');
+  return value;
+}
+export async function validateSmartDnsLiveDraft(
+  csrf: string,
+  id: string,
+  profileHash: string,
+  activeHash: string,
+): Promise<SmartDnsLiveOperation> {
+  return liveOperation(
+    await call(csrf, 'smartdnslivevalidate', {
+      request_id: id,
+      profile_hash: profileHash,
+      active_profile_hash: activeHash,
+    }),
+    id,
+    profileHash,
+    activeHash,
+  );
+}
+export async function applySmartDnsLivePreview(
+  csrf: string,
+  id: string,
+  p: DnsPreview,
+  activeHash: string,
+): Promise<SmartDnsLiveOperation> {
+  return liveOperation(
+    await call(csrf, 'smartdnsliveapply', {
+      request_id: id,
+      preview_id: p.id,
+      profile_hash: p.profile_hash,
+      baseline_hash: p.baseline_hash,
+      active_profile_hash: activeHash,
+    }),
+    id,
+    p.profile_hash,
+    activeHash,
+  );
+}
+export async function retrySmartDnsLiveApply(
+  csrf: string,
+  operation: SmartDnsLiveOperation,
+): Promise<SmartDnsLiveOperation> {
+  if (operation.state !== 'applying') throw new DpiError('invalid_request');
+  const result = liveOperation(
+    await call(csrf, 'smartdnsliveretry', { request_id: operation.request_id }),
+    operation.request_id,
+    operation.profile_hash,
+    operation.active_profile_hash,
+  );
+  if (result.state !== 'applying' || result.preview_id !== operation.preview_id)
+    throw new DpiError('invalid_response');
+  return result;
 }
 export async function applySmartDnsPreview(
   csrf: string,

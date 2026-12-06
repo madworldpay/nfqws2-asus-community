@@ -23,6 +23,7 @@ final class AsusUpdateSettingsIndex
     {
         $config = in_array($relative, [
             'etc/nfqws-asus-web/auth.json',
+            'etc/nfqws-asus-web/smartdns/layout.json',
             'etc/nfqws-asus-web/support-relay.json',
             'etc/nfqws-asus-web/update-channel.json',
         ], true);

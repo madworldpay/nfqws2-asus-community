@@ -20,6 +20,7 @@ export function usePackageUpdates(
   allowed: boolean,
   open: boolean,
   deferCheck = false,
+  beforeReload?: (operation: PackageOperation) => void,
 ) {
   const client = useQueryClient();
   const enabled = allowed && !!csrf;
@@ -254,9 +255,10 @@ export function usePackageUpdates(
       prepareRequest.current.resolved = true;
     if (op?.state === 'succeeded' && initiated.current === op.id) {
       initiated.current = null;
+      beforeReload?.(op);
       void API.invalidateStatus().then(() => window.location.reload());
     }
-  }, [op]);
+  }, [beforeReload, op]);
   const perform = async (action: () => Promise<PackageOperation>) => {
     if (mutating.current) return;
     const epoch = generation.current;

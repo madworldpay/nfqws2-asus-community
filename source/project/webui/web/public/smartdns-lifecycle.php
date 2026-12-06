@@ -81,8 +81,51 @@ final class AsusSmartDnsLifecycle
             }
         } while (true);
     }
+
+    private static function ownsIntent(array $job,array $intent): bool
+    {
+        return $job['profile_hash']===$intent['profile_hash'] &&
+            ($job['request_id']===$intent['source_request_id'] ||
+                (($job['profile_source']??null)==='confirmed' &&
+                    ($job['source_request_id']??null)===$intent['source_request_id'] &&
+                    ($job['engine_sha']??null)===$intent['engine_sha']));
+    }
+    /** A configuration-only preview is retryable only if this attempt proved
+     * the exact consent-bound validation returned a real, negative DNS check. */
+    private function unchangedDnsRefusal(array $refusal,array $intent,string $boot): bool
+    {
+        try {
+            ['job'=>$job,'preview'=>$preview,'previous'=>$previous,'native'=>$native]=$refusal;
+            if ($job===null || $job['state']!=='preview_ready' || ($job['boot']??null)!==$boot || $job['backup_id']!==null ||
+                ($job['profile_source']??null)!=='confirmed' || !self::ownsIntent($job,$intent) ||
+                $job['request_id']!==($preview['validation_request_id']??null) || $job['preview_id']!==$preview['id'] ||
+                $job['baseline_hash']!==$preview['baseline_hash'] || !is_array($preview['checks']??null) ||
+                ($job['checks']??null)!==$preview['checks']) return false;
+            if (($native!==null && ($native['phase']!=='rolled_back' || $native['profile_hash']!==$intent['profile_hash'])) ||
+                ($previous!==null && (!self::ownsIntent($previous,$intent) ||
+                    !in_array($previous['state'],['rolled_back','preview_ready','failed'],true) ||
+                    ($this->store->receipt($previous['request_id'])['job']??null)!==$previous)) ||
+                ($previous===null && $native!==null) ||
+                (($previous['state']??null)==='rolled_back' && $native!==null && $native['request_id']!==$previous['request_id'])) return false;
+            $checks=$preview['checks'];$check=$checks[0]??[];
+            if (count($checks)!==1 || ($check['stage']??null)!=='profile' || ($check['name']??null)!=='example.com' ||
+                ($check['ok']??null)!==false || !array_key_exists('server_id',$check) || $check['server_id']!==null ||
+                !array_key_exists('transport',$check) || !in_array($check['transport'],[null,'udp'],true) ||
+                ($check['answers']??null)!==[] || !in_array($check['code']??null,[null,'no_address'],true)) return false;
+            $view=$this->store->view();
+            return $this->store->intent()===$intent && ($this->installer->installedArtifact()['sha256']??null)===$intent['engine_sha'] &&
+                $this->backend->state()===$native && $view['job']===$job && $view['active']===null &&
+                !in_array($view['live_operation']['state']??null,['validating','applying','conflict'],true) &&
+                $this->store->preview($preview['id'])===$preview;
+        } catch (Throwable $e) {return false;}
+    }
+    private function bootPause(int $attempt): void
+    {
+        if (isset($this->deps['boot_pause'])) ($this->deps['boot_pause'])($attempt*2);
+        else sleep($attempt*2);
+    }
     /** One bounded, private latest outcome, with no profile or resolver data. */
-    private function recordBoot(int $attempt,string $boot,array $result): void
+    private function recordBoot(int $attempt,string $boot,array $result,array $intent,bool $terminal): void
     {
         $root=$this->store->directory(false);
         if ($root===null) throw new RuntimeException('storage_unavailable');
@@ -92,7 +135,12 @@ final class AsusSmartDnsLifecycle
         $state=$result['state']??'failed';$code=$result['code']??null;
         if (!in_array($state,['starting','idle','validating','preview_ready','applying','awaiting_confirmation','confirmed','rolling_back','rolled_back','failed','conflict','action_required'],true)) $state='failed';
         if ($code!==null && (!is_string($code) || !preg_match('/^[a-z][a-z0-9_]{0,63}$/D',$code))) $code='unavailable';
-        $raw=json_encode(['attempt'=>$attempt,'state'=>$state,'code'=>$code,'boot'=>$boot],JSON_THROW_ON_ERROR)."\n";
+        $uptime=(float)explode(' ',file_get_contents('/proc/uptime'))[0];
+        $raw=json_encode([
+            'attempt'=>$attempt,'state'=>$state,'code'=>$code,'boot'=>$boot,'recorded_uptime'=>$uptime,
+            // Standalone diagnostics must not match an old updater's global receipt lookup.
+            'consent_receipt'=>AsusSmartDnsStore::resumeReceipt($intent),'terminal'=>$terminal,
+        ],JSON_THROW_ON_ERROR)."\n";
         $tmp=$root.'/.boot-'.bin2hex(random_bytes(12));$mask=umask(0077);
         try {$file=@fopen($tmp,'xb');}finally {umask($mask);}
         if (!is_resource($file)) throw new RuntimeException('storage_unavailable');
@@ -108,6 +156,10 @@ final class AsusSmartDnsLifecycle
      * bounded series. Manual resume deliberately remains a single attempt. */
     public function resumeBoot(): array
     {
+        if ($this->backend instanceof AsusSmartDnsNativeBackend) {
+            $cold=$this->backend->coldStock();
+            if ($cold!==null) $this->store->settleColdStock($cold);
+        }
         $intent=$this->store->intent();
         if ($intent===null) return ['state'=>'idle','code'=>null];
         $boot=trim((string)@file_get_contents('/proc/sys/kernel/random/boot_id',false,null,0,65));
@@ -115,22 +167,22 @@ final class AsusSmartDnsLifecycle
         $origin=$this->store->transaction();$native=$this->backend->state();$active=$this->store->active();
         if ($active!==null && $active['profile_hash']!==$intent['profile_hash']) return ['state'=>'action_required','code'=>'stale_state'];
         $oldRestore=$origin!==null && $native!==null && in_array($origin['state'],['confirmed','conflict'],true)
-            && $origin['request_id']===$intent['source_request_id'] && $origin['profile_hash']===$intent['profile_hash']
+            && self::ownsIntent($origin,$intent)
             && ($origin['boot']??null)!==$boot && ($origin['boot']??null)===$native['boot_id']
             && $native['request_id']===$origin['request_id'] && $native['profile_hash']===$intent['profile_hash'];
         // Reuse the existing native boot budget: four attempts, waits 2/4/6s.
         // Every operation inside resume has its own bounded deadline.
+        $dnsRetry=null;
         for ($attempt=1;$attempt<=4;$attempt++) {
             if ($this->store->intent()!==$intent) return ['state'=>'action_required','code'=>'stale_state'];
-            $this->recordBoot($attempt,$boot,['state'=>'starting','code'=>null]);
-            $error=null;
-            try {$result=$this->resume();}
+            $this->recordBoot($attempt,$boot,['state'=>'starting','code'=>null],$intent,false);
+            $error=null;$refusal=is_callable([$this->backend,'resumeStockHealthy'])?[]:null;
+            try {$result=$this->resumeAttempt($refusal,$dnsRetry);}
             catch (Throwable $e) {$error=$e;$result=['state'=>'failed','code'=>$e->getMessage()];}
             $outcome=$result;
             if (($result['state']??null)==='conflict' && method_exists($this->backend,'restoreFailure') && $this->backend->restoreFailure()==='dns_restart_failed') $outcome['code']='dns_restart_failed';
-            $this->recordBoot($attempt,$boot,$outcome);
-            $retry=false;
-            if ($attempt<4 && $this->store->intent()===$intent) {
+            $retry=false;$paused=false;
+            if ($attempt<4 && $dnsRetry===null && $this->store->intent()===$intent) {
                 $job=$this->store->transaction();$current=$this->backend->state();
                 // This is a retry of restoring the consent-bound previous boot,
                 // never of a new DNS switch. Inspect the native outcome because
@@ -147,46 +199,69 @@ final class AsusSmartDnsLifecycle
                     $priorNative=$current===null ? $native===null : $native!==null && $current['phase']==='rolled_back'
                         && $current['request_id']===$native['request_id'] && $current['profile_hash']===$native['profile_hash'] && $current['boot_id']===$native['boot_id'];
                     $priorJob=$job===null ? $origin===null : $job['profile_hash']===$intent['profile_hash']
-                        && (($job['request_id']===$intent['source_request_id'] && $job['state']==='rolled_back')
+                        && ((self::ownsIntent($job,$intent) && $job['state']==='rolled_back')
                             || (in_array($job['state'],['failed','preview_ready'],true) && $job['backup_id']===null
                                 && ($job['profile_source']??null)==='confirmed' && ($job['source_request_id']??null)===$intent['source_request_id']
                                 && ($job['engine_sha']??null)===$intent['engine_sha']));
                     $retry=$priorNative && $priorJob;
                 }
+                elseif ($error!==null && ($result['code']??null)==='dns_validation_failed' && $refusal &&
+                    $this->unchangedDnsRefusal($refusal,$intent,$boot)) {
+                    $this->bootPause($attempt);$paused=true;
+                    $retry=$this->unchangedDnsRefusal($refusal,$intent,$boot) &&
+                        $this->backend->resumeStockHealthy($refusal['preview']['baseline_hash']) &&
+                        $this->unchangedDnsRefusal($refusal,$intent,$boot);
+                    if ($retry) $dnsRetry=['job'=>$refusal['job'],'preview'=>$refusal['preview']];
+                }
             }
+            $this->recordBoot($attempt,$boot,$outcome,$intent,!$retry);
             if (!$retry) {if ($error!==null) throw $error;return $result;}
-            if (isset($this->deps['boot_pause'])) ($this->deps['boot_pause'])($attempt*2);
-            else sleep($attempt*2);
+            if (!$paused) $this->bootPause($attempt);
         }
         throw new RuntimeException('invalid_state');
     }
     /** Resume only prior explicit consent, same engine, and a freshly tested profile. */
     public function resume(): array
+    { return $this->resumeAttempt(); }
+
+    private function resumeAttempt(?array &$refusal=null,?array $retry=null): array
     {
         $intent=$this->store->intent();
         if ($intent===null) return ['state'=>'idle','code'=>null];
         $installed=$this->installer->installedArtifact();
         if ($installed===null || !hash_equals($intent['engine_sha'],$installed['sha256'])) return ['state'=>'action_required','code'=>'engine_changed'];
         $job=$this->store->transaction();$connection=new AsusSmartDnsConnection($this->store,$this->backend->dependencies());
-        if ($this->backend->healthy() && ($job['state']??null)==='confirmed') return $job['profile_hash']===$intent['profile_hash']?['state'=>'confirmed','code'=>null]:['state'=>'action_required','code'=>'stale_state'];
+        if ($this->backend->healthy() && ($job['state']??null)==='confirmed') {
+            if ($job['profile_hash']!==$intent['profile_hash']) return ['state'=>'action_required','code'=>'stale_state'];
+            return match ($this->backend->forwarding()) {
+                'managed'=>['state'=>'confirmed','code'=>null],
+                'external'=>['state'=>'action_required','code'=>'routing_lost'],
+                default=>['state'=>'action_required','code'=>'routing_unknown'],
+            };
+        }
         if ($job!==null && in_array($job['state'],['confirmed','conflict'],true)) {
-            if ($job['request_id']!==$intent['source_request_id'] || $job['profile_hash']!==$intent['profile_hash']) return ['state'=>'action_required','code'=>'stale_state'];
+            if (!self::ownsIntent($job,$intent)) return ['state'=>'action_required','code'=>'stale_state'];
             $restored=$connection->rollback($job['request_id']);
             if ($restored['state']!=='rolled_back') return $restored;
         }
         $jobs=new AsusSmartDnsConfigJobs($this->store,$this->backend,$this->deps['jobs_deps']??[]);$jobs->reconcile();
         if ($jobs->blocksUpdate() || $this->store->active()!==null) return ['state'=>'action_required','code'=>'busy'];
+        $previous=$refusal===null?null:$this->store->transaction();
+        $native=$refusal===null?null:$this->backend->state();
         // Saved consent is independent of an imported or unfinished draft.
         // Its journal binding is checked again at publication and application.
         $hash=$intent['profile_hash'];$id=bin2hex(random_bytes(16));
-        if (isset($this->deps['validate'])) ($this->deps['validate'])($id,$hash,'confirmed');
-        else $jobs->start($id,$hash,'confirmed');
+        if (isset($this->deps['validate'])) ($this->deps['validate'])($id,$hash,'confirmed',$retry);
+        else $jobs->start($id,$hash,'confirmed',$retry);
         $end=hrtime(true)+155000000000;
         do {$status=self::readStatus(fn()=>$jobs->status(),$end);if ($status['request_id']!==$id || $status['state']!=='validating') break;usleep(100000);} while (hrtime(true)<$end);
         if ($status['request_id']!==$id) return ['state'=>'action_required','code'=>'stale_state'];
         if ($status['state']!=='preview_ready') return $status;
         $jobs->awaitValidationRelease($status['preview_id']);
         $preview=$this->store->preview($status['preview_id']);
+        if ($refusal!==null && $preview['dns_answered']===false) {
+            $refusal=['job'=>$this->store->transaction(),'preview'=>$preview,'previous'=>$previous,'native'=>$native];
+        }
         $applied=$connection->apply(bin2hex(random_bytes(16)),$preview['id'],$hash,$preview['baseline_hash'],'confirmed');
         if ($applied['state']!=='awaiting_confirmation') return $applied;
         $confirmed=$connection->confirm($applied['request_id']);

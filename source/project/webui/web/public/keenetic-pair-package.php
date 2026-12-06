@@ -42,6 +42,26 @@ final class NfqwsKeeneticPairPackage
 
     public static function inventory(string $path, string $name, string $version, string $arch, ?string $core = null): array
     {
+        $sources = null;
+        return self::scan($path, $name, $version, $arch, $core, $sources);
+    }
+
+    public static function bootstrapFilename(string $name): ?string
+    {
+        if ($name === 'lib/nfqws2-asus/keenetic-pair-bootstrap.php') return 'pair-bootstrap.php';
+        return preg_match('~^share/nfqws-asus-web/(platform-profile\.json|[A-Za-z0-9_][A-Za-z0-9_.-]*\.php)$~D',
+            $name, $match) ? $match[1] : null;
+    }
+
+    public static function bootstrapPayload(string $path, string $version, string $arch, string $core): array
+    {
+        $sources = [];
+        self::scan($path, 'nfqws2-keenetic-community', $version, $arch, $core, $sources);
+        return $sources;
+    }
+
+    private static function scan(string $path, string $name, string $version, string $arch, ?string $core, ?array &$sources): array
+    {
         $control = AsusUpdatePackage::nativeControl($path);
         if (($control['Package'] ?? null) !== $name || ($control['Version'] ?? null) !== $version
             || ($control['Architecture'] ?? null) !== $arch
@@ -62,7 +82,7 @@ final class NfqwsKeeneticPairPackage
                 if ($h['name'] === 'data.tar.gz') {$found = true;break;}
             }
             if (!$found || !fflush($out)) throw new RuntimeException('invalid_package');
-            fclose($out);$out = null;$data = gzopen($temporary, 'rb');$files = [];$seen = [];$total = 0;
+            fclose($out);$out = null;$data = gzopen($temporary, 'rb');$files = [];$seen = [];$total = 0;$sourceBytes = 0;
             for ($n = 0; $n < 16384; $n++) {
                 $h = self::header(self::read($data, 512));
                 if ($h === null) {if ($files === []) throw new RuntimeException('invalid_package');ksort($files);return $files;}
@@ -74,10 +94,23 @@ final class NfqwsKeeneticPairPackage
                 }
                 $seen[$file] = true;if ($h['directory']) continue;
                 $total += $h['size'];if ($total > 134217728) throw new RuntimeException('invalid_package');
+                $relative = substr($file, 4);
+                $source = $sources !== null ? self::bootstrapFilename($relative) : null;
+                if ($source !== null) {
+                    $sourceBytes += $h['size'];
+                    if (isset($sources[$source]) || ($h['mode'] & 0022) !== 0 || $h['size'] < 1
+                        || $h['size'] > 4194304 || $sourceBytes > 33554432) throw new RuntimeException('runtime_limit');
+                    $sources[$source] = '';
+                }
                 $hash = hash_init('sha256');
-                for ($left = $h['size']; $left > 0;) {$part = self::read($data, min(65536, $left));hash_update($hash, $part);$left -= strlen($part);}
+                for ($left = $h['size']; $left > 0;) {
+                    $part = self::read($data, min(65536, $left));
+                    hash_update($hash, $part);
+                    if ($source !== null) $sources[$source] .= $part;
+                    $left -= strlen($part);
+                }
                 if ($h['size'] % 512) self::read($data, 512 - $h['size'] % 512);
-                $files[substr($file, 4)] = ['mode' => $h['mode'], 'size' => $h['size'], 'sha256' => hash_final($hash)];
+                $files[$relative] = ['mode' => $h['mode'], 'size' => $h['size'], 'sha256' => hash_final($hash)];
             }
             throw new RuntimeException('invalid_package');
         } finally {

@@ -43,7 +43,8 @@ final class AsusSmartDnsHook
     private static function serviceRoute(string $value): bool
     {
         if (!preg_match('~^/[A-Za-z0-9_-]{1,63}/((?:[0-9]{1,3}\.){3}[0-9]{1,3})$~D',$value,$m)) return false;
-        return filter_var($m[1],FILTER_VALIDATE_IP,FILTER_FLAG_IPV4)!==false && !str_starts_with($m[1],'127.') && $m[1]!=='0.0.0.0';
+        $address=inet_pton($m[1]);
+        return $address!==false && strlen($address)===4 && !str_starts_with($m[1],'127.') && $m[1]!=='0.0.0.0';
     }
     /** Retain only service rules tied to a real default in the same native file. */
     public static function nativeServiceRoutes(string $text): array
@@ -89,16 +90,22 @@ final class AsusSmartDnsHook
         $out=rtrim(implode("\n",$kept),"\n")."\nno-resolv\nserver=127.0.0.1#6054\n";
         self::text($out,'existing_dns_rules');return $out;
     }
-    /** Process ownership alone cannot prove that dnsmasq still uses us. */
-    public static function isForwarded(string $text): bool
+    public const LIVE_SERVERS_FILE='/tmp/nfqws2-smartdns-forward/servers.conf';
+
+    /** The optional pointer contents must come from a verified, owned file. */
+    public static function isForwarded(string $text,?string $verifiedPointer=null): bool
     {
         self::text($text,'existing_dns_rules');$servers=0;$noResolve=0;
         foreach (explode("\n",$text) as $line) {
             $line=trim($line);if ($line==='' || str_starts_with($line,'#')) continue;
             if ($line==='no-resolv') {$noResolve++;continue;}
+            if ($line==='servers-file='.self::LIVE_SERVERS_FILE &&
+                in_array($verifiedPointer,["server=127.0.0.1#6054\n","server=127.0.0.1#6055\n"],true)) {
+                $servers++;continue;
+            }
             if (preg_match('/^server\s*=/',$line)) {
                 if (preg_match('/^server\s*=\s*(\/.*)$/D',$line,$m) && self::serviceRoute($m[1])) continue;
-                if ($line!=='server=127.0.0.1#6054') return false;
+                if ($verifiedPointer!==null || $line!=='server=127.0.0.1#6054') return false;
                 $servers++;continue;
             }
             if (preg_match('/^(resolv-file|servers-file|conf-file|conf-dir|conf-script|rev-server)\s*(?:=|$)/',$line)) return false;

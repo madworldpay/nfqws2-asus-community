@@ -9,9 +9,9 @@ class NativeUpdateWorker(unittest.TestCase):
   p=subprocess.run(['docker','exec','-i',CONTAINER,'sh','-c',code],input=input,text=True,capture_output=True,timeout=40)
   if check:self.assertEqual(p.returncode,0,p.stdout+p.stderr)
   return p.stdout
- def run_case(self,case,mode='running'):
+ def run_case(self,case,mode='running',staged=None,apk_minimum=None):
   self.assertTrue((ROOT/'webui/web/public/openwrt-update-worker.php').exists(),'production native apply worker missing')
-  fmt='apk'if'25'in CONTAINER else'ipk';series='25.12'if fmt=='apk'else'24.10';v=lambda n:'1.3.2-'+('r'if fmt=='apk'else'')+str(n)
+  fmt='apk'if'25'in CONTAINER else'ipk';series='25.12'if fmt=='apk'else'24.10';v=lambda n:('1.3.3-' if staged and n==72 else '1.3.2-')+('r'if fmt=='apk'else'')+str(n)
   self.assertTrue(CONTAINER.startswith('nfqws-openwrt'));self.assertNotEqual(json.loads(subprocess.check_output(['docker','inspect',CONTAINER]))[0]['HostConfig']['NetworkMode'],'host')
   self.assertNotIn('nfqws2-native - ',self.sh('opkg list-installed'))if fmt=='ipk'else self.assertEqual(json.loads(self.sh('apk query --installed --format json --fields name nfqws2-native')),[]);self.sh('test ! -e /usr/share/nfqws2/platform.json')
   base='/tmp/native-apply-'+uuid.uuid4().hex;self.addCleanup(lambda:self.sh(('opkg remove'if fmt=='ipk'else'apk del --network=no')+' nfqws2-native >/dev/null 2>&1; if [ -f /usr/share/nfqws2/worker-fixture ]; then case "$(cat /usr/share/nfqws2/worker-fixture)" in 71|72) rm -f /usr/share/nfqws2/worker-fixture /usr/share/nfqws2/platform.json;; esac; fi; rm -rf '+base,check=False))
@@ -21,14 +21,23 @@ class NativeUpdateWorker(unittest.TestCase):
   self.sh('cp '+shlex.quote(str(ROOT/'updates/openwrt-package-manifest.schema.json'))+' '+base+'/source/resources/openwrt-package-manifest.schema.json')
   worker='''<?php
 require __DIR__.'/app/openwrt-update-worker.php';$s=new AsusUpdateStore(dirname(__DIR__,3));$id=basename(dirname(__DIR__));$base=dirname(__DIR__,4);$mode=$argv[count($argv)-2];
-if($mode==='hook-apk-precommit'){require __DIR__.'/app/openwrt-package-quiesce.php';(new NfqwsOpenWrtPackageQuiesce($s))->run('upgrade');exit(0);}
+// APK_PRECOMMIT_FIXTURE
 if(str_starts_with($mode,'hook-')){try{$active=(new NfqwsOpenWrtUpdateHook($s,['root'=>$base.'/system','journal'=>$base.'/pkgstate/state']))->run(substr($mode,5));exit($mode==='hook-postinstall'&&!$active?10:0);}catch(Throwable $e){file_put_contents($base.'/hook-error',$e->getMessage());$s->writeFile('operations/'.$id.'/preflight-error.json',json_encode(['code'=>AsusUpdatePrepare::code($e)]));exit(1);}}
 class WorkerFixtureSource implements AsusUpdateSource{public function __construct(public string $p){}public function manifest():array{return ['json'=>file_get_contents($this->p.'/manifest.json'),'signature'=>file_get_contents($this->p.'/manifest.sig')];}public function download(array $p,string $destination):void{copy($this->p.'/update.ipk',$destination);chmod($destination,0600);}}
 $env=['platform'=>'openwrt','series'=>'24.10','arch'=>'x86_64','format'=>'ipk','installed'=>'1.3.2-71','build'=>71,'root'=>$base.'/system','resources'=>__DIR__.'/resources','ram_free'=>1000000000,'overlay_free'=>1000000000];$prepare=new NfqwsOpenWrtUpdatePrepare($s,new WorkerFixtureSource($base),$env,file_get_contents(__DIR__.'/resources/update-release-key.pem'));
 $services=['root'=>$base.'/system','journal'=>$base.'/pkgstate/state','intent'=>fn()=>json_decode(file_get_contents($base.'/intent.json'),true),'restore'=>function($intent)use($base){file_put_contents($base.'/restored',json_encode($intent));return $intent['mode'];},'dns_resume'=>function()use($base){file_put_contents($base.'/dns-resumed','resumed');return ['state'=>'confirmed'];},'web_health'=>fn()=>true];
 echo json_encode((new NfqwsOpenWrtUpdateWorker($s,$prepare,$services))->apply($id));
 '''
-  if fmt=='apk':worker=worker.replace("'series'=>'24.10'","'series'=>'25.12'").replace("'format'=>'ipk'","'format'=>'apk'").replace('1.3.2-71','1.3.2-r71').replace('update.ipk','update.apk')
+  if fmt=='apk':
+   # Use the shipped hook branch with the disposable store instead of bypassing its manager check.
+   entry=(ROOT/'openwrt/update/worker.php').read_text()
+   branch="    if($mode==='hook-apk-precommit'){"
+   start=entry.index(branch)
+   end=entry.index('\n    $active=',start)
+   precommit="require_once __DIR__.'/app/openwrt-package-quiesce.php';require_once __DIR__.'/app/openwrt-apk-command.php';\n$store=$s;\n"+entry[start:end]
+   worker=worker.replace('// APK_PRECOMMIT_FIXTURE',precommit)
+   worker=worker.replace("'series'=>'24.10'","'series'=>'25.12'").replace("'format'=>'ipk'","'format'=>'apk'").replace('1.3.2-71','1.3.2-r71').replace('update.ipk','update.apk')
+  if staged:worker=worker.replace('new WorkerFixtureSource($base)','null')
   self.sh('cat > '+base+'/source/worker.php',worker)
   if case.startswith('partial-backup'):
    source=(ROOT/'webui/web/public/openwrt-update-snapshot.php').read_text()
@@ -61,6 +70,7 @@ echo json_encode((new NfqwsOpenWrtUpdateWorker($s,$prepare,$services))->apply($i
    if case=='settings-changed':post+='printf %s changed-by-hook > '+base+'/system/etc/nfqws2/nfqws2.conf\n'
    for version in [71,72]:
     stage=root/str(version);profile=builder.native_metadata(series,'x86_64',version);profile={k:profile[k]for k in ['series','arch','engine','format','version','application_build']}|{'platform':'openwrt'}
+    profile['version']=v(version)
     profile['application_build']=71 if case=='stale-build'else version
     files={'usr/share/nfqws2/platform.json':(json.dumps(profile).encode(),0o644),'usr/share/nfqws2/worker-fixture':(str(version).encode(),0o644)}
     if fmt=='ipk':
@@ -74,6 +84,7 @@ echo json_encode((new NfqwsOpenWrtUpdateWorker($s,$prepare,$services))->apply($i
      sdk=Path(APK_TOOL).parent.parent;env={**os.environ,'STAGING_DIR_HOST':str(sdk),'SOURCE_DATE_EPOCH':'0'};env.pop('LD_PRELOAD',None);pkg=out/('nfqws-'+str(version)+'.apk')
      args=[str(sdk/'bin/fakeroot'),str(APK_TOOL),'mkpkg','--info','name:nfqws2-native','--info','version:'+v(version),'--info','arch:x86_64','--info','license:MIT','--info','description:Inert native worker fixture','--files',str(stage),'--output',str(pkg),'--sign-key',str(key)]
      if version==72:
+      if apk_minimum:args+=['--info','depends:libc>='+apk_minimum]
       for name,content in [('pre-upgrade',pre),('post-upgrade',post)]:
        script=root/name;script.write_text(content);args+=['--script',name+':'+str(script)]
      subprocess.run(args,check=True,env=env,capture_output=True)
@@ -88,6 +99,29 @@ class SetupSource implements AsusUpdateSource{function __construct(public string
 $env=['platform'=>'openwrt','series'=>'24.10','arch'=>'x86_64','format'=>'ipk','installed'=>'1.3.2-71','build'=>71,'root'=>$p.'/system','resources'=>$p.'/source/resources','ram_free'=>1000000000,'overlay_free'=>1000000000];$prepare=new NfqwsOpenWrtUpdatePrepare($s,new SetupSource($p),$env,$public);$check=$prepare->check(true);if($check['state']!=='available')throw new RuntimeException(json_encode($check));$j=$prepare->reserveCached($check['candidate']['revision'],str_repeat('a',32));$j=$prepare->completePrepare($j['id'],fn($id)=>NfqwsOpenWrtUpdateRuntime::stage($s->path('operations/'.$id.'/runtime'),['application'=>$p.'/source/app','resources'=>$p.'/source/resources','entry'=>$p.'/source/worker.php']));if($j['state']!=='prepared')throw new RuntimeException(json_encode($j));$s->claimApply($j['id'],$j['revision'],str_repeat('b',32));echo $j['id'];
 '''
   if fmt=='apk':setup=setup.replace("'series'=>'24.10'","'series'=>'25.12'").replace("'format'=>'ipk'","'format'=>'apk'").replace('1.3.2-71','1.3.2-r71').replace('1.3.2-72','1.3.2-r72').replace('update.ipk','update.apk').replace('nfqws2-native_1.3.2-r72_x86_64.ipk','nfqws2-native_1.3.2-r72_x86_64.apk')
+  if staged:
+   stage=r'''$scenario=$argv[2];$directory=$s->directory('openwrt-release');
+$sums='openwrt-release/openwrt-release.json';$signature='openwrt-release/openwrt-release.sig';
+$s->writeFile($sums,$raw);$s->writeFile($signature,base64_encode($sig)."\n");
+$archive=$directory.'/'.$record['filename'];
+if(!rename($p.'/update.'.$record['format'],$archive)||!chown($archive,0)||!chgrp($archive,0))throw new RuntimeException('fixture_archive');
+switch($scenario){
+ case 'missing':unlink($s->path($sums));break;
+ case 'unsafe-mode':chmod($directory,0755);break;
+ case 'bad-signature':$s->writeFile($signature,base64_encode(str_repeat('x',384)));break;
+ case 'tampered-archive':
+  $file=fopen($archive,'r+');$byte=fread($file,1);rewind($file);fwrite($file,chr(ord($byte)^1));fclose($file);break;
+ case 'unsafe-link':rename($archive,$archive.'.original');symlink($archive.'.original',$archive);break;
+}
+'''
+   setup=setup.replace("$env=['platform'=>'openwrt'",stage+"$env=['platform'=>'openwrt'",1)
+   setup=setup.replace('new SetupSource($p)','null').replace('1.3.2-72','1.3.3-72').replace('1.3.2-r72','1.3.3-r72').replace("'core_version'=>'1.3.2'","'core_version'=>'1.3.3'")
+   setup=setup.replace("throw new RuntimeException(json_encode($check));","{echo json_encode($check);exit;}",1)
+   setup=setup.replace("throw new RuntimeException(json_encode($j));","{echo json_encode($j);exit;}",1)
+   setup=setup.replace("echo $j['id'];",r'''if($scenario==='revision-changed'){
+ $changed=str_replace('Fixture update','Changed offer',$raw);openssl_sign($changed,$newSignature,$key,OPENSSL_ALGO_SHA256);
+ $s->writeFile($sums,$changed);$s->writeFile($signature,base64_encode($newSignature));
+}echo $j['id'];''',1)
   if case=='trust-migration':
    # The installed coordinator has the old trust root; only a bootstrap-local
    # overlay may introduce the new verifier key/discovery before sealing.
@@ -95,7 +129,13 @@ $env=['platform'=>'openwrt','series'=>'24.10','arch'=>'x86_64','format'=>'ipk','
    point="$env=['platform'=>'openwrt'"
    trust="require "+json.dumps(str(ROOT/'openwrt/install-trust.php'))+";$local=new AsusUpdateStore($p.'/bootstrap');$trust=NfqwsOpenWrtInstallTrust::stage($local,$public,file_get_contents($p.'/source/resources/openwrt-package-manifest.schema.json'),file_get_contents("+json.dumps(str(ROOT/'webui/web/public/update-github.php'))+"),$p.'/source/app');"
    setup=setup.replace(point,trust+point).replace("'resources'=>$p.'/source/resources'","'resources'=>$trust['resources']").replace("['application'=>$p.'/source/app','resources'=>$trust['resources'],'entry'=>$p.'/source/worker.php']","$trust+['entry'=>$p.'/source/worker.php']")
-  self.sh('cat > '+base+'/setup.php',setup);ident=self.sh('php-cli '+base+'/setup.php '+base).strip()
+  self.sh('cat > '+base+'/setup.php',setup)
+  ident=self.sh('php-cli '+base+'/setup.php '+base+(' '+shlex.quote(staged) if staged else '')).strip()
+  if staged and ident.startswith('{'):
+   rejected=json.loads(ident)
+   rejected['payload']=self.sh('cat /usr/share/nfqws2/worker-fixture')
+   rejected['config']=self.sh('cat '+base+'/system/etc/nfqws2/nfqws2.conf')
+   return rejected
   result=json.loads(self.sh(base+'/store/operations/'+ident+'/runtime/run.sh apply '+ident))
   service=(ROOT/'openwrt/update/service-guard.php').read_text().replace('/usr/share/nfqws2-web',base+'/source/app').replace('new AsusUpdateStore()', 'new AsusUpdateStore('+json.dumps(base+'/store')+')');self.sh('cat > '+base+'/service-guard.php',service)
   result['journal_retained']=self.sh('test -e '+base+'/pkgstate/state; printf %s $?').strip()=='0'
@@ -129,4 +169,38 @@ $env=['platform'=>'openwrt','series'=>'24.10','arch'=>'x86_64','format'=>'ipk','
   r=self.run_case('partial-backup-drift');self.assertEqual(r['state'],'failed',r);self.assertIsNone(r['restore'],r);self.assertEqual(r['code'],'settings_changed');self.assertEqual(r['config'],'changed-during-copy');self.assertEqual(r.get('failure_code'),'insufficient_space')
  def test_invalid_existing_capture_identity_never_falls_back_to_older_state(self):
   r=self.run_case('partial-backup-tampered-identity');self.assertEqual(r['state'],'failed',r);self.assertIsNone(r['restore'],r);self.assertEqual(r['code'],'invalid_state');self.assertEqual(r['config'],'latest-settings');self.assertEqual(r.get('failure_code'),'insufficient_space')
+ def test_local_signed_higher_core_reaches_real_manager(self):
+  r=self.run_case('ok','stopped',staged='ok')
+  self.assertEqual(r['state'],'succeeded',r)
+  self.assertIn(r['installed_version'],('1.3.3-72','1.3.3-r72'))
+  self.assertEqual(r['payload'],'72')
+  self.assertEqual(r['core_state'],'stopped')
+  self.assertTrue(r['settings_verified'])
+  self.assertEqual(r['config'],'latest-settings')
+ def test_local_stage_rejects_bad_inputs_before_manager(self):
+  expected={'missing':'download_failed','unsafe-mode':'invalid_channel','bad-signature':'invalid_signature',
+   'tampered-archive':'download_hash','unsafe-link':'invalid_state'}
+  for scenario,code in expected.items():
+   with self.subTest(scenario=scenario):
+    try:
+     r=self.run_case('ok',staged=scenario)
+     self.assertEqual((r['state'],r['code']),('failed',code),r)
+     self.assertEqual(r['payload'],'71')
+     self.assertEqual(r['config'],'latest-settings')
+    finally:self.doCleanups()
+ def test_changed_valid_local_offer_rejects_apply(self):
+  r=self.run_case('ok',staged='revision-changed')
+  self.assertEqual((r['state'],r['code']),('failed','stale_revision'),r)
+  self.assertEqual(r['payload'],'71')
+  self.assertEqual(r['config'],'latest-settings')
+  self.assertIsNone(r['restore'])
+ @unittest.skipUnless(CONTAINER and '25' in CONTAINER,'Requires real APK solver')
+ def test_apk_solver_enforces_signed_dependency_lower_bound(self):
+  accepted=self.run_case('ok','stopped',staged='ok',apk_minimum='1.0.0')
+  self.assertEqual((accepted['state'],accepted['installed_version']),('succeeded','1.3.3-r72'),accepted)
+  self.assertTrue(self.doCleanups())
+  refused=self.run_case('ok','stopped',staged='ok',apk_minimum='999.0.0')
+  self.assertEqual((refused['state'],refused['code']),('failed','dependency_change'),refused)
+  self.assertEqual(refused['payload'],'71')
+  self.assertEqual(refused['config'],'latest-settings')
 if __name__=='__main__':unittest.main()

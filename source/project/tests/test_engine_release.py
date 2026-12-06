@@ -32,6 +32,7 @@ class EngineReleaseTests(unittest.TestCase):
         cls.asus = module('engine_asus_builder', 'asus/build.py')
         cls.native = module('engine_native_builder', 'openwrt/build.py')
         cls.source = cls.native.source_payload(CACHE, True)
+        cls.release = cls.asus.engine_release.read(Path(CACHE))
 
     def test_all_seven_packaged_engine_families_run_the_reviewed_release(self):
         families = {'arm_cortex-a9': 'arm', 'aarch64_cortex-a53': 'aarch64',
@@ -48,31 +49,30 @@ class EngineReleaseTests(unittest.TestCase):
                     path.chmod(0o755)
                     command = ([str(Path(QEMU) / ('qemu-' + emulator))] if emulator else []) + [str(path)]
                     version = subprocess.check_output(command + ['--version'], text=True, timeout=20)
-                    self.assertIn('v1.0.7 (038c97e5819df10f8e8c22a2f1fffe57f2f7379b)', version)
+                    provenance = self.asus.engine_release.PROVENANCE
+                    self.assertIn(f"v{provenance['version']} ({provenance['commit']})", version)
                     result = subprocess.run(command + ['--qnum=0', '--fastpath-workaround=auto', '--dry-run'],
                                             capture_output=True, text=True, timeout=20)
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                     files = self.native.payload_files(target, engine, self.source)
                     baseline = json.loads(files['usr/share/nfqws2/report-baseline.json'][0])
-                    self.assertEqual(baseline['engine']['version'], '1.0.7')
+                    self.assertEqual(baseline['engine']['version'], provenance['version'])
+                    self.assertEqual(baseline['engine']['commit'], provenance['commit'])
                     self.assertEqual(baseline['engine']['sha256'], hashlib.sha256(engine).hexdigest())
 
-    def test_asus_and_native_deliver_the_same_reviewed_lua_and_arm_engine(self):
-        native = self.native.prepare_engine(self.native.native_metadata('24.10', 'arm_cortex-a9'),
-                                            self.source, os.environ.get('NFQWS_BUILD_UPX'))
-        for arch in self.asus.TARGETS:
+    def test_native_uses_the_verified_asus_build_inputs_for_arm_and_lua(self):
+        targets = {'arm_cortex-a9': 'engine/arm', 'aarch64_cortex-a53': 'engine/arm64'}
+        for arch, name in targets.items():
             with self.subTest(arch=arch):
-                target = self.asus.TARGETS[arch]
-                source = self.asus.asset(target['engine_asset'], Path(CACHE), True)
-                engine = self.asus.prepare_engine(source[target['engine_member']], target)
-                if arch == 'armv7-3.2':
-                    self.assertEqual(engine, native)
-                else:
-                    self.assertEqual(hashlib.sha256(engine).hexdigest(),
-                                     '96f61de18dafa255dbffb5f2cc34f23652ccf6bb34fd0c7d3d4fd4c196e80b29')
-                for name in ['zapret-lib', 'zapret-antidpi', 'zapret-auto', 'zapret-obfs', 'zapret-pcap', 'zapret-tests']:
-                    member = 'opt/etc/nfqws2/lua/' + name + '.lua.gz'
-                    self.assertEqual(gzip.decompress(source[member]), gzip.decompress(self.source[member]))
+                target = self.native.native_metadata('24.10', arch)
+                engine = self.native.prepare_engine(target, self.source, os.environ.get('NFQWS_BUILD_UPX'))
+                self.assertEqual(engine, self.release[name])
+        lua = sorted(name for name in self.release if name.startswith('lua/'))
+        self.assertEqual(len(lua), 6)
+        for name in lua:
+            with self.subTest(member=name):
+                member = 'opt/etc/nfqws2/' + name + '.gz'
+                self.assertEqual(gzip.decompress(self.source[member]), self.release[name])
 
 
 if __name__ == '__main__':

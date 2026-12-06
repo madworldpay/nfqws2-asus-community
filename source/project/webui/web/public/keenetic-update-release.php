@@ -2,23 +2,63 @@
 declare(strict_types=1);
 require_once __DIR__.'/update-manifest.php';
 
-/** Select one companion IPK from the release's signed Keenetic checksum list. */
+/** Select the signed Keenetic update and its exact predecessor. */
 final class NfqwsKeeneticUpdateRelease
 {
     private const VERSION = '1\.3\.3\+b([1-9][0-9]{0,8})-([1-9][0-9]{0,8})';
+    private const BRIDGE = '1.3.3+b111-3';
+    private const STOCK_PART = '(?:0|[1-9][0-9]{0,5})';
+    private const STOCK = '('.self::STOCK_PART.'(?:\.'.self::STOCK_PART.'){2})';
+    private const GENERATION = '([1-9][0-9]{0,8})-([1-9][0-9]{0,8})';
     private const ARCHITECTURES = ['aarch64-3.10', 'mips-3.4', 'mipsel-3.4'];
 
     public static function supportsPairs(string $installed): bool
     {
-        return $installed === '1.3.3+b111-3'
-            || preg_match('/^1\.4\.2\+b[1-9][0-9]{0,8}-[1-9][0-9]{0,8}$/D', $installed) === 1;
+        return $installed === self::BRIDGE || self::isModern($installed);
     }
 
-    /** The initial migration can roll back only to its signed Build110 core and bridge panel. */
+    public static function isModern(string $installed): bool
+    {
+        return self::modernVersion($installed, 'b') !== null;
+    }
+
+    private static function modernVersion(string $version, string $suffix): ?array
+    {
+        if (strlen($version) > 40 || !preg_match('/^'.self::STOCK.'\+'.$suffix.self::GENERATION.'$/D', $version, $parts)) {
+            return null;
+        }
+        $stock = $parts[1];
+        if ($stock !== '1.4.2' && version_compare($stock, '1.5.2', '<')) return null;
+        return ['stock' => $stock, 'order' => [(int)$parts[2], (int)$parts[3]]];
+    }
+
+    private static function modernOrder(string $version, string $binary): ?array
+    {
+        $panel = self::modernVersion($version, 'b');
+        $core = self::modernVersion($binary, 'community');
+        if ($panel === null || $core === null || $panel['stock'] !== $core['stock']) return null;
+        $stock = $panel['stock'];
+        $first = $stock === '1.4.2' ? 111 : 112;
+        $panelOrder = $panel['order'];
+        $coreOrder = $core['order'];
+        if ($panelOrder < [$first, 4] || $coreOrder < [$first, 1] || $coreOrder[0] > $panelOrder[0]
+            || ($stock === '1.4.2' && $coreOrder[0] !== $panelOrder[0])) return null;
+        return ['stock' => $stock, 'panel_order' => $panelOrder, 'core_order' => $coreOrder];
+    }
+
+    /** The bridge requires two signed sources; a modern release signs both archives together. */
     public static function rollbackPair(string $pairs, string $pairSignature, string $sums,
         string $sumSignature, string $key, string $arch, string $installed, string $installedCore): array
     {
-        if ($installed !== '1.3.3+b111-3' || $installedCore !== '1.3.3+community108-1'
+        if (self::isModern($installed)) {
+            if (!in_array($arch, self::ARCHITECTURES, true)) throw new RuntimeException('rollback_unavailable');
+            $release = self::signedModernPairs($pairs, $pairSignature, $key);
+            if ($release['versions'] !== [$installedCore, $installed]) throw new RuntimeException('rollback_unavailable');
+            $previous = $release['selected'][$arch];
+            return ['rollback_core' => $previous['core_package'], 'rollback_panel' => $previous['package'],
+                'rollback_revision' => hash('sha256', $pairs)];
+        }
+        if ($installed !== self::BRIDGE || $installedCore !== '1.3.3+community108-1'
             || !in_array($arch, self::ARCHITECTURES, true) || strlen($pairs) > 4096
             || !str_ends_with($pairs, "\n")) throw new RuntimeException('rollback_unavailable');
         AsusPackageManifest::verifySignature($pairs, base64_encode($pairSignature), $key);
@@ -52,62 +92,24 @@ final class NfqwsKeeneticUpdateRelease
         string $installedCore
     ): ?array {
         if (!in_array($arch, self::ARCHITECTURES, true)) throw new RuntimeException('unsupported_abi');
-        if (!self::supportsPairs($installed)
-            || !preg_match('/^(1\.3\.3|1\.4\.2)\+b([1-9][0-9]{0,8})-([1-9][0-9]{0,8})$/D', $installed, $previous)) {
-            throw new RuntimeException('unsupported_version');
-        }
-        if ($installed === '1.3.3+b111-3') {
+        if ($installed === self::BRIDGE) {
             if ($installedCore !== '1.3.3+community108-1') throw new RuntimeException('unsupported_version');
-            $previousCore = [108, 1];
+            $previous = ['stock' => '1.3.3', 'panel_order' => [111, 3], 'core_order' => [108, 1]];
         } else {
-            if (!preg_match('/^1\.4\.2\+community([1-9][0-9]{0,8})-([1-9][0-9]{0,8})$/D', $installedCore, $core)
-                || $core[1] !== $previous[2] || (int)$previous[2] < 111) {
-                throw new RuntimeException('unsupported_version');
-            }
-            $previousCore = [(int)$core[1], (int)$core[2]];
+            $previous = self::modernOrder($installed, $installedCore);
+            if ($previous === null) throw new RuntimeException('unsupported_version');
         }
-        if ($pairs === '' || strlen($pairs) > 4096 || !str_ends_with($pairs, "\n")) {
-            throw new RuntimeException('invalid_manifest');
-        }
-        AsusPackageManifest::verifySignature($pairs, base64_encode($signature), $publicKey);
-        $rows = explode("\n", substr($pairs, 0, -1));
-        if (count($rows) !== count(self::ARCHITECTURES)) throw new RuntimeException('invalid_manifest');
-        $selected = [];
-        $versions = null;
-        $target = null;
-        $coreTarget = null;
-        foreach ($rows as $row) {
-            $fields = explode("\t", $row);
-            if (count($fields) !== 5) throw new RuntimeException('invalid_manifest');
-            [$family, $coreVersion, $coreHash, $panelVersion, $panelHash] = $fields;
-            if (!in_array($family, self::ARCHITECTURES, true) || isset($selected[$family])
-                || !preg_match('/^1\.4\.2\+community([1-9][0-9]{0,8})-([1-9][0-9]{0,8})$/D', $coreVersion, $core)
-                || !preg_match('/^1\.4\.2\+b([1-9][0-9]{0,8})-([1-9][0-9]{0,8})$/D', $panelVersion, $panel)
-                || $core[1] !== $panel[1]
-                || !preg_match('/^[a-f0-9]{64}$/D', $coreHash) || !preg_match('/^[a-f0-9]{64}$/D', $panelHash)
-                || $coreHash === $panelHash
-                || ($versions !== null && $versions !== [$coreVersion, $panelVersion])) {
-                throw new RuntimeException('invalid_manifest');
-            }
-            $versions = [$coreVersion, $panelVersion];
-            $target = [(int)$panel[1], (int)$panel[2]];
-            $coreTarget = [(int)$core[1], (int)$core[2]];
-            if ($target < [111, 4] || $coreTarget < [111, 1]) throw new RuntimeException('invalid_manifest');
-            $selected[$family] = [
-                'core_package' => ['family' => $family,
-                    'filename' => 'nfqws2-keenetic_'.$coreVersion.'_'.$family.'.ipk', 'sha256' => $coreHash],
-                'package' => ['family' => $family,
-                    'filename' => 'nfqws2-keenetic-community_'.$panelVersion.'_'.$family.'.ipk', 'sha256' => $panelHash],
-            ];
-        }
-        $previousTarget = [(int)$previous[2], (int)$previous[3]];
-        if ($target < $previousTarget || $coreTarget < $previousCore) throw new RuntimeException('invalid_manifest');
+        $release = self::signedModernPairs($pairs, $signature, $publicKey);
+        $target = $release['panel_order'];
+        $versions = $release['versions'];
+        if ($target < $previous['panel_order'] || $release['core_order'] < $previous['core_order']
+            || version_compare($release['stock'], $previous['stock'], '<')) throw new RuntimeException('invalid_manifest');
         if ($installed === $versions[1]) {
             if ($installedCore !== $versions[0]) throw new RuntimeException('unsupported_version');
             return null;
         }
-        if ($target === $previousTarget) throw new RuntimeException('invalid_manifest');
-        return $selected[$arch] + [
+        if ($target === $previous['panel_order']) throw new RuntimeException('invalid_manifest');
+        return $release['selected'][$arch] + [
             'format' => 'keenetic-pair-v2',
             'revision' => hash('sha256', $pairs),
             'package_version' => $versions[1],
@@ -116,6 +118,40 @@ final class NfqwsKeeneticUpdateRelease
             'previous_core_version' => $installedCore,
             'build' => $target[0],
         ];
+    }
+
+    private static function signedModernPairs(string $pairs, string $signature, string $publicKey): array
+    {
+        if ($pairs === '' || strlen($pairs) > 4096 || !str_ends_with($pairs, "\n")) {
+            throw new RuntimeException('invalid_manifest');
+        }
+        AsusPackageManifest::verifySignature($pairs, base64_encode($signature), $publicKey);
+        $rows = explode("\n", substr($pairs, 0, -1));
+        if (count($rows) !== count(self::ARCHITECTURES)) throw new RuntimeException('invalid_manifest');
+        $selected = [];
+        $versions = null;
+        $order = null;
+        foreach ($rows as $row) {
+            $fields = explode("\t", $row);
+            if (count($fields) !== 5) throw new RuntimeException('invalid_manifest');
+            [$family, $coreVersion, $coreHash, $panelVersion, $panelHash] = $fields;
+            if (!in_array($family, self::ARCHITECTURES, true) || isset($selected[$family])
+                || !preg_match('/^[a-f0-9]{64}$/D', $coreHash) || !preg_match('/^[a-f0-9]{64}$/D', $panelHash)
+                || $coreHash === $panelHash
+                || ($versions !== null && $versions !== [$coreVersion, $panelVersion])) {
+                throw new RuntimeException('invalid_manifest');
+            }
+            $versions = [$coreVersion, $panelVersion];
+            $order ??= self::modernOrder($panelVersion, $coreVersion);
+            if ($order === null) throw new RuntimeException('invalid_manifest');
+            $selected[$family] = [
+                'core_package' => ['family' => $family,
+                    'filename' => 'nfqws2-keenetic_'.$coreVersion.'_'.$family.'.ipk', 'sha256' => $coreHash],
+                'package' => ['family' => $family,
+                    'filename' => 'nfqws2-keenetic-community_'.$panelVersion.'_'.$family.'.ipk', 'sha256' => $panelHash],
+            ];
+        }
+        return ['selected' => $selected, 'versions' => $versions] + $order;
     }
 
     public static function candidate(

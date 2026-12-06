@@ -101,6 +101,43 @@ catch(RuntimeException $e){echo json_encode(['error'=>$e->getMessage()]);}'''
         self.assertIn('error', self.candidate(core='1.3.3'))
         self.assertIn('error', self.candidate(arch='x86_64'))
 
+    def test_modern_release_changes_provider_and_authenticates_the_installed_rollback(self):
+        old_core = '1.5.2+community112-1'
+        old_panel = '1.5.2+b112-5'
+        new_core = '1.6.1+community113-1'
+        new_panel = '1.6.1+b113-4'
+        old = self.manifest().replace(CORE, old_core).replace(FINAL, old_panel)
+        new = self.manifest().replace(CORE, new_core).replace(FINAL, new_panel)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            (path / 'pairs').write_text(old)
+            (path / 'sig').write_bytes(self.sign(old))
+            script = """require $argv[1].'/keenetic-update-release.php';
+try {
+    $v=NfqwsKeeneticUpdateRelease::rollbackPair(file_get_contents($argv[2]),
+        file_get_contents($argv[3]),'','',file_get_contents($argv[4]),$argv[5],$argv[6],$argv[7]);
+    echo json_encode(['value'=>$v], JSON_THROW_ON_ERROR);
+} catch (RuntimeException $error) {echo json_encode(['error'=>$error->getMessage()]);}"""
+            for arch in ARCHES:
+                with self.subTest(architecture=arch):
+                    selected = self.candidate(new, installed=old_panel, core=old_core, arch=arch)['value']
+                    self.assertEqual(selected['package_version'], new_panel)
+                    self.assertEqual(selected['core_version'], new_core)
+                    self.assertEqual(selected['previous_version'], old_panel)
+                    self.assertEqual(selected['previous_core_version'], old_core)
+                    result = subprocess.run(
+                        [PHP, '-n', '-r', script, str(PUBLIC), str(path / 'pairs'), str(path / 'sig'),
+                         str(self.pub), arch, old_panel, old_core],
+                        capture_output=True, text=True, timeout=10,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    rollback = json.loads(result.stdout)['value']
+                    self.assertEqual(rollback['rollback_core']['filename'],
+                                     f'nfqws2-keenetic_{old_core}_{arch}.ipk')
+                    self.assertEqual(rollback['rollback_panel']['filename'],
+                                     f'nfqws2-keenetic-community_{old_panel}_{arch}.ipk')
+                    self.assertEqual(rollback['rollback_revision'], hashlib.sha256(old.encode()).hexdigest())
+
     def test_signed_malformed_or_mixed_pairs_are_rejected(self):
         raw = self.manifest()
         malformed = [raw.replace('\t', ' ', 1), raw.rstrip('\n'), raw + '\n',

@@ -14,7 +14,9 @@ import {
 } from '@mui/material';
 
 import { CommunityChatLink } from '@/components/CommunityChatLink';
+import { PackageRollback } from '@/components/PackageRollback';
 
+import type { usePackageRollback } from '@/hooks/usePackageRollback';
 import type { usePackageUpdates } from '@/hooks/usePackageUpdates';
 import { useTranslation } from '@/hooks/useTranslation';
 
@@ -76,6 +78,7 @@ export function PackageUpdateDialog({
   open,
   onClose,
   updates,
+  rollback,
   installed,
   onCheck,
   onRecover,
@@ -85,6 +88,7 @@ export function PackageUpdateDialog({
   open: boolean;
   onClose: () => void;
   updates: ReturnType<typeof usePackageUpdates>;
+  rollback?: ReturnType<typeof usePackageRollback>;
   installed?: string;
   onCheck?: VoidFunction;
   onRecover?: VoidFunction;
@@ -104,6 +108,8 @@ export function PackageUpdateDialog({
       : null;
   const working =
     operation?.state === 'preparing' || operation?.state === 'applying';
+  const rollbackBusy =
+    rollback?.working || rollback?.operation?.state === 'recovery_required';
   const showProgress =
     updates.pending ||
     working ||
@@ -394,11 +400,31 @@ export function PackageUpdateDialog({
           {operation?.core_state === 'waiting_for_wan' && (
             <Alert severity="info">{t('package_update.waiting')}</Alert>
           )}
+          {operation?.smartdns_resume && (
+            <Alert
+              severity={
+                operation.smartdns_resume === 'failed' ||
+                operation.smartdns_resume === 'unconfirmed'
+                  ? 'warning'
+                  : 'info'
+              }
+            >
+              {t(`package_update.smartdns_${operation.smartdns_resume}`)}
+            </Alert>
+          )}
+          {rollback && (
+            <PackageRollback
+              rollback={rollback}
+              blocked={updates.pending || working || recovering || needsSession}
+            />
+          )}
         </Stack>
       </DialogContent>
       <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
         <Button
-          disabled={updates.pending || working || recovering}
+          disabled={
+            updates.pending || working || recovering || rollback?.working
+          }
           onClick={onCheck ?? (() => void updates.refresh(true))}
         >
           {t('package_update.check')}
@@ -412,7 +438,11 @@ export function PackageUpdateDialog({
           <Button
             variant="outlined"
             disabled={
-              updates.pending || updates.checking || recovering || needsSession
+              updates.pending ||
+              updates.checking ||
+              recovering ||
+              needsSession ||
+              rollbackBusy
             }
             onClick={() => void updates.prepare(candidate.revision)}
           >
@@ -423,7 +453,11 @@ export function PackageUpdateDialog({
           <Button
             variant="contained"
             disabled={
-              updates.pending || updates.checking || recovering || needsSession
+              updates.pending ||
+              updates.checking ||
+              recovering ||
+              needsSession ||
+              rollbackBusy
             }
             onClick={() => void updates.apply(operation)}
           >

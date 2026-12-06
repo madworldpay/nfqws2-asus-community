@@ -1,773 +1,767 @@
-{
-  "files": [
-    {
-      "file": "BUILD-IMPACT.md",
-      "bytes": 2335,
-      "sha256": "0225ba5258f9447f748b9cffb64a6267fc8b5b7231d406c06e78da085ab70b27"
-    },
-    {
-      "file": "CHANGELOG.md",
-      "bytes": 69390,
-      "sha256": "a806c5994b88eec6659a98167ff13e44f1a2be1078e363bea8ec63f1bf2e2c2f"
-    },
-    {
-      "file": "COMPATIBILITY.en.md",
-      "bytes": 3023,
-      "sha256": "4cc58a7bdd6a62c069d1bc420b07ad536795e896295110a52d6ad4f48969536a"
-    },
-    {
-      "file": "COMPATIBILITY.md",
-      "bytes": 4558,
-      "sha256": "b799304216e426f989eb434eb2f27fffa8f7ef19544618b5c715b3c4a0e834b5"
-    },
-    {
-      "file": "CONTRIBUTING.en.md",
-      "bytes": 2866,
-      "sha256": "4f2a8f549704f9c7537d57aad7981f3b29fbef83c08299db9a26bd6d723d6649"
-    },
-    {
-      "file": "CONTRIBUTING.md",
-      "bytes": 4808,
-      "sha256": "6cb6e6cb1510a64d057e5ab67f16a7926ce9e4deb0e2d97d25ac45e508b801fd"
-    },
-    {
-      "file": "DIAGNOSTICS.en.md",
-      "bytes": 5782,
-      "sha256": "be66aeede2b4e475819ff6103ad989b1cef2c02555423a9a920115e10c602a0f"
-    },
-    {
-      "file": "DIAGNOSTICS.md",
-      "bytes": 10001,
-      "sha256": "f34ede1a96d03229739f2c2d7762ef6717c9c6bf34700b0f0e410218c26385aa"
-    },
-    {
-      "file": "DOMRU.en.md",
-      "bytes": 318,
-      "sha256": "2458b4c0d50519431168c2906e3988242cb1dfbfeaf214521b9e27012830dcc7"
-    },
-    {
-      "file": "DOMRU.md",
-      "bytes": 517,
-      "sha256": "a89d4e10c94c6ea4348f24c1fe90b4c38317d5639fb167363b45db13cb58e140"
-    },
-    {
-      "file": "DOWNLOADS.en.md",
-      "bytes": 3665,
-      "sha256": "3bdabf685cf1a5e58eb785c21cc7d36f54660accfbb247b5f2b166ece2ef44bf"
-    },
-    {
-      "file": "DOWNLOADS.md",
-      "bytes": 4698,
-      "sha256": "34ef3d35f339d2ef9323113c369ad3cf8a68ddebb4031f14aecb1563babbd71f"
-    },
-    {
-      "file": "DPI-DETECTOR.en.md",
-      "bytes": 8578,
-      "sha256": "89b9ce81f81bcc25e759246f9d9273cf99aa5aac324a2b45a7fcee4f1047ad73"
-    },
-    {
-      "file": "DPI-DETECTOR.md",
-      "bytes": 14976,
-      "sha256": "93dce82dc53435ee8c5b3b0bfbbec7fc0a012712b460a09cb3233cce9f1e020c"
-    },
-    {
-      "file": "IMPORT.en.md",
-      "bytes": 9913,
-      "sha256": "fe54fc3ccd81ed57e33286a32e6a572831d100969bd429ea3c5e6a11c8f00f88"
-    },
-    {
-      "file": "IMPORT.md",
-      "bytes": 17688,
-      "sha256": "4e377b0e0b3266aaf23429f346291950ff67c831894ea45abe44eb5a53fc3cfe"
-    },
-    {
-      "file": "INSTALL.en.md",
-      "bytes": 4626,
-      "sha256": "a849d53897293d7233082aa7e9b450d83881b77ff09ebb5220b1f715fa47ee47"
-    },
-    {
-      "file": "INSTALL.md",
-      "bytes": 7428,
-      "sha256": "ebc292689bf703b4da9082e244dbe4d42f3ebe61a7b21933ee5c88dd6939a96c"
-    },
-    {
-      "file": "LICENSE",
-      "bytes": 1080,
-      "sha256": "077c2cacdefd020395543f9892d8d126d6647306d3bf6ab0aece40df3b4a8778"
-    },
-    {
-      "file": "MANUAL-INSTALL.en.md",
-      "bytes": 5978,
-      "sha256": "17644f11a900d29df06a465703d814716bfeddc9eb506f749b1f2704bb401d47"
-    },
-    {
-      "file": "MANUAL-INSTALL.md",
-      "bytes": 9110,
-      "sha256": "967dca979261cab5e824f0bf59e684b388151e770b0217fe46bd16288b3d5e3c"
-    },
-    {
-      "file": "NEXT-BUILD.md",
-      "bytes": 31956,
-      "sha256": "14242e5095310be5b31daa08b07a6efa3a6ec756c286bdfd1c7780bfa207b587"
-    },
-    {
-      "file": "OPENWRT.en.md",
-      "bytes": 8117,
-      "sha256": "610c15987373ccbbbb01d551806ea3c7749cd71dbbc347efe0c7f4fd7d383961"
-    },
-    {
-      "file": "OPENWRT.md",
-      "bytes": 13004,
-      "sha256": "8973487ea361d98015b1b19a6c4ebde9193fd792f45112056183472bf02a5a83"
-    },
-    {
-      "file": "PACKAGE-UPDATES.en.md",
-      "bytes": 15832,
-      "sha256": "7faf0fef2e7184e19d560d19989815d07b694ed26202b111bb3028d6ab6da30d"
-    },
-    {
-      "file": "PACKAGE-UPDATES.md",
-      "bytes": 28585,
-      "sha256": "7b91563b256ee99f4a664c564795d043da30d62970daa9dd412ed5b794d9c2e8"
-    },
-    {
-      "file": "PRESETS.en.md",
-      "bytes": 4325,
-      "sha256": "96ad57d87a5406989a05d5defdcb7a44cb2f9490f9ede8133a931aee3a64d532"
-    },
-    {
-      "file": "PRESETS.md",
-      "bytes": 7239,
-      "sha256": "e9c69e04ce39b1281e5cf8f38e811eab2d89ec81327030f7404706ffff484043"
-    },
-    {
-      "file": "QUICKSTART.en.md",
-      "bytes": 5506,
-      "sha256": "adf2a1b87392dc6969a71832ab326ad6329af1d1e512c9a8f3120241baedd366"
-    },
-    {
-      "file": "QUICKSTART.md",
-      "bytes": 8763,
-      "sha256": "dc337a3bc26bfbde9c00968b9da8a4e25fc88d36b80633359da2e12faafcced2"
-    },
-    {
-      "file": "README.en.md",
-      "bytes": 32067,
-      "sha256": "19318b40685e3a7d724dab10c1c3b19dbefe3fcc3b57eeadb9e71ae500deae98"
-    },
-    {
-      "file": "README.md",
-      "bytes": 51475,
-      "sha256": "988d724576edce327cd2b80d74fbc8ce502d197c618cf834c1ddd69f86980481"
-    },
-    {
-      "file": "ROADMAP.en.md",
-      "bytes": 653,
-      "sha256": "6abb7145f0b4033f83d1c59d2cf8f7705087385133438050336029655514d47c"
-    },
-    {
-      "file": "ROADMAP.md",
-      "bytes": 1152,
-      "sha256": "e76ed8a6082e7559e5477851df991f57e0b71fb5aa6e1175453b26218c6a6b6b"
-    },
-    {
-      "file": "SCREENSHOTS.en.md",
-      "bytes": 25326,
-      "sha256": "f94e7fc8e70d9fb0444fe1aaea8090e71be510da369151c53ab883add138194c"
-    },
-    {
-      "file": "SCREENSHOTS.md",
-      "bytes": 38720,
-      "sha256": "0be43eb899d94910fb67a0390e3833650204c7f3c52b0dcf975ddd1f80da1ff8"
-    },
-    {
-      "file": "SMARTDNS.en.md",
-      "bytes": 10494,
-      "sha256": "82c423affc9b4891b9ec63233f40e159d8a866284780f9a8417d3bba14316400"
-    },
-    {
-      "file": "SMARTDNS.md",
-      "bytes": 17939,
-      "sha256": "117d17c15b9aeedae3f1e46986b50197a9c0ea8ef029e6f18410c05bd82a4cf0"
-    },
-    {
-      "file": "THIRD-PARTY-NOTICES.txt",
-      "bytes": 4158075,
-      "sha256": "84ff565150d3013deefe46cf80f42cba1953701c983db11b24a398f5140d9522"
-    },
-    {
-      "file": "UPSTREAM.en.md",
-      "bytes": 9137,
-      "sha256": "09f44b477c7daec0d6e8a6984fbcc93796026e432de72806c2f2936199d2bd8b"
-    },
-    {
-      "file": "UPSTREAM.md",
-      "bytes": 12446,
-      "sha256": "c064f8eece2f680446279d920c29c069948ec373bf7c334f3279cb4a2b399a49"
-    },
-    {
-      "file": "USAGE.en.md",
-      "bytes": 10597,
-      "sha256": "bee155318d3b59c13fe424dba630ef96f8020a317ca66f84665ca8a44e9242b3"
-    },
-    {
-      "file": "USAGE.md",
-      "bytes": 18721,
-      "sha256": "097b255e1446ebc6ab059ce47a606f54087af95ce91911d806e8d97e89b514ee"
-    },
-    {
-      "file": "build.svg",
-      "bytes": 394,
-      "sha256": "c286ee0f9d42004dc632f7b4c56d3a2cb36601d9ef9225242206301b1eb8714c"
-    },
-    {
-      "file": "docs/DETECTOR-COMPARISON.en.md",
-      "bytes": 7863,
-      "sha256": "3af16024189143a2ac4bd64d5ee45f43ade7f4d3d34de9dc93ad15562d4b123a"
-    },
-    {
-      "file": "docs/DETECTOR-COMPARISON.md",
-      "bytes": 13254,
-      "sha256": "7cb98dd9cefd53fc1a1d1fb5ae15a7150e2c5ee891e4180ab279b95082511c41"
-    },
-    {
-      "file": "docs/DEVICE-PROFILES.en.md",
-      "bytes": 2728,
-      "sha256": "3662875bd712d4c13c929b4a7e34916e240db5b8c552c082002cd857fc7d3e91"
-    },
-    {
-      "file": "docs/DEVICE-PROFILES.md",
-      "bytes": 11136,
-      "sha256": "4c7b3ced21a54be07fb23615ab7ba649cdc6b9dae208fae5a25d954c8dd322ab"
-    },
-    {
-      "file": "docs/LOCAL-STRATEGY-PICKER.en.md",
-      "bytes": 10913,
-      "sha256": "c3e669781f43e8a722de986f632cfc74763580b9faef854ab4929f2fc9cff124"
-    },
-    {
-      "file": "docs/LOCAL-STRATEGY-PICKER.md",
-      "bytes": 22738,
-      "sha256": "3a8da888c1489b7ecc4243b377f85e2dec46d2e32f92cae7a3edcbcdf4d805f2"
-    },
-    {
-      "file": "images/cloud-catalog.jpg",
-      "bytes": 54787,
-      "sha256": "891dd478c4f0b02158090d9c166df3db2158c8a4e4885f7dff1d0137ea944232"
-    },
-    {
-      "file": "images/import-cloud.png",
-      "bytes": 145534,
-      "sha256": "f4c0ffdd2336b83bb58028766f5e4d0fe905593d141489d88857ab19adec9a8a"
-    },
-    {
-      "file": "images/more-screenshots-en.svg",
-      "bytes": 462,
-      "sha256": "4c7cfde8fab554ca97dd607803304f8ccb907ef6c3ad3ebcd0ae40b36f4b31b4"
-    },
-    {
-      "file": "images/more-screenshots-ru.svg",
-      "bytes": 513,
-      "sha256": "5c5355e28d9df9c9c46081ec3ead6bd2ab858613aec3c0c16f3b6bca01f0189e"
-    },
-    {
-      "file": "images/nfqws2-asus-community.png",
-      "bytes": 507011,
-      "sha256": "29ed44163596f6043d2c416a2bbf81701b604841b0122c61f720b1103098aae9"
-    },
-    {
-      "file": "images/screenshots/blob-picker-en.jpg",
-      "bytes": 59469,
-      "sha256": "4815631d8a458c1af913e16f0e6bc9efcfe8f1ff418bc38e86d52b11877311fd"
-    },
-    {
-      "file": "images/screenshots/blob-picker-ru.jpg",
-      "bytes": 62602,
-      "sha256": "98e701d57a30dad6e09bfef4f0e21fc98da50ad590258d8818b34609514766c1"
-    },
-    {
-      "file": "images/screenshots/build100-import-notes-en.png",
-      "bytes": 42560,
-      "sha256": "dff63cb71ad001bb2a46eff3ab0ec436ede1bf2cefde3b2dd3369fbbf89a1cca"
-    },
-    {
-      "file": "images/screenshots/build100-import-notes-ru.png",
-      "bytes": 43886,
-      "sha256": "36d1ff365f15f26fdbb7bee17798d1e3362252d92ca4aa05f513ca479940ab5a"
-    },
-    {
-      "file": "images/screenshots/build100-mtproto-en.png",
-      "bytes": 15553,
-      "sha256": "95fb61be0cd5a77a129d304920312cfa501737037b9d9dfcfa7914cecc5df29e"
-    },
-    {
-      "file": "images/screenshots/build100-mtproto-ru.png",
-      "bytes": 20804,
-      "sha256": "a36a20aee51a96b905ecb9b69d61303d2cbb78e20b274399260dbb91087decb0"
-    },
-    {
-      "file": "images/screenshots/build100-results-en.png",
-      "bytes": 51408,
-      "sha256": "5d702c79e9ef38365db41a582e39fa14f32c6c0280aef1f84264ff4b9f333bb3"
-    },
-    {
-      "file": "images/screenshots/build100-results-ru.png",
-      "bytes": 53893,
-      "sha256": "ad06e2e0fb25f5bcda8f22e88eba8fc163f83687f280ed70d7cae45651754b6d"
-    },
-    {
-      "file": "images/screenshots/build96-detector-remove-ru.png",
-      "bytes": 25129,
-      "sha256": "6759ac617a475b7e7828e26370648c100bebe13e544026a829ba15aa58f9e746"
-    },
-    {
-      "file": "images/screenshots/build96-footer-mobile-expanded-ru.png",
-      "bytes": 27605,
-      "sha256": "985ecfae1049df53f8a2cd3372d94e6401861c0214fe56c3143f0c448256d4da"
-    },
-    {
-      "file": "images/screenshots/build96-import-addons-preview-ru.png",
-      "bytes": 70246,
-      "sha256": "1115aa384e711f4371d2db89285210127064a5a4760395e8036d4eff2699e22a"
-    },
-    {
-      "file": "images/screenshots/build96-import-addons-ru.png",
-      "bytes": 108989,
-      "sha256": "ca240e23c37b1580a066ef817a3011a9aa15f56440c5c186b2e3c6ef0da1e0c3"
-    },
-    {
-      "file": "images/screenshots/build96-layout-mobile-landscape-ru.png",
-      "bytes": 86227,
-      "sha256": "b85cf7bec658451d3384748f4f50b08fc6494fb11ebaa38542d3d3534a9a6472"
-    },
-    {
-      "file": "images/screenshots/build96-layout-mobile-landscape-scroll-ru.png",
-      "bytes": 129275,
-      "sha256": "40212ef26a76ed0b119889e647f04a567a2d4e6cc3fcbca6522cd0c61fcd7d4f"
-    },
-    {
-      "file": "images/screenshots/build96-layout-mobile-portrait-en.png",
-      "bytes": 144970,
-      "sha256": "26f47e96243dc02923e464a781382e264d550ef55170f18c4389a3b4bd7cc992"
-    },
-    {
-      "file": "images/screenshots/build96-layout-mobile-portrait-ru.png",
-      "bytes": 144054,
-      "sha256": "945c7c1c4d145ca96f0c14d88eb69553b6f014dac7dd646392242abf4798bed2"
-    },
-    {
-      "file": "images/screenshots/build96-panel-overview-en.png",
-      "bytes": 337161,
-      "sha256": "ed161bc4ba19b82f399b49014ee6d93bbd6de7b8aad7f11dc87b2ccc9d4ac7e1"
-    },
-    {
-      "file": "images/screenshots/build96-panel-overview-ru.png",
-      "bytes": 339725,
-      "sha256": "a7b8eb365a048c4974c63bfab335b834860b93944b229d544ffbb9d5d6060a44"
-    },
-    {
-      "file": "images/screenshots/build96-service-checks-en.png",
-      "bytes": 54196,
-      "sha256": "98833fa02fd23b555b6c0466095650e14140da543e37983ffad8cb4ee8770e99"
-    },
-    {
-      "file": "images/screenshots/build96-service-checks-ru.png",
-      "bytes": 61007,
-      "sha256": "965f8cf0cef1adcd367f098a079fdbc9e51a22015f5c61e54d2586891f0369f7"
-    },
-    {
-      "file": "images/screenshots/build96-smartdns-editor-ru.png",
-      "bytes": 50949,
-      "sha256": "a31629dfcc7efa526a3e84534463db930061e943bb33f88c5af37985a8d060be"
-    },
-    {
-      "file": "images/screenshots/build96-updates-en.png",
-      "bytes": 29057,
-      "sha256": "a55fedd1b41cc4a7c1d273f9b1c21b769aa6bae4cd30e37c05c578bcbb71c578"
-    },
-    {
-      "file": "images/screenshots/build96-updates-ru.png",
-      "bytes": 33155,
-      "sha256": "78c610e386bbf8698afde22d17966af92a3db49d7767e760a8602ddab031aba8"
-    },
-    {
-      "file": "images/screenshots/build99-detector-menu-ru.jpg",
-      "bytes": 82722,
-      "sha256": "9f44754e2db61830e489a47c0c1ad6208af27d09dbc8d1ec82169443887634d3"
-    },
-    {
-      "file": "images/screenshots/build99-device-profiles-common-ru.jpg",
-      "bytes": 116904,
-      "sha256": "61b371bcf08af403c05eca6e04a0da1f8eb6a1afcb30806d4298adbaaaa40e06"
-    },
-    {
-      "file": "images/screenshots/build99-device-profiles-draft-ru.jpg",
-      "bytes": 188847,
-      "sha256": "163851a179edc693610dbb52aeb75277b3030fbc2a66e9cbb80d0b245d326d38"
-    },
-    {
-      "file": "images/screenshots/build99-device-profiles-library-ru.jpg",
-      "bytes": 153807,
-      "sha256": "651b7c78a3694c423e3b4614220a2589af1537e497ccb15f98bc59f9165f23cd"
-    },
-    {
-      "file": "images/screenshots/build99-device-profiles-preview-ru.jpg",
-      "bytes": 59216,
-      "sha256": "f205940da94db829ea42311dc73efa2fc0b03208efd47f1edfc750ac48370ea1"
-    },
-    {
-      "file": "images/screenshots/build99-footer-mobile-expanded-ru.jpg",
-      "bytes": 40479,
-      "sha256": "8ea9551b27a836383ad746ad282b5e667a194772c7cdff7e66606e1d8d81615c"
-    },
-    {
-      "file": "images/screenshots/build99-layout-mobile-landscape-ru.jpg",
-      "bytes": 27577,
-      "sha256": "07c15bf1fbc4ba5852c0825201021501e5189895213df8d2b86542028047fc89"
-    },
-    {
-      "file": "images/screenshots/build99-layout-mobile-landscape-scroll-ru.jpg",
-      "bytes": 42379,
-      "sha256": "799bf0e4b92881b44b9a8a3a70877c6c7462e20395c8c41de86188dbf15a9ce3"
-    },
-    {
-      "file": "images/screenshots/build99-layout-mobile-portrait-en.jpg",
-      "bytes": 47938,
-      "sha256": "63ed73c83871a2e193797c8540ed080fd28b0aa40134e965e8485052d9266b92"
-    },
-    {
-      "file": "images/screenshots/build99-layout-mobile-portrait-ru.jpg",
-      "bytes": 46336,
-      "sha256": "f51e75e108ab0aaa573962eecd5cfd1454e9e268853f62dbccbe20079a470de0"
-    },
-    {
-      "file": "images/screenshots/build99-panel-overview-en.jpg",
-      "bytes": 67903,
-      "sha256": "a6b660bcf8af6651f8d29e15df7398f7d7b56f33093604292cfc09863b12a7ad"
-    },
-    {
-      "file": "images/screenshots/build99-panel-overview-ru.jpg",
-      "bytes": 108860,
-      "sha256": "a02366dd4c7ef7b3d690e7a691b9321a0f9bfe0c25db742c7ef42e4cf737a8ca"
-    },
-    {
-      "file": "images/screenshots/build99-service-checks-ru.jpg",
-      "bytes": 69968,
-      "sha256": "521c9b02400a6350bf25cdafd1d0090a18a97a39a02b0f397fa756a806b0595f"
-    },
-    {
-      "file": "images/screenshots/build99-updates-en.jpg",
-      "bytes": 61991,
-      "sha256": "8af4d55817cc8ea97703f3a6df5e761b7049a3177d5eb98935a432ca36e606b5"
-    },
-    {
-      "file": "images/screenshots/build99-updates-ru.jpg",
-      "bytes": 90497,
-      "sha256": "68231d64ad97c6b2706ad13b82b33dbd8be943bbe93f909fd90510daa983958d"
-    },
-    {
-      "file": "images/screenshots/catalog6-beeline-moskva-ru.png",
-      "bytes": 31683,
-      "sha256": "d69b7d13aa41c973b73f746a5f41f1629b409519f842c16054d11625a5e4d92c"
-    },
-    {
-      "file": "images/screenshots/catalog6-domru-results-ru.png",
-      "bytes": 37286,
-      "sha256": "d9c015c8d58fa951ed883ded459511da5e2d7c3a2301bc0dc448273be1810963"
-    },
-    {
-      "file": "images/screenshots/detector-comparison-personal-01.png",
-      "bytes": 746387,
-      "sha256": "980dbad04310b36dad3eaec9a1b90b22403308cf1e4e1ef73b1ab54bb6da7bc6"
-    },
-    {
-      "file": "images/screenshots/detector-comparison-personal-02.png",
-      "bytes": 769087,
-      "sha256": "b3082596fb588516f512ca52e6266650cbdde4738da7e91d0ad82f70a7ba70c0"
-    },
-    {
-      "file": "images/screenshots/detector-comparison-personal-03.png",
-      "bytes": 499041,
-      "sha256": "e6ee821db1994ba8259d7c2f80bba3dc1d483c5f5add9da10750db9d239b4777"
-    },
-    {
-      "file": "images/screenshots/detector-comparison-personal-04.png",
-      "bytes": 851140,
-      "sha256": "d338941104b4826bd08fd2593aeabb0785bff4aa14b9389f328f137bfd581459"
-    },
-    {
-      "file": "images/screenshots/detector-comparison-personal-05.png",
-      "bytes": 835439,
-      "sha256": "07316750612e3038425df0cada7c386b98b135ee7995ccd1526a304600564511"
-    },
-    {
-      "file": "images/screenshots/detector-comparison-personal-06-bottom.png",
-      "bytes": 771902,
-      "sha256": "95cda1273ef10e4e88b8143f8b13a400d2f3931c6e3d1d3032a41fce44ddffcc"
-    },
-    {
-      "file": "images/screenshots/detector-comparison-stock-01.png",
-      "bytes": 746387,
-      "sha256": "980dbad04310b36dad3eaec9a1b90b22403308cf1e4e1ef73b1ab54bb6da7bc6"
-    },
-    {
-      "file": "images/screenshots/detector-comparison-stock-02.png",
-      "bytes": 770405,
-      "sha256": "a25c918e4f475198f3ffa890c221423d38f11374b127d6954969f2c89d968fde"
-    },
-    {
-      "file": "images/screenshots/detector-comparison-stock-03.png",
-      "bytes": 506673,
-      "sha256": "d8e30d5855570f9b7b94d9b1d2138e518f80adb3df0b3687fee4134308c72d9a"
-    },
-    {
-      "file": "images/screenshots/detector-comparison-stock-04.png",
-      "bytes": 909675,
-      "sha256": "5833b36641416eaeafe716bdc001c1066e8c3dd05fa25795a814ea927456d606"
-    },
-    {
-      "file": "images/screenshots/detector-comparison-stock-05.png",
-      "bytes": 903590,
-      "sha256": "7860d2d15e117d559afbf9411006a4a242b22ba59e3efe302f28c5e0537e6472"
-    },
-    {
-      "file": "images/screenshots/detector-comparison-stock-06-bottom.png",
-      "bytes": 887912,
-      "sha256": "7873e019cbb5e65bcd4eb02f5055be41b38f8b5c8f58b9293ddf2ddbc99a0fa8"
-    },
-    {
-      "file": "images/screenshots/devices-en.jpg",
-      "bytes": 81324,
-      "sha256": "8abafb8859049cb1c1197058555b2a5e0a36b4ab1bbdeec42a456ebf993bf449"
-    },
-    {
-      "file": "images/screenshots/devices-ru.jpg",
-      "bytes": 86015,
-      "sha256": "8dc431b00bf9f59df2cfcfe60f87d19889e82ba8e3ab026feb7cce6afb67294f"
-    },
-    {
-      "file": "images/screenshots/diagnostics-en.jpg",
-      "bytes": 53904,
-      "sha256": "5f6dd3cd720cf83cab9251e7b2720e23151296900b0b8f2e067626e18837da12"
-    },
-    {
-      "file": "images/screenshots/diagnostics-ru.jpg",
-      "bytes": 61321,
-      "sha256": "b5451ea231a0b7ca4c33262367ddc3c80b207073f27b1f3d8c8b65b4169c63ee"
-    },
-    {
-      "file": "images/screenshots/dns-rules-en.jpg",
-      "bytes": 53134,
-      "sha256": "d86324e43550302a035e4d44f9e36fa836fe62aa742dd72e0ae88880cea910f2"
-    },
-    {
-      "file": "images/screenshots/dns-rules-ru.jpg",
-      "bytes": 53227,
-      "sha256": "e9b6b3b9b5f5d8dfe24fffe0e77f2d1da7feb12b857e828df22fc5d1e4f5b80e"
-    },
-    {
-      "file": "images/screenshots/domain-lists-en.jpg",
-      "bytes": 39362,
-      "sha256": "4f0f9ec8df9351701430c4a96cdf78c9fd0d90f22a2ddc9ddcbc66d5c3341593"
-    },
-    {
-      "file": "images/screenshots/domain-lists-ru.jpg",
-      "bytes": 39643,
-      "sha256": "e2713d308647fd02ef0bce65a0084760f72d73a82b130911cf7a80fcc34d906e"
-    },
-    {
-      "file": "images/screenshots/fixed-dns-en.jpg",
-      "bytes": 54336,
-      "sha256": "cfeb704f46a1d26eefd53afb7d5f4e82d18ca229c56771e88907381254e9f89b"
-    },
-    {
-      "file": "images/screenshots/fixed-dns-ru.jpg",
-      "bytes": 55688,
-      "sha256": "71288dd7f5555e086b62c0c9e4a40dd67824bf86f8563f349d2c6cfeee75c78c"
-    },
-    {
-      "file": "images/screenshots/getting-started-en.jpg",
-      "bytes": 55141,
-      "sha256": "664276d47935a9e158dc85cc4fe8ba51023e51b6765af89ff4220691abc71495"
-    },
-    {
-      "file": "images/screenshots/getting-started-ru.jpg",
-      "bytes": 52367,
-      "sha256": "984b203100ff0b2d759d605cafd9a9065d2000a9b1f5e5d18b7284392747cd1d"
-    },
-    {
-      "file": "images/screenshots/import-preview-en.jpg",
-      "bytes": 30730,
-      "sha256": "6df8d75360360caf754fe66f7c24261d457c6b09304a11f26247f00c991a45f9"
-    },
-    {
-      "file": "images/screenshots/import-preview-ru.jpg",
-      "bytes": 33483,
-      "sha256": "0a96437c3da3a70936234b4d9f890fae648938dc197d2b5be0f9d66b87309e8a"
-    },
-    {
-      "file": "images/screenshots/keenetic-import-en.jpg",
-      "bytes": 45520,
-      "sha256": "614fd5ee7a90363d9a644dda7b899f16559972c192fad7c7ec6df821c426165d"
-    },
-    {
-      "file": "images/screenshots/keenetic-import-ru.jpg",
-      "bytes": 50872,
-      "sha256": "25846f7e253bc87ddea0c37e9035c967d8ea00c6919bcf8a4f54c982e701056f"
-    },
-    {
-      "file": "images/screenshots/mtproto-docker-en.jpg",
-      "bytes": 46255,
-      "sha256": "452171170060279b50c8075f5040d0e7b58be78ee6a6044bea925fbdb6c19874"
-    },
-    {
-      "file": "images/screenshots/mtproto-docker-ru.jpg",
-      "bytes": 49566,
-      "sha256": "532cf38cf5ff3ebca16c51cdb5071299b20cc40d9aec126e3bdd936efbc5f42a"
-    },
-    {
-      "file": "images/screenshots/mtproto-entware-en.jpg",
-      "bytes": 46168,
-      "sha256": "327e5f63bf70fe1ee6524ec17954ebae2c2afe002cbb27cf1900fd1524c7c792"
-    },
-    {
-      "file": "images/screenshots/mtproto-entware-ru.jpg",
-      "bytes": 45051,
-      "sha256": "42f8ae3176540f14f6b21b01eb9d7095c9ea9aab0eca02df2745e21cfb4557f2"
-    },
-    {
-      "file": "images/screenshots/mtproto-link-en.jpg",
-      "bytes": 43190,
-      "sha256": "f1158bc0b9a2ae8d2a8df0f1ac98808e34360aac9a739b999794f3860bf092d8"
-    },
-    {
-      "file": "images/screenshots/mtproto-link-ru.jpg",
-      "bytes": 51049,
-      "sha256": "7fef6cc6c22d4448c60df539cdbbf8d470e8b0d186d5768cc08fee8c8c8fc012"
-    },
-    {
-      "file": "images/screenshots/panel-overview-en.jpg",
-      "bytes": 75552,
-      "sha256": "62afaca05ae922f427a79937d951fdaabbcabe178aca11640512acd8fea451cc"
-    },
-    {
-      "file": "images/screenshots/panel-overview-ru.jpg",
-      "bytes": 82534,
-      "sha256": "f1ff92339b0e4090c8bd7493ea8474856710f90e6e914a9030d0ee0188b3b5ff"
-    },
-    {
-      "file": "images/screenshots/profile-catalog-en.jpg",
-      "bytes": 47377,
-      "sha256": "301d4999fba473343fccdc6e8cc737df47ada934927c4aeb490c8f6e2e4d5c07"
-    },
-    {
-      "file": "images/screenshots/profile-catalog-ru.jpg",
-      "bytes": 50409,
-      "sha256": "bfe333c651f648ad69c0e3b7ba15f42f1c41469f5feffc625a33ecb752ea76ab"
-    },
-    {
-      "file": "images/screenshots/profile-sharing-en.jpg",
-      "bytes": 57047,
-      "sha256": "c02d82a52e00aa4dd696c438df8a7d5c9dd9bc0275304a3c8ab38d32fead871e"
-    },
-    {
-      "file": "images/screenshots/profile-sharing-ru.jpg",
-      "bytes": 62228,
-      "sha256": "9ae492734ebbc121690b828d1054f9a019979f3a38c0ca5ae150a0cb93e620b5"
-    },
-    {
-      "file": "images/screenshots/restart-timer-en.jpg",
-      "bytes": 18424,
-      "sha256": "2eb5ae78e0fb33ea7b89613314ab733787651def56e1a6866fd7ee3ac1740d92"
-    },
-    {
-      "file": "images/screenshots/restart-timer-ru.jpg",
-      "bytes": 20747,
-      "sha256": "bcb7f15935c346cf6d627a1ca3bfe21b934995024b2f8e72052da906fa7e3f4f"
-    },
-    {
-      "file": "images/screenshots/service-watchdog-en.jpg",
-      "bytes": 21721,
-      "sha256": "5d4f7f0bf5be1fb07cdb79e9db0a1bbaaa357ad0728f6fd7eb50571b6738f0e3"
-    },
-    {
-      "file": "images/screenshots/service-watchdog-ru.jpg",
-      "bytes": 23911,
-      "sha256": "9a0d63f874de1c789df6cb46be9ffef1c8c5b997d362ed119adc18cd9140b8bb"
-    },
-    {
-      "file": "images/screenshots/smartdns-en.jpg",
-      "bytes": 60738,
-      "sha256": "23213d4fff5ae9d412896942e0673ded38fe2a3f15e548bc7994a2cbeabfa7a0"
-    },
-    {
-      "file": "images/screenshots/smartdns-ru.jpg",
-      "bytes": 66407,
-      "sha256": "1d64f7352abb0229272d508324e3ae99356cc32cb2b0de7e0f478b1d47079ce5"
-    },
-    {
-      "file": "images/screenshots/strategy-editor-en.jpg",
-      "bytes": 69105,
-      "sha256": "b7177981fb5a14fd40fe8b04a8063b10b2a388dd388acca3007eb628b2e14085"
-    },
-    {
-      "file": "images/screenshots/strategy-editor-ru.jpg",
-      "bytes": 70959,
-      "sha256": "62d3188979c97f25a59d2297bd0047c80a09b945d6beccfaf81546211442efd6"
-    },
-    {
-      "file": "images/screenshots/technical-channel-en.jpg",
-      "bytes": 25090,
-      "sha256": "ce471c878b6e0baadb1d4b4b24f81f22c475bc3de6bc2330aa8d73d8b3e343ad"
-    },
-    {
-      "file": "images/screenshots/technical-channel-ru.jpg",
-      "bytes": 28041,
-      "sha256": "75f588d7e19a5e109367cd709eb9697b81e8c5f398f72f99acbfc40df30f362e"
-    },
-    {
-      "file": "images/screenshots/unavailable-ips-en.jpg",
-      "bytes": 59474,
-      "sha256": "549f010aa2e0acfe163618c0743d4057361793a97c76965ea9ed25e56fb836a3"
-    },
-    {
-      "file": "images/screenshots/unavailable-ips-ru.jpg",
-      "bytes": 64417,
-      "sha256": "1c8e43164b7a9247a5834fd56617a4f8d8e47e92d2da9bded4dd751893ec6cde"
-    },
-    {
-      "file": "images/screenshots/updates-en.jpg",
-      "bytes": 36671,
-      "sha256": "592e0a02921b4f7d8e37691123e8a099a89480248898573b42895c570c72c1a3"
-    },
-    {
-      "file": "images/screenshots/updates-ru.jpg",
-      "bytes": 41155,
-      "sha256": "040816d07ad7143ec25548c66db6477d9397745a7012f05edca16daeb3710d95"
-    },
-    {
-      "file": "images/smartdns.png",
-      "bytes": 97596,
-      "sha256": "4bece6e3c26463204b86b785df881e7d33986346e71b2a3e38f5ba1aabf8fa14"
-    },
-    {
-      "file": "images/strategy-editor.png",
-      "bytes": 131463,
-      "sha256": "3939991d9d63c3a9cea87ed45a7a6a7b065e42a5ffdef8edd41fbd1cfeaaecdf"
-    },
-    {
-      "file": "status.svg",
-      "bytes": 401,
-      "sha256": "bb1f7093adb04e800866547c4d20c39c01bdb98c7d6f91beb64e80894e1eeae4"
-    },
-    {
-      "file": "version.svg",
-      "bytes": 418,
-      "sha256": "17e15862bbc34184b27b903a0e9feab17f8f28f2dff902a3b1a89a19b21bb2de"
-    }
-  ],
-  "excluded": [
-    "SHA256SUMS"
-  ],
-  "checksum_note": "Documentation checksum snapshot covers all22release packages. Canonical complete SHA256SUMS is a release asset. Operational profiles are served only by the cloud catalog."
-}
+[
+  {
+    "path": "BUILD-IMPACT.md",
+    "bytes": 2335,
+    "sha256": "0225ba5258f9447f748b9cffb64a6267fc8b5b7231d406c06e78da085ab70b27"
+  },
+  {
+    "path": "CHANGELOG.md",
+    "bytes": 75551,
+    "sha256": "9a1e5b36b53139ae35366333c22bcda5c7aa6e5e7da2bcaa66bad20b27ff8da9"
+  },
+  {
+    "path": "COMPATIBILITY.en.md",
+    "bytes": 3023,
+    "sha256": "4cc58a7bdd6a62c069d1bc420b07ad536795e896295110a52d6ad4f48969536a"
+  },
+  {
+    "path": "COMPATIBILITY.md",
+    "bytes": 4558,
+    "sha256": "b799304216e426f989eb434eb2f27fffa8f7ef19544618b5c715b3c4a0e834b5"
+  },
+  {
+    "path": "CONTRIBUTING.en.md",
+    "bytes": 2862,
+    "sha256": "74ae2bc1112acd7fc29aea1e1f5306d0ab0afff28144dd354f303e1d309da979"
+  },
+  {
+    "path": "CONTRIBUTING.md",
+    "bytes": 4804,
+    "sha256": "ca9d3d124f21db555171fe3aac679bce6bdf86d6416b57755762aecb669d6175"
+  },
+  {
+    "path": "DIAGNOSTICS.en.md",
+    "bytes": 5782,
+    "sha256": "be66aeede2b4e475819ff6103ad989b1cef2c02555423a9a920115e10c602a0f"
+  },
+  {
+    "path": "DIAGNOSTICS.md",
+    "bytes": 10001,
+    "sha256": "f34ede1a96d03229739f2c2d7762ef6717c9c6bf34700b0f0e410218c26385aa"
+  },
+  {
+    "path": "DOMRU.en.md",
+    "bytes": 318,
+    "sha256": "2458b4c0d50519431168c2906e3988242cb1dfbfeaf214521b9e27012830dcc7"
+  },
+  {
+    "path": "DOMRU.md",
+    "bytes": 517,
+    "sha256": "a89d4e10c94c6ea4348f24c1fe90b4c38317d5639fb167363b45db13cb58e140"
+  },
+  {
+    "path": "DOWNLOADS.en.md",
+    "bytes": 3001,
+    "sha256": "688ca4f69e02e4b406681b85e9c1273a57cf759ae338f97bd0f2fb3a2821601e"
+  },
+  {
+    "path": "DOWNLOADS.md",
+    "bytes": 4143,
+    "sha256": "c359886dc88cc3a2367a1f191e706a302c154df4c072b60e764ed7be66bc945a"
+  },
+  {
+    "path": "DPI-DETECTOR.en.md",
+    "bytes": 8546,
+    "sha256": "c0da70a3c8700129f3f18a6f0b38f1d576f9f376be20d1a30746f1a1e91351a6"
+  },
+  {
+    "path": "DPI-DETECTOR.md",
+    "bytes": 14905,
+    "sha256": "f8aa9575efc369443ec85d43fa49cdf1815b4ad36a1d6379c9678ae3ca86d5f1"
+  },
+  {
+    "path": "IMPORT.en.md",
+    "bytes": 9042,
+    "sha256": "2c3b6320fcaf441b47aef40ad3b5fe9a0713b257643c359478eb9ea45d13b380"
+  },
+  {
+    "path": "IMPORT.md",
+    "bytes": 16306,
+    "sha256": "9c74772737954e3240333622fb25bcdc75f1ca28f1a854d483d242cf8b0c2fbb"
+  },
+  {
+    "path": "INSTALL.en.md",
+    "bytes": 4626,
+    "sha256": "a849d53897293d7233082aa7e9b450d83881b77ff09ebb5220b1f715fa47ee47"
+  },
+  {
+    "path": "INSTALL.md",
+    "bytes": 7428,
+    "sha256": "ebc292689bf703b4da9082e244dbe4d42f3ebe61a7b21933ee5c88dd6939a96c"
+  },
+  {
+    "path": "LICENSE",
+    "bytes": 1080,
+    "sha256": "077c2cacdefd020395543f9892d8d126d6647306d3bf6ab0aece40df3b4a8778"
+  },
+  {
+    "path": "MANUAL-INSTALL.en.md",
+    "bytes": 6490,
+    "sha256": "f429334199e510b819d6effaaa8e38989ccf84bf7633bd359f3daeab46e85e4c"
+  },
+  {
+    "path": "MANUAL-INSTALL.md",
+    "bytes": 10009,
+    "sha256": "cbcb1a8ed42f71b954481e202c87d5fb3774bd59ec26c7e954b29c8c7cd654ce"
+  },
+  {
+    "path": "NEXT-BUILD.md",
+    "bytes": 31956,
+    "sha256": "14242e5095310be5b31daa08b07a6efa3a6ec756c286bdfd1c7780bfa207b587"
+  },
+  {
+    "path": "OPENWRT.en.md",
+    "bytes": 7536,
+    "sha256": "674f1c1ca9cf13096933bbcde53188abe372a3128b3b6e73d9f03f7166ee8cf5"
+  },
+  {
+    "path": "OPENWRT.md",
+    "bytes": 12044,
+    "sha256": "2d3bbabc712534fe2e5760d41c18d4c3388d6e6947683ea7ca7c83de6284ea51"
+  },
+  {
+    "path": "PACKAGE-UPDATES.en.md",
+    "bytes": 18265,
+    "sha256": "9c999a30cdbeccaf4302cab1d51d3ae86046bff273160f67444c4657cdfce2f5"
+  },
+  {
+    "path": "PACKAGE-UPDATES.md",
+    "bytes": 31560,
+    "sha256": "ae974198c4a4fff5db14e392da1e0b3e9827a03a9dad14f5643f6e7f3241a8f1"
+  },
+  {
+    "path": "PRESETS.en.md",
+    "bytes": 3457,
+    "sha256": "cbc1cf9c3d2e9b67df65918ca09fb1cfdb939eb2cc311966003f23e4a63fdf24"
+  },
+  {
+    "path": "PRESETS.md",
+    "bytes": 5875,
+    "sha256": "17899c31eb6b1c95a968fe06ccf682f78efdfbb2347d6c3f5242e00f9459e729"
+  },
+  {
+    "path": "QUICKSTART.en.md",
+    "bytes": 5506,
+    "sha256": "adf2a1b87392dc6969a71832ab326ad6329af1d1e512c9a8f3120241baedd366"
+  },
+  {
+    "path": "QUICKSTART.md",
+    "bytes": 8763,
+    "sha256": "dc337a3bc26bfbde9c00968b9da8a4e25fc88d36b80633359da2e12faafcced2"
+  },
+  {
+    "path": "README.en.md",
+    "bytes": 16551,
+    "sha256": "6958ab9134b2cb5ee2c5f056c54dd80bbb7aa112c96aba3afb64ca98e8f7f2c2"
+  },
+  {
+    "path": "README.md",
+    "bytes": 23322,
+    "sha256": "6d20d4b679ff76d2187a86889f45f8efe4c32e81b7e4dd1e6cd502bcd5a04b9d"
+  },
+  {
+    "path": "ROADMAP.en.md",
+    "bytes": 653,
+    "sha256": "6abb7145f0b4033f83d1c59d2cf8f7705087385133438050336029655514d47c"
+  },
+  {
+    "path": "ROADMAP.md",
+    "bytes": 1152,
+    "sha256": "e76ed8a6082e7559e5477851df991f57e0b71fb5aa6e1175453b26218c6a6b6b"
+  },
+  {
+    "path": "SCREENSHOTS.en.md",
+    "bytes": 25374,
+    "sha256": "5c78fad1a85f13c9425b7d136e219bc994243f2b805df08627370469ec8f701b"
+  },
+  {
+    "path": "SCREENSHOTS.md",
+    "bytes": 38768,
+    "sha256": "bb912015b727535f08c1f3e98f2f4c7f256289b05fb28dc3074866c403b0573d"
+  },
+  {
+    "path": "SMARTDNS.en.md",
+    "bytes": 10607,
+    "sha256": "d9ef866497efe3bb567ab066291f32bbe33d6534fc9b02da5c5d011b45fb0546"
+  },
+  {
+    "path": "SMARTDNS.md",
+    "bytes": 18099,
+    "sha256": "661a1c648f792f2c65f56eb26a175478692823b796ddd2444e2a4462503a92cc"
+  },
+  {
+    "path": "THIRD-PARTY-NOTICES.txt",
+    "bytes": 4158837,
+    "sha256": "f035a5b6e15bf6ea8884d195f2d80f7afb8267c611b691a3dd0b684f30ffeb27"
+  },
+  {
+    "path": "UPSTREAM.en.md",
+    "bytes": 9348,
+    "sha256": "1bb226a548ba58b997b81c51756dc5f3f83497ed56ed33df50e11f729078c50e"
+  },
+  {
+    "path": "UPSTREAM.md",
+    "bytes": 12765,
+    "sha256": "b8359358389febab8b12376fd7713907a1a2c0003b1c1fcb1cd8006a32b3b51b"
+  },
+  {
+    "path": "USAGE.en.md",
+    "bytes": 10597,
+    "sha256": "bee155318d3b59c13fe424dba630ef96f8020a317ca66f84665ca8a44e9242b3"
+  },
+  {
+    "path": "USAGE.md",
+    "bytes": 18721,
+    "sha256": "097b255e1446ebc6ab059ce47a606f54087af95ce91911d806e8d97e89b514ee"
+  },
+  {
+    "path": "build.svg",
+    "bytes": 394,
+    "sha256": "c286ee0f9d42004dc632f7b4c56d3a2cb36601d9ef9225242206301b1eb8714c"
+  },
+  {
+    "path": "docs/DETECTOR-COMPARISON.en.md",
+    "bytes": 7863,
+    "sha256": "3af16024189143a2ac4bd64d5ee45f43ade7f4d3d34de9dc93ad15562d4b123a"
+  },
+  {
+    "path": "docs/DETECTOR-COMPARISON.md",
+    "bytes": 13254,
+    "sha256": "7cb98dd9cefd53fc1a1d1fb5ae15a7150e2c5ee891e4180ab279b95082511c41"
+  },
+  {
+    "path": "docs/DEVICE-PROFILES.en.md",
+    "bytes": 2728,
+    "sha256": "3662875bd712d4c13c929b4a7e34916e240db5b8c552c082002cd857fc7d3e91"
+  },
+  {
+    "path": "docs/DEVICE-PROFILES.md",
+    "bytes": 11136,
+    "sha256": "4c7b3ced21a54be07fb23615ab7ba649cdc6b9dae208fae5a25d954c8dd322ab"
+  },
+  {
+    "path": "docs/LOCAL-STRATEGY-PICKER.en.md",
+    "bytes": 10114,
+    "sha256": "dec5646519ca3604ea7ebbd88305136eb3c7a5279adbc653fd11823a87ea40ec"
+  },
+  {
+    "path": "docs/LOCAL-STRATEGY-PICKER.md",
+    "bytes": 20263,
+    "sha256": "1ae293ea3d3ca91e2bd3ebdf3118a3c36a38124eef52ef1ad57137ab7ed14be5"
+  },
+  {
+    "path": "images/cloud-catalog.jpg",
+    "bytes": 54787,
+    "sha256": "891dd478c4f0b02158090d9c166df3db2158c8a4e4885f7dff1d0137ea944232"
+  },
+  {
+    "path": "images/import-cloud.png",
+    "bytes": 145534,
+    "sha256": "f4c0ffdd2336b83bb58028766f5e4d0fe905593d141489d88857ab19adec9a8a"
+  },
+  {
+    "path": "images/more-screenshots-en.svg",
+    "bytes": 462,
+    "sha256": "4c7cfde8fab554ca97dd607803304f8ccb907ef6c3ad3ebcd0ae40b36f4b31b4"
+  },
+  {
+    "path": "images/more-screenshots-ru.svg",
+    "bytes": 513,
+    "sha256": "5c5355e28d9df9c9c46081ec3ead6bd2ab858613aec3c0c16f3b6bca01f0189e"
+  },
+  {
+    "path": "images/nfqws2-asus-community.png",
+    "bytes": 2100847,
+    "sha256": "e5c3ebd37290bba92111d0a8938a45ad0330fc337930df09766924b954b7bc20"
+  },
+  {
+    "path": "images/screenshots/blob-picker-en.jpg",
+    "bytes": 59469,
+    "sha256": "4815631d8a458c1af913e16f0e6bc9efcfe8f1ff418bc38e86d52b11877311fd"
+  },
+  {
+    "path": "images/screenshots/blob-picker-ru.jpg",
+    "bytes": 62602,
+    "sha256": "98e701d57a30dad6e09bfef4f0e21fc98da50ad590258d8818b34609514766c1"
+  },
+  {
+    "path": "images/screenshots/build100-import-notes-en.png",
+    "bytes": 42560,
+    "sha256": "dff63cb71ad001bb2a46eff3ab0ec436ede1bf2cefde3b2dd3369fbbf89a1cca"
+  },
+  {
+    "path": "images/screenshots/build100-import-notes-ru.png",
+    "bytes": 43886,
+    "sha256": "36d1ff365f15f26fdbb7bee17798d1e3362252d92ca4aa05f513ca479940ab5a"
+  },
+  {
+    "path": "images/screenshots/build100-mtproto-en.png",
+    "bytes": 15553,
+    "sha256": "95fb61be0cd5a77a129d304920312cfa501737037b9d9dfcfa7914cecc5df29e"
+  },
+  {
+    "path": "images/screenshots/build100-mtproto-ru.png",
+    "bytes": 20804,
+    "sha256": "a36a20aee51a96b905ecb9b69d61303d2cbb78e20b274399260dbb91087decb0"
+  },
+  {
+    "path": "images/screenshots/build100-results-en.png",
+    "bytes": 51408,
+    "sha256": "5d702c79e9ef38365db41a582e39fa14f32c6c0280aef1f84264ff4b9f333bb3"
+  },
+  {
+    "path": "images/screenshots/build100-results-ru.png",
+    "bytes": 53893,
+    "sha256": "ad06e2e0fb25f5bcda8f22e88eba8fc163f83687f280ed70d7cae45651754b6d"
+  },
+  {
+    "path": "images/screenshots/build96-detector-remove-ru.png",
+    "bytes": 25129,
+    "sha256": "6759ac617a475b7e7828e26370648c100bebe13e544026a829ba15aa58f9e746"
+  },
+  {
+    "path": "images/screenshots/build96-footer-mobile-expanded-ru.png",
+    "bytes": 27605,
+    "sha256": "985ecfae1049df53f8a2cd3372d94e6401861c0214fe56c3143f0c448256d4da"
+  },
+  {
+    "path": "images/screenshots/build96-import-addons-preview-ru.png",
+    "bytes": 70246,
+    "sha256": "1115aa384e711f4371d2db89285210127064a5a4760395e8036d4eff2699e22a"
+  },
+  {
+    "path": "images/screenshots/build96-import-addons-ru.png",
+    "bytes": 108989,
+    "sha256": "ca240e23c37b1580a066ef817a3011a9aa15f56440c5c186b2e3c6ef0da1e0c3"
+  },
+  {
+    "path": "images/screenshots/build96-layout-mobile-landscape-ru.png",
+    "bytes": 86227,
+    "sha256": "b85cf7bec658451d3384748f4f50b08fc6494fb11ebaa38542d3d3534a9a6472"
+  },
+  {
+    "path": "images/screenshots/build96-layout-mobile-landscape-scroll-ru.png",
+    "bytes": 129275,
+    "sha256": "40212ef26a76ed0b119889e647f04a567a2d4e6cc3fcbca6522cd0c61fcd7d4f"
+  },
+  {
+    "path": "images/screenshots/build96-layout-mobile-portrait-en.png",
+    "bytes": 144970,
+    "sha256": "26f47e96243dc02923e464a781382e264d550ef55170f18c4389a3b4bd7cc992"
+  },
+  {
+    "path": "images/screenshots/build96-layout-mobile-portrait-ru.png",
+    "bytes": 144054,
+    "sha256": "945c7c1c4d145ca96f0c14d88eb69553b6f014dac7dd646392242abf4798bed2"
+  },
+  {
+    "path": "images/screenshots/build96-panel-overview-en.png",
+    "bytes": 337161,
+    "sha256": "ed161bc4ba19b82f399b49014ee6d93bbd6de7b8aad7f11dc87b2ccc9d4ac7e1"
+  },
+  {
+    "path": "images/screenshots/build96-panel-overview-ru.png",
+    "bytes": 339725,
+    "sha256": "a7b8eb365a048c4974c63bfab335b834860b93944b229d544ffbb9d5d6060a44"
+  },
+  {
+    "path": "images/screenshots/build96-service-checks-en.png",
+    "bytes": 54196,
+    "sha256": "98833fa02fd23b555b6c0466095650e14140da543e37983ffad8cb4ee8770e99"
+  },
+  {
+    "path": "images/screenshots/build96-service-checks-ru.png",
+    "bytes": 61007,
+    "sha256": "965f8cf0cef1adcd367f098a079fdbc9e51a22015f5c61e54d2586891f0369f7"
+  },
+  {
+    "path": "images/screenshots/build96-smartdns-editor-ru.png",
+    "bytes": 50949,
+    "sha256": "a31629dfcc7efa526a3e84534463db930061e943bb33f88c5af37985a8d060be"
+  },
+  {
+    "path": "images/screenshots/build96-updates-en.png",
+    "bytes": 29057,
+    "sha256": "a55fedd1b41cc4a7c1d273f9b1c21b769aa6bae4cd30e37c05c578bcbb71c578"
+  },
+  {
+    "path": "images/screenshots/build96-updates-ru.png",
+    "bytes": 33155,
+    "sha256": "78c610e386bbf8698afde22d17966af92a3db49d7767e760a8602ddab031aba8"
+  },
+  {
+    "path": "images/screenshots/build99-detector-menu-ru.jpg",
+    "bytes": 82722,
+    "sha256": "9f44754e2db61830e489a47c0c1ad6208af27d09dbc8d1ec82169443887634d3"
+  },
+  {
+    "path": "images/screenshots/build99-device-profiles-common-ru.jpg",
+    "bytes": 116904,
+    "sha256": "61b371bcf08af403c05eca6e04a0da1f8eb6a1afcb30806d4298adbaaaa40e06"
+  },
+  {
+    "path": "images/screenshots/build99-device-profiles-draft-ru.jpg",
+    "bytes": 188847,
+    "sha256": "163851a179edc693610dbb52aeb75277b3030fbc2a66e9cbb80d0b245d326d38"
+  },
+  {
+    "path": "images/screenshots/build99-device-profiles-library-ru.jpg",
+    "bytes": 153807,
+    "sha256": "651b7c78a3694c423e3b4614220a2589af1537e497ccb15f98bc59f9165f23cd"
+  },
+  {
+    "path": "images/screenshots/build99-device-profiles-preview-ru.jpg",
+    "bytes": 59216,
+    "sha256": "f205940da94db829ea42311dc73efa2fc0b03208efd47f1edfc750ac48370ea1"
+  },
+  {
+    "path": "images/screenshots/build99-footer-mobile-expanded-ru.jpg",
+    "bytes": 40479,
+    "sha256": "8ea9551b27a836383ad746ad282b5e667a194772c7cdff7e66606e1d8d81615c"
+  },
+  {
+    "path": "images/screenshots/build99-layout-mobile-landscape-ru.jpg",
+    "bytes": 27577,
+    "sha256": "07c15bf1fbc4ba5852c0825201021501e5189895213df8d2b86542028047fc89"
+  },
+  {
+    "path": "images/screenshots/build99-layout-mobile-landscape-scroll-ru.jpg",
+    "bytes": 42379,
+    "sha256": "799bf0e4b92881b44b9a8a3a70877c6c7462e20395c8c41de86188dbf15a9ce3"
+  },
+  {
+    "path": "images/screenshots/build99-layout-mobile-portrait-en.jpg",
+    "bytes": 47938,
+    "sha256": "63ed73c83871a2e193797c8540ed080fd28b0aa40134e965e8485052d9266b92"
+  },
+  {
+    "path": "images/screenshots/build99-layout-mobile-portrait-ru.jpg",
+    "bytes": 46336,
+    "sha256": "f51e75e108ab0aaa573962eecd5cfd1454e9e268853f62dbccbe20079a470de0"
+  },
+  {
+    "path": "images/screenshots/build99-panel-overview-en.jpg",
+    "bytes": 67903,
+    "sha256": "a6b660bcf8af6651f8d29e15df7398f7d7b56f33093604292cfc09863b12a7ad"
+  },
+  {
+    "path": "images/screenshots/build99-panel-overview-ru.jpg",
+    "bytes": 108860,
+    "sha256": "a02366dd4c7ef7b3d690e7a691b9321a0f9bfe0c25db742c7ef42e4cf737a8ca"
+  },
+  {
+    "path": "images/screenshots/build99-service-checks-ru.jpg",
+    "bytes": 69968,
+    "sha256": "521c9b02400a6350bf25cdafd1d0090a18a97a39a02b0f397fa756a806b0595f"
+  },
+  {
+    "path": "images/screenshots/build99-updates-en.jpg",
+    "bytes": 61991,
+    "sha256": "8af4d55817cc8ea97703f3a6df5e761b7049a3177d5eb98935a432ca36e606b5"
+  },
+  {
+    "path": "images/screenshots/build99-updates-ru.jpg",
+    "bytes": 90497,
+    "sha256": "68231d64ad97c6b2706ad13b82b33dbd8be943bbe93f909fd90510daa983958d"
+  },
+  {
+    "path": "images/screenshots/catalog6-beeline-moskva-ru.png",
+    "bytes": 31683,
+    "sha256": "d69b7d13aa41c973b73f746a5f41f1629b409519f842c16054d11625a5e4d92c"
+  },
+  {
+    "path": "images/screenshots/catalog6-domru-results-ru.png",
+    "bytes": 37286,
+    "sha256": "d9c015c8d58fa951ed883ded459511da5e2d7c3a2301bc0dc448273be1810963"
+  },
+  {
+    "path": "images/screenshots/detector-comparison-personal-01.png",
+    "bytes": 746387,
+    "sha256": "980dbad04310b36dad3eaec9a1b90b22403308cf1e4e1ef73b1ab54bb6da7bc6"
+  },
+  {
+    "path": "images/screenshots/detector-comparison-personal-02.png",
+    "bytes": 769087,
+    "sha256": "b3082596fb588516f512ca52e6266650cbdde4738da7e91d0ad82f70a7ba70c0"
+  },
+  {
+    "path": "images/screenshots/detector-comparison-personal-03.png",
+    "bytes": 499041,
+    "sha256": "e6ee821db1994ba8259d7c2f80bba3dc1d483c5f5add9da10750db9d239b4777"
+  },
+  {
+    "path": "images/screenshots/detector-comparison-personal-04.png",
+    "bytes": 851140,
+    "sha256": "d338941104b4826bd08fd2593aeabb0785bff4aa14b9389f328f137bfd581459"
+  },
+  {
+    "path": "images/screenshots/detector-comparison-personal-05.png",
+    "bytes": 835439,
+    "sha256": "07316750612e3038425df0cada7c386b98b135ee7995ccd1526a304600564511"
+  },
+  {
+    "path": "images/screenshots/detector-comparison-personal-06-bottom.png",
+    "bytes": 771902,
+    "sha256": "95cda1273ef10e4e88b8143f8b13a400d2f3931c6e3d1d3032a41fce44ddffcc"
+  },
+  {
+    "path": "images/screenshots/detector-comparison-stock-01.png",
+    "bytes": 746387,
+    "sha256": "980dbad04310b36dad3eaec9a1b90b22403308cf1e4e1ef73b1ab54bb6da7bc6"
+  },
+  {
+    "path": "images/screenshots/detector-comparison-stock-02.png",
+    "bytes": 770405,
+    "sha256": "a25c918e4f475198f3ffa890c221423d38f11374b127d6954969f2c89d968fde"
+  },
+  {
+    "path": "images/screenshots/detector-comparison-stock-03.png",
+    "bytes": 506673,
+    "sha256": "d8e30d5855570f9b7b94d9b1d2138e518f80adb3df0b3687fee4134308c72d9a"
+  },
+  {
+    "path": "images/screenshots/detector-comparison-stock-04.png",
+    "bytes": 909675,
+    "sha256": "5833b36641416eaeafe716bdc001c1066e8c3dd05fa25795a814ea927456d606"
+  },
+  {
+    "path": "images/screenshots/detector-comparison-stock-05.png",
+    "bytes": 903590,
+    "sha256": "7860d2d15e117d559afbf9411006a4a242b22ba59e3efe302f28c5e0537e6472"
+  },
+  {
+    "path": "images/screenshots/detector-comparison-stock-06-bottom.png",
+    "bytes": 887912,
+    "sha256": "7873e019cbb5e65bcd4eb02f5055be41b38f8b5c8f58b9293ddf2ddbc99a0fa8"
+  },
+  {
+    "path": "images/screenshots/devices-en.jpg",
+    "bytes": 81324,
+    "sha256": "8abafb8859049cb1c1197058555b2a5e0a36b4ab1bbdeec42a456ebf993bf449"
+  },
+  {
+    "path": "images/screenshots/devices-ru.jpg",
+    "bytes": 86015,
+    "sha256": "8dc431b00bf9f59df2cfcfe60f87d19889e82ba8e3ab026feb7cce6afb67294f"
+  },
+  {
+    "path": "images/screenshots/diagnostics-en.jpg",
+    "bytes": 53904,
+    "sha256": "5f6dd3cd720cf83cab9251e7b2720e23151296900b0b8f2e067626e18837da12"
+  },
+  {
+    "path": "images/screenshots/diagnostics-ru.jpg",
+    "bytes": 61321,
+    "sha256": "b5451ea231a0b7ca4c33262367ddc3c80b207073f27b1f3d8c8b65b4169c63ee"
+  },
+  {
+    "path": "images/screenshots/dns-rules-en.jpg",
+    "bytes": 53134,
+    "sha256": "d86324e43550302a035e4d44f9e36fa836fe62aa742dd72e0ae88880cea910f2"
+  },
+  {
+    "path": "images/screenshots/dns-rules-ru.jpg",
+    "bytes": 53227,
+    "sha256": "e9b6b3b9b5f5d8dfe24fffe0e77f2d1da7feb12b857e828df22fc5d1e4f5b80e"
+  },
+  {
+    "path": "images/screenshots/domain-lists-en.jpg",
+    "bytes": 39362,
+    "sha256": "4f0f9ec8df9351701430c4a96cdf78c9fd0d90f22a2ddc9ddcbc66d5c3341593"
+  },
+  {
+    "path": "images/screenshots/domain-lists-ru.jpg",
+    "bytes": 39643,
+    "sha256": "e2713d308647fd02ef0bce65a0084760f72d73a82b130911cf7a80fcc34d906e"
+  },
+  {
+    "path": "images/screenshots/fixed-dns-en.jpg",
+    "bytes": 54336,
+    "sha256": "cfeb704f46a1d26eefd53afb7d5f4e82d18ca229c56771e88907381254e9f89b"
+  },
+  {
+    "path": "images/screenshots/fixed-dns-ru.jpg",
+    "bytes": 55688,
+    "sha256": "71288dd7f5555e086b62c0c9e4a40dd67824bf86f8563f349d2c6cfeee75c78c"
+  },
+  {
+    "path": "images/screenshots/getting-started-en.jpg",
+    "bytes": 55141,
+    "sha256": "664276d47935a9e158dc85cc4fe8ba51023e51b6765af89ff4220691abc71495"
+  },
+  {
+    "path": "images/screenshots/getting-started-ru.jpg",
+    "bytes": 52367,
+    "sha256": "984b203100ff0b2d759d605cafd9a9065d2000a9b1f5e5d18b7284392747cd1d"
+  },
+  {
+    "path": "images/screenshots/import-preview-en.jpg",
+    "bytes": 30730,
+    "sha256": "6df8d75360360caf754fe66f7c24261d457c6b09304a11f26247f00c991a45f9"
+  },
+  {
+    "path": "images/screenshots/import-preview-ru.jpg",
+    "bytes": 33483,
+    "sha256": "0a96437c3da3a70936234b4d9f890fae648938dc197d2b5be0f9d66b87309e8a"
+  },
+  {
+    "path": "images/screenshots/keenetic-import-en.jpg",
+    "bytes": 45520,
+    "sha256": "614fd5ee7a90363d9a644dda7b899f16559972c192fad7c7ec6df821c426165d"
+  },
+  {
+    "path": "images/screenshots/keenetic-import-ru.jpg",
+    "bytes": 50872,
+    "sha256": "25846f7e253bc87ddea0c37e9035c967d8ea00c6919bcf8a4f54c982e701056f"
+  },
+  {
+    "path": "images/screenshots/mtproto-docker-en.jpg",
+    "bytes": 46255,
+    "sha256": "452171170060279b50c8075f5040d0e7b58be78ee6a6044bea925fbdb6c19874"
+  },
+  {
+    "path": "images/screenshots/mtproto-docker-ru.jpg",
+    "bytes": 49566,
+    "sha256": "532cf38cf5ff3ebca16c51cdb5071299b20cc40d9aec126e3bdd936efbc5f42a"
+  },
+  {
+    "path": "images/screenshots/mtproto-entware-en.jpg",
+    "bytes": 46168,
+    "sha256": "327e5f63bf70fe1ee6524ec17954ebae2c2afe002cbb27cf1900fd1524c7c792"
+  },
+  {
+    "path": "images/screenshots/mtproto-entware-ru.jpg",
+    "bytes": 45051,
+    "sha256": "42f8ae3176540f14f6b21b01eb9d7095c9ea9aab0eca02df2745e21cfb4557f2"
+  },
+  {
+    "path": "images/screenshots/mtproto-link-en.jpg",
+    "bytes": 43190,
+    "sha256": "f1158bc0b9a2ae8d2a8df0f1ac98808e34360aac9a739b999794f3860bf092d8"
+  },
+  {
+    "path": "images/screenshots/mtproto-link-ru.jpg",
+    "bytes": 51049,
+    "sha256": "7fef6cc6c22d4448c60df539cdbbf8d470e8b0d186d5768cc08fee8c8c8fc012"
+  },
+  {
+    "path": "images/screenshots/panel-overview-en.jpg",
+    "bytes": 75552,
+    "sha256": "62afaca05ae922f427a79937d951fdaabbcabe178aca11640512acd8fea451cc"
+  },
+  {
+    "path": "images/screenshots/panel-overview-ru.jpg",
+    "bytes": 82534,
+    "sha256": "f1ff92339b0e4090c8bd7493ea8474856710f90e6e914a9030d0ee0188b3b5ff"
+  },
+  {
+    "path": "images/screenshots/profile-catalog-en.jpg",
+    "bytes": 47377,
+    "sha256": "301d4999fba473343fccdc6e8cc737df47ada934927c4aeb490c8f6e2e4d5c07"
+  },
+  {
+    "path": "images/screenshots/profile-catalog-ru.jpg",
+    "bytes": 50409,
+    "sha256": "bfe333c651f648ad69c0e3b7ba15f42f1c41469f5feffc625a33ecb752ea76ab"
+  },
+  {
+    "path": "images/screenshots/profile-sharing-en.jpg",
+    "bytes": 57047,
+    "sha256": "c02d82a52e00aa4dd696c438df8a7d5c9dd9bc0275304a3c8ab38d32fead871e"
+  },
+  {
+    "path": "images/screenshots/profile-sharing-ru.jpg",
+    "bytes": 62228,
+    "sha256": "9ae492734ebbc121690b828d1054f9a019979f3a38c0ca5ae150a0cb93e620b5"
+  },
+  {
+    "path": "images/screenshots/restart-timer-en.jpg",
+    "bytes": 18424,
+    "sha256": "2eb5ae78e0fb33ea7b89613314ab733787651def56e1a6866fd7ee3ac1740d92"
+  },
+  {
+    "path": "images/screenshots/restart-timer-ru.jpg",
+    "bytes": 20747,
+    "sha256": "bcb7f15935c346cf6d627a1ca3bfe21b934995024b2f8e72052da906fa7e3f4f"
+  },
+  {
+    "path": "images/screenshots/service-watchdog-en.jpg",
+    "bytes": 21721,
+    "sha256": "5d4f7f0bf5be1fb07cdb79e9db0a1bbaaa357ad0728f6fd7eb50571b6738f0e3"
+  },
+  {
+    "path": "images/screenshots/service-watchdog-ru.jpg",
+    "bytes": 23911,
+    "sha256": "9a0d63f874de1c789df6cb46be9ffef1c8c5b997d362ed119adc18cd9140b8bb"
+  },
+  {
+    "path": "images/screenshots/smartdns-en.jpg",
+    "bytes": 60738,
+    "sha256": "23213d4fff5ae9d412896942e0673ded38fe2a3f15e548bc7994a2cbeabfa7a0"
+  },
+  {
+    "path": "images/screenshots/smartdns-ru.jpg",
+    "bytes": 66407,
+    "sha256": "1d64f7352abb0229272d508324e3ae99356cc32cb2b0de7e0f478b1d47079ce5"
+  },
+  {
+    "path": "images/screenshots/strategy-editor-en.jpg",
+    "bytes": 69105,
+    "sha256": "b7177981fb5a14fd40fe8b04a8063b10b2a388dd388acca3007eb628b2e14085"
+  },
+  {
+    "path": "images/screenshots/strategy-editor-ru.jpg",
+    "bytes": 70959,
+    "sha256": "62d3188979c97f25a59d2297bd0047c80a09b945d6beccfaf81546211442efd6"
+  },
+  {
+    "path": "images/screenshots/technical-channel-en.jpg",
+    "bytes": 25090,
+    "sha256": "ce471c878b6e0baadb1d4b4b24f81f22c475bc3de6bc2330aa8d73d8b3e343ad"
+  },
+  {
+    "path": "images/screenshots/technical-channel-ru.jpg",
+    "bytes": 28041,
+    "sha256": "75f588d7e19a5e109367cd709eb9697b81e8c5f398f72f99acbfc40df30f362e"
+  },
+  {
+    "path": "images/screenshots/unavailable-ips-en.jpg",
+    "bytes": 59474,
+    "sha256": "549f010aa2e0acfe163618c0743d4057361793a97c76965ea9ed25e56fb836a3"
+  },
+  {
+    "path": "images/screenshots/unavailable-ips-ru.jpg",
+    "bytes": 64417,
+    "sha256": "1c8e43164b7a9247a5834fd56617a4f8d8e47e92d2da9bded4dd751893ec6cde"
+  },
+  {
+    "path": "images/screenshots/updates-en.jpg",
+    "bytes": 36671,
+    "sha256": "592e0a02921b4f7d8e37691123e8a099a89480248898573b42895c570c72c1a3"
+  },
+  {
+    "path": "images/screenshots/updates-ru.jpg",
+    "bytes": 41155,
+    "sha256": "040816d07ad7143ec25548c66db6477d9397745a7012f05edca16daeb3710d95"
+  },
+  {
+    "path": "images/smartdns.png",
+    "bytes": 97596,
+    "sha256": "4bece6e3c26463204b86b785df881e7d33986346e71b2a3e38f5ba1aabf8fa14"
+  },
+  {
+    "path": "images/strategy-editor.png",
+    "bytes": 131463,
+    "sha256": "3939991d9d63c3a9cea87ed45a7a6a7b065e42a5ffdef8edd41fbd1cfeaaecdf"
+  },
+  {
+    "path": "status.svg",
+    "bytes": 401,
+    "sha256": "bb1f7093adb04e800866547c4d20c39c01bdb98c7d6f91beb64e80894e1eeae4"
+  },
+  {
+    "path": "version.svg",
+    "bytes": 418,
+    "sha256": "17e15862bbc34184b27b903a0e9feab17f8f28f2dff902a3b1a89a19b21bb2de"
+  }
+]

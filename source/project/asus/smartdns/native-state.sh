@@ -9,8 +9,27 @@ sd_digits() {
     [ "${#1}" -le "$2" ]
 }
 sd_pid() { sd_digits "$1" 10 && [ "$1" -le 2147483647 ] 2>/dev/null; }
+sd_active_port() {
+    case "$sd_schema" in 1) printf '6054\n';; 2) printf '%s\n' "$sd_runtime_port";; *) return 1;; esac
+}
 sd_state_validate() {
-    [ "$sd_schema" = 1 ] || return 1
+    case "$sd_schema" in
+        1) [ -z "${sd_runtime_port:-}${sd_runtime_request_id:-}${sd_runtime_pointer:-}" ] || return 1;;
+        2)
+            case "$sd_runtime_port" in 6054|6055) :;; *) return 1;; esac
+            case "$sd_runtime_request_id" in ''|*[!a-f0-9]*) return 1;; esac
+            [ "${#sd_runtime_request_id}" = 32 ] || return 1
+            case "$sd_phase:${sd_runtime_pointer:-}" in
+                awaiting_confirmation:|confirmed:) return 1;;
+                *:) :;;
+                *)
+                    printf '%s\n' "$sd_runtime_pointer" | "$sd_bb" awk -F ':' '
+                        NR==1 {ok=(NF==3 && ($1=="0" || $1~/^[1-9][0-9]*$/) && length($1)<=20 &&
+                            $2~/^[1-9][0-9]*$/ && length($2)<=20 && length($3)==64 && $3~/^[a-f0-9]+$/)}
+                        END {exit !(NR==1 && ok)}' || return 1;;
+            esac;;
+        *) return 1;;
+    esac
     case "$sd_request_id" in *[!a-f0-9]*|'') return 1;; esac
     [ "${#sd_request_id}" = 32 ] || return 1
     case "$sd_profile_hash" in *[!a-f0-9]*|'') return 1;; esac
@@ -47,7 +66,7 @@ sd_state_load() {
     "$sd_bb" tr -d '\000' < "$sd_root/state" | "$sd_bb" cmp -s "$sd_root/state" - || return 1
     sd_schema=;sd_request_id=;sd_boot_id=;sd_phase=;sd_deadline=
     sd_guard_pid=;sd_guard_ticks=;sd_runtime_pid=;sd_runtime_ticks=
-    sd_runtime_exe=;sd_hook_created=;sd_profile_hash=
+    sd_runtime_exe=;sd_hook_created=;sd_profile_hash=;sd_runtime_port=;sd_runtime_request_id=;sd_runtime_pointer=
     sd_seen='|';sd_count=0;sd_tab=$(printf '\t')
     while IFS= read -r sd_line; do
         case "$sd_line" in *"$sd_tab"*) :;; *) return 1;; esac
@@ -68,10 +87,13 @@ sd_state_load() {
             runtime_exe) sd_runtime_exe=$sd_value;;
             hook_created) sd_hook_created=$sd_value;;
             profile_hash) sd_profile_hash=$sd_value;;
+            runtime_port) sd_runtime_port=$sd_value;;
+            runtime_request_id) sd_runtime_request_id=$sd_value;;
+            runtime_pointer) sd_runtime_pointer=$sd_value;;
             *) return 1;;
         esac
     done < "$sd_root/state"
-    [ "$sd_count" = 12 ] && sd_state_validate
+    case "$sd_schema:$sd_count" in 1:12|2:15) sd_state_validate;; *) return 1;; esac
 }
 
 sd_state_save() {
@@ -82,7 +104,10 @@ sd_state_save() {
     if ! {
         printf '%s\t%s\n' schema "$sd_schema" request_id "$sd_request_id" boot_id "$sd_boot_id" phase "$sd_phase" deadline "$sd_deadline" \
             guard_pid "$sd_guard_pid" guard_ticks "$sd_guard_ticks" runtime_pid "$sd_runtime_pid" runtime_ticks "$sd_runtime_ticks" \
-            runtime_exe "$sd_runtime_exe" hook_created "$sd_hook_created" profile_hash "$sd_profile_hash"
+            runtime_exe "$sd_runtime_exe" hook_created "$sd_hook_created" profile_hash "$sd_profile_hash" &&
+        if [ "$sd_schema" = 2 ]; then
+            printf '%s\t%s\n' runtime_port "$sd_runtime_port" runtime_request_id "$sd_runtime_request_id" runtime_pointer "$sd_runtime_pointer"
+        fi
     } > "$sd_new"; then "$sd_bb" rm -f "$sd_new";return 1;fi
     "$sd_bb" mv "$sd_new" "$sd_root/state"
 }

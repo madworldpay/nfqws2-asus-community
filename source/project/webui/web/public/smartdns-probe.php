@@ -15,6 +15,10 @@ final class AsusSmartDnsValidationError extends RuntimeException
  */
 final class AsusSmartDnsProbe
 {
+    private const UPSTREAM_CHECK_SECONDS=7;
+    private const UPSTREAM_TOTAL_SECONDS=24;
+    private const SELECTED_DOMAIN_LIMIT=4;
+    private const SELECTED_DOMAIN_SECONDS=14;
     public function __construct(private AsusSmartDnsInstaller $installer, private array $deps=[]) {}
     private function now(): float
     {
@@ -39,6 +43,16 @@ final class AsusSmartDnsProbe
         // NOERROR reply. Timeout, malformed replies, NXDOMAIN and SERVFAIL fail.
         return is_array($value) && ($value['ok']??null)===false && ($value['rcode']??null)===0
             && ($value['truncated']??null)===false && ($value['answers']??null)===[] && ($value['reason']??null)==='no_address';
+    }
+
+    private static function familyStatus(mixed $answer, string $type): string
+    {
+        if (self::ready($answer,$type)) return 'answered';
+        if (self::emptyAnswer($answer)) return 'no_address';
+        return match($answer['reason']??null) {
+            'dns_rcode'=>match($answer['rcode']??null) {2=>'servfail',3=>'nxdomain',5=>'refused',default=>'dns_error'},
+            'timeout'=>'timeout','io_failed'=>'io_failed','truncated'=>'truncated',default=>'invalid_response',
+        };
     }
     private function candidate(array $profile, array $names, string $stage, ?string $server, string $id, string $hash, string $bundle, float $end, array &$checks): void
     {
@@ -68,18 +82,85 @@ final class AsusSmartDnsProbe
             $indexed[$key]=$row;
         }
         foreach($names as $name) {
-            $ok=false; $transport=null; $addresses=[]; $empty=0;
+            $ok=false; $transport=null; $addresses=[]; $empty=0; $times=[]; $families=[];
             foreach(['A','AAAA'] as $type) {
                 $row=$indexed[$name.'/'.$type]??[]; $udp=$row['udp']??null; $tcp=$row['tcp']??null;
-                if(self::ready($udp,$type)) { $ok=true; $transport=$transport??'udp'; $addresses=array_merge($addresses,$udp['answers']); }
-                elseif(is_array($udp) && ($udp['truncated']??false)===true && self::ready($tcp,$type)) { $ok=true; $transport='tcp'; $addresses=array_merge($addresses,$tcp['answers']); }
-                elseif(self::emptyAnswer($udp) || (is_array($udp) && ($udp['truncated']??false)===true && self::emptyAnswer($tcp))) { $empty++; $transport=$transport??'udp'; }
+                $fallback=is_array($udp) && ($udp['truncated']??false)===true;
+                $answer=$fallback?$tcp:$udp;
+                $families[$type]=self::familyStatus($answer,$type);
+                if (self::ready($answer,$type)) {
+                    $ok=true;
+                    $transport=$fallback?'tcp':($transport??'udp');
+                    $addresses=array_merge($addresses,$answer['answers']);
+                    $ms=$answer['response_ms']??null;
+                    if (is_int($ms) && $ms>=0 && $ms<=self::UPSTREAM_CHECK_SECONDS*1000) $times[]=$ms;
+                } elseif (self::emptyAnswer($answer) || self::emptyAnswer($udp)) {
+                    $empty++; $transport=$transport??'udp';
+                }
             }
             $noAddress=!$ok && $empty===2;
-            $checks[]=['stage'=>$stage,'server_id'=>$server,'name'=>$name,'ok'=>$ok || ($noAddress && $name!=='example.com'),'transport'=>$transport,'answers'=>array_values(array_unique($addresses))]+($noAddress?['code'=>'no_address']:[]);
+            $check=['stage'=>$stage,'server_id'=>$server,'name'=>$name,'ok'=>$ok || ($noAddress && $name!=='example.com'),
+                'transport'=>$transport,'family_status'=>$families];
+            if ($times) $check['response_ms']=min($times);
+            if ($stage==='profile') {
+                $check['answers']=array_values(array_unique($addresses));
+            } else {
+                $check['profile_hash']=$hash;
+                if (!$ok && !$noAddress) $check['code']='no_answer';
+            }
+            $checks[]=$check+($noAddress?['code'=>'no_address']:[]);
         }
     }
-    public function validate(array $profile, string $requestId): array
+
+    private function observeSelectedDomains(array $profile, string $id, string $hash, string $bundle, float $end, array &$checks): void
+    {
+        $rules=$profile['performance']['speedcheck_domains']??[];
+        foreach ($profile['category_routes']??[] as $route) {
+            if ($route['enabled'] && ($route['tcp_443']??false)) array_push($rules,...$route['domains']);
+        }
+        $names=array_slice(array_values(array_unique(array_column($rules,'name'))),0,self::SELECTED_DOMAIN_LIMIT);
+        if (!$names) return;
+        if (in_array('example.com',$names,true)) $checks[0]['selected_domain']=true;
+        $names=array_values(array_diff($names,['example.com']));
+        if (!$names) return;
+        $observed=[];
+        try {
+            $this->candidate($profile,$names,'profile',null,$id,$hash,$bundle,
+                min($end,$this->now()+self::SELECTED_DOMAIN_SECONDS),$observed);
+        } catch (AsusSmartDnsValidationError $error) {
+            foreach ($names as $name) $observed[]=['stage'=>'profile','server_id'=>null,'name'=>$name,'ok'=>false,
+                'transport'=>null,'code'=>$error->getMessage()==='timed_out'?'timed_out':'not_checked'];
+        }
+        foreach ($observed as $check) $checks[]=$check+['selected_domain'=>true];
+    }
+    private function observeUpstreams(array $servers,string $id,string $hash,string $bundle,float $end,array &$checks): void
+    {
+        $allowed=true;
+        $end=min($end,$this->now()+self::UPSTREAM_TOTAL_SECONDS);
+        foreach ($servers as $server) {
+            $check=['stage'=>'upstream','profile_hash'=>$hash,'server_id'=>$server['id'],'name'=>'example.com','ok'=>false,'transport'=>null];
+            $now=$this->now();
+            if (!$allowed || $end-$now<1) {
+                $checks[]=$check+['code'=>'not_checked'];
+                continue;
+            }
+            // Test the configured connection by itself; the running DNS, other
+            // resolvers, static replies, domain rules and cache cannot answer.
+            $one=$server;
+            $one['default']=true;
+            $one['domains']=[];
+            $profile=['schema_version'=>1,'upstreams'=>[$one],'records'=>[]];
+            try {
+                $this->candidate($profile,['example.com'],'upstream',$server['id'],$id,$hash,$bundle,
+                    min($end,$now+self::UPSTREAM_CHECK_SECONDS),$checks);
+            } catch (AsusSmartDnsValidationError $error) {
+                $code=$error->getMessage();
+                $allowed=!in_array($code,['guard_unavailable','port_busy','interrupted','output_limit','unsupported_binary','insufficient_memory'],true);
+                $checks[]=$check+['code'=>$code==='timed_out'?'timed_out':'not_checked'];
+            }
+        }
+    }
+    public function validate(array $profile, string $requestId, bool $observations=true): array
     {
         if(!preg_match('/^[a-f0-9]{32}$/D',$requestId))throw new AsusSmartDnsValidationError('invalid_request');
         $profile=AsusSmartDnsProfile::normalize($profile); $hash=AsusSmartDnsProfile::hash($profile);
@@ -96,6 +177,10 @@ final class AsusSmartDnsProbe
         // Connection/confirmation still verify the actual router DNS path.
         $this->candidate($profile,['example.com'],'profile',null,$requestId,$hash,$bundle,$end,$checks);
         $this->budget($end,$checks);
+        if ($observations) {
+            $this->observeSelectedDomains($profile,$requestId,$hash,$bundle,$end,$checks);
+            $this->observeUpstreams($profile['upstreams'],$requestId,$hash,$bundle,$end,$checks);
+        }
         return ['schema_version'=>1,'id'=>bin2hex(random_bytes(16)),'profile_hash'=>$hash,'baseline_hash'=>$baseline['hash'],
             'config'=>$render['config'],'groups'=>$render['groups'],'overlaps'=>$render['overlaps'],'checks'=>$checks,
             'expires_uptime'=>$this->now()+600,'scope'=>'configuration_only','service_success_tested'=>false];

@@ -55,9 +55,8 @@ final class NfqwsOpenWrtUpdateManager
     }
     private static function unresolved(array $environment,array $installed,array $depends,bool $ownTransition):array
     {
-        if(!array_is_list($depends)||count($depends)>64)throw new RuntimeException('invalid_package');
-        foreach($depends as $name)if(!is_string($name)||!preg_match('/^[a-z0-9][a-z0-9+._-]{0,80}$/D',$name))throw new RuntimeException('invalid_package');
-        $missing=array_values(array_diff($depends,array_keys($installed)));
+        $names = NfqwsOpenWrtUpdatePackage::dependencyNames($environment['format'], $depends);
+        $missing=array_values(array_diff($names,array_keys($installed)));
         if($missing){$provided=self::provided($environment,$installed,$ownTransition);$missing=array_values(array_filter($missing,fn($name)=>!isset($provided[$name])));}
         return $missing;
     }

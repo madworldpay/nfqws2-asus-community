@@ -17,7 +17,7 @@ import { useStatus } from '@/hooks/useStatus';
 import { useTranslation } from '@/hooks/useTranslation';
 
 export const SmartDnsPanel = () => {
-  const { csrfToken } = useStatus();
+  const { csrfToken, platform } = useStatus();
   const { t } = useTranslation();
   const [data, setData] = useState<SmartDnsStatus>();
   const [error, setError] = useState('');
@@ -97,6 +97,8 @@ export const SmartDnsPanel = () => {
             {csrfToken && (
               <SmartDnsConfigurator
                 csrf={csrfToken}
+                canFilterAnswers={platform === 'asus-entware'}
+                canStoreWarmupDomains={platform === 'asus-entware'}
                 external={
                   data.external_detected ||
                   checkup?.items.some(

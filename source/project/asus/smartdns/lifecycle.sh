@@ -24,6 +24,9 @@ if [ "$1" != postconf ]; then
     # removal, since deleting recovery tools could strand live forwarding.
     [ -e "$sd_root/state" ] || exit 0
     sd_protected "$sd_root" d && sd_protected "$sd_root/state" - && sd_state_load || exit 2
+    if [ "$1" = boot ] && [ "$sd_schema" = 2 ] && [ "$sd_boot_id" != "$sd_current_boot" ]; then
+        exec /bin/sh "$sd_root/recovery.sh" cold-stock "$sd_request_id" >/dev/null
+    fi
     [ "$sd_phase" != rolled_back ] || exit 0
     exec /bin/sh "$sd_root/recovery.sh" rollback "$sd_request_id"
 fi
@@ -37,6 +40,10 @@ case "$sd_phase" in
     confirmed|conflict) :;;
     *) exit 0;;
 esac
+sd_postconf_port=
+if [ "$sd_schema" = 2 ]; then
+    sd_postconf_port=$(sd_active_port) && sd_live_generation_matches || exit 0
+fi
 sd_config=/tmp/etc/dnsmasq.conf
 # Merlin creates this fixed root-owned file before calling postconf and only
 # chmods it to 0644 afterwards. Remove staging write permissions ourselves;
@@ -58,7 +65,7 @@ trap '"$sd_bb" rm -f "$sd_next"' EXIT
 # Preserve the firmware file mode and owner through the atomic replace.
 "$sd_bb" cp -p "$sd_config" "$sd_next" || exit 2
 sd_sources=$(sd_config_fingerprint "$sd_config") || exit 2
-sd_render_forwarding "$sd_config" > "$sd_next" || exit 2
+sd_render_forwarding "$sd_config" "$sd_postconf_port" > "$sd_next" || exit 2
 /usr/sbin/dnsmasq --test --conf-file="$sd_next" >/dev/null 2>&1 7>&- 8>&- 9>&- &
 sd_child=$!;sd_child_ticks=$(sd_startof "$sd_child");sd_wait=0
 while sd_same "$sd_child" "$sd_child_ticks"; do
@@ -73,6 +80,7 @@ wait "$sd_child" || exit 2
 # Recheck liveness after the syntax test: no stale forwarding if USB was
 # removed while the parser was running. A later failure is the guard's job.
 sd_runtime_alive && sd_same "$sd_guard_pid" "$sd_guard_ticks" || exit 2
+if [ "$sd_schema" = 2 ]; then sd_live_generation_matches || exit 2;fi
 sd_current_sources=$(sd_config_fingerprint "$sd_config") || exit 2
 [ "$sd_sources" = "$sd_current_sources" ] || exit 2
 "$sd_bb" mv "$sd_next" "$sd_config" || exit 2

@@ -27,8 +27,11 @@ final class NfqwsOpenWrtInstallMain
             $r=NfqwsOpenWrtInstallExecute::prepared($work);
             if($r['action']==='upgrade'){
                 if(($r['installed']['state']??null)!=='installed')throw new RuntimeException('repair_required');
+                $prepared=NfqwsOpenWrtInstallTrust::prepareBuild111BoundedApk($local,$r,NFQWS_NATIVE_INSTALL_KEY,NFQWS_NATIVE_INSTALL_SCHEMA,NFQWS_NATIVE_INSTALL_DISCOVERY);
                 $local->writeFile('update.php',NFQWS_NATIVE_INSTALL_BRIDGE);
-                $p=proc_open(['/usr/bin/php8-cgi','-d','register_argc_argv=1','-q','-f',$work.'/update.php','--',$work],[0=>['file','/dev/null','r'],1=>['file',$work.'/coordinator.log','a'],2=>['file',$work.'/coordinator.log','a']],$pipes,'/',['PATH'=>'/usr/sbin:/usr/bin:/sbin:/bin','LANG'=>'C','LC_ALL'=>'C','HOME'=>'/']);
+                $argv=['/usr/bin/php8-cgi','-d','register_argc_argv=1','-q','-f',$work.'/update.php','--',$work];
+                if($prepared)$argv[]='prepared';
+                $p=proc_open($argv,[0=>['file','/dev/null','r'],1=>['file',$work.'/coordinator.log','a'],2=>['file',$work.'/coordinator.log','a']],$pipes,'/',['PATH'=>'/usr/sbin:/usr/bin:/sbin:/bin','LANG'=>'C','LC_ALL'=>'C','HOME'=>'/']);
                 if(!is_resource($p)||proc_close($p)!==0)throw new RuntimeException('install_failed');
             }else{$result=NfqwsOpenWrtInstallExecute::direct($work);$local->writeFile('result.json',json_encode($result,JSON_THROW_ON_ERROR));}
             return 0;

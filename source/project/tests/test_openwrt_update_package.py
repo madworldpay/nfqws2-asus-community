@@ -13,6 +13,27 @@ def archive(files):
     return out.getvalue()
 
 @unittest.skipUnless(PHP,'Requires matching PHP test runtime')
+class NativeDependencyNames(unittest.TestCase):
+    def test_only_apk_accepts_unambiguous_lower_bounds(self):
+        script='''require $argv[1];
+$cases=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+$out=[];foreach($cases as [$format,$deps]){
+ try{$out[]=NfqwsOpenWrtUpdatePackage::dependencyNames($format,$deps);}
+ catch(RuntimeException $error){$out[]=$error->getMessage();}
+}echo json_encode($out);'''
+        cases=[('apk',['libopenssl3>=3.3.0','zlib']),('apk',['libc>=1.2.5-r2']),('ipk',['libc','php8-cgi']),
+               ('ipk',['libc>=1.2.5-r2']),('apk',['libc=1.2.5']),('apk',['libc<=1.2.5']),
+               ('apk',['libc>=']),('apk',['libc>=v1.2.5']),('apk',['libc >=1.2.5']),
+               ('apk',['libc>=1.2.5 zlib']),('apk',['libc>=1.2.5\n']),('apk',['!libc']),
+               ('apk',['libc|zlib']),('apk',['libc','libc>=1.2.5']),('apk',['libc>=1.2.5','libc>=1.3.0']),
+               ('apk',['a']*65),('apk',['libc>=1'+('0'*80)])]
+        result=subprocess.run([PHP,'-n','-r',script,str(ROOT/'webui/web/public/openwrt-update-package.php')],
+                              input=json.dumps(cases),text=True,capture_output=True,timeout=10)
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertEqual(json.loads(result.stdout),[['libopenssl3','zlib'],['libc'],['libc','php8-cgi']]
+                         +['invalid_package']*(len(cases)-3))
+
+@unittest.skipUnless(PHP,'Requires matching PHP test runtime')
 class NativeIpkPreflight(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name);self.path=self.root/'package.ipk';self.marker=self.root/'hook-must-not-run'

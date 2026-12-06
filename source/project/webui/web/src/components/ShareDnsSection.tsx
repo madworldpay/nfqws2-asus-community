@@ -14,18 +14,30 @@ import {
   Typography,
 } from '@mui/material';
 
+import { selectAllDns } from '@/api/bulkSelection';
 import {
   getShareDnsSources,
   type DnsSelection,
   type DnsSource,
   type DnsSources,
 } from '@/api/shareResourcesClient';
-import type { DnsUpstream, StaticRecord } from '@/api/smartDnsProfile';
+import {
+  DEFAULT_DNS_CACHE_SIZE,
+  type DnsUpstream,
+  type StaticRecord,
+} from '@/api/smartDnsProfile';
 
 import { FieldHelp } from '@/components/FieldHelp';
 import { InlineHelp } from '@/components/InlineHelp';
 
 import { useTranslation } from '@/hooks/useTranslation';
+
+const withoutProfileSettings = (selection: DnsSelection): DnsSelection => {
+  if (!selection.include_profile_settings) return selection;
+  const subset = { ...selection };
+  delete subset.include_profile_settings;
+  return subset;
+};
 
 export const ShareDnsSection = ({
   csrfToken,
@@ -88,11 +100,21 @@ export const ShareDnsSection = ({
       upstreams: [],
       records: [],
     };
-    const next = fn(old);
+    const next = withoutProfileSettings(fn(old));
     onChange([
-      ...value.filter((s) => s.source_id !== source.id),
+      ...value
+        .filter((s) => s.source_id !== source.id)
+        .map(withoutProfileSettings),
       ...(next.upstreams.length || next.records.length ? [next] : []),
     ]);
+  };
+  const chooseCompleteProfile = (source: DnsSource, checked: boolean) => {
+    if (!checked) {
+      update(source, (old) => old);
+      return;
+    }
+    const [selection] = selectAllDns([source], []);
+    onChange([{ ...selection, include_profile_settings: true }]);
   };
   const card = (
     source: DnsSource,
@@ -151,6 +173,10 @@ export const ShareDnsSection = ({
       )}
       {data?.sources.map((source) => {
         const selected = value.find((v) => v.source_id === source.id);
+        const wholeProfile =
+          selected?.include_profile_settings === true &&
+          selected.source_sha256 === source.sha256;
+        const performance = source.profile.performance;
         return (
           <Accordion key={source.id}>
             <AccordionSummary expandIcon={<ExpandMoreIcon />}>
@@ -160,6 +186,53 @@ export const ShareDnsSection = ({
             </AccordionSummary>
             <AccordionDetails>
               <Stack spacing={2}>
+                {source.scope === 'managed_profile' && source.complete && (
+                  <Stack spacing={0.5}>
+                    <FormControlLabel
+                      control={
+                        <Checkbox
+                          checked={wholeProfile}
+                          disabled={disabled || loading}
+                          onChange={(_, checked) =>
+                            chooseCompleteProfile(source, checked)
+                          }
+                        />
+                      }
+                      label={t('share.dns_whole_profile')}
+                    />
+                    <Typography variant="caption" color="text.secondary">
+                      {t(
+                        providedSources
+                          ? 'import.dns_whole_profile_hint'
+                          : 'share.dns_whole_profile_hint',
+                      )}
+                    </Typography>
+                    {wholeProfile && performance?.cache && (
+                      <Typography variant="caption">
+                        {t('smartdns.performance.cache_size')}{' '}
+                        {performance.cache_size ?? DEFAULT_DNS_CACHE_SIZE}
+                      </Typography>
+                    )}
+                    {wholeProfile && !!performance?.cache_warmup_domains?.length && (
+                      <Typography variant="caption" sx={{ overflowWrap: 'anywhere' }}>
+                        {t('smartdns.performance.cache_warmup_domains')}{' '}
+                        {performance.cache_warmup_domains.join(', ')}
+                      </Typography>
+                    )}
+                    {wholeProfile &&
+                      source.profile.category_routes?.map((route) => (
+                        <Typography
+                          key={route.id}
+                          variant="caption"
+                          sx={{ overflowWrap: 'anywhere' }}
+                        >
+                          {route.domains.map((domain) => domain.name).join(', ')}
+                          {!!route.ignore_addresses?.length &&
+                            ` · ${t('smartdns.category_routes.ignore_address')} ${route.ignore_addresses.join(', ')}`}
+                        </Typography>
+                      ))}
+                  </Stack>
+                )}
                 {!source.complete && (
                   <Alert severity="info">
                     {t('share.dns_partial')}{' '}

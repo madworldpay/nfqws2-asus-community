@@ -220,14 +220,14 @@ final class AsusUpdateRollback
             $line=rtrim($line,'/');if($line==='/opt'||$line===$opt)continue;
             $name=self::relative($line,$opt);$path=$opt.'/'.$name;AsusUpdateStore::noLinks($path);clearstatcache(true,$path);$s=@lstat($path);if(!$s)throw new RuntimeException('rollback_unavailable');$directory=($s['mode']&0170000)===0040000;
             if(!self::payloadPath($name,$directory))throw new RuntimeException('rollback_unavailable');if($directory)continue;
-            if(isset($files[$name])||count($files)>=512)throw new RuntimeException('rollback_unavailable');$files[$name]=self::file($path,$owner,self::CAP,preg_match('~^etc/nfqws2/lists/[a-zA-Z0-9_.-]+$~D',$name)===1);
+            if(isset($files[$name])||count($files)>=NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_PAYLOAD_FILES)throw new RuntimeException('rollback_unavailable');$files[$name]=self::file($path,$owner,self::CAP,preg_match('~^etc/nfqws2/lists/[a-zA-Z0-9_.-]+$~D',$name)===1);
         }if(!$files)throw new RuntimeException('rollback_unavailable');
         // A failed maintainer hook can make real opkg omit retained conffiles
         // from .list even after configure succeeds. Only the closed factory
         // map plus validated own declarations can supply these ownership claims.
         foreach($conffiles as $name=>$hash){
             if(!self::conffileName($name))throw new RuntimeException('rollback_unavailable');
-            if(!isset($files[$name])){if(count($files)>=512)throw new RuntimeException('rollback_unavailable');$files[$name]=self::file($opt.'/'.$name,$owner,self::CAP);}
+            if(!isset($files[$name])){if(count($files)>=NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_PAYLOAD_FILES)throw new RuntimeException('rollback_unavailable');$files[$name]=self::file($opt.'/'.$name,$owner,self::CAP);}
         }
         self::conffileClosure($conffiles,$files,$opt,$owner);
         $ownSeen=false;
@@ -368,7 +368,7 @@ final class AsusUpdateRollback
     {
         try{AsusUpdateStore::noLinks($directory);$s=@lstat($directory);if(!$s||($s['mode']&0170000)!==0040000||$s['uid']!==$owner||($s['mode']&0777)!==0700)throw new RuntimeException();
             self::file($directory.'/snapshot.json',$owner,131072);$m=json_decode(file_get_contents($directory.'/snapshot.json'),true,32,JSON_THROW_ON_ERROR);
-            if(!is_array($m)||array_keys($m)!==['schema','version','architecture','foreign','payload','metadata','conffiles','aux','settings','defaults','package']||($m['schema']??null)!==1||!is_string($m['version'])||!preg_match('/^[0-9]+\.[0-9]+\.[0-9]+-asus[0-9]+\+b[1-9][0-9]*$/D',$m['version'])||!in_array($m['architecture'],['all','aarch64-3.10','armv7-2.6','armv7-3.2'],true)||!is_array($m['payload']??null)||count($m['payload'])>512||!is_array($m['metadata']??null)||!is_array($m['conffiles']??null)||count($m['conffiles'])>512||!preg_match('/^[a-f0-9]{64}$/D',$m['foreign']??''))throw new RuntimeException();
+            if(!is_array($m)||array_keys($m)!==['schema','version','architecture','foreign','payload','metadata','conffiles','aux','settings','defaults','package']||($m['schema']??null)!==1||!is_string($m['version'])||!preg_match('/^[0-9]+\.[0-9]+\.[0-9]+-asus[0-9]+\+b[1-9][0-9]*$/D',$m['version'])||!in_array($m['architecture'],['all','aarch64-3.10','armv7-2.6','armv7-3.2'],true)||!is_array($m['payload']??null)||count($m['payload'])>NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_PAYLOAD_FILES||!is_array($m['metadata']??null)||!is_array($m['conffiles']??null)||count($m['conffiles'])>512||!preg_match('/^[a-f0-9]{64}$/D',$m['foreign']??''))throw new RuntimeException();
             foreach(['payload','metadata'] as $group)foreach($m[$group] as $name=>$meta){self::meta($meta);if($group==='metadata'&&!in_array($name,self::META,true))throw new RuntimeException();if(!preg_match('~^[a-zA-Z0-9_@+.-]+(?:/[a-zA-Z0-9_@+.-]+)*$~D',$name)||array_intersect(explode('/',$name),['.','..']))throw new RuntimeException();$actual=self::file($directory.'/'.$group.'/'.$name,$owner);if($actual['size']!==$meta['size']||$actual['sha256']!==$meta['sha256']||$actual['mode']!==0600)throw new RuntimeException();}
             self::conffileClosure($m['conffiles'],$m['payload'],$directory.'/payload',$owner);
             if(!is_array($m['aux'])||array_keys($m['aux'])!==['migration','history','owners']||!is_array($m['aux']['migration'])||array_keys($m['aux']['migration'])!==['present','directories','files']||!is_bool($m['aux']['migration']['present'])||!is_array($m['aux']['migration']['directories'])||!is_array($m['aux']['migration']['files'])||count($m['aux']['migration']['files'])>512||!is_array($m['aux']['history'])||count($m['aux']['history'])>1000||!is_array($m['aux']['owners'])||array_keys($m['aux']['owners'])!==self::OWNER_FILES)throw new RuntimeException();
@@ -417,7 +417,12 @@ final class AsusUpdateRollback
                 // stop(upgrade) created a consent-bound resume intent against
                 // its converged DNS journal. Never resurrect the old journal.
                 if(str_ends_with($name,'/resume-intent.json'))continue;
-                $p=$opt.'/'.$name;if($meta!==null)self::restoreFile($directory.'/aux/owners/'.$name,$p,$meta,$owner);
+                $p=$opt.'/'.$name;
+                if($meta!==null) {
+                    // A matching DNS draft can still own independently stored preferences.
+                    $retainDraft=$name==='etc/nfqws-asus-web/smartdns/draft.json';
+                    self::restoreFile($directory.'/aux/owners/'.$name,$p,$meta,$owner,$retainDraft);
+                }
                 elseif(@lstat($p)!==false){self::file($p,$owner,131072);$leaf='owner-'.bin2hex(random_bytes(8));if(!rename($p,$q.'/'.$leaf))throw new RuntimeException('rollback_failed');$quarantined[]='quarantine/'.$leaf;}
             }
         }finally{flock($lease,LOCK_UN);fclose($lease);}return $quarantined;
@@ -486,5 +491,85 @@ final class AsusUpdateRollback
         AsusUpdateSnapshot::verify($env['opt'],$settings,$env['owner']);
         if(self::settingsSeal($settings,$env['owner'])!==$m['settings'])throw new RuntimeException('rollback_failed');
         return ['version'=>$m['version'],'verified'=>true];
+    }
+
+    private static function manualOwned(string $name,array $stock):bool
+    {
+        return !isset($stock[$name]) &&
+            preg_match('~^etc/nfqws2/(?:nfqws2\.conf|lists/[a-zA-Z0-9_.-]+)\.notactive$~D',$name)!==1;
+    }
+
+    private static function manualSettings(array $env,string $settings,bool $restore):array
+    {
+        $stock=AsusUpdateSnapshot::backupPackageResources($settings,$env['owner']);$overrides=[];
+        foreach(AsusUpdateSnapshot::backupFiles($settings,$env['owner']) as $name=>$saved){
+            if(!self::manualOwned($name,$stock))continue;
+            if($restore)self::restoreFile($settings.'/'.$name,$env['opt'].'/'.$name,$saved,$env['owner'],true);
+            if(self::payloadPath($name,false))$overrides[$name]=true;
+        }
+        return $overrides;
+    }
+
+    private static function manualOwnerFiles(array $env,string $operation,bool $restore):void
+    {
+        $successor=$operation.'/capture/successor';$owner=$env['owner'];
+        $snapshot=self::load($successor,$owner);
+        foreach($snapshot['aux']['owners'] as $name=>$saved){
+            // The ordinary DNS stop creates consent for the exact active profile.
+            if(str_ends_with($name,'/resume-intent.json'))continue;
+            $path=$env['opt'].'/'.$name;AsusUpdateStore::noLinks($path);clearstatcache(true,$path);
+            if($saved===null){
+                if(@lstat($path)!==false)throw new RuntimeException('settings_changed');
+            } elseif($restore)self::restoreFile($successor.'/aux/owners/'.$name,$path,$saved,$owner,true);
+            elseif(self::file($path,$owner,131072)!==$saved)throw new RuntimeException('settings_changed');
+        }
+    }
+
+    /** Existing target scripts and its opkg records must be restored exactly. */
+    public static function finalizeManualTarget(array $env,array $request,string $operation,string $settings,string $reboundPostinst):void
+    {
+        $opt=$env['opt'];$owner=$env['owner'];$metadata=$request['original_metadata'];
+        $env['candidate_version']=$request['installed_version'];self::assertForeign($env,[
+            'version'=>$request['target_version'],'architecture'=>$request['architecture'],'foreign'=>$request['foreign']]);
+        $remove=[];
+        foreach(['preinst','postinst','prerm','postrm'] as $name){
+            if(isset($metadata[$name]))continue;
+            $path=$opt.'/lib/opkg/info/nfqws2-asus.'.$name;
+            $proof=self::file($path,$owner,131072);$expected=$name==='postinst'?$reboundPostinst:"#!/bin/sh\nexit 0\n";
+            if($proof['size']!==strlen($expected)||$proof['sha256']!==hash('sha256',$expected)||$proof['mode']!==0755)
+                throw new RuntimeException('rollback_failed');
+            $remove[]=$path;
+        }
+        foreach($metadata as $name=>$proof){
+            if(!in_array($name,self::META,true))throw new RuntimeException('rollback_failed');
+            $source=self::file($operation.'/metadata/'.$name,$owner,str_starts_with($name,'busybox-')?1048576:131072);
+            if($source['sha256']!==$proof['sha256']||$source['size']!==$proof['size'])throw new RuntimeException('rollback_failed');
+        }
+        // Validate the captured settings stream before any copy can change the live tree.
+        self::manualSettings($env,$settings,false);
+        foreach($metadata as $name=>$proof)
+            self::restoreFile($operation.'/metadata/'.$name,$opt.'/lib/opkg/info/nfqws2-asus.'.$name,$proof,$owner);
+        foreach($remove as $path)if(!unlink($path))throw new RuntimeException('rollback_failed');
+        self::manualSettings($env,$settings,true);
+        self::manualOwnerFiles($env,$operation,true);
+    }
+
+    /** Compare the opkg-owned predecessor payload to its sealed archive. */
+    public static function verifyManualTarget(array $env,array $request,string $operation,string $settings):void
+    {
+        [$own,$foreign,$metadata,,$installed]=self::installed($env);
+        $expected=$request['original_metadata'];ksort($metadata,SORT_STRING);ksort($expected,SORT_STRING);
+        if($own['Version']!==$request['target_version']||$own['Architecture']!==$request['architecture']||
+            $foreign!==$request['foreign']||$metadata!==$expected)throw new RuntimeException('rollback_failed');
+        $payload=AsusUpdatePackage::manualRestorePayload($operation.'/restore-candidate.ipk',$env['opt'],$env['owner']);
+        $overrides=self::manualSettings($env,$settings,false);
+        foreach($payload as $path=>$proof){
+            if(isset($overrides[$path]))continue;
+            if(!isset($installed[$path])||array_intersect_key($installed[$path],$proof)!==$proof)
+                throw new RuntimeException('rollback_failed');
+        }
+        if(array_diff_key($installed,$payload,$overrides)!==[])throw new RuntimeException('rollback_failed');
+        AsusUpdateSnapshot::verifyManualRestore($env['opt'],$settings,$env['owner'],$payload);
+        self::manualOwnerFiles($env,$operation,false);
     }
 }

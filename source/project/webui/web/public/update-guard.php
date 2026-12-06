@@ -39,8 +39,13 @@ final class AsusUpdateGuard
     public function authorize(string $action): bool
     {
         if(NfqwsPlatform::native()){require_once __DIR__.'/openwrt-update-guard.php';return (new NfqwsOpenWrtUpdateGuard($this->store,$this->owner))->authorize($action);}
-        if(!in_array($action,['core-start','core-stop','web-start','web-stop','hook-prerm','hook-postinst','dns-restore'],true))throw new RuntimeException('invalid_request');
-        $t=$this->ticket();if($t===null||$t['boot_id']!==AsusUpdateStore::boot())return false;
+        if(!in_array($action,['core-start','core-stop','web-start','web-stop','hook-prerm','hook-postinst','dns-restore','dns-resume'],true))throw new RuntimeException('invalid_request');
+        $t=$this->ticket();if($t===null||$t['boot_id']!==AsusUpdateStore::boot()||
+            $t['phase']==='finished'&&!$this->worker($t)&&!$this->installer($t)){
+            if(NfqwsPlatform::current()!=='asus-entware'||$this->store->readFile('manual-active.json',1024)===null)return false;
+            require_once __DIR__.'/update-manual-restore-guard.php';
+            return (new AsusUpdateManualRestoreGuard($this->store,$this->owner,$this->opkg))->authorize($action);
+        }
         $worker=$this->worker($t)&&self::ancestor($t['worker']['pid']);$installer=$this->installer($t)&&self::ancestor($t['installer']['pid']);
         return match($action){
             'core-start'=>$worker&&$t['phase']==='starting'&&$t['intent']['mode']!=='stopped',
@@ -49,6 +54,7 @@ final class AsusUpdateGuard
             'web-start'=>($installer&&$t['phase']==='installing')||($worker&&$t['phase']==='starting'),
             'web-stop'=>$installer&&$t['phase']==='installing',
             'dns-restore'=>($worker&&$installer&&$t['phase']==='stopping')||($installer&&$t['phase']==='installing'),
+            'dns-resume'=>false,
         };
     }
     /** Only the staged worker and its descendants may advance this ticket. */
@@ -102,6 +108,9 @@ final class AsusUpdateGuard
         if(NfqwsPlatform::native()){require_once __DIR__.'/openwrt-update-guard.php';return (new NfqwsOpenWrtUpdateGuard($this->store,$this->owner))->mutationLease();}
         $f=$this->store->lease('apply.lock',true);
         try{$t=$this->ticket();if($t!==null&&$t['boot_id']===AsusUpdateStore::boot()&&($this->worker($t)||$this->installer($t)))throw new RuntimeException('busy');
+            if(NfqwsPlatform::current()==='asus-entware'&&$this->store->readFile('manual-active.json',1024)!==null){
+                require_once __DIR__.'/update-manual-restore-guard.php';(new AsusUpdateManualRestoreGuard($this->store,$this->owner,$this->opkg))->assertIdle();
+            }
             if(NfqwsPlatform::current()==='keenetic-entware'){require_once __DIR__.'/keenetic-pair-guard.php';NfqwsKeeneticPairGuard::assertRecovered($this->store);}
             $this->store->reconcile(AsusUpdateStore::boot(),AsusUpdateStore::uptime());
             $job=$this->store->status()['active'];if(($job['state']??null)==='applying'){

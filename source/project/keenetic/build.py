@@ -14,13 +14,16 @@ HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parent
 PACKAGE = 'nfqws2-keenetic-community'
 CORE_PACKAGE = 'nfqws2-keenetic'
-STOCK_VERSION = '1.4.2'
-PACKAGE_REVISION = 4
-CORE_VERSION = f'{STOCK_VERSION}+community111-1'
+STOCK_VERSION = '1.5.2'
+STOCK_COMMIT = '648e65a77e1cb593312048ae07fd5e8c43889838'
+PACKAGE_REVISION = 5
+# A panel-only rebuild must not relabel the same core at a new version.
+CORE_GENERATION = 112
+CORE_VERSION = f'{STOCK_VERSION}+community{CORE_GENERATION}-1'
 CORE_SHA256 = {
-    'aarch64-3.10': 'ed88797bdd10ece4fef6b8922270e980526a5903d3d3c5767377f69a10366d98',
-    'mips-3.4': '898908a1b692a5b64dc58fffe980dfd5ae9912570b717f48e660073ac303dda6',
-    'mipsel-3.4': '461af18e2b72aecbdd840c2215050949f3dc2cb6fd6d080de6dc6e7dfc309100',
+    'aarch64-3.10': '5909d3e13c737c2e58f17127b85e5a84cd5195a1dcdc7a870bcb3372912d89c4',
+    'mips-3.4': '5bbe30407e171a12ea2b64168a5f43145a3d5752feebb74510d3500824b97be1',
+    'mipsel-3.4': '099af808a5faa0d04bc0d08c8bf0042f42d17241ea8c93431d42864e812aaff5',
 }
 BRIDGE_STOCK_VERSION = '1.3.3'
 BRIDGE_REVISION = 3
@@ -33,9 +36,9 @@ BRIDGE_CORE_SHA256 = {
 WEB_STOCK = 'nfqws-keenetic-web_3.0.24_all_entware.ipk'
 WEB_SHA = '767b7003db0057d1d46513dcdd6c8c87dc666732a2f7b8c6d756b15cd7900565'
 TARGETS = {
-    'aarch64-3.10': ('arm64', 'dcb197880828b9581fd84decca4615317c18aeb6fe72e361347e3a78ae2fd6f4'),
-    'mips-3.4': ('mips', '5b4f46a463af2887610e2a103b6d98ad1495f9c491709f52ee096e8fe8624a50'),
-    'mipsel-3.4': ('mipsel', '31917fa3aec7b28ba65da776eb417edb4d7fd3db039c2970663fab0c090f43cd'),
+    'aarch64-3.10': ('arm64', '7d8713cddb77a9ceee753b07b392bcdc9c3e8f55c29dc3fe7d49e27a3f78c7ce'),
+    'mips-3.4': ('mips', 'd5957e565273c52b68f8218f2de3cbbdaa64913033fb72f8a7ff71a46c54e431'),
+    'mipsel-3.4': ('mipsel', '74bb24e3ce9c47e327fb1d243aa770d0a89788aea3f9f44de19829c5d3c49812'),
 }
 WEB = 'opt/share/nfqws-asus-web'
 PUBLIC = 'opt/share/www/nfqws/nfqws-community'
@@ -245,6 +248,8 @@ def build(args):
     number=(PROJECT/'BUILD_NUMBER').read_text().strip()
     if not number.isdecimal() or int(number)<1:
         raise ValueError('Invalid community build number')
+    if not args.bridge and int(number) < CORE_GENERATION:
+        raise ValueError('Panel build predates its Keenetic core')
     core_version=BRIDGE_CORE_VERSION if args.bridge else CORE_VERSION
     version=(f'{BRIDGE_STOCK_VERSION}+b{number}-{BRIDGE_REVISION}' if args.bridge
              else f'{STOCK_VERSION}+b{number}-{PACKAGE_REVISION}')
@@ -302,13 +307,19 @@ def build(args):
         for path,(raw,_) in files.items():
             if path.startswith(SHARE+'/defaults/blobs/'):
                 resources['blob/'+Path(path).name]={'bytes':len(raw),'sha256':digest(raw)}
+        provenance = dict(engine_release.PROVENANCE)
+        if not args.bridge:
+            provenance.update(default_resources_provider=f'{CORE_PACKAGE} {STOCK_VERSION}',
+                              default_resources_provider_commit=STOCK_COMMIT)
         files[SHARE+'/report-baseline.json']=document({'schema_version':1,'package_version':version,
             'web_version':entware.WEB_VERSION,'resources':resources,'package_lists':lists,
-            'engine':{**engine_release.PROVENANCE,'sha256':digest(binary),'elf_class':binary[4],'elf_machine':machine}})
+            'engine':{**provenance,'sha256':digest(binary),'elf_class':binary[4],'elf_machine':machine}})
         files[SHARE+'/keenetic-dpi-artifact.json']=document({'schema_version':1,'arch':arch,'engine':family,
             'version':detector['version'],'artifact':artifact})
         files.update(entware.dpi_terminal_payload(family))
         entware.public_payload.add_synthesis_seeds(files, WEB, SHARE, SHARE+'/factory/lua', number)
+        if not args.bridge:
+            files[LIB+'/keenetic-pair-bootstrap.php'] = entware.local('keenetic/pair-bootstrap.php')
         if set(files)&(stock.keys()|vendor_web.keys()):
             raise ValueError('Community payload collides with a stock package')
         control=('Package: '+PACKAGE+'\nVersion: '+version+'\nArchitecture: '+arch+'\n'

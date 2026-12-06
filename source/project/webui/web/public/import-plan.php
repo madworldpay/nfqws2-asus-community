@@ -51,8 +51,15 @@ final class AsusImportPlan
     {
         if(!array_is_list($rows)||count($rows)>3)throw new RuntimeException('invalid_import_selection');if(!$rows)return null;
         $byId=[];foreach($sources as $s)$byId[$s['id']]=$s;$seen=[];$servers=[];$records=[];
-        foreach($rows as $row){if(!is_array($row))throw new RuntimeException('invalid_import_selection');self::keys($row,['source_id','source_sha256','upstreams','records']);$id=$row['source_id'];
+        foreach($rows as $row){if(!is_array($row))throw new RuntimeException('invalid_import_selection');
+            $full=array_key_exists('include_profile_settings',$row);$fields=['source_id','source_sha256','upstreams','records'];
+            if($full)$fields[]='include_profile_settings';
+            self::keys($row,$fields);$id=$row['source_id'];
             if(!is_string($id)||!isset($byId[$id])||isset($seen[$id])||$row['source_sha256']!==$byId[$id]['sha256']||!is_array($row['upstreams'])||!array_is_list($row['upstreams'])||!is_array($row['records'])||!array_is_list($row['records']))throw new RuntimeException('invalid_import_selection');$seen[$id]=true;$source=$byId[$id];$serverIds=[];
+            if($full) {
+                if($row['include_profile_settings']!==true||count($rows)!==1)throw new RuntimeException('invalid_import_selection');
+                return AsusShareDns::selectedManagedProfile($source,$row,'invalid_import_selection');
+            }
             if(!$source['complete'])$warnings[]=['source'=>'dns-'.$id,'kind'=>'partial_dns_source'];
             foreach($row['upstreams']as $u){if(!is_array($u)||!is_string($u['id']??null)||!in_array($u['id'],array_column($source['profile']['upstreams'],'id'),true)||isset($serverIds[$u['id']]))throw new RuntimeException('invalid_import_selection');$serverIds[$u['id']]=true;$u['id']='imp'.substr(hash('sha256',$id.'|'.$u['id']),0,20);$servers[]=$u;}
             foreach($row['records']as $r){if(!is_array($r))throw new RuntimeException('invalid_import_selection');self::keys($r,['index','value']);if(!is_int($r['index'])||!isset($source['profile']['records'][$r['index']])||!is_array($r['value']))throw new RuntimeException('invalid_import_selection');$records[]=$r['value'];}
@@ -69,7 +76,19 @@ final class AsusImportPlan
         catch(AsusSmartDnsProfileError $e){$problems[]=['code'=>'invalid_dns_profile','field'=>$e->field];return null;}
         // Records alone can extend an existing draft without inventing a DNS.
         if(!$servers&&$old!==null){$servers=$old['upstreams'];$merged=[];foreach(array_merge($old['records'],$records)as $r)$merged[$r['name'].'|'.(int)$r['include_subdomains']]=$r;$records=array_values($merged);}
-        try{return AsusSmartDnsProfile::normalize(['schema_version'=>1,'upstreams'=>$servers,'records'=>$records]);}
+        $profile=['schema_version'=>1,'upstreams'=>$servers,'records'=>$records];
+        if (isset($old['performance'])) {
+            $profile['performance']=$old['performance'];
+            unset($profile['performance']['cache_warmup_domains']);
+        }
+        try {
+            $profile=AsusSmartDnsProfile::normalize($profile);
+            if (!empty($old['performance']['cache_warmup_domains']) &&
+                AsusSmartDnsProfile::hash($old)===AsusSmartDnsProfile::hash($profile)) {
+                $profile['performance']['cache_warmup_domains']=$old['performance']['cache_warmup_domains'];
+            }
+            return AsusSmartDnsProfile::normalize($profile);
+        }
         catch(AsusSmartDnsProfileError $e){$problems[]=['code'=>'invalid_dns_profile','field'=>$e->field];return null;}
     }
     public static function prepare(array $document,array $selection,string $currentConfig,array $inventory,?array $currentDraft,?string $profile=null,?array $catalogScope=null,array $addons=[],?callable $readList=null,?callable $readFactoryList=null,bool $preservePersonalAutoList=false): array

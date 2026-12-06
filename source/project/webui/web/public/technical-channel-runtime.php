@@ -290,7 +290,7 @@ final class AsusTechnicalChannel
         $shell=<<<'SH'
 set -f
 umask 077
-guard=$1; expected=$2; command=$3; donefile=$4; busybox=$5
+guard=$1; expected=$2; command=$3; donefile=$4
 exec 0<"/proc/$guard/fd/0" 1>"/proc/$guard/fd/1" 2>"/proc/$guard/fd/2" || exit 126
 IFS= read -r stat < /proc/$$/stat || exit 126
 rest=${stat##*) }; set -- $rest; group=$3
@@ -303,12 +303,16 @@ while :; do
     if [ -n "$child" ] && ! kill -0 "$child" 2>/dev/null; then
         wait "$child"; result=$?; printf '%s' "$result" > "$donefile"; child=
     fi
-    "$busybox" usleep 100000
+    # The firmware's BusyBox stays available while opkg replaces Entware files.
+    if ! /bin/busybox usleep 100000 2>/dev/null && ! /bin/sleep 1 2>/dev/null; then
+        /bin/kill -KILL -"$group"
+        exit 126
+    fi
  done
 SH;
         $self=AsusTechnicalProcess::identity(getmypid());
         try{
-            $launch=@proc_open([$this->c['busybox'],'start-stop-daemon','-S','-b','-m','-p',$dir.'/pid','-x',$this->c['busybox'],'--','sh','-c',$shell,'nfqws-command',(string)getmypid(),$self['starttime'],$cmd,$dir.'/exit',$this->c['busybox']],
+            $launch=@proc_open([$this->c['busybox'],'start-stop-daemon','-S','-b','-m','-p',$dir.'/pid','-x',$this->c['busybox'],'--','sh','-c',$shell,'nfqws-command',(string)getmypid(),$self['starttime'],$cmd,$dir.'/exit'],
                 [0=>['file','/dev/null','r'],1=>['file','/dev/null','w'],2=>['file','/dev/null','w']],$pipes,'/',['PATH'=>NfqwsPlatform::native()?'/usr/sbin:/usr/bin:/sbin:/bin':'/opt/sbin:/opt/bin:/usr/sbin:/usr/bin:/sbin:/bin','LANG'=>'C']);
             if(!is_resource($launch)||proc_close($launch)!==0)return 126;
             $deadline=AsusTechnicalProcess::uptime()+2;

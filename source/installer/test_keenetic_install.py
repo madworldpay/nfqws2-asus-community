@@ -116,8 +116,8 @@ class KeeneticReleasePairTests(unittest.TestCase):
 
     def read_pair(self, panel_version, arch, *, core_version="1.3.3+community108-1", hash_override=None):
         script = Path(__file__).with_name("install.sh").read_text()
-        start = script.index("keenetic_read_pair() {")
-        end = script.index("\n}\n", start) + 2
+        start = script.index("keenetic_modern_provider_rules() {")
+        end = script.index("\n}\n", script.index("keenetic_read_pair() {", start)) + 2
         parser = script[start:end] + '\nkeenetic_read_pair "$1"'
         # This exercises the row selection after signature verification.
         with tempfile.TemporaryDirectory() as work:
@@ -153,6 +153,21 @@ class KeeneticReleasePairTests(unittest.TestCase):
         mismatched = self.read_pair("1.3.3+b129-3", "aarch64-3.10")
         self.assertNotEqual(mismatched.returncode, 0)
         self.assertEqual(mismatched.stdout, "")
+
+    def test_modern_provider_and_retained_core(self):
+        arch = "mipsel-3.4"
+        for provider in ("1.5.2", "1.5.3", "1.6.0"):
+            with self.subTest(provider=provider):
+                result = self.read_pair(f"{provider}+b113-1", arch,
+                                        core_version=f"{provider}+community112-1")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.split()[-1], "113")
+        for provider in ("1.5.1", "1.05.2", "1.5.02"):
+            with self.subTest(provider=provider):
+                result = self.read_pair(f"{provider}+b112-4", arch,
+                                        core_version=f"{provider}+community112-1")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, "")
 
 
 class KeeneticInstallTests(unittest.TestCase):

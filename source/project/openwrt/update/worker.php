@@ -25,7 +25,13 @@ try{
     if($mode==='apply'){(new NfqwsOpenWrtUpdateWorker($store,$prepare))->apply($id);exit(0);}
     if($mode==='hook-apk-precommit'){
         $g=new NfqwsOpenWrtUpdateGuard($store);$end=AsusUpdateStore::uptime()+2;
-        do{$t=$g->context($id);if($g->authorize('hook-prerm'))break;if(AsusUpdateStore::uptime()>=$end)throw new RuntimeException('busy');usleep(10000);}while(true);
+        do{
+            $t=$g->context($id);
+            // Authorization rereads the ticket. Keep waiting if our snapshot predates manager publication.
+            if($t['manager']!==null&&$g->authorize('hook-prerm'))break;
+            if(AsusUpdateStore::uptime()>=$end)throw new RuntimeException('busy');
+            usleep(10000);
+        }while(true);
         $manager=NfqwsOpenWrtApkCommand::manager();if($manager['identity']!==$t['manager'])throw new RuntimeException('invalid_state');
         $plan=NfqwsPlatform::run(NfqwsOpenWrtApkCommand::simulation($manager['argv']),30);
         if($plan['status']!==0||NfqwsOpenWrtApkCommand::affects(implode("\n",$plan['output']))!=='upgrade')throw new RuntimeException('dependency_change');

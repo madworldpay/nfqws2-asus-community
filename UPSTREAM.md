@@ -23,8 +23,8 @@ lighttpd использует BSD-3-Clause. LuaJIT, musl, Rust и зависим
 
 В **нативных пакетах OpenWrt** используются системные PHP, uhttpd и firewall4.
 Комплектный SmartDNS взят из официальных пакетов OpenWrt: 1.2023.43 для 24.10
-и 46.1 для 25.12. Его бинарники не изменяются; компонент включается отдельно
-в панели. Точные входы и SHA256: [smartdns-assets.json](https://github.com/madworldpay/nfqws2-asus-community/blob/main/source/project/openwrt/smartdns-assets.json).
+и 46.1 или 48.5 для 25.12, в зависимости от архитектуры. Компонент включается отдельно
+в панели. Точные входы и SHA256 указаны в [smartdns-assets.json](https://github.com/madworldpay/nfqws2-asus-community/blob/main/source/project/openwrt/smartdns-assets.json).
 Соответствующие исходники и снимки рецептов включены в архив выпуска:
 [источники](https://github.com/madworldpay/nfqws2-asus-community/blob/main/source/metadata/openwrt-smartdns-sources.json),
 [рецепты OpenWrt](https://github.com/madworldpay/nfqws2-asus-community/blob/main/source/recipes/openwrt-smartdns/README.md).
@@ -34,15 +34,14 @@ lighttpd использует BSD-3-Clause. LuaJIT, musl, Rust и зависим
   `afd9f6a8a1be6b7ca28afc722a1be81946c41c6b`, пакет v1.3.3; MIT, исходное авторство сохранено.
 - `webui/`: https://github.com/nfqws/nfqws-keenetic-web — импорт коммита
   `c225df3`; MIT, исходное авторство сохранено. Интерфейс адаптирован для ASUS.
-- Build 111 содержит zapret2 **1.0.8**, коммит
+- Build 112 содержит zapret2 **1.0.8**, коммит
   `93fbe9af8110107f44b70dba1ee956a0902f65b6`, с двумя закреплёнными fastpath-патчами.
   Бинарники и соответствующие Lua связаны контрольными суммами в `source/project/core/engine-release.json`;
   проверенные входы движка из Build 110 сохранены без изменения.
-- Финальные пакеты Keenetic/Netcraze используют поставщика **nfqws2-keenetic v1.4.2**, коммит
-  `a28981462217a3776eed3dbabbd838b35a82add3`, с указанным выше движком сообщества.
-  Скрипты/ресурсы поставщика и движок имеют разные версии: **1.4.2 — не версия движка zapret2**.
+- Финальные пакеты Keenetic/Netcraze используют скрипты и ресурсы **nfqws2-keenetic v1.5.2**, коммит
+  `648e65a77e1cb593312048ae07fd5e8c43889838`, и указанный выше движок сообщества.
   Переходная панель сохраняет точное прежнее ядро `1.3.3+community108-1`.
-  [Исходники поставщика](https://github.com/nfqws/nfqws2-keenetic/tree/a28981462217a3776eed3dbabbd838b35a82add3); уведомления MIT сохранены.
+  [Исходники поставщика](https://github.com/nfqws/nfqws2-keenetic/tree/648e65a77e1cb593312048ae07fd5e8c43889838). Уведомления MIT сохранены.
 - Из Entware armv7sf-k3.2/aarch64-k3.10 взяты lighttpd 1.4.85-1 и mod_cgi той же версии
   (BSD-3-Clause). Устанавливаются по частным путям, без стандартного S80lighttpd.
   Исходники: https://github.com/lighttpd/lighttpd1.4/tree/lighttpd-1.4.85

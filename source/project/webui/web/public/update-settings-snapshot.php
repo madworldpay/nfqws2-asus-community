@@ -9,8 +9,10 @@ final class AsusUpdateSnapshot
     private const LEGACY_WRITE_BYTES = 524288;
     private const SPACE_RESERVE = 16777216;
     private const FILE_BYTES = 8388608;
+    private const SMARTDNS_LAYOUT = 'etc/nfqws-asus-web/smartdns/layout.json';
     private const WEB_FILES = [
         'etc/nfqws-asus-web/auth.json',
+        self::SMARTDNS_LAYOUT,
         'etc/nfqws-asus-web/support-relay.json',
         'etc/nfqws-asus-web/update-channel.json',
     ];
@@ -358,22 +360,60 @@ final class AsusUpdateSnapshot
         yield from self::checkedCopies($destination, self::indexedFiles($destination, $header, $owner), $owner);
     }
 
+    public static function backupPackageResources(string $destination, int $owner): array
+    {
+        return self::header($destination, $owner)['package_resources'];
+    }
+
+    /** Keep only the exact post-upgrade owner inventory, without copying private files. */
+    public static function writeCurrentIndex(string $opt,string $directory,int $owner):void
+    {
+        AsusUpdateSettingsIndex::write($directory,self::files($opt,$owner),self::packageResources($opt,$owner),$owner);
+        AsusUpdateSettingsIndex::commit($directory,$owner);
+        self::verifyIndex($opt,$directory,$owner);
+    }
+
     private static function template(string $name): bool
     {
         return preg_match('~^etc/nfqws2/(?:nfqws2\.conf|lists/[a-zA-Z0-9_.-]+)\.notactive$~D', $name) === 1;
     }
 
+    private static function sameStockMode(string $name, array $saved, array $current, array $manualPayload): bool
+    {
+        if ($current['mode'] === $saved['mode']) return true;
+        // The sealed manual archive restores stock Lua with exact root-only permissions.
+        return isset($manualPayload[$name]) && $saved['mode'] === 0644 && $current['mode'] === 0600
+            && preg_match('~^etc/nfqws2/lua/[a-zA-Z0-9_.-]{1,124}\.lua$~D', $name) === 1
+            && $manualPayload[$name] === array_intersect_key($current, ['mode'=>true, 'size'=>true, 'sha256'=>true]);
+    }
+
     /** Merge two sorted streams without loading either file tree into RAM. */
     private static function compare(
-        string $opt, iterable $saved, array $savedResources, int $owner, bool $allowDefaults
-    ): void {
+        string $opt, iterable $saved, array $savedResources, int $owner, bool $allowDefaults, array $manualPayload = [],
+        ?array $currentLayout = null, bool $keepOwnerLists = false
+    ): array {
         $resources = self::packageResources($opt, $owner);
         if (!$allowDefaults && $resources !== $savedResources) throw new RuntimeException('settings_changed');
         $current = self::files($opt, $owner);
-        $newAllowed = static fn(string $name): bool => $allowDefaults && (isset($resources[$name]) || self::template($name));
+        $edits = ['layout'=>false, 'lists'=>false];
+        $editable = static function (string $name, ?array $file) use ($currentLayout, $keepOwnerLists, &$edits): bool {
+            if ($currentLayout !== null && $name === self::SMARTDNS_LAYOUT && $file === $currentLayout) {
+                $edits['layout'] = true;
+                return true;
+            }
+            // Only present, flat owner lists. The inventory already checked their file type, owner, size and digest.
+            if ($keepOwnerLists && $file !== null && ($file['mode'] & 0111) === 0
+                && preg_match('~^etc/nfqws2/lists/[a-zA-Z0-9][a-zA-Z0-9_.-]{0,122}\.list$~D', $name)) {
+                $edits['lists'] = true;
+                return true;
+            }
+            return false;
+        };
+        $newAllowed = static fn(string $name, array $file): bool => $editable($name, $file)
+            || ($allowDefaults && (isset($resources[$name]) || self::template($name)));
         foreach ($saved as $name => $metadata) {
             while ($current->valid() && strcmp($current->key(), $name) < 0) {
-                if (!$newAllowed($current->key())) throw new RuntimeException('settings_changed');
+                if (!$newAllowed($current->key(), $current->current())) throw new RuntimeException('settings_changed');
                 $current->next();
             }
             $now = null;
@@ -381,23 +421,47 @@ final class AsusUpdateSnapshot
                 $now = $current->current();
                 $current->next();
             }
-            if ($metadata === $now || ($allowDefaults && self::template($name))) continue;
+            if ($metadata === $now || $editable($name, $now) || ($allowDefaults && self::template($name))) continue;
             if ($allowDefaults && isset($savedResources[$name])
                 && ($now === null || (isset($resources[$name]) && $now['uid'] === $metadata['uid']
-                    && $now['gid'] === $metadata['gid'] && $now['mode'] === $metadata['mode']))) continue;
+                    && $now['gid'] === $metadata['gid'] && self::sameStockMode($name, $metadata, $now, $manualPayload)))) continue;
             throw new RuntimeException('settings_changed');
         }
         while ($current->valid()) {
-            if (!$newAllowed($current->key())) throw new RuntimeException('settings_changed');
+            if (!$newAllowed($current->key(), $current->current())) throw new RuntimeException('settings_changed');
             $current->next();
         }
+        return $edits;
     }
 
     public static function verify(string $opt, string $destination, int $owner = 0, bool $allowPackageDefaults = false): bool
     {
+        return self::verifyFiles($opt, $destination, $owner, $allowPackageDefaults, []);
+    }
+
+    /** Caller has already verified the physical payload against the sealed predecessor archive. */
+    public static function verifyManualRestore(string $opt, string $destination, int $owner, array $manualPayload): bool
+    {
+        return self::verifyFiles($opt, $destination, $owner, true, $manualPayload);
+    }
+
+    private static function verifyFiles(string $opt, string $destination, int $owner, bool $allowPackageDefaults, array $manualPayload): bool
+    {
         $header = self::header($destination, $owner);
         $files = self::checkedCopies($destination, self::indexedFiles($destination, $header, $owner), $owner);
-        self::compare($opt, $files, $header['package_resources'], $owner, $allowPackageDefaults);
+        self::compare($opt, $files, $header['package_resources'], $owner, $allowPackageDefaults, $manualPayload);
         return true;
+    }
+
+    /**
+     * Compare the historic inventory. A signed restore may request checked current editor and list data.
+     * Ordinary checkpoint writes and every fresh settings verification use the strict path.
+     */
+    public static function verifyIndex(string $opt, string $directory, int $owner, ?array $currentLayout = null,
+        bool $keepOwnerLists = false): array
+    {
+        $header = AsusUpdateSettingsIndex::read($directory, $owner);
+        return self::compare($opt, AsusUpdateSettingsIndex::files($directory, $header, $owner),
+            $header['package_resources'], $owner, false, currentLayout:$currentLayout, keepOwnerLists:$keepOwnerLists);
     }
 }

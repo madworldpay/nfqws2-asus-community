@@ -4,6 +4,25 @@ require_once __DIR__.'/openwrt-update-environment.php';
 /** Read-only preparation contract, before a package manager may run hooks. */
 final class NfqwsOpenWrtUpdatePackage
 {
+    public static function dependencyNames(string $format, mixed $dependencies): array
+    {
+        if (!is_array($dependencies) || !array_is_list($dependencies) || count($dependencies) > 64) {
+            throw new RuntimeException('invalid_package');
+        }
+        // Native APK validates lower bounds again in the offline package solver.
+        // opkg runs with --nodeps, so IPKs still permit only bare names here.
+        $minimum = $format === 'apk' ? '(?:>=[0-9][A-Za-z0-9.+_~-]{0,79})?' : '';
+        $pattern = '/^([a-z0-9][a-z0-9+._-]{0,80})'.$minimum.'$/D';
+        $names = [];
+        foreach ($dependencies as $dependency) {
+            if (!is_string($dependency) || !preg_match($pattern, $dependency, $match) || isset($names[$match[1]])) {
+                throw new RuntimeException('invalid_package');
+            }
+            $names[$match[1]] = true;
+        }
+        return array_map('strval', array_keys($names));
+    }
+
     private static function identity(array $candidate,array $environment):array
     {
         $p=$candidate['package']??[];
@@ -17,9 +36,7 @@ final class NfqwsOpenWrtUpdatePackage
         if(($record['name']??null)!=='nfqws2-native'||($record['version']??null)!==($candidate['package_version']??null)||
             ($record['version']??null)!==($p['version']??null)||($record['arch']??null)!==($p['arch']??null)||
             ($record['replaces']??[])!==[]||($record['conflicts']??[])!==[])throw new RuntimeException('invalid_package');
-        $deps=$record['depends']??null;
-        if(!is_array($deps)||!array_is_list($deps)||count($deps)>64)throw new RuntimeException('invalid_package');
-        $seen=[];foreach($deps as $dep){if(!is_string($dep)||!preg_match('/^[a-z0-9][a-z0-9+._-]{0,80}$/D',$dep)||isset($seen[$dep]))throw new RuntimeException('invalid_package');$seen[$dep]=true;}
+        self::dependencyNames($p['format'], $record['depends'] ?? null);
         $size=$record['installed_size']??null;$bound=$p['installed_size']??null;
         if(!is_int($bound)||$bound<1||$bound>134217728||($p['format']==='apk'&&(!is_int($size)||$size<1))||
             ($size!==null&&(!is_int($size)||$size<0||$size>$bound)))throw new RuntimeException('invalid_package');

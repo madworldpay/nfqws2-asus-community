@@ -190,8 +190,38 @@ final class AsusImportTransaction
             if(str_starts_with($ref['name'],'imported/'))$preferred[]=$ref['kind'].'/'.$ref['name'];
         }
         $readList=fn($file)=>($file['factory_list']??false)?$this->resources->factoryList($file):base64_decode($this->resources->read($file['id'],$file['sha256'])['data_base64'],true);
-        return AsusImportPlan::prepare($doc,$selection,$raw,$this->resources->inventory($preferred),$this->dns->draft(),null,$catalogScope,$addons,$readList,$this->resources->factoryList(...),preservePersonalAutoList:true);
+        return AsusImportPlan::prepare($doc,$selection,$raw,$this->resources->inventory($preferred),$this->portableDraft(),null,$catalogScope,$addons,$readList,$this->resources->factoryList(...),preservePersonalAutoList:true);
     }
+    public function portableDraft(): ?array
+    { return self::readPortableDraft($this->dns,$this->store); }
+
+    /** Project a durable import outcome without changing the owner files on reads. */
+    public static function readPortableDraft(AsusSmartDnsStore $dns,?AsusImportStore $imports=null): ?array
+    {
+        $draft=$dns->portableDraft();
+        if ($draft===null) return null;
+        try {
+            $receipts=self::warmupReceipts($dns);
+            if (!$receipts) return $draft;
+            $imports??=new AsusImportStore();
+            $job=$imports->state()['current'];
+            $entry=self::matchingWarmupRecord($receipts,$job);
+            if ($entry===null || !in_array($job['state'],['committed','undone','rolled_back'],true)) return $draft;
+            $seen=$dns->snapshotDraftWarmup();
+            [$prior,$hash,$names]=self::warmupChange($job,$entry,$seen['epoch']);
+            if ($seen['epoch']!==$prior || $seen['profile_hash']!==$hash) return $draft;
+            [$base]=AsusSmartDnsProfile::splitWarmup($draft);
+            if (AsusSmartDnsProfile::hash($base)!==$hash || $imports->state()['current']!==$job ||
+                $dns->snapshotDraftWarmup()!==$seen || self::warmupReceipts($dns)!==$receipts) {
+                return $dns->portableDraft();
+            }
+            if ($names) $base['performance']['cache_warmup_domains']=$names;
+            return AsusSmartDnsProfile::normalize($base);
+        } catch (RuntimeException) {
+            return $draft;
+        }
+    }
+
     public function inspect(array $documents): array {return AsusImportDocument::read($documents);}
     private function publicJob(?array $j): array
     {return ['state'=>$j['state']??'idle','id'=>$j['id']??null,'can_undo'=>($j['state']??null)==='committed','config_saved'=>($j['config_changed']??false)&&($j['state']??null)==='committed','dns_draft_saved'=>($j['dns_changed']??false)&&($j['state']??null)==='committed'];}
@@ -200,7 +230,9 @@ final class AsusImportTransaction
     {
         $j=$this->store->state()['current'];$files=[];
         foreach($j['files']??[]as $f)$files[$f['path']]=$this->hash($this->path($f['path']));
-        return hash('sha256',json_encode([$j,$this->hash($this->config),$this->draftHash(),$files],JSON_THROW_ON_ERROR));
+        $basis=[$j,$this->hash($this->config),$this->draftHash(),$files];
+        if ($this->warmupRecord($j)!==null) $basis[]=$this->dns->snapshotDraftWarmup();
+        return hash('sha256',json_encode($basis,JSON_THROW_ON_ERROR));
     }
     public function receipt(string $id,string $digest): ?array
     {
@@ -210,7 +242,94 @@ final class AsusImportTransaction
     {
         if(($p['ready']??false)!==true)throw new RuntimeException('import_not_ready');$f=$p['fingerprints'];
         if($this->hash($this->config)!==$f['config']||$this->draftHash()!==$f['draft'])throw new RuntimeException('source_changed');
+        if ($p['draft']!==null && $this->portableDraft()!==$p['old_draft']) throw new RuntimeException('source_changed');
         foreach($f['files']as $logical=>$hash)if($this->hash($this->path($logical))!==$hash)throw new RuntimeException('source_changed');
+    }
+
+    /** Keep warm-up data out of the v1 transaction on disk, including its DNS backup. */
+    private static function warmupReceipts(AsusSmartDnsStore $dns): array
+    {
+        $held=$dns->importWarmupReceipt();
+        if ($held===null) return [];
+        if (array_keys($held)!==['version','items'] || $held['version']!==1 || !is_array($held['items']) ||
+            !array_is_list($held['items']) || count($held['items'])>2) throw new RuntimeException('invalid_state');
+        $records=[];
+        foreach ($held['items'] as $entry) {
+            if (!is_array($entry) || array_keys($entry)!==['id','request_digest','draft_before','draft_after',
+                'previous_epoch','applied_epoch','undone_epoch','before_names','after_names']) throw new RuntimeException('invalid_state');
+            foreach (['id','previous_epoch','applied_epoch','undone_epoch','request_digest','draft_before','draft_after'] as $key) {
+                if ($entry[$key]===null && in_array($key,['previous_epoch','draft_before'],true)) continue;
+                $format=in_array($key,['request_digest','draft_before','draft_after'],true)?'/^[a-f0-9]{64}$/D':'/^[a-f0-9]{32}$/D';
+                if (!is_string($entry[$key]) || !preg_match($format,$entry[$key])) throw new RuntimeException('invalid_state');
+            }
+            if (isset($records[$entry['id']]) || $entry['applied_epoch']===$entry['previous_epoch'] ||
+                $entry['undone_epoch']===$entry['applied_epoch'] || $entry['undone_epoch']===$entry['previous_epoch']) throw new RuntimeException('invalid_state');
+            foreach (['before_names','after_names'] as $key) {
+                $names=$entry[$key];
+                if (!is_array($names) || !array_is_list($names) || count($names)>8) throw new RuntimeException('invalid_state');
+                $prior='';
+                foreach ($names as $name) {
+                    if (!is_string($name) || strcmp($prior,$name)>=0 ||
+                        AsusSmartDnsProfile::domain($name,'performance.cache_warmup_domains')!==$name) throw new RuntimeException('invalid_state');
+                    $prior=$name;
+                }
+            }
+            if ($entry['draft_before']===null && $entry['before_names']!==[]) throw new RuntimeException('invalid_state');
+            $records[$entry['id']]=$entry;
+        }
+        return $records;
+    }
+
+    private function warmupRecord(?array $job): ?array
+    {
+        if (($job['dns_changed']??false)!==true) return null;
+        return self::matchingWarmupRecord(self::warmupReceipts($this->dns),$job);
+    }
+
+    private static function matchingWarmupRecord(array $receipts,?array $job): ?array
+    {
+        if (($job['dns_changed']??false)!==true) return null;
+        $entry=$receipts[$job['id']]??null;
+        if ($entry!==null) {
+            foreach (['request_digest','draft_before','draft_after'] as $key) {
+                if ($entry[$key]!==$job[$key]) throw new RuntimeException('invalid_state');
+            }
+        }
+        return $entry;
+    }
+
+    private function prepareWarmup(array $job,?array $current,array $before,array $after): void
+    {
+        if (($before===$after && $job['draft_before']===$job['draft_after']) || (!$before && !$after)) return;
+        $prior=$this->dns->snapshotDraftWarmup();
+        if ($prior['profile_hash']!==$job['draft_before'] || $prior['domains']!==$before) throw new RuntimeException('source_changed');
+        $retained=$this->warmupRecord($current);
+        $entry=array_intersect_key($job,array_flip(['id','request_digest','draft_before','draft_after']));
+        $entry+=['previous_epoch'=>$prior['epoch'],'applied_epoch'=>bin2hex(random_bytes(16)),
+            'undone_epoch'=>bin2hex(random_bytes(16)),'before_names'=>$before,'after_names'=>$after];
+        $this->dns->writeImportWarmupReceipt(['version'=>1,'items'=>$retained===null?[$entry]:[$retained,$entry]]);
+        $this->checkpoint('warmup_prepared');
+    }
+
+    private function settleWarmup(?array $job,bool $newCommit=false): void
+    {
+        if (!in_array($job['state']??null,['committed','undone','rolled_back'],true)) return;
+        $entry=$this->warmupRecord($job);
+        if ($entry===null) return;
+        $epoch=$job['state']==='undone'?$this->dns->snapshotDraftWarmup()['epoch']:null;
+        [$expected,$hash,$names,$next]=self::warmupChange($job,$entry,$epoch);
+        // Restoring the original draft may replace its old inode even if the
+        // preference publication never ran. Rebind only the epoch we owned.
+        $written=$this->dns->compareAndSetDraftWarmup($expected,$hash,$names,$next);
+        // A replay must leave a newer explicit editor save intact.
+        if (!$written && $newCommit) throw new RuntimeException('source_changed');
+    }
+
+    private static function warmupChange(array $job,array $entry,?string $epoch): array
+    {
+        if ($job['state']==='committed') return [$entry['previous_epoch'],$entry['draft_after'],$entry['after_names'],$entry['applied_epoch']];
+        $prior=$job['state']==='undone' && $epoch!==$entry['previous_epoch']?$entry['applied_epoch']:$entry['previous_epoch'];
+        return [$prior,$entry['draft_before'],$entry['before_names'],$entry['undone_epoch']];
     }
     private function tempPath(array $j,string $tag): string
     {return dirname($this->config).'/.import-'.$j['id'].'-'.$tag;}
@@ -351,12 +470,18 @@ final class AsusImportTransaction
     }
     private function reconcile(): void
     {
-        $s=$this->store->state();$j=$s['current'];if($j===null||in_array($j['state'],['committed','undone','rolled_back'],true))return;
+        $s=$this->store->state();$j=$s['current'];
+        if($j===null||in_array($j['state'],['committed','undone','rolled_back'],true)) {
+            $this->settleWarmup($j);
+            return;
+        }
         if($j['state']==='restore_required')throw new RuntimeException('restore_required');
         try{$this->cleanupStages($j);
-            if($j['state']!=='undoing'&&$j['state']==='committing'&&$this->matches($j,true)){$this->originals($j);$s['current']['state']='committed';$this->store->save($s);return;}
-            $this->restore($s,$j['state']==='undoing'?'undone':'rolled_back');
+            if($j['state']!=='undoing'&&$j['state']==='committing'&&$this->matches($j,true)){
+                $this->originals($j);$s['current']['state']='committed';$this->store->save($s);
+            } else $this->restore($s,$j['state']==='undoing'?'undone':'rolled_back');
         }catch(Throwable $e){$s['current']['state']='restore_required';$this->store->save($s);throw new RuntimeException('restore_required');}
+        $this->settleWarmup($s['current']);
     }
     public function recover(): array {return $this->writer(function(){$this->reconcile();$this->store->prune();return $this->status();});}
     /** SAME prepared-journal writer for ordinary commits and original-only
@@ -364,6 +489,10 @@ final class AsusImportTransaction
     private function prepareJournal(array $p,string $id,string $requestDigest,array $preserve=[],bool $snapshot=false):array
     {
         $this->checkPlan($p);$s=$this->store->state();
+            $beforeDraft=$p['old_draft'];$beforeWarmup=[];$afterWarmup=[];
+            if ($beforeDraft!==null) [$beforeDraft,$beforeWarmup]=AsusSmartDnsProfile::splitWarmup($beforeDraft);
+            if ($p['draft']!==null) [, $afterWarmup]=AsusSmartDnsProfile::splitWarmup($p['draft']);
+            $previous=$s['current'];
             if($s['current']!==null){array_unshift($s['history'],$s['current']);$s['history']=array_slice($s['history'],0,3);}
             $configPin=null;$raw=$snapshot?$this->raw($this->config,$configPin):$this->raw($this->config);$sources=['config'=>$configPin,'files'=>[]];$newFiles=[];foreach($p['files']as $f)if(!$f['reuse'])$newFiles[$f['path']]=$f;$originalFiles=$newFiles;foreach($preserve as $path=>$f){if(isset($originalFiles[$path]))throw new RuntimeException('invalid_state');$originalFiles[$path]=$f;}if(count($originalFiles)>128)throw new RuntimeException('output_limit');$files=[];$backups=[];$backupBytes=0;
             foreach($originalFiles as $f){$path=$this->path($f['path']);$sourcePin=null;$old=$snapshot?$this->raw($path,$sourcePin):$this->raw($path);if($snapshot){if($sourcePin===null)throw new RuntimeException('source_changed');$sources['files'][$f['path']]=$sourcePin;}$before=$old===null?null:hash('sha256',$old);if($before!==(isset($preserve[$f['path']])?$preserve[$f['path']]['sha256']:$p['fingerprints']['files'][$f['path']]))throw new RuntimeException('source_changed');$row=['path'=>$f['path'],'sha256'=>$f['sha256'],'before'=>$before];
@@ -372,11 +501,12 @@ final class AsusImportTransaction
             $j=['id'=>$id,'state'=>'prepared','request_digest'=>$requestDigest,'before'=>hash('sha256',$raw),'after'=>hash('sha256',$p['config']),'config_changed'=>$raw!==$p['config'],'dns_changed'=>$p['draft']!==null,'draft_before'=>$p['fingerprints']['draft'],'draft_after'=>$p['draft']===null?$p['fingerprints']['draft']:AsusSmartDnsProfile::hash($p['draft']),'files'=>$files];
             if($snapshot){$j['source_binding_version']=1;$j['sources']=$sources;}
             $inputs=$p['fingerprints']['files'];foreach($files as $file)unset($inputs[$file['path']]);if($inputs)$j['inputs']=$inputs;
-            $this->store->write($id.'.conf',$raw);foreach($backups as $i=>$old)$this->store->write($id.'.file-'.$i,$old);if($j['dns_changed']&&$p['old_draft']!==null)$this->store->write($id.'.draft',json_encode($p['old_draft'],JSON_THROW_ON_ERROR),65536);
+            $this->store->write($id.'.conf',$raw);foreach($backups as $i=>$old)$this->store->write($id.'.file-'.$i,$old);if($j['dns_changed']&&$beforeDraft!==null)$this->store->write($id.'.draft',json_encode($beforeDraft,JSON_THROW_ON_ERROR),65536);
             $j['backup_binding_version']=1;$j['backups']=[];$names=[$id.'.conf'];
             foreach($backups as $i=>$_)$names[]=$id.'.file-'.$i;
             if($j['dns_changed']&&$p['old_draft']!==null)$names[]=$id.'.draft';
             foreach($names as $name){$pin=null;if($this->store->read($name,str_ends_with($name,'.draft')?65536:262144,$pin)===null||$pin===null)throw new RuntimeException('invalid_state');$j['backups'][$name]=$pin;}
+            if ($j['dns_changed']) $this->prepareWarmup($j,$previous,$beforeWarmup,$afterWarmup);
             $s['current']=$j;$this->store->save($s);$this->store->prune(!$snapshot);$this->checkpoint('journal');
         return [$s,$j,$newFiles];
     }
@@ -424,11 +554,18 @@ final class AsusImportTransaction
                     $newMode=$f['kind']==='lists'&&empty($f['factory_list'])?0666:0644;
                     $this->putFile($j,$i,$raw,$j['files'][$i]['before'],$j['files'][$i]['metadata']['mode']??$newMode);$this->checkpoint('file_'.$i);$i++;
                 }
-                $this->published($j);if($j['dns_changed'])$this->dns->replaceDraft($p['draft'],$j['draft_before']);$this->checkpoint('draft');
+                $this->published($j);
+                if ($j['dns_changed'] && $j['draft_before']!==$j['draft_after']) {
+                    [$draft]=AsusSmartDnsProfile::splitWarmup($p['draft']);
+                    $this->dns->replaceDraft($draft,$j['draft_before']);
+                }
+                $this->checkpoint('draft');
                 $s['current']=$j;$s['current']['state']='committing';$this->store->save($s);$this->checkpoint('committing');
                 $this->originals($j);$this->published($j);if($j['config_changed'])$this->atomicConfig($p['config'],$j['before'],$j,fn()=>$this->published($j));$this->checkpoint('config');
                 $this->published($j);
-                $this->originals($j);$s['current']['state']='committed';$this->store->save($s);$this->checkpoint('committed');return $this->publicJob($s['current']);
+                $this->originals($j);$s['current']['state']='committed';$this->store->save($s);$this->checkpoint('committed');
+                $this->settleWarmup($s['current'],true);
+                return $this->publicJob($s['current']);
             }catch(Throwable $e){try{$this->reconcile();}catch(Throwable $recovery){throw $recovery;}throw $e;}
         });
     }
@@ -436,7 +573,12 @@ final class AsusImportTransaction
     {
         if(!preg_match('/^[a-f0-9]{32}$/D',$id))throw new RuntimeException('invalid_request');
         return $this->writer(function()use($id){$this->reconcile();$s=$this->store->state();$j=$s['current'];if($j===null||$j['id']!==$id)throw new RuntimeException('stale_state');if($j['state']==='undone')return $this->publicJob($j);
-            if($j['state']!=='committed'||!$this->matches($j,true))throw new RuntimeException('source_changed');$s['current']['state']='undoing';$this->store->save($s);$this->checkpoint('undoing');
-            try{$this->restore($s,'undone');}catch(Throwable $e){$s['current']['state']='restore_required';$this->store->save($s);throw $e;}return $this->publicJob($s['current']);});
+            if($j['state']!=='committed'||!$this->matches($j,true))throw new RuntimeException('source_changed');
+            $entry=$this->warmupRecord($j);
+            if ($entry!==null && $this->dns->snapshotDraftWarmup()['epoch']!==$entry['applied_epoch']) throw new RuntimeException('source_changed');
+            $s['current']['state']='undoing';$this->store->save($s);$this->checkpoint('undoing');
+            try{$this->restore($s,'undone');}catch(Throwable $e){$s['current']['state']='restore_required';$this->store->save($s);throw $e;}
+            $this->settleWarmup($s['current']);
+            return $this->publicJob($s['current']);});
     }
 }

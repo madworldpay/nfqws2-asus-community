@@ -12,7 +12,7 @@ final class NfqwsKeeneticUpdate
     private const INBOX = 'keenetic-release/';
     private const ENTWARE_PATH = '/opt/bin:/opt/sbin:/usr/sbin:/usr/bin:/sbin:/bin';
 
-    public function __construct(private AsusUpdateStore $store) {}
+    public function __construct(private AsusUpdateStore $store, private bool $localBootstrap = false) {}
 
     private function installed(): array
     {
@@ -42,6 +42,41 @@ final class NfqwsKeeneticUpdate
     public function check(): array
     { return $this->candidate(true); }
 
+    public function manualBootstrapCandidate(string $revision): array
+    {
+        $check = $this->check();
+        $candidate = $check['candidate'];
+        if ($check['installed_version'] !== '1.4.2+b111-4'
+            || ($candidate['format'] ?? null) !== 'keenetic-pair-v2'
+            || $candidate['previous_core_version'] !== '1.4.2+community111-1'
+            || $candidate['core_version'] !== '1.5.2+community112-1'
+            || !str_starts_with($candidate['package_version'], '1.5.2+b112-')) {
+            throw new RuntimeException('unsupported_version');
+        }
+        if (!hash_equals($candidate['revision'], $revision)) throw new RuntimeException('stale_revision');
+        return $candidate;
+    }
+
+    /** Match a live job to the signed offer and, when supplied, the verified bootstrap directory. */
+    public function manualBootstrapOperation(array $candidate, ?string $requestId = null): ?array
+    {
+        $job = $this->store->status()['active'];
+        if ($job === null) return null;
+        if (($job['boot_id'] ?? null) !== AsusUpdateStore::boot()
+            || ($job['revision'] ?? null) !== $candidate['revision']
+            || ($job['package_version'] ?? null) !== $candidate['package_version']
+            || !is_string($job['request_id'] ?? null)
+            || !preg_match('/^[a-f0-9]{32}$/D', $job['request_id'])
+            || ($requestId !== null && $job['request_id'] !== $requestId)) {
+            throw new RuntimeException('busy');
+        }
+        $raw = $this->store->readFile('operations/'.$job['id'].'/candidate.json');
+        $saved = $raw === null ? null : json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
+        if (is_array($saved)) unset($saved['runtime_sha256']);
+        if ($saved !== $candidate) throw new RuntimeException('stale_revision');
+        return $job;
+    }
+
     private function candidate(bool $verify): array
     {
         $installed = $this->installed();
@@ -52,7 +87,7 @@ final class NfqwsKeeneticUpdate
         $pairs = NfqwsKeeneticUpdateRelease::supportsPairs($installed['version'])
             ? $this->store->readFile(self::INBOX.'keenetic-pairs.tsv', 4096) : null;
         // A final v2 panel cannot interpret a legacy bridge manifest as its next update.
-        if ($pairs === null && str_starts_with($installed['version'], '1.4.2+')) return $result;
+        if ($pairs === null && NfqwsKeeneticUpdateRelease::isModern($installed['version'])) return $result;
         $manifest = $pairs === null ? 'SHA256SUMS-keenetic.txt' : 'keenetic-pairs.tsv';
         $sums = $pairs ?? $this->store->readFile(self::INBOX.$manifest, 1024);
         if ($sums === null) return $result;
@@ -83,14 +118,23 @@ final class NfqwsKeeneticUpdate
         if (isset($candidate['core_package'])) {
             $oldPairs = $this->store->readFile(self::INBOX.'rollback-keenetic-pairs.tsv', 4096);
             $oldSignature = $this->store->readFile(self::INBOX.'rollback-keenetic-pairs.tsv.sig', 384);
-            $bridgeSums = $this->store->readFile(self::INBOX.'SHA256SUMS-keenetic.txt', 1024);
-            $bridgeSignature = $this->store->readFile(self::INBOX.'SHA256SUMS-keenetic.txt.sig', 384);
-            if ($oldPairs === null || $oldSignature === null || $bridgeSums === null || $bridgeSignature === null) {
+            if ($oldPairs === null || $oldSignature === null) {
                 throw new RuntimeException('rollback_unavailable');
+            }
+            $bridgeSums = '';
+            $bridgeSignature = '';
+            if (str_starts_with($installed['version'], '1.3.3+')) {
+                $bridgeSums = $this->store->readFile(self::INBOX.'SHA256SUMS-keenetic.txt', 1024);
+                $bridgeSignature = $this->store->readFile(self::INBOX.'SHA256SUMS-keenetic.txt.sig', 384);
+                if ($bridgeSums === null || $bridgeSignature === null) throw new RuntimeException('rollback_unavailable');
             }
             $candidate += NfqwsKeeneticUpdateRelease::rollbackPair($oldPairs, $oldSignature, $bridgeSums, $bridgeSignature,
                 $publicKey, $installed['architecture'], $installed['version'], $core['version']);
             $corePackage = $candidate['core_package'];
+            if ($candidate['core_version'] === $candidate['previous_core_version']
+                && !hash_equals($candidate['rollback_core']['sha256'], $corePackage['sha256'])) {
+                throw new RuntimeException('invalid_manifest');
+            }
             $corePath = $this->archive(self::INBOX.$corePackage['sha256'].'.ipk', $corePackage['sha256'], null, $verify);
             $candidate['core_package']['size'] = filesize($corePath);
             foreach (['rollback_core', 'rollback_panel'] as $name) {
@@ -138,11 +182,18 @@ final class NfqwsKeeneticUpdate
 
     private function prepareArgv(string $mode, string $id): array
     {
-        $worker = AsusUpdateStore::installed('lib/nfqws2-asus/keenetic-update-worker.php');
+        $worker = $this->localBootstrap ? __DIR__.'/pair-bootstrap.php'
+            : AsusUpdateStore::installed('lib/nfqws2-asus/keenetic-update-worker.php');
         AsusUpdateStore::noLinks($worker);$s = @lstat($worker);
         if (!$s || ($s['mode'] & 0170000) !== 0100000 || $s['uid'] !== 0 || $s['nlink'] !== 1
             || ($s['mode'] & 0022) !== 0 || $s['size'] > 16384) throw new RuntimeException('unsupported_runtime');
-        return ['/opt/bin/php-cgi', '-q', '-d', 'register_argc_argv=1', '-d', 'max_execution_time=0',
+        $php = ['/opt/bin/php-cgi'];
+        if ($this->localBootstrap) {
+            $php[] = '-n';
+            $openssl = '/opt/lib/php8/openssl.so';
+            if (is_file($openssl) && !is_link($openssl)) array_push($php, '-d', 'extension='.$openssl);
+        }
+        return [...$php, '-q', '-d', 'register_argc_argv=1', '-d', 'max_execution_time=0',
             '-d', 'max_input_time=-1', '-f', $worker, '--', $mode, $id];
     }
 
@@ -203,7 +254,15 @@ final class NfqwsKeeneticUpdate
                 if (isset($candidate['core_package'])) {
                     require_once __DIR__.'/keenetic-pair-apply.php';
                     $this->store->update($id, ['phase' => 'validating']);
-                    $candidate['runtime_sha256'] = NfqwsKeeneticPairApply::stage($this->store, $id);
+                    $actor = null;
+                    if ($this->localBootstrap) {
+                        $rollback = NfqwsKeeneticPairPackage::inventory($this->store->path('operations/'.$id.'/rollback/panel.ipk'),
+                            self::PACKAGE, $candidate['previous_version'], $candidate['package']['family'],
+                            $candidate['previous_core_version']);
+                        $actor = $rollback['lib/nfqws2-asus/keenetic-pair-service.sh'] ?? null;
+                        if ($actor === null) throw new RuntimeException('rollback_unavailable');
+                    }
+                    $candidate['runtime_sha256'] = NfqwsKeeneticPairApply::stage($this->store, $id, $actor);
                     $this->store->writeFile('operations/'.$id.'/candidate.json', json_encode($candidate, JSON_THROW_ON_ERROR));
                     $files = [];
                     foreach (['rollback_core' => 'core.ipk', 'rollback_panel' => 'panel.ipk'] as $key => $name) {

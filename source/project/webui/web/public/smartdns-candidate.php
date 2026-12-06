@@ -9,6 +9,9 @@ final class AsusSmartDnsCandidate
     private string $root;
     private int $owner;
     private int $attempt=0;
+    private const BOOT_RECHECK_PAUSE=2.0;
+    // Reserve all four possible 2.5s probes (UDP and truncated-reply TCP).
+    private const BOOT_RECHECK_DNS_BUDGET=10.25;
     public function __construct(private AsusSmartDnsInstaller $installer,private string $id,private array $deps=[])
     {
         if (!preg_match('/^[a-f0-9]{32}$/D',$id)) throw new RuntimeException('invalid_request');
@@ -128,14 +131,22 @@ final class AsusSmartDnsCandidate
         }
         return $out;
     }
-    public static function ownsPorts(int $pid,int $port): bool
+    /** The primary resolver can bind a wildcard, provided no other process owns a matching endpoint. */
+    public static function ownsPorts(int $pid,int $port,bool $includeWildcard=false): bool
     {
         $owned=self::inodes($pid);$address=NfqwsPlatform::procNetIPv4('127.0.0.1').':'.sprintf('%04X',$port);
+        $wildcard='00000000:'.sprintf('%04X',$port);
         foreach (['udp','tcp'] as $protocol) {
             $found=false;$raw=@file_get_contents('/proc/net/'.$protocol);
             foreach (explode("\n",is_string($raw)?$raw:'') as $line) {
                 $v=preg_split('/\s+/',trim($line));
-                if (($v[1]??'')===$address && ($protocol!=='tcp' || ($v[3]??'')==='0A') && in_array($v[9]??null,$owned,true)) {$found=true;break;}
+                $endpoint=$v[1]??'';
+                if (($endpoint!==$address && (!$includeWildcard || $endpoint!==$wildcard)) ||
+                    ($protocol==='tcp' && ($v[3]??'')!=='0A')) continue;
+                if (in_array($v[9]??null,$owned,true)) {
+                    $found=true;
+                    if (!$includeWildcard) break;
+                } elseif ($includeWildcard) return false;
             }
             if (!$found) return false;
         }
@@ -149,8 +160,15 @@ final class AsusSmartDnsCandidate
         // avoid overlapping these reservations; keep the same total deadline.
         foreach ($types as $type) {
             $this->checkpoint($engine,$deadline);
+            $started=hrtime(true);
             if(NfqwsPlatform::native()){
-                require_once __DIR__.'/openwrt-dns-probe.php';$out[$type]=NfqwsOpenWrtDnsProbe::query('127.0.0.1',$port,$name,$type,$transport);$this->checkpoint($engine,$deadline);continue;
+                require_once __DIR__.'/openwrt-dns-probe.php';
+                $timeout=max(1,min(2500,(int)(($deadline-$this->now())*1000)));
+                $reply=NfqwsOpenWrtDnsProbe::query('127.0.0.1',$port,$name,$type,$transport,$timeout);
+                $this->checkpoint($engine,$deadline);
+                if ($reply['ok']===true) $reply['response_ms']=(int)round((hrtime(true)-$started)/1e6);
+                $out[$type]=$reply;
+                continue;
             }
             $child=$this->start([$probe,'127.0.0.1',(string)$port,$name,$type,$transport,'2500'],'/',8192);
             try {
@@ -162,6 +180,7 @@ final class AsusSmartDnsCandidate
                 try {$reply=json_decode($child->out,true,12,JSON_THROW_ON_ERROR);}
                 catch (Throwable $e) {throw new RuntimeException('dns_validation_failed');}
                 if (!is_array($reply) || ($reply['ok']??null)!==($child->exit===0)) throw new RuntimeException('dns_validation_failed');
+                if ($reply['ok']===true) $reply['response_ms']=(int)round((hrtime(true)-$started)/1e6);
                 $out[$type]=$reply;
             } finally {$this->close($child);}
         }
@@ -178,7 +197,12 @@ final class AsusSmartDnsCandidate
             }
         } finally {foreach ($sockets as $s) fclose($s);}
     }
-    public function run(array $request): array
+    private static function serverFailure(array $reply): bool
+    {
+        return ($reply['rcode']??null)===2 && ($reply['ok']??null)===false &&
+            ($reply['reason']??null)==='dns_rcode' && ($reply['truncated']??null)===false && ($reply['answers']??null)===[];
+    }
+    public function run(array $request,bool $bootStandby=false): array
     {
         $guardEnd=$this->guarded();
         $keys=array_keys($request);sort($keys);$want=['request_id','profile_hash','stage','server_id','bundle','port','config','names','query_timeout_ms','max_parallel_queries','deadline_uptime'];sort($want);
@@ -202,9 +226,11 @@ final class AsusSmartDnsCandidate
         }
         $config=$dir.'/candidate.conf';$pid=$dir.'/candidate.pid';$engine=null;
         try {
+            $runtimeConfig=NfqwsPlatform::native()?$request['config']:
+                AsusSmartDnsProfile::withPrivateCachePath($request['config'],$dir);
             $mask=umask(0077);try {$f=@fopen($config,'xb');} finally {umask($mask);}
             if (!$f) throw new RuntimeException('invalid_state');
-            try {if (fwrite($f,$request['config'])!==strlen($request['config']) || !fflush($f)) throw new RuntimeException('insufficient_space');}
+            try {if (fwrite($f,$runtimeConfig)!==strlen($runtimeConfig) || !fflush($f)) throw new RuntimeException('insufficient_space');}
             finally {fclose($f);}
             $engine=$this->start(['./smartdns','-f','-c',$config,'-p',$pid],$bundle,65536);
             $startup=min($deadline,$this->now()+5);
@@ -214,8 +240,17 @@ final class AsusSmartDnsCandidate
                 usleep(10000);
             }
             $results=[];
+            $retryCanary=$bootStandby && $request['stage']==='profile' && $request['names']===['example.com'];
             foreach ($request['names'] as $name) {
                 $udp=$this->query($engine,$probe,$request['port'],$name,'udp',['A','AAAA'],$deadline);
+                if ($retryCanary && self::serverFailure($udp['A']) && self::serverFailure($udp['AAAA']) &&
+                    $deadline-$this->now()>=self::BOOT_RECHECK_PAUSE+self::BOOT_RECHECK_DNS_BUDGET) {
+                    // A bound socket can answer before the upstream is ready.
+                    // Keep the guarded standby child while the router stays on stock DNS.
+                    $retryAt=$this->now()+self::BOOT_RECHECK_PAUSE;
+                    do {usleep(100000);$this->checkpoint($engine,$deadline);} while ($this->now()<$retryAt);
+                    $udp=$this->query($engine,$probe,$request['port'],$name,'udp',['A','AAAA'],$deadline);
+                }
                 $types=array_values(array_filter(['A','AAAA'],fn($type)=>($udp[$type]['truncated']??false)===true));
                 $tcp=$types?$this->query($engine,$probe,$request['port'],$name,'tcp',$types,$deadline):[];
                 foreach (['A','AAAA'] as $type) $results[]=['name'=>$name,'type'=>$type,'udp'=>$udp[$type],'tcp'=>$tcp[$type]??null];

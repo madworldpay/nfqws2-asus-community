@@ -139,7 +139,12 @@ final class AsusDpiSiteCheck
             !($v['rcode']===null||(is_int($v['rcode'])&&$v['rcode']>=0&&$v['rcode']<=15))||
             !is_array($v['answers'])||!array_is_list($v['answers'])||count($v['answers'])>64||
             !in_array($v['reason'],['not_requested','ready','no_address','rcode','timed_out','invalid_response','invalid_arguments','system_answer','system_no_address','answer_limit','unavailable'],true))return false;
-        foreach($v['answers']as$ip)if(!is_string($ip)||filter_var($ip,FILTER_VALIDATE_IP,FILTER_FLAG_IPV4)===false)return false;
+        foreach($v['answers'] as $ip){
+            // Report the resolver's addresses, including private and loopback answers.
+            if(!is_string($ip)||str_contains($ip,"\0"))return false;
+            $packed=@inet_pton($ip);
+            if($packed===false||strlen($packed)!==4||inet_ntop($packed)!==$ip)return false;
+        }
         return true;
     }
     private static function validResponse(mixed $v): bool

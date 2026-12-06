@@ -5,14 +5,17 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { createPortal } from 'react-dom';
 import { Chip, Stack, Tooltip, useMediaQuery } from '@mui/material';
 import type { SxProps } from '@mui/system/styleFunctionSx';
 import { useQuery } from '@tanstack/react-query';
+import { createPortal } from 'react-dom';
 
 import { API } from '@/api/client';
 import { getKeeneticPanelUpdate } from '@/api/packageUpdateNotes';
-import { packageUpdateBadges } from '@/api/packageUpdates';
+import {
+  packageUpdateBadges,
+  type PackageOperation,
+} from '@/api/packageUpdates';
 
 import { LoginDialog } from '@/components/LoginDialog';
 import { PackageUpdateDialog } from '@/components/PackageUpdateDialog';
@@ -24,11 +27,30 @@ import {
 import { useAppearanceStore } from '@/store/useAppearanceStore';
 import { useAppStore } from '@/store/useAppStore';
 
+import { usePackageRollback } from '@/hooks/usePackageRollback';
 import { usePackageUpdates } from '@/hooks/usePackageUpdates';
 import { useStatus } from '@/hooks/useStatus';
 import { useTranslation } from '@/hooks/useTranslation';
 
 import { formatPackageVersion } from '@/utils/packageVersion';
+
+const UPDATE_RESULT = 'nfqws-update-result-v1';
+const UPDATE_RESULT_TTL_MS = 5 * 60_000;
+type UpdateResult = {
+  id: string;
+  revision: string;
+  version: string;
+  username: string;
+  expires: number;
+};
+
+function forgetUpdateResult() {
+  try {
+    sessionStorage.removeItem(UPDATE_RESULT);
+  } catch {
+    // The panel remains usable when session storage is disabled.
+  }
+}
 
 export const CurrentVersion = ({
   sx,
@@ -43,6 +65,7 @@ export const CurrentVersion = ({
     buildNumber,
     webVersion,
     csrfToken,
+    username,
     anonym,
     authenticated,
     service,
@@ -50,6 +73,13 @@ export const CurrentVersion = ({
   } = useStatus();
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const [updateResult, setUpdateResult] = useState(() => {
+    try {
+      return sessionStorage.getItem(UPDATE_RESULT);
+    } catch {
+      return null;
+    }
+  });
   const { refetch: refreshStatus } = API.status(true);
   const { auth } = useAppStore();
   const { appearance } = useAppearanceStore();
@@ -80,14 +110,101 @@ export const CurrentVersion = ({
     refetchOnReconnect: (query) => !query.state.data,
     retry: false,
   });
+  const rememberUpdateResult = useCallback(
+    (operation: PackageOperation) => {
+      if (
+        !open ||
+        auth !== true ||
+        !authenticated ||
+        anonym ||
+        platform !== 'asus-entware' ||
+        !username ||
+        operation.installed_version !== operation.package_version
+      )
+        return;
+      try {
+        sessionStorage.setItem(
+          UPDATE_RESULT,
+          JSON.stringify({
+            id: operation.id,
+            revision: operation.revision,
+            version: operation.installed_version,
+            username,
+            expires: Date.now() + UPDATE_RESULT_TTL_MS,
+          }),
+        );
+      } catch {
+        // Reload still applies the installed panel files.
+      }
+    },
+    [anonym, auth, authenticated, open, platform, username],
+  );
   const updates = usePackageUpdates(
     csrfToken,
     keenetic ? authenticated : anonym || authenticated,
     open,
     refreshingSession || !!intent,
+    rememberUpdateResult,
   );
+  const rollback = usePackageRollback(
+    csrfToken,
+    open && authenticated && !anonym && platform === 'asus-entware',
+  );
+  const overview = updates.data;
+  useEffect(() => {
+    if (!updateResult || (!isReady && auth !== false)) return;
+    const discard = () => {
+      forgetUpdateResult();
+      setUpdateResult(null);
+    };
+    try {
+      const receipt: Partial<UpdateResult> | null =
+        updateResult.length <= 512 ? JSON.parse(updateResult) : null;
+      const now = Date.now();
+      if (
+        auth !== true ||
+        !authenticated ||
+        anonym ||
+        platform !== 'asus-entware' ||
+        !username ||
+        receipt?.username !== username ||
+        receipt?.version !== packageVersion ||
+        typeof receipt.expires !== 'number' ||
+        receipt.expires <= now ||
+        receipt.expires > now + UPDATE_RESULT_TTL_MS
+      ) {
+        discard();
+        return;
+      }
+      if (!overview) return;
+      discard();
+      const operation = overview.operation;
+      if (
+        operation?.state === 'succeeded' &&
+        operation.id === receipt.id &&
+        operation.revision === receipt.revision &&
+        operation.installed_version === receipt.version &&
+        overview.check.installed_version === receipt.version
+      )
+        setOpen(true);
+    } catch {
+      discard();
+    }
+  }, [
+    anonym,
+    auth,
+    authenticated,
+    isReady,
+    overview,
+    packageVersion,
+    platform,
+    updateResult,
+    username,
+  ]);
   const { recoverSession, refresh } = updates;
   const close = () => {
+    forgetUpdateResult();
+    setUpdateResult(null);
     request.current++;
     waitingForLogin.current = false;
     setIntent(undefined);
@@ -220,9 +337,7 @@ export const CurrentVersion = ({
       <Tooltip
         key={String(label)}
         title={t(
-          available
-            ? 'package_update.badge_available'
-            : 'package_update.check',
+          available ? 'package_update.badge_available' : 'package_update.check',
         )}
         enterTouchDelay={0}
       >
@@ -274,6 +389,7 @@ export const CurrentVersion = ({
         recovering={refreshingSession || !!intent}
         sessionError={sessionError}
         updates={updates}
+        rollback={rollback}
         installed={packageVersion}
       />
       {open && loginOpen && auth !== false && (

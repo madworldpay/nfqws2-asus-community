@@ -26,13 +26,42 @@ final class NfqwsOpenWrtResourceUpgrade
         $directory=@fopen(dirname($path),'r');if(!$directory)throw new RuntimeException('storage_unavailable');
         try{if(!fsync($directory))throw new RuntimeException('storage_unavailable');}finally{fclose($directory);}
     }
-    public static function apply(string $previous,string $defaults,string $active,int $owner=0,?string $boundary=null):array
+    private static function manifest(string $path,int $owner,?string $boundary):array
     {
-        [, $raw]=self::read($previous,$owner,1048576,$boundary);
-        $old=AsusSupportSchema::toArray(AsusSupportSchema::decode($raw,1048576,'invalid_state'));
-        if(!is_array($old)||!is_array($old['resources']??null)||count($old['resources'])>512)throw new RuntimeException('invalid_state');
+        [, $raw]=self::read($path,$owner,1048576,$boundary);
+        $data=AsusSupportSchema::toArray(AsusSupportSchema::decode($raw,1048576,'invalid_state'));
+        if(!is_array($data)||!is_array($data['resources']??null)||count($data['resources'])>512)throw new RuntimeException('invalid_state');
+        return $data['resources'];
+    }
+    private static function privateLuaModes(?string $path,array $previous,int $owner,?string $boundary):array
+    {
+        if($path===null||(!file_exists($path)&&!is_link($path)))return [];
+        [$meta,$raw]=self::read($path,$owner,131072,$boundary);
+        if(($meta['mode']&07777)!==0600||!str_ends_with($raw,"\n"))throw new RuntimeException('invalid_state');
+        $lines=explode("\n",substr($raw,0,-1));
+        if(array_shift($lines)!=='NFQWS LUA STOCK MODES 1'||count($lines)>512)throw new RuntimeException('invalid_state');
+        $seen=[];$private=[];
+        foreach($lines as $line){
+            if(!preg_match('/^([a-zA-Z0-9][a-zA-Z0-9_.-]{0,123}\.lua)\t(0|[1-9][0-9]{0,7})\t([a-f0-9]{64})$/D',$line,$match)||
+                isset($seen[$match[1]])||(int)$match[2]>8388608)throw new RuntimeException('invalid_state');
+            $seen[$match[1]]=true;
+            $key='lua/'.$match[1];$pin=$previous[$key]??null;
+            if(is_array($pin)&&($pin['bytes']??null)===(int)$match[2]&&($pin['sha256']??null)===$match[3])$private[$key]=true;
+        }
+        return $private;
+    }
+    private static function sameFile(array $a,array $b):bool
+    {
+        foreach(['dev','ino','mode','uid','gid','nlink','size','mtime','ctime']as $field)if($a[$field]!==$b[$field])return false;
+        return true;
+    }
+    public static function apply(string $previous,string $defaults,string $active,int $owner=0,?string $boundary=null,?string $stockModes=null):array
+    {
+        $old=self::manifest($previous,$owner,$boundary);
+        $private=self::privateLuaModes($stockModes,$old,$owner,$boundary);
+        $next=$private?self::manifest(dirname($defaults).'/report-baseline.json',$owner,$boundary):[];
         $plans=[];$bytes=0;
-        foreach($old['resources']as $key=>$record){
+        foreach($old as $key=>$record){
             if(NfqwsResourcePaths::isPackageListPin($key,$record))continue;
             if(!is_string($key)||!preg_match('~^(lua|blob)/([A-Za-z0-9][A-Za-z0-9_.-]{0,127})$~D',$key,$m)||
                 !is_array($record)||!is_int($record['bytes']??null)||$record['bytes']<0||$record['bytes']>16777216||!is_string($record['sha256']??null)||!preg_match('/^[a-f0-9]{64}$/D',$record['sha256']))throw new RuntimeException('invalid_state');
@@ -44,17 +73,37 @@ final class NfqwsOpenWrtResourceUpgrade
             // when its current bytes happen to equal an old packaged file.
             if(!$owned||is_link($dst)||!is_file($dst)||$owned['uid']!==$owner||$owned['nlink']!==1||($owned['mode']&0022)!==0)continue;
             [$s,$current]=self::read($dst,$owner,16777216,$boundary);[, $new]=self::read($src,$owner,16777216,$boundary);
-            if(strlen($current)!==$record['bytes']||!hash_equals($record['sha256'],hash('sha256',$current))||$current===$new)continue;
+            $oldStock=strlen($current)===$record['bytes']&&hash_equals($record['sha256'],hash('sha256',$current));
+            // opkg may have already installed new stock at the package mode.
+            // Only a captured old stock file can regain the previous private mode.
+            $restoreMode=isset($private[$key])&&($s['mode']&07777)===0644&&($oldStock||$current===$new);
+            if(!$restoreMode&&(!$oldStock||$current===$new))continue;
+            if($restoreMode){
+                $pin=$next[$key]??null;
+                if(!is_array($pin)||($pin['bytes']??null)!==strlen($new)||($pin['sha256']??null)!==hash('sha256',$new))throw new RuntimeException('invalid_state');
+            }
             $bytes+=strlen($new);if($bytes>33554432)throw new RuntimeException('output_limit');
-            $plans[]=[$key,$dst,$s,$current,$new];
+            $plans[]=[$key,$dst,$s,$current,$new,$restoreMode];
         }
         $changed=[];
-        foreach($plans as [$key,$dst,$s,$current,$new]){
-            [$now,$raw]=self::read($dst,$owner,16777216,$boundary);if($now['dev']!==$s['dev']||$now['ino']!==$s['ino']||$raw!==$current)throw new RuntimeException('settings_changed');
-            $tmp=dirname($dst).'/.stock-'.bin2hex(random_bytes(8));$mask=umask(0077);
+        foreach($plans as [$key,$dst,$s,$current,$new,$restoreMode]){
+            [$now,$raw]=self::read($dst,$owner,16777216,$boundary);
+            if($now['dev']!==$s['dev']||$now['ino']!==$s['ino']||$raw!==$current||($restoreMode&&!self::sameFile($now,$s)))throw new RuntimeException('settings_changed');
+            $directory=$restoreMode?dirname($stockModes):dirname($dst);
+            $tmp=$directory.'/.stock-'.bin2hex(random_bytes(8));$mask=umask(0077);
             try{$f=@fopen($tmp,'xb');}finally{umask($mask);}if(!$f)throw new RuntimeException('storage_unavailable');
-            try{if(fwrite($f,$new)!==strlen($new)||!fflush($f)||!chmod($tmp,$s['mode']&0777))throw new RuntimeException('storage_unavailable');fclose($f);$f=null;
-                if(!rename($tmp,$dst))throw new RuntimeException('storage_unavailable');$changed[]=$key;
+            try{
+                $mode=$restoreMode?0600:($s['mode']&0777);
+                if(fwrite($f,$new)!==strlen($new)||!fflush($f)||!chmod($tmp,$mode))throw new RuntimeException('storage_unavailable');
+                if($restoreMode){
+                    if(!chgrp($tmp,$s['gid'])||!fsync($f))throw new RuntimeException('storage_unavailable');
+                    [$now,$raw]=self::read($dst,$owner,16777216,$boundary);
+                    if(!self::sameFile($now,$s)||$raw!==$current)throw new RuntimeException('settings_changed');
+                }
+                fclose($f);$f=null;
+                if(!rename($tmp,$dst))throw new RuntimeException('storage_unavailable');
+                if($restoreMode)self::syncParent($dst);
+                $changed[]=$key;
             }finally{if(is_resource($f))fclose($f);if(is_file($tmp))unlink($tmp);}
         }
         return $changed;

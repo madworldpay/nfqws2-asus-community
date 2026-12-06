@@ -18,9 +18,14 @@ if [ "$command" = stop ]; then
     sd_stop_runtime;result=$?;sd_unlock;exit "$result"
 fi
 [ "$sd_phase" = prepared ] && [ "$sd_runtime_pid" = 0 ] && sd_same "$sd_guard_pid" "$sd_guard_ticks" || exit 2
-IFS= read -r sd_line < "/proc/$$/stat" || exit 2
-sd_rest=${sd_line##*) };set -- $sd_rest
-[ "${2:-}" = "$sd_guard_pid" ] || exit 2
+if [ "$sd_schema" = 2 ]; then
+    sd_protected "$sd_root/live-runtime.sh" - -rwx------ && . "$sd_root/live-runtime.sh" &&
+        sdr_guardian "$sd_guard_pid" "$sd_guard_ticks" || exit 2
+else
+    IFS= read -r sd_line < "/proc/$$/stat" || exit 2
+    sd_rest=${sd_line##*) };set -- $sd_rest
+    [ "${2:-}" = "$sd_guard_pid" ] || exit 2
+fi
 sd_engine=$("$sd_bb" readlink -f /opt/lib/nfqws2-asus/smartdns-engine) || exit 2
 sd_run=$sd_opt/smartdns/jobs/$request
 sd_protected "$sd_engine" d && sd_protected "$sd_run" d && sd_protected "$sd_run/engine.digest" - && sd_protected "$sd_run/runtime.conf" - || exit 2

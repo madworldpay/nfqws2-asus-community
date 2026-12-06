@@ -9,8 +9,8 @@ sd_updates=/opt/var/lib/nfqws2-asus/updates
 
 sd_protected() {
     [ ! -L "$1" ] || return 1
-    "$sd_bb" ls -ldn "$1" 2>/dev/null | "$sd_bb" awk -v owner="$sd_owner" -v kind="$2" '
-      NR==1 {ok=($3==owner && substr($1,1,1)==kind && substr($1,6,1)!="w" && substr($1,9,1)!="w" && (kind=="d" || $2==1))}
+    "$sd_bb" ls -ldn "$1" 2>/dev/null | "$sd_bb" awk -v owner="$sd_owner" -v kind="$2" -v mode="${3:-}" '
+      NR==1 {ok=($3==owner && substr($1,1,1)==kind && substr($1,6,1)!="w" && substr($1,9,1)!="w" && (kind=="d" || $2==1) && (mode=="" || $1==mode))}
       END {exit !(NR==1 && ok)}'
 }
 sd_lock() {
@@ -92,6 +92,10 @@ sd_install_hook() {
 sd_forward() {
     sd_error=guard_unavailable
     [ "$sd_phase" = prepared ] && sd_runtime_alive && sd_same "$sd_guard_pid" "$sd_guard_ticks" || return 1
+    if [ "$sd_schema" = 2 ]; then
+        [ "$sd_runtime_port" = 6054 ] && [ "$sd_runtime_request_id" = "$sd_request_id" ] || return 1
+        sd_runtime_pointer=$(sd_live_seed) && sd_live_generation_matches || return 1
+    fi
     sd_error=primary_dns_unverified
     sd_before_dns=$(sd_primary_identity) || return 1
     printf '%s\n' "$sd_before_dns" > "$sd_root/.dns-before.$$" || return 1
@@ -166,16 +170,59 @@ sd_config_fingerprint() (
     done
 )
 sd_render_forwarding() (
+    sd_live=${2:-}
+    if [ -n "$sd_live" ]; then
+        [ "$(sd_live_forward_port)" = "$sd_live" ] || return 1
+    fi
     sd_configs=$(sd_config_files "$1") || return 1
     sd_before=$(sd_config_fingerprint "$1") || return 1
-    "$sd_bb" awk -v mode=render -v configs="$sd_configs" -v main="$1" -v servers1=/tmp/resolv.dnsmasq -v servers2=/tmp/resolv.conf -f "$sd_root/forwarding.awk" || return 1
+    "$sd_bb" awk -v mode=render -v managed_live="${sd_live:+1}" -v configs="$sd_configs" -v main="$1" -v servers1=/tmp/resolv.dnsmasq -v servers2=/tmp/resolv.conf -f "$sd_root/forwarding.awk" || return 1
     sd_after=$(sd_config_fingerprint "$1") || return 1
-    [ "$sd_before" = "$sd_after" ]
+    [ "$sd_before" = "$sd_after" ] && { [ -z "$sd_live" ] || [ "$(sd_live_forward_port)" = "$sd_live" ]; }
 )
 
+sd_live_forward_port() {
+    local directory=/tmp/nfqws2-smartdns-forward path=/tmp/nfqws2-smartdns-forward/servers.conf port
+    # dnsmasq may reread this fixed, harmless loopback route after dropping UID.
+    sd_protected "$directory" d drwxr-xr-x && sd_protected "$path" - -rw-r--r-- || return 1
+    for port in 6054 6055; do
+        if printf 'server=127.0.0.1#%s\n' "$port" | "$sd_bb" cmp -s "$path" -; then printf '%s\n' "$port"; return 0; fi
+    done
+    return 1
+}
+sd_live_load() {
+    local file
+    for file in live-journal.sh live-recover.sh live-migration.sh stat-proof; do
+        sd_protected "$sd_root/$file" - -rwx------ || return 1
+    done
+    . "$sd_root/live-journal.sh" || return 1
+    slj_root=$sd_root;slj_owner=$sd_owner;slj_use_stat_proof=1
+    . "$sd_root/live-recover.sh" && . "$sd_root/live-migration.sh"
+}
+sd_live_seed() (
+    sd_live_load || exit 1
+    receipt=$(slm_prepare) || exit 1
+    printf '%s\n' "$receipt" | "$sd_bb" cut -f 3
+)
+sd_live_generation_matches() (
+    sd_live_load || exit 1
+    [ -n "$sd_runtime_pointer" ] &&
+        [ "$(slr_pointer "$slr_directory/servers.conf")" = "$sd_runtime_pointer" ]
+)
 sd_forward_config() {
+    local live=0 actual expected
     sd_protected /tmp/etc/dnsmasq.conf - || return 1
-    "$sd_bb" awk '
+    if [ "${sd_schema:-1}" = 2 ]; then
+        actual=$(sd_live_forward_port) && expected=$(sd_active_port) && [ "$actual" = "$expected" ] &&
+            sd_live_generation_matches || return 1
+        live=1
+    fi
+    sd_config_declares_forwarding "$live" /tmp/etc/dnsmasq.conf
+}
+sd_config_declares_forwarding() {
+    local live=$1 config=$2
+    sd_protected "$config" - || return 1
+    "$sd_bb" awk -v live="$live" '
         function service(line, value,ip,a,n,i) {
             value=line;sub(/^server[ \t]*=[ \t]*/,"",value)
             if (value!~/^\/[A-Za-z0-9_-]+\/[0-9.]+$/) return 0
@@ -185,9 +232,10 @@ sd_forward_config() {
         }
         {line=$0;sub(/^[ \t]+/,"",line);sub(/[ \t\r]+$/,"",line)}
         line=="no-resolv" {noresolve++;next}
-        line~/^server[ \t]*=/ {if (service(line)) next;if (line!="server=127.0.0.1#6054") bad=1;server++;next}
+        line=="servers-file=/tmp/nfqws2-smartdns-forward/servers.conf" && live {server++;next}
+        line~/^server[ \t]*=/ {if (service(line)) next;if (live || line!="server=127.0.0.1#6054") bad=1;server++;next}
         line~/^(resolv-file|servers-file|conf-file|conf-dir|conf-script)[ \t]*=/ {bad=1}
-        END {exit (bad || noresolve!=1 || server!=1)}' /tmp/etc/dnsmasq.conf
+        END {exit (bad || noresolve!=1 || server!=1)}' "$config"
 }
 # Merlin creates these two native resolver data files as 0666. They are
 # parsed only as bounded DNS data, never sourced/executed. Keep ownership,
@@ -427,6 +475,11 @@ sd_dns53() {
     "$sd_root/dns-probe" 127.0.0.1 53 example.com A udp 2500 >/dev/null 2>&1 7>&- 8>&- 9>&-
 }
 sd_stop_runtime() {
+    if [ "$sd_schema" = 2 ]; then
+        type slb_stop_owned_runtime >/dev/null 2>&1 || return 1
+        slb_stop_owned_runtime
+        return $?
+    fi
     sd_runtime_alive || return 0
     kill -TERM "$sd_runtime_pid" 2>/dev/null || :
     sd_wait=0

@@ -424,6 +424,25 @@ function main(): void
     exit();
   }
 
+  if (in_array($_POST['cmd'], ['packagerollbackstatus','packagerollbackapply'], true)) {
+    header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
+    if (!$authEnabled || !$sessionValid) {http_response_code(403);echo json_encode(['error'=>'auth_required']);exit();}
+    require_once __DIR__.'/update-manual-rollback-api.php';require_once __DIR__.'/support-report.php';
+    try {
+      AsusManualRollbackApi::validate($_POST);
+      if (!hash_equals($_SESSION['csrf_token'], $_POST['csrf_token']) || !asusReportSameOrigin()) {http_response_code(403);echo json_encode(['error'=>'csrf_failed']);exit();}
+      session_write_close();$value=AsusManualRollbackApi::dispatch($_POST);
+      http_response_code(200);echo json_encode($value,JSON_THROW_ON_ERROR);
+    }catch(Throwable $e){
+      $allowed=['invalid_request','consent_required','busy','request_conflict','stale_revision','rollback_unavailable',
+        'recovery_required','insufficient_space','launch_failed'];
+      $code=in_array($e->getMessage(),$allowed,true)?$e->getMessage():'invalid_state';
+      http_response_code(in_array($code,['invalid_request','consent_required'],true)?400:
+        (in_array($code,['busy','request_conflict','stale_revision'],true)?409:503));echo json_encode(['error'=>$code]);
+    }
+    exit();
+  }
+
   if (in_array($_POST['cmd'], ['packageupdatecheck','packageupdateprepare','packageupdateapply','packageupdatestatus'], true)) {
     header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
     if (($authEnabled && !$sessionValid) ||
@@ -540,7 +559,7 @@ function main(): void
     exit();
   }
 
-  if (in_array($_POST['cmd'], ['routercheckup','wanaddresses','smartdnsconfigstatus','smartdnsdraft','smartdnskeeneticstart','smartdnskeeneticstop','smartdnsvalidate','smartdnspreview','smartdnsapply','smartdnsconfirm','smartdnsrollback','smartdnsrepairhook'], true)) {
+  if (in_array($_POST['cmd'], ['routercheckup','wanaddresses','smartdnsconfigstatus','smartdnsdraft','smartdnslayout','smartdnscachewarmup','smartdnskeeneticstart','smartdnskeeneticstop','smartdnsvalidate','smartdnspreview','smartdnsapply','smartdnslivevalidate','smartdnslivepreview','smartdnsliveapply','smartdnsliveretry','smartdnsconfirm','smartdnsrollback','smartdnsrepairhook'], true)) {
     require_once __DIR__.'/support-report.php';require_once __DIR__.'/smartdns-config-api.php';
     header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
     try {

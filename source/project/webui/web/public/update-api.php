@@ -77,6 +77,29 @@ final class AsusUpdateApi
         $job=null;if($post['operation_id']!=='')$job=$dispatch->status($post['operation_id']);else{
             $status=$store->status();$job=$status['active']??($status['history'][0]??null);if($job!==null)$job=$dispatch->status($job['id']);
         }
-        return ['check'=>self::checkResult((new AsusUpdateCheck($store))->status()),'operation'=>self::operation($job)];
+        $operation=self::operation($job);
+        if ($operation!==null && in_array($operation['state'],AsusUpdateStore::TERMINAL,true)
+            && NfqwsPlatform::current()==='asus-entware'
+            && ($_SERVER['HTTP_X_NFQWS_UPDATE_DNS']??null)==='1') {
+            require_once __DIR__.'/update-smartdns-resume.php';
+            $dns=AsusUpdateSmartDnsResume::report($store,$operation['id']);
+            if ($dns!==null) $operation['smartdns_resume']=$dns;
+        }
+        if ($operation !== null && NfqwsPlatform::current() === 'asus-entware') {
+            // Opkg can temporarily have no installed package during rollback.
+            // Keep the operation observable while its manager owns the journal.
+            $check = ['state' => 'checking', 'code' => null, 'candidate' => null, 'installed_version' => null];
+            if ($operation['state'] !== 'applying') {
+                try {
+                    $check = (new AsusUpdateCheck($store))->status();
+                } catch (RuntimeException $error) {
+                    $check['state'] = 'failed';
+                    $check['code'] = AsusUpdatePrepare::code($error);
+                }
+            }
+        } else {
+            $check = (new AsusUpdateCheck($store))->status();
+        }
+        return ['check'=>self::checkResult($check),'operation'=>$operation];
     }
 }

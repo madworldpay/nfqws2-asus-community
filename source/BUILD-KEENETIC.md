@@ -1,8 +1,10 @@
-# Build 111 · Keenetic and Netcraze
+# Build 112 · Keenetic and Netcraze
 
-The final pair is core `1.4.2+community111-1` and panel `1.4.2+b111-4`; the compatibility bridge is panel `1.3.3+b111-3` over old core `1.3.3+community108-1`. The engine is zapret2 1.0.8, independently pinned in `project/core/engine-release.json`.
+The Build 112 pair is core `1.5.2+community112-1` and panel `1.5.2+b112-5`. The older compatibility bridge is panel `1.3.3+b111-3` over core `1.3.3+community108-1`. The engine is zapret2 1.0.8, independently pinned in `project/core/engine-release.json`.
 
-Use Python 3, a Vite 7-compatible Node.js and the project-pinned Yarn. Download the original provider 1.4.2 IPK for each of `aarch64-3.10`, `mips-3.4`, `mipsel-3.4`, and `nfqws-keenetic-web_3.0.24_all_entware.ipk`, from their official GitHub releases into `vendor/`. Exact hashes are checked by `project/keenetic/build.py`. Copy `sources/zapret2-1.0.8-verified-build110.tar.gz` into `vendor/` unchanged. The builder also requires the signed profile catalog snapshot and its existing public verification key from the project.
+The [source input notes](recipes/keenetic-build112/README.md) identify the exact platform-specific file inventory for these packages.
+
+Use Python 3, a Vite 7-compatible Node.js and the project-pinned Yarn. Download the original provider 1.5.2 IPK for each of `aarch64-3.10`, `mips-3.4`, `mipsel-3.4`, and `nfqws-keenetic-web_3.0.24_all_entware.ipk`, from their official GitHub releases into `vendor/`. Exact hashes are checked by `project/keenetic/build.py`. Copy `sources/zapret2-1.0.8-verified-build110.tar.gz` into `vendor/` unchanged. The builder also requires the signed profile catalog snapshot and its existing public verification key from the project.
 
 ```sh
 cd project/webui/web

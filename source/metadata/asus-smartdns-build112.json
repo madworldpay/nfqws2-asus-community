@@ -1,0 +1,285 @@
+{
+  "packages": {
+    "nfqws2-asus_1.3.2-asus6+b112_aarch64-3.10.ipk": {
+      "helper_sha256": {
+        "live-process-owner": "c5b405ec7b29259e31d6bf0b45e96eb2b68dd4187acbc79126c28fa4301802cf",
+        "stat-proof": "39eabe385c7c8d2056085de6159fc82e13f2de67b17d7a5b7afa3a583674f3d7"
+      },
+      "sha256": "5aee385bf516591fce60673b009c15fddbd147e282200ac02525af9a0e73f203"
+    },
+    "nfqws2-asus_1.3.2-asus6+b112_armv7.ipk": {
+      "helper_sha256": {
+        "live-process-owner": "a1c3a621b9b48c8f06648229e0ee8a3875cad77cf1d59fafffbd6d5a3ea89e7c",
+        "stat-proof": "42a48b40a3ba15d878f085204bad2bf9f77d35f68c8bd086aed9fc01369db314"
+      },
+      "sha256": "3fad4d015319f232b402184d11316ce8b3f04363f65329fe760fd59596319544"
+    }
+  },
+  "schema": 1,
+  "source_files": {
+    "project/asus/smartdns/forwarding.awk": {
+      "mode": "0644",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/forwarding.awk",
+      "retained_source": "differs",
+      "sha256": "854da82446578d0e5b6b2d978d2eae2d98caae2f245c6934da577c4671e85d08"
+    },
+    "project/asus/smartdns/lifecycle.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/lifecycle.sh",
+      "retained_source": "differs",
+      "sha256": "10a337452f67c3366d6b4fe6ef1848ce3581d1166ce2cfd3c36c7eff9285e00f"
+    },
+    "project/asus/smartdns/live-ack.php": {
+      "mode": "0644",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-ack.php",
+      "retained_source": "missing",
+      "sha256": "edccdb65cc38dc2d9360a913b2abd4f19874a47311890acf9a4381083417f9f2"
+    },
+    "project/asus/smartdns/live-ack.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-ack.sh",
+      "retained_source": "missing",
+      "sha256": "980ecd4351ba38953e4c6192dc921be74f8299afc35d916ac9f82a67b2ac31aa"
+    },
+    "project/asus/smartdns/live-admission.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-admission.sh",
+      "retained_source": "missing",
+      "sha256": "f55e12a9862044a82b0e3c8f6d8dee41f6e07e54904227e17807ae6f59fba524"
+    },
+    "project/asus/smartdns/live-api.php": {
+      "mode": "0644",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-api.php",
+      "retained_source": "missing",
+      "sha256": "504099b155c3d68858a0719bb83ce64f273b7f3170119660618ba60219ebc49c"
+    },
+    "project/asus/smartdns/live-bootstrap.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-bootstrap.sh",
+      "retained_source": "missing",
+      "sha256": "b7960dd522b3b72050840c17d11ed977c5dce21819c46825b0af83e6654652c5"
+    },
+    "project/asus/smartdns/live-canary.php": {
+      "mode": "0644",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-canary.php",
+      "retained_source": "missing",
+      "sha256": "f91b636a7708e7f8f01f692d1bd9b8e8b47218e12bfeac330945a4bd09897092"
+    },
+    "project/asus/smartdns/live-child.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-child.sh",
+      "retained_source": "missing",
+      "sha256": "b7601989751b1685a1140483057be57d05006719dbc182b8e6c98a6432fe8537"
+    },
+    "project/asus/smartdns/live-cleanup.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-cleanup.sh",
+      "retained_source": "missing",
+      "sha256": "3850a8330d06affde28281ff726923d712f9609184cb29d83070319de85d01b3"
+    },
+    "project/asus/smartdns/live-commit.php": {
+      "mode": "0644",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-commit.php",
+      "retained_source": "missing",
+      "sha256": "9f9698233b41b246beef44d20fa4d9024c9a93951356ee113bf9bac41fd16247"
+    },
+    "project/asus/smartdns/live-context.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-context.sh",
+      "retained_source": "missing",
+      "sha256": "6bd84a48f13f8cd0f80e2df54c6e54ae2a9d60db0a807b3108d09da571c3cef3"
+    },
+    "project/asus/smartdns/live-controller.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-controller.sh",
+      "retained_source": "missing",
+      "sha256": "183f2e1388dc7d43cc081f89075928d18082a6adbe72b0bba34506609ee7fc8d"
+    },
+    "project/asus/smartdns/live-engine-proof.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-engine-proof.sh",
+      "retained_source": "missing",
+      "sha256": "43761cce5da4a635fe0aa849f9540f9c4c6d063c741c1a5bd1882b80fe74f99a"
+    },
+    "project/asus/smartdns/live-engine-record.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-engine-record.sh",
+      "retained_source": "missing",
+      "sha256": "11e51fbf8eed04d2048d14b706abb013f2b75fbe6d268bf16cd8412fdb47ae84"
+    },
+    "project/asus/smartdns/live-finish.php": {
+      "mode": "0644",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-finish.php",
+      "retained_source": "missing",
+      "sha256": "2db1600d4074295c032a3def21db8b01ab5451b2d80b02d6f2b15d2e3cb09dc1"
+    },
+    "project/asus/smartdns/live-finish.sh": {
+      "mode": "0700",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-finish.sh",
+      "retained_source": "missing",
+      "sha256": "e8874ea27a854fb372cabae021fda94416264ec2c6de54b122a5e108f8040016"
+    },
+    "project/asus/smartdns/live-guardian.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-guardian.sh",
+      "retained_source": "missing",
+      "sha256": "b4d71a6d425085c6e7a8c81c940fd6dbca873ca0e9f1efb3ad20b67ffd000e27"
+    },
+    "project/asus/smartdns/live-journal.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-journal.sh",
+      "retained_source": "missing",
+      "sha256": "4cd06a08c5bb2abd234ed937b0f280a31313ba7997bfa2208cc13987e996d72b"
+    },
+    "project/asus/smartdns/live-leases.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-leases.sh",
+      "retained_source": "missing",
+      "sha256": "a80f118ba29db8b3e1cceceb70ef806a70f1ea3cb44e8eb2e6d146ded716874f"
+    },
+    "project/asus/smartdns/live-migration.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-migration.sh",
+      "retained_source": "missing",
+      "sha256": "ce17871aa56eb574fd8698ab3c4ee0b9eb388283b99a7f989e9c0dec371f52da"
+    },
+    "project/asus/smartdns/live-old-boot.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-old-boot.sh",
+      "retained_source": "missing",
+      "sha256": "96edc08ddea0e1bbc125f934db47aa5d03daf4657b709e34a053f5829517d872"
+    },
+    "project/asus/smartdns/live-owner-channel.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-owner-channel.sh",
+      "retained_source": "missing",
+      "sha256": "11ece9269f2074738cbf9bfc713264559e82b8e3c396cf308716feeddb65ac49"
+    },
+    "project/asus/smartdns/live-probes.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-probes.sh",
+      "retained_source": "missing",
+      "sha256": "dfd8e8a6662f6c8ceb224d56737308744f5c8814b9abb3ab5f91f3cd131ded9e"
+    },
+    "project/asus/smartdns/live-promote.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-promote.sh",
+      "retained_source": "missing",
+      "sha256": "f5ee3dcb47542d2ea846027a7411d0c73162116d72b926882d5a5c0c0647da99"
+    },
+    "project/asus/smartdns/live-reconcile.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-reconcile.sh",
+      "retained_source": "missing",
+      "sha256": "59aa6975d43ebc7a8b119ce24dc99f5f17d7d09248c2835944d852b814b41347"
+    },
+    "project/asus/smartdns/live-recover.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-recover.sh",
+      "retained_source": "missing",
+      "sha256": "00c15dad589294bc9adbf11c60af7b69bb86453f6ebefb39756ed8aabc0d188a"
+    },
+    "project/asus/smartdns/live-request.php": {
+      "mode": "0644",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-request.php",
+      "retained_source": "missing",
+      "sha256": "ff987f731eecbc772872a20f9a1ddc7126b1cb4a13734e6eb3e2f83b0206f40f"
+    },
+    "project/asus/smartdns/live-request.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-request.sh",
+      "retained_source": "missing",
+      "sha256": "d3c724aeedc1d81a2d45db37eb477dd8a2c0b03a75a6ebd6daeae5e341b2c27e"
+    },
+    "project/asus/smartdns/live-restore.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-restore.sh",
+      "retained_source": "missing",
+      "sha256": "f3f8a2d2936c4f7b841a927f3ff9b9101698dd208e56bc03ec0c9bce6e16140b"
+    },
+    "project/asus/smartdns/live-result.php": {
+      "mode": "0644",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-result.php",
+      "retained_source": "missing",
+      "sha256": "f0e198fb85a3e7504b2e1664162d7cf2ac03b2382831b705e92135c40ab5d531"
+    },
+    "project/asus/smartdns/live-retire.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-retire.sh",
+      "retained_source": "missing",
+      "sha256": "0d7fa673b7ce31f7f7f7ca05afc527312dc74198486c855e02d297e96b560a9a"
+    },
+    "project/asus/smartdns/live-runtime.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-runtime.sh",
+      "retained_source": "missing",
+      "sha256": "fa7610049034943fbf15642b6ac98426c46106f5785c7bfc6c64b114680031c6"
+    },
+    "project/asus/smartdns/live-stage.php": {
+      "mode": "0644",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-stage.php",
+      "retained_source": "missing",
+      "sha256": "801015da11c17974757e0e52aa4d674ead238778bff0e701c3b326c0321b1ec4"
+    },
+    "project/asus/smartdns/live-switch.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-switch.sh",
+      "retained_source": "missing",
+      "sha256": "e91f370564e38aca0efaa4bce67809e23f70eefbd406c6372b743df54f8ba79f"
+    },
+    "project/asus/smartdns/live-terminal.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-terminal.sh",
+      "retained_source": "missing",
+      "sha256": "2df932fc943b63b8fadb335fc17f5334759fe293cb1b77882b62c99854bcdc40"
+    },
+    "project/asus/smartdns/live-unchanged.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-unchanged.sh",
+      "retained_source": "missing",
+      "sha256": "0234fda4916c8b87a011210fafc8a46d7c45f8129eb5afedc0a95326fa09ba90"
+    },
+    "project/asus/smartdns/live-watch.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-watch.sh",
+      "retained_source": "missing",
+      "sha256": "003834cf5487c1eaa07ddc970ef97f2c03ba6f7865ff52ec344fd1ffb1022602"
+    },
+    "project/asus/smartdns/live-worker.php": {
+      "mode": "0644",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/live-worker.php",
+      "retained_source": "missing",
+      "sha256": "f76c62a32fd3e6b50f02058c5a6d97c469d1b51f1591bc587ed26b18d77fc85f"
+    },
+    "project/asus/smartdns/native-common.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/native-common.sh",
+      "retained_source": "differs",
+      "sha256": "980adbccee6eb782e17f488d95f3cd314bb4bfe873fa819b1cc00f4b0230ad60"
+    },
+    "project/asus/smartdns/native-state.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/native-state.sh",
+      "retained_source": "differs",
+      "sha256": "65d7095be76ace87c8e05d2d03742d7d7d004b5750da1aade4f3f2f0bb4bac8d"
+    },
+    "project/asus/smartdns/recovery.sh": {
+      "mode": "0755",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/recovery.sh",
+      "retained_source": "differs",
+      "sha256": "e9eaef16631ad7f49fba366c092f2b001fa583238a96b50851dc301e588b4c81"
+    },
+    "project/asus/smartdns/runtime.sh": {
+      "mode": "0700",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/runtime.sh",
+      "retained_source": "differs",
+      "sha256": "8d3c73364bbcdeb1cd75f880b728203332f147c11036bc8bee57c0f29ceafbb7"
+    },
+    "project/asus/smartdns/vpn-discovery.php": {
+      "mode": "0644",
+      "package_path": "opt/lib/nfqws2-asus/smartdns/vpn-discovery.php",
+      "retained_source": "missing",
+      "sha256": "3f7886c086b9ebf239506c6792c8c56cc9d3e94b67656223a8c3cfdf1de1772c"
+    }
+  }
+}

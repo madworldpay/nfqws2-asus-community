@@ -122,6 +122,29 @@ final class AsusUpdateLifecycle
         if($intent['mode']==='stopped'){if($this->intent()['mode']!=='stopped')throw new RuntimeException('intent_mismatch');return 'stopped';}
         if(!$this->command('core','start'))throw new RuntimeException('core_start_failed');$state=$this->intent()['mode'];if($state==='stopped')throw new RuntimeException('core_start_failed');return $state;
     }
+
+    public function verifyUpdateCore(string $restored): string
+    {
+        $sample = $this->intent();
+        if ($restored === 'stopped' && $sample['mode'] === 'stopped') return 'stopped';
+        // An attempted launch writes started before launching the engine. A
+        // missing process after that point is failure, even with enabled set.
+        if ($restored === 'waiting_for_wan' && $sample['mode'] === 'waiting_for_wan' &&
+            $this->stateFile('started') === null) return 'waiting_for_wan';
+        if (!in_array($restored, ['running', 'waiting_for_wan'], true) ||
+            $sample['mode'] !== 'running' || !$sample['enabled']) {
+            throw new RuntimeException('core_start_failed');
+        }
+
+        $duration = $this->options['core_health_seconds'] ?? 10;
+        $deadline = hrtime(true) / 1e9 + $duration;
+        while (($remaining = $deadline - hrtime(true) / 1e9) > 0) {
+            usleep((int)min(200000, ceil($remaining * 1e6)));
+            if ($this->intent() !== $sample) throw new RuntimeException('core_start_failed');
+        }
+        return 'running';
+    }
+
     public function webStop(): void
     {$this->stopTerminal();if(!$this->command('web','stop'))throw new RuntimeException('web_stop_failed');}
     private function stopTerminal(): void
@@ -159,4 +182,30 @@ final class AsusUpdateLifecycle
     }
     public function web(): void
     {if(!$this->command('web','start')||!$this->command('web','status'))throw new RuntimeException('web_start_failed');}
+
+    public function webHealthy(string $run = '/tmp/nfqws-asus-web',int $port = 90,?int $owner = null):bool
+    {
+        AsusUpdateStore::noLinks($run);$dir=@lstat($run);$owner??=$this->options['owner']??0;
+        $path=$run.'/lighttpd.conf';AsusUpdateStore::noLinks($path);$file=@lstat($path);
+        if(!$dir||($dir['mode']&0170000)!==0040000||$dir['uid']!==$owner||($dir['mode']&0777)!==0700||
+            !$file||($file['mode']&0170000)!==0100000||$file['uid']!==$owner||$file['nlink']!==1||
+            ($file['mode']&0777)!==0600||$file['size']>16384||$port<1||$port>65535)throw new RuntimeException('invalid_state');
+        // The private staged PHP may have no optional filter extension.
+        $octet='(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])';
+        $config=@file_get_contents($path);
+        if(!is_string($config)||preg_match_all('/^server\.bind\s*=\s*"([^"\r\n]+)"\s*$/m',$config,$matches)!==1||
+            preg_match('~^'.$octet.'(?:\.'.$octet.'){3}$~D',$matches[1][0])!==1)throw new RuntimeException('invalid_state');
+        $address=$matches[1][0];$end=AsusUpdateStore::uptime()+10;
+        do {
+            $errno=0;$error='';$socket=@stream_socket_client('tcp://'.$address.':'.$port,$errno,$error,1,STREAM_CLIENT_CONNECT);
+            if(is_resource($socket)){
+                stream_set_timeout($socket,1);
+                fwrite($socket,"GET / HTTP/1.0\r\nHost: ".$address.':'.$port."\r\nConnection: close\r\n\r\n");
+                $line=fgets($socket,1024);fclose($socket);
+                if(is_string($line)&&preg_match('~^HTTP/1\.[01] 200 ~',$line))return true;
+            }
+            usleep(100000);
+        } while(AsusUpdateStore::uptime()<$end);
+        return false;
+    }
 }

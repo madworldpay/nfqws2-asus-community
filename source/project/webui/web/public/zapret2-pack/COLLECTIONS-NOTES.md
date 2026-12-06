@@ -67,11 +67,11 @@ and dependency checks are not connectivity tests. No strategy or device was run.
 
 ## Zemidala
 
-The package uses [zemidala/nfqws2-strategies](https://github.com/zemidala/nfqws2-strategies/tree/df247323d97d806af7842fb4968586720e83a1ce),
-commit `df247323d97d806af7842fb4968586720e83a1ce`. All 67 existing rule chains and
-card IDs are preserved. The 16 new chains are present in the upstream submission
-queue, including 15 TLS rules and one HTTP rule. The package still includes
-Zemidala attribution. Contributor hashes and submitted targets stay upstream.
+The package uses [zemidala/nfqws2-strategies](https://github.com/zemidala/nfqws2-strategies/tree/794f53a27b8c7fc70c737c4548dba85e286eeca6),
+commit `794f53a27b8c7fc70c737c4548dba85e286eeca6`. All 83 existing rule chains and card IDs are preserved.
+Five unique additional TLS chains are bundled from ten new rows in the upstream
+submission queue. The stable chains were unchanged. The package retains Zemidala
+attribution. Contributor hashes and submitted targets stay upstream.
 
 The common packager checks the roster and hash of every bundled rule. The
 `NFQWS_ZEMIDALA_OFFLINE_INPUT` option uses the same checks. The index also pins
@@ -87,10 +87,28 @@ success ratios are unknown.
 
 ## Flowseal
 
-`ALT14`, `FAKE TLS AUTO ALT4`, `YouTube WS`, and `YouTube WS2` come from [Flowseal 2.0.0-rc2](https://github.com/Flowseal/zapret-discord-youtube/releases/tag/2.0.0-rc2), commit `fddfee67f0d1a381e8d58c47a89763b4436bf277`. ALT14 keeps its existing ID and uses the updated YouTube rule. FAKE TLS AUTO ALT4 also keeps its ID. Its upstream change removed a Windows debug switch, so its router rule stays the same.
+The collection tracks [Flowseal 2.0.0](https://github.com/Flowseal/zapret-discord-youtube/releases/tag/2.0.0),
+commit `7c8937de28e0cf6534e565f2ee3820450018e7f0`. It contains the default
+packet profiles of all 24 `general*.bat` files and two alternative YouTube
+modes for `general.bat`. There are 26 entries, including 22 additions and the
+four retained strategy IDs for `ALT14`, `FAKE TLS AUTO ALT4`, `YouTube WS`, and
+`YouTube WS2`.
 
-The collection retains the four source files, the license notice and the dependency hashes. The router presets expand the common filters inline and omit the Windows launcher, per-user Windows lists and disabled game profiles. Imported lists and blob bindings use distinct names. Each preset includes the exact NFQWS2 1.0.8 Lua files so importing it preserves the user's Lua files. FAKE TLS AUTO ALT4 also includes `quic-upgrade.lua`.
+The release moved YouTube WS into the shared launcher. `YouTube WS` now uses
+`ws-fake`, `YouTube WS2` uses the release's default `ws-disorder`, and
+`YouTube WS3` exposes `ws-disorder2`. Each uses `general.bat` for the other
+rules. The other 23 launchers use the default WS mode in the router presets.
+The original launchers, shared mode definition, license notice, and dependency
+hashes are retained in `collections.json`. The two legacy helper resources
+stay verified for reimporting strategies exported before this update.
 
-WS and WS2 bundle `wssize-compensate.lua` under a separate name and enable the hostname cache required by the source rules. The Git blob proof covers the Git file. The resource checksum covers the exact bytes from the release archive, whose line endings differ. The router service provides packet capture for these rules.
+The router configuration expands the two common exclusion filters and uses
+the distribution's exact lists and referenced fake payloads. It includes the
+two WS Lua helpers and `quic-upgrade.lua` where used. The existing pinned NFQWS2
+1.0.8 libraries supply the core Lua API. The adaptation omits the Windows
+launcher, Windows user list files and the default-disabled game profiles.
+The Linux router service supplies the packet capture ports from the source.
 
-Local DPI Detector measurements are pending. Date, provider, region, mode, and TCP, HTTP, TLS 1.2, TLS 1.3 and QUIC success ratios are unknown.
+Local DPI Detector runs: **0**. Test date, provider, region, mode, and separate
+TCP, HTTP, TLS 1.2, TLS 1.3 and QUIC ratios are unknown. Offline import and
+configuration validation do not measure service access.

@@ -1029,7 +1029,8 @@ trait NfqwsStrategySynthesisRuntime
             $inconclusive=null;$reason=$item['rank']['reason']??null;
             if(!in_array($reason,['protocol_regression','incomparable_result'],true)||
                 $reason==='protocol_regression'&&$key===$replayed||!self::synthesisMeasuredRefinable($selected))continue;
-            $score=NfqwsStrategySynthesis::refinementOpportunity($baseline['runs'],$profile['runs'],$job['goal']);
+            $tlsPositionHost=NfqwsStrategySynthesis::matchedTlsPositionHost($seed,$recipe);
+            $score=NfqwsStrategySynthesis::refinementOpportunity($baseline['runs'],$profile['runs'],$job['goal'],$tlsPositionHost);
             if($score===null)continue;
             if($reason==='incomparable_result'){
                 // A promising pair invalidated by the next changed control can be measured again.
@@ -1219,15 +1220,16 @@ trait NfqwsStrategySynthesisRuntime
                 !$this->synthesisTime($replay?2:1)){$matrix['stopped_by_budget']=true;break;}
             $position=++$matrix['tested'];
             $profile=$this->synthesisTrial($entry,'Вариант обхода · '.$position,$candidate,2,true);
-            $rank=NfqwsStrategySynthesis::refinementRank($baseline['runs'],$profile['runs'],$job['goal'],$seed['runs']);
+            $tlsPositionHost=NfqwsStrategySynthesis::matchedTlsPositionHost($recipe,$candidate);
+            $rank=NfqwsStrategySynthesis::refinementRank($baseline['runs'],$profile['runs'],$job['goal'],$seed['runs'],$tlsPositionHost);
             foreach($previousControls as $control){
                 if(!in_array($rank['reason'],['improved','no_improvement'],true))break;
-                $rank=NfqwsStrategySynthesis::refinementRank($baseline['runs'],$profile['runs'],$job['goal'],$control);
+                $rank=NfqwsStrategySynthesis::refinementRank($baseline['runs'],$profile['runs'],$job['goal'],$control,$tlsPositionHost);
             }
             $controlChanged=false;
             if($replay||($rank['reason']==='protocol_regression'&&$matrix['control_retests']===0&&
                 $matrix['tested']<$limit&&$this->synthesisTime()&&
-                NfqwsStrategySynthesis::refinementOpportunity($baseline['runs'],$profile['runs'],$job['goal'])!==null)){
+                NfqwsStrategySynthesis::refinementOpportunity($baseline['runs'],$profile['runs'],$job['goal'],$tlsPositionHost)!==null)){
                 $post=$this->synthesisTrial($entry,$name,$recipe,2,true);
                 if($post['config_sha256']!==$baseline['config_sha256'])throw new RuntimeException('source_changed');
                 $this->synthesisRecord($post,['eligible'=>false,'reason'=>'baseline','gain'=>0]);

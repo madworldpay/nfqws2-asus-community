@@ -16,14 +16,23 @@ MODULES=[PUBLIC/name for name in [
     'openwrt-update-manifest.php','update-snapshot-limits.php','update-store.php','update-lifecycle.php','update-package.php','openwrt-manual-context.php',
     'openwrt-update-environment.php','openwrt-update-package.php',
     'openwrt-update-manager.php','openwrt-apk-trust.php','update-github.php',
-]]+[ROOT/'openwrt/install-plan.php',ROOT/'openwrt/install-state.php',ROOT/'openwrt/install-prepare.php',ROOT/'openwrt/install-execute.php']
+]]+[ROOT/'openwrt'/name for name in ['install-plan.php','install-state.php','install-prepare.php','install-execute.php','install-trust.php']]
 BUILD107_APPLY={
     'openwrt-update-package.php':'db65daea31bd9872ac983cef11fb581f684b82b37a3f652920fae52f73b352ce',
     'openwrt-update-worker.php':'be0f157e7533e920c9f16c0f953dafb66aeaf9f39affb18d4b634f8d84ba8d87',
 }
+BUILD111_PREPARE={
+    'openwrt-update-package.php':'4e5bf0a6ae844b09db399406e179c743c78f2a88e00edb8f7d0acd9d557bb3f1',
+    'openwrt-update-manager.php':'78f79886bfbcf798cb43dd2a5323573ebc5e151971511add6c2d1dbbea07ce2f',
+}
 
 def literal(text):
     return "'"+text.replace('\\','\\\\').replace("'","\\'")+"'"
+
+def replacements(name,pins):
+    items=[literal(leaf)+'=>['+literal(digest)+','+literal((PUBLIC/leaf).read_text())+']'
+           for leaf,digest in pins.items()]
+    return 'const '+name+' = ['+','.join(items)+'];\n'
 
 def render(public_key=None,entry=False):
     key=(ROOT/'updates/trusted-release-key.pem').read_bytes()if public_key is None else public_key
@@ -42,7 +51,9 @@ def render(public_key=None,entry=False):
     parts+=['const NFQWS_NATIVE_INSTALL_KEY = '+literal(key)+';\n',
             'const NFQWS_NATIVE_INSTALL_SCHEMA = '+literal(schema)+';\n']
     if entry:
-        parts+=['const NFQWS_NATIVE_INSTALL_BRIDGE = '+literal(bridge(key.encode()))+';\n', (ROOT/'openwrt/install-main.php').read_text()[6:]]
+        parts+=['const NFQWS_NATIVE_INSTALL_DISCOVERY = '+literal((PUBLIC/'update-github.php').read_text())+';\n',
+                replacements('NFQWS_NATIVE_INSTALL_BUILD111_PREPARE',BUILD111_PREPARE),
+                'const NFQWS_NATIVE_INSTALL_BRIDGE = '+literal(bridge(key.encode()))+';\n', (ROOT/'openwrt/install-main.php').read_text()[6:]]
     return ''.join(parts).encode('utf-8')
 
 def bridge(public_key=None):
@@ -50,9 +61,7 @@ def bridge(public_key=None):
     trusted='const NFQWS_NATIVE_INSTALL_KEY = '+literal(key.decode())+';\n'
     trusted+='const NFQWS_NATIVE_INSTALL_SCHEMA = '+literal((ROOT/'updates/openwrt-package-manifest.schema.json').read_text())+';\n'
     trusted+='const NFQWS_NATIVE_INSTALL_DISCOVERY = '+literal((PUBLIC/'update-github.php').read_text())+';\n'
-    overrides=[literal(name)+'=>['+literal(digest)+','+literal((PUBLIC/name).read_text())+']'
-               for name,digest in BUILD107_APPLY.items()]
-    trusted+='const NFQWS_NATIVE_INSTALL_BUILD107_APPLY = ['+','.join(overrides)+'];\n'
+    trusted+=replacements('NFQWS_NATIVE_INSTALL_BUILD107_APPLY',BUILD107_APPLY)
     runtime=(PUBLIC/'openwrt-update-runtime.php').read_text()
     include="<?php\nrequire_once __DIR__.'/update-store.php';\n"
     declaration='final class NfqwsOpenWrtUpdateRuntime\n'
@@ -62,7 +71,11 @@ def bridge(public_key=None):
     # preparation uses this bundled stager. The installed loader checks its seal.
     runtime=runtime[len(include):].replace(declaration,'final class NfqwsOpenWrtInstallRuntime\n',1)
     modules=''.join((ROOT/'openwrt'/name).read_text()[6:]+'\n'for name in ['install-local-source.php','install-trust.php'])
-    return (ROOT/'openwrt/install-update.php').read_text().replace('try{', trusted+modules+runtime+'\ntry{',1)
+    verified=[literal(name)+'=>'+literal(hashlib.sha256((PUBLIC/name).read_bytes()).hexdigest())
+              for name in BUILD111_PREPARE]
+    prelude='const NFQWS_NATIVE_INSTALL_PREPARED_HASHES = ['+','.join(verified)+'];'
+    update=(ROOT/'openwrt/install-update.php').read_text()
+    return update.replace('// The generated bridge declares its prepared module hashes here.',prelude,1).replace('\ntry{', '\n'+trusted+modules+runtime+'\ntry{',1)
 
 def shell(public_key=None):
     code=render(public_key,entry=True).decode()

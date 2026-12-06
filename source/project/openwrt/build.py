@@ -49,11 +49,16 @@ def native_metadata(series,arch,release=1):
     if series not in ('24.10','25.12') or not re.fullmatch(r'[1-9][0-9]{0,7}',str(release)):
         raise ValueError('invalid_native_release')
     engine=platform.engine_for_arch(arch)
+    dependencies=DEPENDENCIES.copy()
+    if series=='25.12' and arch in ('aarch64_cortex-a53','arm_cortex-a15_neon-vfpv4'):
+        # These stock SmartDNS binaries import OpenSSL 3.3 symbols and libz.
+        dependencies[dependencies.index('libopenssl3')]='libopenssl3>=3.3.0'
+        dependencies.append('zlib')
     return dict(package='nfqws2-native',series=series,arch=arch,engine=engine,
                 format='ipk'if series=='24.10'else'apk',
                 version='1.3.2-'+('r'if series=='25.12'else'')+str(release),
                 application_build=int((ROOT/'BUILD_NUMBER').read_text()),
-                dependencies=DEPENDENCIES.copy(),elf=platform.ENGINES[engine].copy())
+                dependencies=dependencies,elf=platform.ENGINES[engine].copy())
 
 
 def package_filename(target):
@@ -256,8 +261,8 @@ def smartdns_runtime_files():
     files['usr/lib/nfqws2/smartdns/control.php']=(adapt('control.php',[
         ('/opt/share/nfqws-asus-web/update-guard.php','/usr/share/nfqws2-web/update-guard.php'),
         ('/opt/share/nfqws-asus-web/smartdns-lifecycle.php','/usr/share/nfqws2-web/smartdns-lifecycle.php'),
-        ('/opt/etc/nfqws-asus-web/smartdns/resume-intent.json','/etc/nfqws2-web/smartdns/resume-intent.json'),
-        ('new AsusSmartDnsNativeBackend($store,new AsusSmartDnsInstaller())','AsusSmartDnsNativeBackend::create($store,new AsusSmartDnsInstaller())')]),0o644)
+        ('/opt/share/nfqws-asus-web/update-smartdns-resume.php','/usr/share/nfqws2-web/update-smartdns-resume.php'),
+        ('/opt/etc/nfqws-asus-web/smartdns/resume-intent.json','/etc/nfqws2-web/smartdns/resume-intent.json')]),0o644)
     files['usr/lib/nfqws2/smartdns/config-worker.sh']=(adapt('config-worker.sh',[
         ('root=/opt/etc/nfqws-asus-web/smartdns','root=/etc/nfqws2-web/smartdns'),
         ('lib=/opt/lib/nfqws2-asus/smartdns','lib=/usr/lib/nfqws2/smartdns'),

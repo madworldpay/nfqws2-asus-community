@@ -4,6 +4,8 @@ require_once __DIR__.'/smartdns-store.php';
 /** Read-only DNS/card copies. Exporting a subset never applies a DNS profile. */
 final class AsusShareDns
 {
+    public const MANAGED_SCOPE='managed_profile';
+    public const SUBSET_SCOPE='upstreams_and_domain_rules';
     private string $legacy;
     private AsusShareRead $reader;
     public function __construct(?string $legacy=null,private int $owner=0,private array $deps=[])
@@ -23,15 +25,22 @@ final class AsusShareDns
         }
         return true;
     }
+    private static function validateUrls(array $servers): void
+    {
+        foreach($servers as $row) {
+            if(($row['protocol']??null)==='doh'&&(!is_string($row['url']??null)||!self::safeUrl($row['url'])))
+                throw new RuntimeException('private_dns_url');
+        }
+    }
     /** Reuse the strict structured validator without imposing installation's
      * default-server/bootstrap requirements on a deliberately partial export. */
     private static function normalizeSubset(array $servers,array $records): array
     {
+        self::validateUrls($servers);
         $flags=[];$missing=[];
         foreach($servers as $i=>$row) {
             $flags[$i]=$row['default']??null;
             if(!is_bool($flags[$i]))throw new RuntimeException('invalid_dns_resource');
-            if(($row['protocol']??null)==='doh'&&(!is_string($row['url']??null)||!self::safeUrl($row['url'])))throw new RuntimeException('private_dns_url');
             if(@inet_pton($row['address']??'')===false&&($row['bootstrap']??null)===[]){$missing[$i]=true;$servers[$i]['bootstrap']=['127.0.0.1'];}
         }
         $dummy=$servers===[];
@@ -42,10 +51,49 @@ final class AsusShareDns
         else foreach($p['upstreams'] as $i=>&$row){$row['default']=$flags[$i];if(isset($missing[$i]))$row['bootstrap']=[];}
         return $p;
     }
-    public static function validateExport(array $profile): void
+    private static function hasProfileSettings(array $profile): bool
+    {return isset($profile['performance'])||isset($profile['category_routes']);}
+
+    public static function validateExport(array $profile,bool $managed=false): void
     {
         if(($profile['schema_version']??null)!==1||!is_array($profile['upstreams']??null)||!is_array($profile['records']??null)||(!$profile['upstreams']&&!$profile['records']))throw new RuntimeException('invalid_dns_resource');
+        if($managed) {
+            self::validateUrls($profile['upstreams']);
+            if(!self::hasProfileSettings(AsusSmartDnsProfile::normalize($profile)))throw new RuntimeException('invalid_dns_resource');
+            return;
+        }
+        if(array_key_exists('performance',$profile)||array_key_exists('category_routes',$profile))throw new RuntimeException('invalid_dns_resource');
         self::normalizeSubset($profile['upstreams'],$profile['records']);
+    }
+    /** A full profile can only be copied from complete, unedited owner selections. */
+    public static function selectedManagedProfile(array $source,array $selection,string $error): array
+    {
+        if(($source['scope']??null)!==self::MANAGED_SCOPE||($source['complete']??null)!==true||!in_array($source['id'],['active','draft'],true))
+            throw new RuntimeException($error);
+        $profile=$source['profile'];
+        if(count($selection['upstreams'])!==count($profile['upstreams'])||count($selection['records'])!==count($profile['records']))
+            throw new RuntimeException($error);
+        $servers=[];
+        foreach($selection['upstreams'] as $row) {
+            $id=is_array($row)?($row['id']??null):null;
+            if(!is_string($id)||isset($servers[$id]))throw new RuntimeException($error);
+            $servers[$id]=$row;
+        }
+        $records=[];
+        foreach($selection['records'] as $row) {
+            if(!is_array($row)||array_diff(array_keys($row),['index','value'])||!is_int($row['index']??null)
+                ||!isset($profile['records'][$row['index']])||isset($records[$row['index']])||!is_array($row['value']??null))
+                throw new RuntimeException($error);
+            $records[$row['index']]=$row['value'];
+        }
+        ksort($records,SORT_NUMERIC);
+        $selected=$profile;
+        $selected['upstreams']=array_map(static fn(array $row)=>$servers[$row['id']]??[], $profile['upstreams']);
+        $selected['records']=array_values($records);
+        try {
+            if(!hash_equals($source['sha256'],AsusSmartDnsProfile::portableHash($selected)))throw new RuntimeException($error);
+        }catch(AsusSmartDnsProfileError $e){throw new RuntimeException($error);}
+        return AsusSmartDnsProfile::normalize($profile);
     }
     private static function domain(string $pattern): array
     {
@@ -108,25 +156,28 @@ final class AsusShareDns
         try{$profile=self::normalizeSubset(array_values($servers),$records);}
         catch(Throwable $e){throw new RuntimeException('invalid_dns_resource');}
         if(count($warnings)>128)$warnings=array_merge(array_slice($warnings,0,127),[['line'=>0,'code'=>'additional_directives_omitted']]);
-        return ['profile'=>$profile,'complete'=>$warnings===[],'warnings'=>$warnings,'scope'=>'upstreams_and_domain_rules'];
+        return ['profile'=>$profile,'complete'=>$warnings===[],'warnings'=>$warnings,'scope'=>self::SUBSET_SCOPE];
     }
-    private static function source(string $id,array $profile,string $hash,array $warnings=[]): array
-    {return ['id'=>$id,'origin'=>$id,'sha256'=>$hash,'profile'=>$profile,'complete'=>$warnings===[],'warnings'=>$warnings,'scope'=>'upstreams_and_domain_rules'];}
+    private static function source(string $id,array $profile,string $hash,array $warnings=[],string $scope=self::SUBSET_SCOPE): array
+    {return ['id'=>$id,'origin'=>$id,'sha256'=>$hash,'profile'=>$profile,'complete'=>$warnings===[],'warnings'=>$warnings,'scope'=>$scope];}
     public function sources(): array
     {
         $sources=[];$warnings=[];
         try {
             $managed=isset($this->deps['managed'])?($this->deps['managed'])():(static function(){
                 $store=new AsusSmartDnsStore();
-                $draft=$store->draft();
+                require_once __DIR__.'/import-transaction.php';
+                $draft=AsusImportTransaction::readPortableDraft($store);
                 $active=NfqwsPlatform::current()==='keenetic-entware'
-                    ?$store->keeneticProfile():($store->active()['profile']??null);
+                    ?$store->keeneticProfile():$store->portableActive();
                 return ['draft'=>$draft,'active'=>$active];
             })();
             foreach(['active','draft'] as $kind)if(is_array($managed[$kind]??null)) {
                 try {
-                    $profile=AsusSmartDnsProfile::normalize($managed[$kind]);$hash=AsusSmartDnsProfile::hash($profile);
-                    $profile=self::normalizeSubset($profile['upstreams'],$profile['records']);$sources[]=self::source($kind,$profile,$hash);
+                    $profile=AsusSmartDnsProfile::normalize($managed[$kind]);$hash=AsusSmartDnsProfile::portableHash($profile);
+                    self::validateUrls($profile['upstreams']);
+                    $scope=self::hasProfileSettings($profile)?self::MANAGED_SCOPE:self::SUBSET_SCOPE;
+                    $sources[]=self::source($kind,$profile,$hash,[],$scope);
                 }catch(Throwable $e){$warnings[]=['source'=>$kind,'code'=>'source_unavailable'];}
             }
         }catch(Throwable $e){$warnings[]=['source'=>'managed','code'=>'source_unavailable'];}
@@ -144,10 +195,16 @@ final class AsusShareDns
         $available=[];foreach($this->sources()['sources'] as $source)$available[$source['id']]=$source;
         $out=[];$seen=[];
         foreach($selection as $v) {
-            if(!is_array($v)||array_diff(array_keys($v),['source_id','source_sha256','upstreams','records'])||!is_string($v['source_id']??null)||!is_string($v['source_sha256']??null)||!preg_match('/^[a-f0-9]{64}$/D',$v['source_sha256'])||isset($seen[$v['source_id']]))throw new RuntimeException('invalid_request');
+            if(!is_array($v)||array_diff(array_keys($v),['source_id','source_sha256','upstreams','records','include_profile_settings'])||!is_string($v['source_id']??null)||!is_string($v['source_sha256']??null)||!preg_match('/^[a-f0-9]{64}$/D',$v['source_sha256'])||isset($seen[$v['source_id']]))throw new RuntimeException('invalid_request');
             $seen[$v['source_id']]=true;$source=$available[$v['source_id']]??null;
             if(!$source||!hash_equals($source['sha256'],$v['source_sha256']))throw new RuntimeException('source_changed');
             if(!is_array($v['upstreams']??null)||!array_is_list($v['upstreams'])||!is_array($v['records']??null)||!array_is_list($v['records'])||count($v['upstreams'])>32||count($v['records'])>64||(!$v['upstreams']&&!$v['records']))throw new RuntimeException('invalid_dns_resource');
+            if(array_key_exists('include_profile_settings',$v)) {
+                if($v['include_profile_settings']!==true||count($selection)!==1)throw new RuntimeException('invalid_request');
+                $profile=self::selectedManagedProfile($source,$v,'invalid_dns_resource');
+                $out[]=self::source($source['id'],$profile,$source['sha256'],[],self::MANAGED_SCOPE);
+                continue;
+            }
             $ids=array_column($source['profile']['upstreams'],'id');$used=[];
             foreach($v['upstreams'] as $row)if(!is_array($row)||!in_array($row['id']??null,$ids,true)||isset($used[$row['id']]))throw new RuntimeException('invalid_dns_resource');else $used[$row['id']]=true;
             $records=[];$used=[];

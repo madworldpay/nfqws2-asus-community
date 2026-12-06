@@ -71,6 +71,11 @@ final class NfqwsKeeneticPairSnapshot
         return $saved;
     }
 
+    public static function verifyBackup(AsusUpdateStore $store, array $reference): void
+    {
+        self::load($store, $reference);
+    }
+
     public static function verify(AsusUpdateStore $store, array $reference, bool $new = false): void
     {
         $saved = self::load($store, $reference);$current = self::collect(AsusUpdateStore::installed('etc/nfqws2'));
@@ -95,11 +100,18 @@ final class NfqwsKeeneticPairSnapshot
         foreach ($targets as $relative => $factory) {
             $name = 'etc/nfqws2/'.$relative;$signed = 'etc/nfqws2/'.$factory;
             $old = $oldFiles[$signed] ?? null;$new = $newFiles[$signed] ?? null;$baseline = $saved['entries'][$relative] ?? null;
-            if ($old === null || $new === null || ($baseline['type'] ?? null) !== 'file'
-                || $old['sha256'] === $new['sha256'] || $baseline['sha256'] !== $old['sha256'] || $baseline['size'] !== $old['size']) continue;
-            // A custom baseline or unexpected current bytes never qualify for this exception.
+            if ($old === null || $new === null || ($baseline['type'] ?? null) !== 'file') continue;
+            // opkg can overwrite its previous sidecar with the incoming default,
+            // regardless of the previous sidecar's provenance. Active settings
+            // still require an exact match to the signed predecessor's default.
+            if (!str_ends_with($relative, '-opkg') && ($old['sha256'] === $new['sha256']
+                || $baseline['sha256'] !== $old['sha256'] || $baseline['size'] !== $old['size'])) continue;
             try {NfqwsKeeneticPairPackage::verifyFile($name, $new);} catch (RuntimeException $error) {continue;}
-            $path = AsusUpdateStore::installed($name);$temporary = dirname($path).'/.pair-preserve-'.$id.'-'.basename($relative);
+            $path = AsusUpdateStore::installed($name);$stat = lstat($path);
+            if ($baseline['sha256'] === $new['sha256'] && $baseline['size'] === $new['size']
+                && $baseline['mode'] === $new['mode'] && $baseline['uid'] === ($stat['uid'] ?? null)
+                && $baseline['gid'] === ($stat['gid'] ?? null)) continue;
+            $temporary = dirname($path).'/.pair-preserve-'.$id.'-'.basename($relative);
             $source = $store->path($reference['directory'].'/settings/'.$relative);
             $in = fopen($source, 'rb');$out = @fopen($temporary, 'xb');
             if (!$in || !$out) {if (is_resource($in)) fclose($in);throw new RuntimeException('settings_changed');}
@@ -111,7 +123,7 @@ final class NfqwsKeeneticPairSnapshot
             NfqwsKeeneticPairPackage::verifyFile($name, $new);
             if (!rename($temporary, $path)) throw new RuntimeException('settings_changed');
             NfqwsKeeneticPairFs::sync(dirname($path));
-            $preserved[$relative] = ['before_sha256' => $old['sha256'], 'packaged_sha256' => $new['sha256']];
+            $preserved[$relative] = ['before_sha256' => $baseline['sha256'], 'packaged_sha256' => $new['sha256']];
         }
         if ($preserved !== []) $store->writeFile('operations/'.$id.'/preserved-factory-lists.json',
             json_encode(['backup' => $reference, 'files' => $preserved], JSON_THROW_ON_ERROR));

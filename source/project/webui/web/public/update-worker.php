@@ -200,42 +200,45 @@ final class AsusUpdateWorker
     private function webHealth(): bool
     {
         if(isset($this->options['web_health']))return (bool)($this->options['web_health'])();
-        $run=$this->options['web_run']??'/tmp/nfqws-asus-web';AsusUpdateStore::noLinks($run);$dir=@lstat($run);
-        $path=$run.'/lighttpd.conf';AsusUpdateStore::noLinks($path);$file=@lstat($path);
-        if(!$dir||($dir['mode']&0170000)!==0040000||$dir['uid']!==$this->owner()||($dir['mode']&0777)!==0700||!$file||($file['mode']&0170000)!==0100000||$file['uid']!==$this->owner()||$file['nlink']!==1||($file['mode']&0777)!==0600||$file['size']>16384)throw new RuntimeException('invalid_state');
-        // The staged Entware PHP deliberately runs without optional extensions.
-        // Validate a literal IPv4 bind without requiring php8-mod-filter.
-        $octet='(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])';
-        $config=@file_get_contents($path);if(!is_string($config)||preg_match_all('/^server\.bind\s*=\s*"([^"\r\n]+)"\s*$/m',$config,$matches)!==1||preg_match('~^'.$octet.'(?:\.'.$octet.'){3}$~D',$matches[1][0])!==1)throw new RuntimeException('invalid_state');
-        $address=$matches[1][0];$port=$this->options['health_port']??90;if(!is_int($port)||$port<1||$port>65535)throw new RuntimeException('invalid_state');
-        $end=AsusUpdateStore::uptime()+10;
-        do{$errno=0;$error='';$socket=@stream_socket_client('tcp://'.$address.':'.$port,$errno,$error,1,STREAM_CLIENT_CONNECT);
-            if(is_resource($socket)){stream_set_timeout($socket,1);fwrite($socket,"GET / HTTP/1.0\r\nHost: ".$address.':'.$port."\r\nConnection: close\r\n\r\n");$line=fgets($socket,1024);fclose($socket);if(is_string($line)&&preg_match('~^HTTP/1\.[01] 200 ~',$line))return true;}
-            usleep(100000);
-        }while(AsusUpdateStore::uptime()<$end);return false;
+        $port=$this->options['health_port']??90;if(!is_int($port))throw new RuntimeException('invalid_state');
+        return $this->lifecycle->webHealthy($this->options['web_run']??'/tmp/nfqws-asus-web',$port,$this->owner());
     }
     private function quiesceDns(string $id,string $phase):void
     {
         $result=(new AsusUpdateSmartDnsResume($this->options['dns_resume_options']??[]))->quiesce();
         $this->store->writeFile('operations/'.$id.'/dns-resume-quiesced-'.$phase.'.json',json_encode($result,JSON_THROW_ON_ERROR));
     }
-    private function resumeDns(string $id):void
+    private function resumeDns(string $id,string $installedVersion):void
     {
         // This subprocess loads freshly installed code only after our updater
         // lease is released. A failed queue keeps the consent-bound intent.
-        $result=['state'=>'skipped'];$process=null;
+        $result=['state'=>'skipped'];$process=null;$report=[];$binding=null;
         try{
             $env=$this->prepare->rollbackEnvironment();$path=$env['opt'].'/lib/nfqws2-asus/smartdns/control.sh';AsusUpdateStore::noLinks($path);$s=@lstat($path);
             if($s){
                 if(($s['mode']&0170000)!==0100000||$s['uid']!==$this->owner()||$s['nlink']!==1||($s['mode']&0022)!==0||$s['size']>16384)throw new RuntimeException('invalid_state');
-                $process=@proc_open(['/bin/sh',$path,'queue-resume'],[0=>['file','/dev/null','r'],1=>['file','/dev/null','a'],2=>['file','/dev/null','a']],$pipes,'/',['PATH'=>'/opt/bin:/usr/bin:/bin','LANG'=>'C','LC_ALL'=>'C']);
+                try{
+                    $report=AsusUpdateSmartDnsResume::reportingContext($env['opt'],$this->owner());
+                    if ($report!==[]) $binding=AsusUpdateSmartDnsResume::prepareDispatch($this->store,$id,$installedVersion,$report);
+                }catch(Throwable $ignored){}
+                $environment=['PATH'=>'/opt/bin:/usr/bin:/bin','LANG'=>'C','LC_ALL'=>'C'];
+                if ($binding!==null) $environment[AsusUpdateSmartDnsResume::DISPATCH_ENV]=$id.':'.$binding['dispatch_id'];
+                $process=@proc_open(['/bin/sh',$path,'queue-resume'],[0=>['file','/dev/null','r'],1=>['file','/dev/null','a'],2=>['file','/dev/null','a']],$pipes,'/',$environment);
                 if(!is_resource($process))throw new RuntimeException('launch_failed');$end=AsusUpdateStore::uptime()+5;$exit=null;
                 do{$status=proc_get_status($process);if(!$status['running']){$exit=$status['exitcode'];break;}if(AsusUpdateStore::uptime()>=$end){proc_terminate($process,15);usleep(100000);$status=proc_get_status($process);if($status['running'])proc_terminate($process,9);throw new RuntimeException('timed_out');}usleep(20000);}while(true);
                 $closed=proc_close($process);$process=null;if($exit===null||$exit<0)$exit=$closed;if($exit!==0)throw new RuntimeException('launch_failed');$result=['state'=>'queued'];
             }
         }catch(Throwable $e){$result=['state'=>'failed','code'=>AsusUpdatePrepare::code($e)];}
         finally{if(is_resource($process))proc_close($process);}
-        $this->store->writeFile('operations/'.$id.'/dns-resume.json',json_encode($result,JSON_THROW_ON_ERROR));
+        try{
+            if ($binding!==null) {
+                if ($result['state']!=='queued') AsusUpdateSmartDnsResume::failDispatchLaunch($this->store,$binding);
+            } else {
+                $receipt='operations/'.$id.'/dns-resume.json';
+                if ($this->store->readFile($receipt,2048)===null)
+                    $this->store->writeFile($receipt,json_encode($result+$report,JSON_THROW_ON_ERROR));
+            }
+        }catch(Throwable $ignored){}
     }
     /** Fixed guardian callback: verifies/restores only; never applies a package. */
     public function recoverBeforeInstall(string $id):array
@@ -262,7 +265,7 @@ final class AsusUpdateWorker
             if(!is_array($r)||($r['restored']??null)!==true)throw new RuntimeException('recovery_required');
             $failure=$this->store->readFile('operations/'.$id.'/update-failure.json',1024);$cancel=$this->store->readFile('operations/'.$id.'/cancel.json',1024);
             $code=$cancel!==null?'timed_out':($failure===null?'interrupted':(json_decode($failure,true,4,JSON_THROW_ON_ERROR)['code']??'interrupted'));
-            $this->resumeDns($id);$this->ticket($id,'finished');
+            $this->resumeDns($id,$r['version']);$this->ticket($id,'finished');
             $this->store->update($id,['state'=>'failed','code'=>$code,'core_state'=>$r['core_state'],'installed_version'=>$r['version'],'settings_verified'=>$r['settings_verified'],'phase'=>'finished']);return ['state'=>'restored'];
         }catch(Throwable $e){
             // Rejected/duplicate entrypoints have no authority to terminalize
@@ -276,9 +279,12 @@ final class AsusUpdateWorker
     public function apply(string $id): array
     {
         $apply=$this->store->lease('apply.lock');
-        try{return $this->store->withOperationLock($id,function()use($id){
+        try{return $this->store->withOperationLock($id,function()use($id,$apply){
             $job=$this->store->readOperation($id);if($job['state']!=='applying')return $job;$ticket=false;
             try{
+                if(NfqwsPlatform::current()==='asus-entware'&&$this->store->readFile('manual-active.json',1024)!==null){
+                    require_once __DIR__.'/update-manual-restore-guard.php';(new AsusUpdateManualRestoreGuard($this->store,$this->owner()))->assertIdle();
+                }
                 $this->assertDnsUpdateReady();
                 $identity=AsusUpdateLifecycle::identity(getmypid());$runtime=$this->store->path('operations/'.$id.'/runtime').'/';
                 if($identity===null||$identity['uid']!==$this->owner()||!str_starts_with($identity['exe'],$runtime)||($identity['exe']!==$runtime.'php'&&!preg_match('~^lib/ld[a-zA-Z0-9_.-]+$~D',substr($identity['exe'],strlen($runtime)))))throw new RuntimeException('invalid_state');
@@ -294,14 +300,21 @@ final class AsusUpdateWorker
                 $q=$this->quiesce($id);if($q===null)throw new RuntimeException('recovery_required');
                 if($q['web_running']){$this->store->writeFile('operations/'.$id.'/web-started.json',json_encode(['started'=>true],JSON_THROW_ON_ERROR));$this->lifecycle->web();if(!$this->webHealth())throw new RuntimeException('web_health_failed');}
                 $core=$this->lifecycle->restoreCheckpoint($this->store->path('operations/'.$id.'/service-state'));
-                $this->quiesceDns($id,'after');$this->resumeDns($id);$this->ticket($id,'finished');return $this->store->update($id,['state'=>'succeeded','code'=>null,'phase'=>'finished','core_state'=>$core]);
+                if (NfqwsPlatform::current() === 'asus-entware' && ($candidate['action'] ?? 'install') === 'install') {
+                    $core = $this->lifecycle->verifyUpdateCore($core);
+                    if ($core === 'running' && $q['web_running'] && !$this->webHealth()) {
+                        throw new RuntimeException('web_health_failed');
+                    }
+                }
+                $this->quiesceDns($id,'after');$this->resumeDns($id,$after['installed']);$this->ticket($id,'finished');
+                return $this->finishOrdinaryUpdate($id,$core,$apply,$after,$candidate);
             }catch(Throwable $e){
                 $code=AsusUpdatePrepare::code($e);$patch=[];
                 try{$this->store->failure($id,$code);}catch(Throwable $ignored){}
                 if($ticket&&$this->store->readFile('operations/'.$id.'/boundary.json',1024)===null&&$this->store->readFile('operations/'.$id.'/quiesce.json')!==null){
                     $this->store->writeFile('operations/'.$id.'/update-failure.json',json_encode(['code'=>$code],JSON_THROW_ON_ERROR));
                     try{$this->install($id,['action'=>'rollback-verify']);$r=json_decode($this->store->readFile('operations/'.$id.'/quiesce-result.json',1024)??'',true,8,JSON_THROW_ON_ERROR);
-                        if(($r['restored']??null)!==true)throw new RuntimeException('recovery_required');$patch=['core_state'=>$r['core_state'],'installed_version'=>$r['version'],'settings_verified'=>$r['settings_verified'],'phase'=>'finished'];$this->resumeDns($id);
+                        if(($r['restored']??null)!==true)throw new RuntimeException('recovery_required');$patch=['core_state'=>$r['core_state'],'installed_version'=>$r['version'],'settings_verified'=>$r['settings_verified'],'phase'=>'finished'];$this->resumeDns($id,$r['version']);
                     }catch(Throwable $restore){$this->store->writeFile('operations/'.$id.'/quiesce-recovery-error.json',json_encode(['code'=>AsusUpdatePrepare::code($restore)],JSON_THROW_ON_ERROR));$code='recovery_required';$patch=['settings_verified'=>false];}
                 }
                 if($ticket&&$this->store->readFile('operations/'.$id.'/boundary.json',1024)!==null&&is_dir($this->store->path('operations/'.$id.'/rollback'))){
@@ -311,12 +324,54 @@ final class AsusUpdateWorker
                         $this->install($id,['action'=>'rollback']);$this->install($id,['action'=>'rollback-verify']);
                         $result=json_decode($this->store->readFile('operations/'.$id.'/rollback-result.json',1024)??'',true,4,JSON_THROW_ON_ERROR);
                         if(!is_array($result)||($result['settings_verified']??null)!==true||!in_array($result['core_state']??null,['running','waiting_for_wan','stopped'],true))throw new RuntimeException('rollback_failed');
-                        $this->resumeDns($id);$patch=['core_state'=>$result['core_state'],'installed_version'=>$result['version'],'settings_verified'=>true,'phase'=>'finished'];$code='update_rolled_back';
+                        $this->resumeDns($id,$result['version']);$patch=['core_state'=>$result['core_state'],'installed_version'=>$result['version'],'settings_verified'=>true,'phase'=>'finished'];$code='update_rolled_back';
                     }catch(Throwable $rollback){$this->store->writeFile('operations/'.$id.'/rollback-failure.json',json_encode(['code'=>AsusUpdatePrepare::code($rollback)],JSON_THROW_ON_ERROR));$patch=['settings_verified'=>false];$code='rollback_failed';}
                 }
                 if($ticket){try{$this->ticket($id,'finished');}catch(Throwable $ignored){}}
                 return $this->store->update($id,array_merge($patch,['state'=>'failed','code'=>$code]));
             }
         });}finally{flock($apply,LOCK_UN);fclose($apply);}
+    }
+
+    private function finishOrdinaryUpdate(string $id,string $core,$lease,array $environment,array $candidate):array
+    {
+        $staged=null;
+        try {
+            if(NfqwsPlatform::current()==='asus-entware'&&($candidate['action']??'install')==='install'&&
+                $this->checkpointEnabled($environment['opt'])){
+                require_once __DIR__.'/update-checkpoint.php';
+                $key=$this->store->readFile('operations/'.$id.'/runtime/resources/update-release-key.pem',8192);
+                if($key===null)throw new RuntimeException('signature_unavailable');
+                $checkpoint=new AsusUpdateCheckpoint($this->store,$this->owner());
+                $staged=$checkpoint->prepareForSuccess($this->prepare,$id,$lease,$key);
+            }
+        }catch(Throwable $error){$this->checkpointDiagnostic($id,'prepare',$error);}
+
+        $terminal=['state'=>'succeeded','code'=>null,'phase'=>'finished','core_state'=>$core];
+        if($staged!==null)$terminal['checkpoint_pin']=$staged;
+        $result=$this->store->update($id,$terminal);
+        if($staged!==null){
+            try {
+                $checkpoint->publishAfterSuccess($id,$lease,$staged);
+                $this->checkpointDiagnostic($id,'published');
+            }catch(Throwable $error){$this->checkpointDiagnostic($id,'publish',$error);}
+        }
+        return $result;
+    }
+
+    private function checkpointEnabled(string $opt):bool
+    {
+        $path=$opt.'/share/nfqws2-asus/manual-restore-protocol';
+        AsusUpdateStore::noLinks($path);
+        clearstatcache(true,$path);$meta=@lstat($path);
+        return $meta!==false&&($meta['mode']&0177777)===0100644&&$meta['uid']===$this->owner()&&
+            $meta['nlink']===1&&$meta['size']===2&&@file_get_contents($path,false,null,0,3)==="1\n";
+    }
+
+    private function checkpointDiagnostic(string $id,string $phase,?Throwable $error=null):void
+    {
+        try{$this->store->writeFile('operations/'.$id.'/checkpoint-pin.json',json_encode([
+            'phase'=>$phase,'code'=>$error===null?null:AsusUpdatePrepare::code($error),
+        ],JSON_THROW_ON_ERROR));}catch(Throwable $ignored){}
     }
 }

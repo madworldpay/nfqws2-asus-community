@@ -2,6 +2,134 @@
 /** Root updater only. Caller holds the exclusive apply lease throughout. */
 final class AsusUpdateSmartDnsResume
 {
+    public const DISPATCH_ENV='NFQWS2_SMARTDNS_UPDATE_DISPATCH';
+
+    public static function reportingContext(string $opt,int $owner): array
+    {
+        require_once __DIR__.'/smartdns-store.php';
+        $intent=(new AsusSmartDnsStore($opt.'/etc/nfqws-asus-web/smartdns',$owner))->intent();
+        return $intent===null?[]:[
+            'boot'=>AsusUpdateStore::boot(),
+            'started_uptime'=>AsusUpdateStore::uptime(),
+            'intent_receipt'=>AsusSmartDnsStore::resumeReceipt($intent),
+        ];
+    }
+
+    public static function reportingState(array $record,string $boot,float $uptime,?string $id=null): ?string
+    {
+        if (($record['state']??null)==='bound') {
+            if ($id===null || !self::boundRecord($record,$id)) return null;
+            if ($record['boot']!==$boot) return $record['outcome']??'unconfirmed';
+            if ($record['started_uptime']>$uptime || ($record['finished_uptime']??0)>$uptime) return null;
+            return $record['outcome']??($uptime-$record['started_uptime']<180?'pending':'unconfirmed');
+        }
+        $started=$record['started_uptime']??null;
+        if (($record['boot']??null)!==$boot || !is_numeric($started) || $started>$uptime) return null;
+        if (($record['state']??null)==='failed') return 'failed';
+        // The legacy queue has no operation token. A later boot runner can
+        // legitimately use its same saved consent and overwrite the global report.
+        return ($record['state']??null)==='queued'?'unconfirmed':null;
+    }
+
+    private static function clock(mixed $value): bool
+    { return (is_float($value)||is_int($value)) && is_finite((float)$value) && $value>=0; }
+
+    private static function boundRecord(array $record,string $id): bool
+    {
+        if (count($record)!==10 || ($record['schema']??null)!==2 || ($record['state']??null)!=='bound' ||
+            ($record['id']??null)!==$id || !preg_match('/^[a-f0-9]{32}$/D',$id) ||
+            !is_string($record['dispatch_id']??null) || !preg_match('/^[a-f0-9]{32}$/D',$record['dispatch_id']) ||
+            !is_string($record['boot']??null) || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$record['boot']) ||
+            !is_string($record['intent_receipt']??null) || !preg_match('/^[a-f0-9]{64}$/D',$record['intent_receipt']) ||
+            !is_string($record['installed_version']??null) || !preg_match('/^[0-9][a-zA-Z0-9+._~-]{0,63}$/D',$record['installed_version']) ||
+            !self::clock($record['started_uptime']??null) || !array_key_exists('outcome',$record) ||
+            !array_key_exists('finished_uptime',$record)) return false;
+        return $record['outcome']===null?$record['finished_uptime']===null:
+            in_array($record['outcome'],['restored','failed'],true) && self::clock($record['finished_uptime']) &&
+            $record['finished_uptime']>=$record['started_uptime'];
+    }
+
+    private static function dispatchFile(string $id): string { return 'operations/'.$id.'/dns-resume.json'; }
+
+    private static function readDispatch(AsusUpdateStore $store,string $id): ?array
+    {
+        $raw=$store->readFile(self::dispatchFile($id),2048);
+        $record=$raw===null?null:json_decode($raw,true,8,JSON_THROW_ON_ERROR);
+        return is_array($record)&&self::boundRecord($record,$id)?$record:null;
+    }
+
+    /** Called with the update's exclusive apply and operation locks held. */
+    public static function prepareDispatch(AsusUpdateStore $store,string $id,string $version,array $context): ?array
+    {
+        $record=['schema'=>2,'state'=>'bound','id'=>$id,'dispatch_id'=>bin2hex(random_bytes(16)),
+            'boot'=>$context['boot']??null,'started_uptime'=>$context['started_uptime']??null,'intent_receipt'=>$context['intent_receipt']??null,
+            'installed_version'=>$version,'outcome'=>null,'finished_uptime'=>null];
+        if (!self::boundRecord($record,$id) || $store->readFile(self::dispatchFile($id),2048)!==null) return null;
+        $store->writeFile(self::dispatchFile($id),json_encode($record,JSON_THROW_ON_ERROR));
+        // JSON can encode integral uptimes without a fractional component.
+        return self::readDispatch($store,$id);
+    }
+
+    /** Called only by the boot CLI under the existing apply and resume leases. */
+    public static function acceptDispatch(AsusUpdateStore $store,AsusUpdateGuard $guard,string $proof,string $intent,?AsusUpdatePrepare $installed=null): ?array
+    {
+        if (!preg_match('/^([a-f0-9]{32}):([a-f0-9]{32})$/D',$proof,$match)) return null;
+        [,$id,$dispatch]=$match;$record=self::readDispatch($store,$id);$boot=AsusUpdateStore::boot();
+        if ($record===null || $record['outcome']!==null || $record['boot']!==$boot ||
+            $record['started_uptime']>AsusUpdateStore::uptime() || !hash_equals($record['dispatch_id'],$dispatch) ||
+            !hash_equals($record['intent_receipt'],$intent)) return null;
+        $job=$store->readOperation($id);
+        if (($job['boot_id']??null)!==$boot || ($job['installed_version']??null)!==$record['installed_version'] ||
+            ($job['settings_verified']??null)!==true || ($job['phase']??null)!=='finished' ||
+            !in_array($job['state']??null,['succeeded','failed'],true)) return null;
+        // A detached child may be scheduled after a different update, even
+        // when firmware boot and saved DNS consent have not changed.
+        $ticket=$guard->diagnostic($id);
+        if (($ticket['phase']??null)!=='finished' || ($ticket['operation_matches']??false)!==true ||
+            ($ticket['boot_matches']??false)!==true || ($ticket['worker_alive']??true) || ($ticket['installer_alive']??true)) return null;
+        require_once __DIR__.'/update-prepare.php';
+        $environment=($installed??new AsusUpdatePrepare($store))->rollbackEnvironment();
+        $package=AsusUpdatePackage::database($environment['status'],true)['nfqws2-asus']??[];
+        return ($package['Version']??null)===$record['installed_version'] &&
+            preg_match('/^install (?:ok|user) installed$/D',$package['Status']??'')===1?$record:null;
+    }
+
+    /** A detached boot runner can only finish its still-current pending record. */
+    public static function finishDispatch(AsusUpdateStore $store,array $binding,string $outcome): bool
+    {
+        $id=$binding['id']??null;
+        if (!is_string($id) || !self::boundRecord($binding,$id)) return false;
+        return $store->withOperationLock($id,fn()=>self::finishLocked($store,$binding,$outcome));
+    }
+
+    /** The updater already holds the operation lock when launch fails. */
+    public static function failDispatchLaunch(AsusUpdateStore $store,array $binding): void
+    { self::finishLocked($store,$binding,'failed'); }
+
+    private static function finishLocked(AsusUpdateStore $store,array $binding,string $outcome): bool
+    {
+        $id=$binding['id'];$now=AsusUpdateStore::uptime();
+        if (!self::boundRecord($binding,$id) || !in_array($outcome,['restored','failed'],true) || $binding['outcome']!==null ||
+            $binding['boot']!==AsusUpdateStore::boot() || $now<$binding['started_uptime'] || self::readDispatch($store,$id)!==$binding) return false;
+        $binding['outcome']=$outcome;$binding['finished_uptime']=$now;
+        $store->writeFile(self::dispatchFile($id),json_encode($binding,JSON_THROW_ON_ERROR));
+        return true;
+    }
+
+    /** Read only this operation's reporting record without taking the apply lease. */
+    public static function report(AsusUpdateStore $store,string $id): ?string
+    {
+        try {
+            $raw=$store->readFile('operations/'.$id.'/dns-resume.json',2048);
+            if ($raw===null) return null;
+            $record=json_decode($raw,true,8,JSON_THROW_ON_ERROR);
+            if (!is_array($record) || !isset($record['started_uptime'])) return null;
+            return self::reportingState($record,AsusUpdateStore::boot(),AsusUpdateStore::uptime(),$id);
+        } catch (Throwable $error) {
+            return null;
+        }
+    }
+
     private string $php;
     private string $script;
     private string $exe;

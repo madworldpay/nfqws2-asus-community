@@ -44,7 +44,7 @@ final class AsusUpdatePackage
     }
     private static function gzRead($f,int $n): string
     {$out='';while(strlen($out)<$n){$chunk=@gzread($f,min(16384,$n-strlen($out)));if(!is_string($chunk)||$chunk==='')throw new RuntimeException('invalid_package');$out.=$chunk;}return $out;}
-    private static function control(string $path,string $family,?array &$scripts=null,?array &$mutableLua=null): array
+    private static function control(string $path,string $family,?array &$scripts=null,?array &$mutableLua=null,?array &$proofs=null): array
     {
         $scripts=[];$mutableLua=[];if(!function_exists('gzopen'))throw new RuntimeException('package_reader_unavailable');$f=@gzopen($path,'rb');if(!$f)throw new RuntimeException('invalid_package');$found=[];$control=null;$total=0;
         try{for($i=0;$i<8;$i++){$h=self::header(self::gzRead($f,512));if($h===null)break;$name=$h['name'];$size=$h['size'];
@@ -58,6 +58,12 @@ final class AsusUpdatePackage
             if(isset($h['directory'])){if(isset($seen['.']))throw new RuntimeException('invalid_package');$seen['.']=true;continue;}
             $helper=in_array($h['name'],$helpers,true);
             if((!$helper&&!in_array($h['name'],['control','preinst','postinst','prerm','postrm','conffiles'],true))||isset($seen[$h['name']])||$h['size']>($helper?1048576:131072)||$p+$h['size']>strlen($tar))throw new RuntimeException('invalid_package');$seen[$h['name']]=true;
+            if($proofs!==null){
+                $mode=trim(substr($block,100,8),"\0 ");
+                if(!preg_match('/^[0-7]{1,7}$/D',$mode))throw new RuntimeException('invalid_package');
+                $proofs[$h['name']]=['mode'=>(int)octdec($mode),'size'=>$h['size'],
+                    'sha256'=>hash('sha256',substr($tar,$p,$h['size']))];
+            }
             if($helper){
                 // Signed, fixed-name bootstrap binaries are read as bytes only.
                 // They let preinst preserve data after the old payload was removed.
@@ -76,6 +82,13 @@ final class AsusUpdatePackage
         }if($fields===null)throw new RuntimeException('invalid_package');sort($bootstrap);sort($helpers);if($bootstrap!==[]&&$bootstrap!==$helpers)throw new RuntimeException('invalid_package');return $fields;
     }
     public static function nativeControl(string $path):array{return self::control($path,'native');}
+    public static function signedRestoreControls(string $path,string $family,string $version,?array &$luaConffiles=null):array
+    {
+        $scripts=null;$proofs=[];$fields=self::control($path,$family,$scripts,$luaConffiles,$proofs);
+        if(($fields['Package']??null)!=='nfqws2-asus'||($fields['Version']??null)!==$version||
+            ($fields['Architecture']??null)!==($family==='armv7'?'all':$family))throw new RuntimeException('invalid_package');
+        return $proofs;
+    }
     public static function inspect(string $path,array $candidate,string $status,string $abi,string $machine,?string $opt=null,int $owner=0): array
     {
         $family=$candidate['package']['family']??null;
@@ -133,15 +146,70 @@ final class AsusUpdatePackage
     /** The caller has already verified this private candidate's signature/hash. */
     public static function stockDefaults(string $package,string $opt,int $owner):array
     {return self::recoveryPayload($package,$opt,$owner,true);}
-    /** Compare archive members as bytes, without extracting any archive paths. */
-    private static function recoveryPayload(string $package,string $opt,int $owner,bool $defaultsOnly=false,array $mutableLua=[]): array
+    /** A locally captured opkg archive uses the capture owner's numeric UID. */
+    public static function manualRestoreDefaults(string $package,string $opt,int $owner):array
+    {return self::recoveryPayload($package,$opt,$owner,true,[],false,true);}
+    /** The staged manual-restore request already binds both archive digests. */
+    public static function manualRestorePayload(string $package,string $opt,int $owner):array
     {
-        $parent=dirname($package);AsusUpdateStore::noLinks($parent);$s=@lstat($parent);$free=@disk_free_space($parent);
+        $files=self::recoveryPayload($package,$opt,$owner,false,[],true,true);
+        $marker=$files['share/nfqws2-asus/manual-restore-protocol']??null;
+        if($marker!==['mode'=>0644,'size'=>2,'sha256'=>hash('sha256',"1\n")]||
+            !isset($files['share/nfqws-asus-web/update-manual-restore-guard.php']))throw new RuntimeException('rollback_target_unsupported');
+        return $files;
+    }
+
+    private static function sameRecoveryScratch(string $path,array $opened): bool
+    {
+        clearstatcache(true,$path);$named=@lstat($path);
+        return $named&&$named['dev']===$opened['dev']&&$named['ino']===$opened['ino']&&
+            $named['uid']===$opened['uid']&&($named['mode']&0177777)===0100600&&$named['nlink']===1;
+    }
+
+    /** Keep decompression scratch on Entware without adding to sealed archives. */
+    private static function recoveryScratch(string $opt,int $owner,int $minimumBytes): array
+    {
+        AsusUpdateStore::noLinks($opt);clearstatcache(true,$opt);$volume=@lstat($opt);
+        if(!$volume||($volume['mode']&0170000)!==0040000)
+            throw new RuntimeException('invalid_state');
+        $directory=null;
+        foreach([$opt.'/var/lib/nfqws2-asus/updates'=>true,$opt.'/tmp'=>false,$opt=>false] as $path=>$private){
+            try{AsusUpdateStore::noLinks($path);}catch(RuntimeException){continue;}
+            clearstatcache(true,$path);$named=@lstat($path);
+            if($named&&($named['mode']&0170000)===0040000&&$named['uid']===$owner&&$named['dev']===$volume['dev']&&
+                ($named['mode']&0022)===0&&(!$private||($named['mode']&0777)===0700)){
+                $directory=$path;break;
+            }
+        }
+        if($directory===null)throw new RuntimeException('invalid_state');
+        $free=@disk_free_space($directory);
+        if($free===false||$free<$minimumBytes)throw new RuntimeException('insufficient_space');
+        $path=$directory.'/.nfqws2-update-'.bin2hex(random_bytes(16));$mask=umask(0077);
+        try{$out=@fopen($path,'xb');}finally{umask($mask);}
+        if(!$out)throw new RuntimeException('invalid_state');
+        $opened=fstat($out);$data=null;
+        try{
+            if(!$opened||$opened['uid']!==$owner||!self::sameRecoveryScratch($path,$opened))
+                throw new RuntimeException('invalid_state');
+            // gzopen leaves the read cursor untouched until the first gzread.
+            // Both handles retain the inode after unlink, including on process exit.
+            $data=@gzopen($path,'rb');
+            if(!$data||!self::sameRecoveryScratch($path,$opened)||!@unlink($path))
+                throw new RuntimeException('invalid_state');
+            return [$out,$data];
+        }catch(Throwable $error){
+            if($opened&&self::sameRecoveryScratch($path,$opened))@unlink($path);
+            if(is_resource($data))gzclose($data);
+            fclose($out);throw $error;
+        }
+    }
+
+    /** Compare archive members as bytes, without extracting any archive paths. */
+    private static function recoveryPayload(string $package,string $opt,int $owner,bool $defaultsOnly=false,array $mutableLua=[],bool $inventory=false,bool $localArchive=false): array
+    {
+        $parent=dirname($package);AsusUpdateStore::noLinks($parent);$s=@lstat($parent);
         if(!$s||($s['mode']&0170000)!==0040000||$s['uid']!==$owner||($s['mode']&0777)!==0700)throw new RuntimeException('invalid_state');
-        if($free===false||$free<filesize($package)+16777216)throw new RuntimeException('insufficient_space');
-        // The unique operation directory and work lease own this fixed scratch
-        // name, so journal rotation can reclaim it after a killed verifier.
-        $temporary=$parent.'/recovery-data.gz';$out=@fopen($temporary,'xb');if(!$out)throw new RuntimeException('invalid_state');chmod($temporary,0600);$outer=null;$data=null;
+        [$out,$data]=self::recoveryScratch($opt,$owner,filesize($package)+16777216);$outer=null;
         try{
             $outer=@gzopen($package,'rb');if(!$outer)throw new RuntimeException('invalid_package');$found=false;
             for($i=0;$i<8;$i++){$h=self::header(self::gzRead($outer,512));if($h===null)break;$size=$h['size'];if($size>33554432)throw new RuntimeException('invalid_package');
@@ -149,16 +217,19 @@ final class AsusUpdatePackage
                 if($h['name']==='data.tar.gz'){$found=true;break;}if($size%512)self::gzRead($outer,512-$size%512);
             }
             if(!$found||!fflush($out))throw new RuntimeException('invalid_package');fclose($out);$out=null;gzclose($outer);$outer=null;
-            $data=@gzopen($temporary,'rb');if(!$data)throw new RuntimeException('invalid_package');$seen=[];$total=0;$files=0;$defaults=[];$luaProof=[];$factories=[];
+            $seen=[];$total=0;$files=0;$defaults=[];$luaProof=[];$factories=[];$payload=[];
             foreach($mutableLua as $name=>$_)$factories['opt/share/nfqws2-asus/factory/lua/'.substr($name,strlen('opt/etc/nfqws2/lua/'))]=$name;
             for($count=0;$count<8192;$count++){
                 $h=self::gzRead($data,512);if($h===str_repeat("\0",512)){
                     if($files===0&&!$defaultsOnly)throw new RuntimeException('invalid_package');
                     foreach($factories as $factory=>$active)if(!isset($luaProof[$factory],$luaProof[$active])||$luaProof[$factory]!==$luaProof[$active])throw new RuntimeException('invalid_package');
+                    if($inventory){ksort($payload,SORT_STRING);return $payload;}
                     ksort($defaults);return $defaults;
                 }
                 $size=trim(substr($h,124,12)," \0");$sum=trim(substr($h,148,8)," \0");$mode=trim(substr($h,100,8)," \0");$uid=trim(substr($h,108,8)," \0");
-                if(!preg_match('/^[0-7]{1,11}$/D',$size)||!preg_match('/^[0-7]{1,7}$/D',$sum)||!preg_match('/^[0-7]{1,7}$/D',$mode)||!preg_match('/^0+$/D',$uid)||octdec($size)>16777216||octdec($mode)>0777||array_sum(unpack('C*',substr_replace($h,str_repeat(' ',8),148,8)))!==octdec($sum))throw new RuntimeException('invalid_package');
+                $validOwner=preg_match('/^0+$/D',$uid)===1||
+                    $localArchive&&preg_match('/^[0-7]{1,7}$/D',$uid)===1&&octdec($uid)===$owner;
+                if(!preg_match('/^[0-7]{1,11}$/D',$size)||!preg_match('/^[0-7]{1,7}$/D',$sum)||!preg_match('/^[0-7]{1,7}$/D',$mode)||!$validOwner||octdec($size)>16777216||octdec($mode)>0777||array_sum(unpack('C*',substr_replace($h,str_repeat(' ',8),148,8)))!==octdec($sum))throw new RuntimeException('invalid_package');
                 $name=rtrim(substr($h,0,100),"\0");$prefix=rtrim(substr($h,345,155),"\0");if($prefix!=='')$name=$prefix.'/'.$name;if(str_starts_with($name,'./'))$name=substr($name,2);
                 // USTAR serializes directory names with a trailing slash.
                 // Strip exactly that suffix; doubled separators stay invalid.
@@ -167,6 +238,7 @@ final class AsusUpdatePackage
                 $size=(int)octdec($size);$total+=$size;if($total>134217728)throw new RuntimeException('invalid_package');
                 if($h[156]==='5'){if($size!==0)throw new RuntimeException('invalid_package');continue;}
                 $files++;$hash=hash_init('sha256');for($left=$size;$left>0;){$chunk=self::gzRead($data,min(16384,$left));hash_update($hash,$chunk);$left-=strlen($chunk);}if($size%512)self::gzRead($data,512-$size%512);$digest=hash_final($hash);
+                if($inventory){$payload[substr($name,4)]=['mode'=>(int)octdec($mode),'size'=>$size,'sha256'=>$digest];continue;}
                 if($defaultsOnly){
                     $target=null;
                     if($name==='opt/etc/nfqws2/nfqws2.conf.notactive')$target='etc/nfqws2/nfqws2.conf';
@@ -190,7 +262,7 @@ final class AsusUpdatePackage
                 if(!$installed||($installed['mode']&0170000)!==0100000||$installed['uid']!==$owner||$installed['nlink']!==1||($installed['mode']&07777)!==octdec($mode)||$installed['size']!==$size||!hash_equals($digest,hash_file('sha256',$path)))throw new RuntimeException('recovery_required');
             }
             throw new RuntimeException('invalid_package');
-        }finally{if(is_resource($out))fclose($out);if(is_resource($outer))gzclose($outer);if(is_resource($data))gzclose($data);@unlink($temporary);}
+        }finally{if(is_resource($out))fclose($out);if(is_resource($outer))gzclose($outer);gzclose($data);}
     }
     public static function space(int|float $free,int $ipk,int $snapshot,int $runtime): bool
     {if(min($free,$ipk,$snapshot,$runtime)<0||$free<$ipk+$snapshot+$runtime+16777216)throw new RuntimeException('insufficient_space');return true;}

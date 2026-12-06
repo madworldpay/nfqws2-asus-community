@@ -28,12 +28,30 @@ final class NfqwsOpenWrtInstallTrust
     public static function refreshBuild107Apply(AsusUpdateStore $local,array $installed):void
     {
         if(($installed['build']??null)!==107||!in_array($installed['version']??null,['1.3.2-107','1.3.2-r107'],true))return;
-        foreach(NFQWS_NATIVE_INSTALL_BUILD107_APPLY as $name=>[$sha,$replacement]){
+        self::replaceKnown($local, NFQWS_NATIVE_INSTALL_BUILD107_APPLY);
+    }
+
+    public static function prepareBuild111BoundedApk(AsusUpdateStore $local, array $plan, string $key, string $schema, string $discovery): bool
+    {
+        if (($plan['firmware']['format'] ?? null) !== 'apk' || ($plan['installed']['build'] ?? null) !== 111
+            || ($plan['installed']['version'] ?? null) !== '1.3.2-r111') return false;
+        $dependencies = $plan['record']['depends'] ?? null;
+        if (NfqwsOpenWrtUpdatePackage::dependencyNames('apk', $dependencies) === $dependencies) return false;
+
+        self::stage($local, $key, $schema, $discovery);
+        if (!self::replaceKnown($local, NFQWS_NATIVE_INSTALL_BUILD111_PREPARE)) throw new RuntimeException('invalid_state');
+        return true;
+    }
+
+    private static function replaceKnown(AsusUpdateStore $local, array $overrides): bool
+    {
+        foreach($overrides as $name=>[$sha,$replacement]){
             $source=$local->readFile('coordinator/app/'.$name);
-            if($source===null||!hash_equals($sha,hash('sha256',$source)))return;
+            if($source===null||!hash_equals($sha,hash('sha256',$source)))return false;
         }
-        foreach(NFQWS_NATIVE_INSTALL_BUILD107_APPLY as $name=>[$sha,$replacement]){
+        foreach($overrides as $name=>[$sha,$replacement]){
             $local->writeFile('coordinator/app/'.$name,$replacement);
         }
+        return true;
     }
 }
