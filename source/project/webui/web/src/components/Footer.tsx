@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 import GitHubIcon from '@mui/icons-material/GitHub';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
@@ -29,7 +30,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { useStatus } from '@/hooks/useStatus';
 import { useTranslation } from '@/hooks/useTranslation';
 
-export const Footer = () => {
+export const Footer = ({ sidebarSlot }: { sidebarSlot?: HTMLDivElement | null } = {}) => {
   const { auth } = useAppStore();
   const { anonym, csrfToken, authenticated, platform } = useStatus();
   const { t, langcode, setLanguage } = useTranslation();
@@ -37,10 +38,10 @@ export const Footer = () => {
 
   const [mtprotoOpen, setMtprotoOpen] = useState(false);
   const [collapsedByLayout, setCollapsedByLayout] = useState(() => {
-    let desktop = false;
+    let desktop = true;
     let mobile = true;
     try {
-      desktop = localStorage.getItem('nfqws2-footer-collapsed') === '1';
+      desktop = localStorage.getItem('nfqws2-footer-collapsed') !== '0';
       const savedMobile = localStorage.getItem(
         'nfqws2-footer-collapsed-mobile',
       );
@@ -67,8 +68,31 @@ export const Footer = () => {
     }
   };
 
+  const proxyButton = (
+    <Button
+      size="small"
+      startIcon={<TelegramIcon />}
+      onClick={() => setMtprotoOpen(true)}
+      sx={sidebarSlot ? {
+        justifyContent: 'flex-start', color: 'text.secondary', fontSize: 14,
+        minHeight: 40, px: 1.5, borderRadius: 2,
+        '& .MuiButton-startIcon': { ml: 0, mr: 0.75 },
+        '& .MuiButton-startIcon svg': { fontSize: 18 },
+      } : undefined}
+    >
+      {t(sidebarSlot ? 'mtproto.sidebar_button' : 'mtproto.button')}
+    </Button>
+  );
+
   return (
     <>
+      {sidebarSlot && createPortal(
+        <Stack>
+          {proxyButton}
+          <SupportProjectMenu inSidebar />
+        </Stack>,
+        sidebarSlot,
+      )}
       {mtprotoOpen && (
         <MtprotoInstallDialog
           onClose={() => setMtprotoOpen(false)}
@@ -112,13 +136,7 @@ export const Footer = () => {
               lineHeight: '28px',
             }}
           >
-            <Button
-              size="small"
-              startIcon={<TelegramIcon />}
-              onClick={() => setMtprotoOpen(true)}
-            >
-              {t('mtproto.button')}
-            </Button>
+            {!sidebarSlot && proxyButton}
             <Stack
               direction="row"
               spacing={2}
@@ -146,7 +164,7 @@ export const Footer = () => {
                 <GitHubIcon sx={{ fontSize: '1.2em' }} />
                 {t('community.releases')}
               </Link>
-              <SupportProjectMenu />
+              {!sidebarSlot && <SupportProjectMenu />}
             </Stack>
 
             <Stack

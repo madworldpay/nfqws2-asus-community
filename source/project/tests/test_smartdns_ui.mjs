@@ -16,7 +16,7 @@ try {
  const t=(key)=>key.split('.').reduce((v,k)=>v?.[k],ru)||key;
  export const profile=()=>({...emptyProfile(),upstreams:[{...newUpstream('main'),address:'9.9.9.9',tls_name:'dns.quad9.net',default:true,domains:[{name:'image.tmdb.org',include_subdomains:false}]}]});
  export function form(disabled=false){return renderToStaticMarkup(h(TranslationContext.Provider,{value:{t}},h(SmartDnsProfileForm,{value:profile(),onChange(){},disabled,errors:{'upstreams.0.tls_name':'FIELD_ERROR'}})));}
- export function preview(){return renderToStaticMarkup(h(TranslationContext.Provider,{value:{t}},h(SmartDnsPreview,{profile:profile(),preview:{groups:[],overlaps:[],config:'<script>PRIVATE_CANARY()</script>'},onApply(){},disabled:true})));}
+ export function preview(){return renderToStaticMarkup(h(TranslationContext.Provider,{value:{t}},h(SmartDnsPreview,{profile:profile(),preview:{groups:[],overlaps:[],checks:[],config:'<script>PRIVATE_CANARY()</script>'},onApply(){},disabled:true})));}
  `},bundle:true,platform:'node',format:'cjs',outfile:out,jsx:'automatic',logLevel:'silent',tsconfig:fileURLToPath(new URL('../webui/web/tsconfig.app.json',import.meta.url))});
  const m=await import(out);const form=m.form();
  for (const [state,routing,expected] of [

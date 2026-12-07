@@ -12,7 +12,7 @@ class DpiLoadPolicyTests(unittest.TestCase):
 $shim= <<<'PHP'
 namespace LoadLaunchFixture;
 use \RuntimeException;use \Throwable;
-class NfqwsPlatform{static function native(){return false;}static function translate($p){return $p==='/opt/var/lib/nfqws2-asus/dpi-detector'?$GLOBALS['launch_base'].'/state':$p;}}
+class NfqwsPlatform{static function native(){return false;}static function busybox(){return '/opt/bin/busybox';}static function translate($p){return $p==='/opt/var/lib/nfqws2-asus/dpi-detector'?$GLOBALS['launch_base'].'/state':$p;}}
 class AsusDpiStore{function status(){return ['active'=>['id'=>str_repeat('a',32),'kind'=>'run']];}function readOptions($id){return ['config'=>['MAX_CONCURRENT'=>$GLOBALS['launch_pool']],'limits'=>['total_seconds'=>600]];}}
 class AsusDpiLoadPolicy{static function runtime($o){return \AsusDpiLoadPolicy::plan($o['config']['MAX_CONCURRENT'],4,$GLOBALS['launch_memory'],$GLOBALS['launch_fd']);}static function plan(...$a){return \AsusDpiLoadPolicy::plan(...$a);}}
 function file_get_contents($p,...$a){return $p==='/proc/self/status'?"Uid:\t0\t0\t0\t0\nCapInh:\t00000000\nCapAmb:\t00000000\n":\file_get_contents($p,...$a);}

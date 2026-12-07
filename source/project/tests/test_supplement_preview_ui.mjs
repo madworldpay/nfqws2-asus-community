@@ -100,22 +100,30 @@ test('RU/EN view renders literal additions and file names, and exposes no Apply 
  language='en';ui.render();assert.match(nodes.get('supplement-note').textContent,/saving and downloading.*not yet available/i);assert.equal(nodes.get('supplement-submit').textContent,'See changes');
  assert.equal(nodes.get('supplement-rules').innerHTML,undefined);assert.deepEqual([...nodes].filter(([id,n])=>id.startsWith('supplement-')&&n.listeners.has('click')).map(([id])=>id).sort(),['supplement-open','supplement-submit']);
 });
-test('Actual picker wires the existing same-origin API, drops preview on busy state/auth expiry/pagehide and has accessible HTML controls',async()=>{
- const previous=Object.fromEntries(['document','window','fetch','sessionStorage'].map(k=>[k,globalThis[k]]));const {document,nodes}=dom(),events=new Map(),calls=[];let state={active:false,job:job(),detector:{installed:true},error:null},denyPreview=false;
- globalThis.document=document;globalThis.window={addEventListener:(k,v)=>events.set(k,v)};globalThis.sessionStorage={getItem:()=>null,setItem(){},removeItem(){}};
- globalThis.fetch=async(url,options)=>{assert.equal(url,'/index.php');assert.equal(options.credentials,'same-origin');const x=Object.fromEntries(options.body);calls.push(x);
-  if(denyPreview&&x.cmd==='importsupplementpreview')return {ok:false,status:401,json:async()=>({error:'auth'})};
-  const v=x.cmd==='status'?{csrf_token:'test-session'}:x.cmd==='pickerstatus'?state:x.cmd==='importsupplementstate'?saved():proposal();return {ok:true,status:200,json:async()=>structuredClone(v)};};
- const tick=()=>new Promise(r=>setImmediate(r)),fire=async(id,t='click')=>{await nodes.get(id)?.listeners.get(t)?.();await tick();};
- try{await import('../webui/web/public/strategy-picker/picker.js?supplement-new-test');await tick();await tick();
-  assert.equal(typeof nodes.get('supplement-open')?.listeners.get('click'),'function','picker must wire the explicit supplement action');
-  await fire('supplement-open');nodes.get('supplement-domains').value='example.com';await fire('supplement-submit');
-  assert.equal(calls.filter(x=>x.cmd==='importsupplementpreview').length,1);assert.ok(calls.filter(x=>x.cmd.startsWith('importsupplement')).every(x=>x.csrf_token==='test-session'));
-  assert.equal(nodes.get('supplement-output').hidden,false);state={...state,active:true};await fire('refresh');assert.equal(nodes.get('supplement-output').hidden,true);
-  state={...state,active:false};await fire('refresh');await fire('supplement-open');denyPreview=true;await fire('supplement-submit');
-  assert.equal(nodes.get('supplement-section').hidden,true);assert.equal(nodes.get('supplement-output').hidden,true);
-  assert.equal(calls.filter(x=>x.cmd==='importsupplementpreview').length,2,'401 must not replay the preview');events.get('pagehide')();
-  assert.ok(calls.every(x=>['status','pickerstatus','importsupplementstate','importsupplementpreview'].includes(x.cmd)));
-  const html=readFileSync(new URL('../webui/web/public/strategy-picker/index.html',import.meta.url),'utf8');assert.match(html,/for="supplement-domains"/);assert.match(html,/id="supplement-error" role="alert"/);assert.match(html,/id="supplement-output"[^>]*aria-live="polite"/);
- }finally{events.get('pagehide')?.();for(const [k,v]of Object.entries(previous)){if(v===undefined)delete globalThis[k];else globalThis[k]=v;}}
+test('The picker omits the removed supplement controls and issues no supplement request',async()=>{
+ const previous=Object.fromEntries(['document','window','fetch','sessionStorage'].map(k=>[k,globalThis[k]]));
+ const {document,nodes}=dom(),events=new Map(),calls=[];
+ globalThis.document=document;
+ globalThis.window={addEventListener:(key,value)=>events.set(key,value)};
+ globalThis.sessionStorage={getItem:()=>null,setItem(){},removeItem(){}};
+ globalThis.fetch=async(url,options)=>{
+  assert.equal(url,'/index.php');assert.equal(options.credentials,'same-origin');
+  const request=Object.fromEntries(options.body);calls.push(request);
+  return {ok:true,status:200,json:async()=>request.cmd==='status'?{csrf_token:'test-session'}:
+    {active:false,job:job(),detector:{installed:true},error:null}};
+ };
+ try {
+  await import('../webui/web/public/strategy-picker/picker.js?supplement-removed-test');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(nodes.get('supplement-open')?.listeners.has('click')??false,false);
+  const html=readFileSync(new URL('../webui/web/public/strategy-picker/index.html',import.meta.url),'utf8');
+  assert.doesNotMatch(html,/id="supplement-(?:open|submit|domains|output)"/);
+  assert.ok(calls.some(request=>request.cmd==='pickerstatus'));
+  assert.ok(calls.every(request=>!request.cmd.startsWith('importsupplement')));
+ } finally {
+  events.get('pagehide')?.();
+  for(const [key,value]of Object.entries(previous)){
+   if(value===undefined)delete globalThis[key];else globalThis[key]=value;
+  }
+ }
 });

@@ -2,6 +2,7 @@
 import argparse
 import base64
 import fcntl
+import gzip
 import hashlib
 import io
 import json
@@ -11,42 +12,132 @@ import re
 import secrets
 import stat
 import subprocess
-import tarfile
 import zlib
 
 from common import MAX_PACKAGE, PACKAGE_RE, QUOTA, VERSION_RE, current_version, decode, directory, read_regular
 
 
-def _control(raw):
+# Keep the signed IPK envelope and bounds in step with AsusUpdatePackage.
+BLOCK_SIZE = 512
+OUTER_PAYLOAD_MAX = 128 * 1024 * 1024
+CONTROL_COMPRESSED_MAX = 2 * 1024 * 1024
+CONTROL_EXPANDED_MAX = 4 * 1024 * 1024
+CONTROL_FIELDS_MAX = 16 * 1024
+MAINTAINER_FILE_MAX = 128 * 1024
+MIGRATION_HELPER_MAX = 1024 * 1024
+MAINTAINER_SCRIPTS = {'preinst', 'postinst', 'prerm', 'postrm'}
+MIGRATION_HELPERS = {
+    'aarch64-3.10': {'busybox-migration-aarch64-3.10'},
+    'armv7': {'busybox-migration-armv7-2.6', 'busybox-migration-armv7-3.2'},
+}
+
+
+def _read_exact(stream, size):
+    data = stream.read(size)
+    if len(data) != size:
+        raise ValueError('invalid_release')
+    return data
+
+
+def _octal(raw, digits):
+    value = raw.strip(b' \0')
+    if not 1 <= len(value) <= digits or not re.fullmatch(rb'[0-7]+', value):
+        raise ValueError('invalid_release')
+    return int(value, 8)
+
+
+def _tar_records(stream, limits, payload_max, skip=()):
+    records = {}
+    total = 0
+    while True:
+        header = _read_exact(stream, BLOCK_SIZE)
+        if not header.strip(b'\0'):
+            # Read through gzip EOF to check the trailer. Tar padding must be zero.
+            # Charge padding against the same payload budget before reading it all.
+            while padding := stream.read(16384):
+                total += len(padding)
+                if total > payload_max or padding.strip(b'\0'):
+                    raise ValueError('invalid_release')
+            return records
+        name = header[:100].rstrip(b'\0').removeprefix(b'./')
+        size = _octal(header[124:136], 11)
+        checksum = sum(header[:148]) + 8 * ord(' ') + sum(header[156:])
+        if (header[156:157] not in (b'\0', b'0') or header[345:500].strip(b'\0')
+                or not re.fullmatch(rb'[A-Za-z0-9.-]+', name)
+                or checksum != _octal(header[148:156], 7)):
+            raise ValueError('invalid_release')
+        name = name.decode('ascii')
+        if name in records or name not in limits or size > limits[name] or total + size > payload_max:
+            raise ValueError('invalid_release')
+        total += size
+        data = None
+        if name in skip:
+            for offset in range(0, size, 16384):
+                _read_exact(stream, min(16384, size - offset))
+        else:
+            data = _read_exact(stream, size)
+        _read_exact(stream, -size % BLOCK_SIZE)
+        records[name] = (data, header[100:108])
+
+
+def _control_fields(raw):
+    if b'\0' in raw:
+        raise ValueError('invalid_release')
+    fields = {}
+    key = None
+    for line in raw.decode().rstrip('\n').split('\n'):
+        if line.startswith((' ', '\t')) and key is not None:
+            fields[key] += ' ' + line.strip(' \t\n\r\v')
+            continue
+        field = re.fullmatch(r'([A-Za-z][A-Za-z0-9-]*):[ \t]*(.*)', line)
+        if not field or field[1] in fields:
+            raise ValueError('invalid_release')
+        key = field[1]
+        fields[key] = field[2]
+    return fields
+
+
+def _control(raw, family):
     try:
-        with tarfile.open(fileobj=io.BytesIO(raw), mode='r|*') as outer:
-            for member in outer:
-                if member.name.removeprefix('./') == 'control.tar.gz':
-                    if not member.isfile() or member.size > 262144:
-                        raise ValueError()
-                    compressed = outer.extractfile(member).read(262145)
-                    decoder = zlib.decompressobj(31)
-                    expanded = decoder.decompress(compressed, 262145)
-                    if len(expanded) > 262144 or not decoder.eof:
-                        raise ValueError()
-                    with tarfile.open(fileobj=io.BytesIO(expanded)) as archive:
-                        item = archive.getmember('./control') if './control' in archive.getnames() else archive.getmember('control')
-                        if not item.isfile() or item.size > 16384:
-                            raise ValueError()
-                        fields = {}
-                        for line in archive.extractfile(item).read(16385).decode().splitlines():
-                            if line.startswith((' ', '\t')) or not line:
-                                continue
-                            key, value = line.split(':', 1)
-                            if key in fields:
-                                raise ValueError()
-                            fields[key] = value.strip()
-                        return fields
-                if member.name.removeprefix('./') != 'debian-binary' or member.size > 32:
-                    raise ValueError()
-    except (ValueError, OSError, tarfile.TarError, UnicodeError, KeyError):
-        pass
-    raise ValueError('invalid_release')
+        if not 1 <= len(raw) <= MAX_PACKAGE:
+            raise ValueError('invalid_release')
+        outer_limits = {'control.tar.gz': CONTROL_COMPRESSED_MAX,
+                        'data.tar.gz': OUTER_PAYLOAD_MAX, 'debian-binary': 4}
+        source = io.BytesIO(raw)
+        stream = gzip.GzipFile(fileobj=source, mode='rb') if raw.startswith(b'\x1f\x8b') else source
+        with stream:
+            outer = _tar_records(stream, outer_limits, OUTER_PAYLOAD_MAX, skip={'data.tar.gz'})
+        if outer.keys() != outer_limits.keys() or outer['debian-binary'][0] != b'2.0\n':
+            raise ValueError('invalid_release')
+        decoder = zlib.decompressobj(31)
+        expanded = decoder.decompress(outer['control.tar.gz'][0], CONTROL_EXPANDED_MAX + 1)
+        if len(expanded) > CONTROL_EXPANDED_MAX or not decoder.eof or decoder.unused_data:
+            raise ValueError('invalid_release')
+        helpers = MIGRATION_HELPERS[family]
+        inner_limits = dict.fromkeys(MAINTAINER_SCRIPTS | {'conffiles'}, MAINTAINER_FILE_MAX)
+        inner_limits.update(dict.fromkeys(helpers, MIGRATION_HELPER_MAX))
+        inner_limits['control'] = CONTROL_FIELDS_MAX
+        inner = _tar_records(io.BytesIO(expanded), inner_limits, CONTROL_EXPANDED_MAX)
+        bundled = inner.keys() & helpers
+        if bundled and bundled != helpers:
+            raise ValueError('invalid_release')
+        elf_class, elf_machine = (1, 40) if family == 'armv7' else (2, 183)
+        for helper in bundled:
+            data, mode = inner[helper]
+            if (len(data) < 20 or data[:6] != b'\x7fELF' + bytes((elf_class, 1))
+                    or int.from_bytes(data[18:20], 'little') != elf_machine or _octal(mode, 7) != 0o755):
+                raise ValueError('invalid_release')
+        for script in inner.keys() & MAINTAINER_SCRIPTS:
+            _octal(inner[script][1], 7)
+        conffiles = inner.get('conffiles', (b'', None))[0].split()
+        mutable_lua = [path for path in conffiles if path.startswith(b'/opt/etc/nfqws2/lua/')]
+        if (len(mutable_lua) > 512 or len(set(mutable_lua)) != len(mutable_lua)
+                or any(not re.fullmatch(rb'/opt/etc/nfqws2/lua/[A-Za-z0-9_.-]{1,124}\.lua', path)
+                       for path in mutable_lua)):
+            raise ValueError('invalid_release')
+        return _control_fields(inner['control'][0])
+    except (ValueError, OSError, EOFError, zlib.error, KeyError):
+        raise ValueError('invalid_release') from None
 
 
 def _source(source):
@@ -76,7 +167,7 @@ def _source(source):
             raw = read_regular(source/package['filename'], MAX_PACKAGE, owner)
             if len(raw) != package['size'] or hashlib.sha256(raw).hexdigest() != package['sha256']:
                 raise ValueError()
-            control = _control(raw)
+            control = _control(raw, family)
             if (control.get('Package') != 'nfqws2-asus' or control.get('Version') != value['package_version']
                     or control.get('Architecture') != ('all' if family == 'armv7' else family)):
                 raise ValueError()

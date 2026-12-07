@@ -77,7 +77,7 @@ try {
   for(const lang of ['ru','en']) {
     const locale=JSON.parse(await readFile(join(web,`src/translations/${lang}.json`),'utf8'));
     const pack=locale.package_update;
-    const recover=lang==='ru'?'Обновить сессию':'Refresh session';
+    const recover=pack.recover;
     const run=async(name,extra,test)=>{
       if(process.env.NFQWS_UPDATE_SESSION_CASE_FILTER&&!name.includes(process.env.NFQWS_UPDATE_SESSION_CASE_FILTER))return;
       const f={version:installed,token:'nonce-a',anonym:false,session:'valid',overview:{check:available,operation:null},...extra,calls:[],held:[]};
@@ -117,7 +117,9 @@ try {
       assert.equal(count(f,'packageupdateprepare')+count(f,'packageupdateapply'),0);
     });
     for(const state of ['available','failed'])await run(`background-keeps-${state}-result`,{overview:{check:state==='available'?available:{...current,state:'failed',code:'pending_packages'},operation:null}},async(p,f)=>{
-      await open(p);const before=await p.getByRole('dialog').textContent();
+      await open(p);
+      if(state==='available')await p.getByText(pack.changes_partial,{exact:true}).waitFor();
+      const before=await p.getByRole('dialog').textContent();
       const height=(await p.getByRole('dialog').boundingBox()).height;
       f.checking=true;await p.clock.fastForward(300001);await settle(p);
       assert.ok((await p.getByRole('dialog').textContent()).includes(state==='available'?pack.available.replace('{{version}}','1.3.2-asus6 — Build 83'):pack.pending_packages),'background checking retains its last settled result');

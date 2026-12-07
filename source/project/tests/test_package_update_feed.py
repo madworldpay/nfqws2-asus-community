@@ -1,11 +1,13 @@
 import base64
 import contextlib
+import gzip
 import hashlib
 import importlib.util
 import io
 import json
 import os
 from pathlib import Path
+import random
 import subprocess
 import sys
 import tarfile
@@ -31,6 +33,109 @@ def load(name):
 
 
 feed, publisher = load('server'), load('publish')
+
+
+def tar_bytes(entries):
+    result = io.BytesIO()
+    with tarfile.open(fileobj=result, mode='w', format=tarfile.USTAR_FORMAT) as archive:
+        for name, raw, mode in entries:
+            info = tarfile.TarInfo(name)
+            info.mode = mode
+            info.size = len(raw)
+            archive.addfile(info, io.BytesIO(raw))
+    return result.getvalue()
+
+
+def ipk_bytes(control_archive, *, marker=b'2.0\n', extra=()):
+    data = gzip.compress(tar_bytes([]))
+    return gzip.compress(tar_bytes([('control.tar.gz', control_archive, 0o644),
+                                    ('data.tar.gz', data, 0o644),
+                                    ('debian-binary', marker, 0o644), *extra]))
+
+
+def package_control(control):
+    return ipk_bytes(gzip.compress(tar_bytes([('./control', control, 0o644)])))
+
+
+class PackageUpdateControlTests(unittest.TestCase):
+    manifest = b'Package: nfqws2-asus\nVersion: 1.3.2-asus6+b113\nArchitecture: all\n'
+
+    def inner(self, *files):
+        return tar_bytes([('./control', self.manifest, 0o644), *files])
+
+    def helper_bytes(self, seed, size=360 * 1024):
+        # An inert ELF header is enough for the IPK file-type validation.
+        prefix = b'\x7fELF\x01\x01' + bytes(12) + (40).to_bytes(2, 'little')
+        return prefix + random.Random(seed).randbytes(size)
+
+    def test_control_archive_with_realistic_arm_migration_helper_sizes(self):
+        raw = self.inner(('busybox-migration-armv7-2.6', self.helper_bytes(2), 0o755),
+                         ('busybox-migration-armv7-3.2', self.helper_bytes(3), 0o755),
+                         ('postinst', b'# fixture work\n' * 4096, 0o755))
+        compressed = gzip.compress(raw)
+        self.assertGreater(len(compressed), 262144)
+        self.assertGreater(len(raw), 262144)
+        self.assertEqual(publisher._control(ipk_bytes(compressed), 'armv7')['Architecture'], 'all')
+
+    def test_rejects_missing_duplicate_and_invalid_outer_members(self):
+        compressed = gzip.compress(self.inner())
+        data = gzip.compress(tar_bytes([]))
+        invalid = [gzip.compress(tar_bytes([('control.tar.gz', compressed, 0o644)])),
+                   ipk_bytes(compressed, marker=b'1.0\n'),
+                   ipk_bytes(compressed, extra=[('data.tar.gz', data, 0o644)]),
+                   ipk_bytes(compressed, extra=[('unlisted', b'', 0o644)]),
+                   ipk_bytes(compressed)[:-4]]
+        for package in invalid:
+            with self.subTest(length=len(package)), self.assertRaisesRegex(ValueError, 'invalid_release'):
+                publisher._control(package, 'armv7')
+
+    def test_rejects_nonregular_outer_metadata_member(self):
+        outer = io.BytesIO()
+        with tarfile.open(fileobj=outer, mode='w', format=tarfile.USTAR_FORMAT) as archive:
+            link = tarfile.TarInfo('control.tar.gz')
+            link.type = tarfile.SYMTYPE
+            link.linkname = 'fixture'
+            archive.addfile(link)
+        with self.assertRaisesRegex(ValueError, 'invalid_release'):
+            publisher._control(gzip.compress(outer.getvalue()), 'armv7')
+
+    def test_rejects_duplicate_members_and_malformed_control_fields(self):
+        for raw in [self.inner(('control', self.manifest, 0o644)),
+                    tar_bytes([('control', self.manifest + b'Package: nfqws2-asus\n', 0o644)]),
+                    tar_bytes([('control', self.manifest + b'Invalid Field: X\n', 0o644)]),
+                    tar_bytes([('control', self.manifest + b'Description: X\0Y\n', 0o644)])]:
+            with self.subTest(length=len(raw)), self.assertRaisesRegex(ValueError, 'invalid_release'):
+                publisher._control(ipk_bytes(gzip.compress(raw)), 'armv7')
+        fields = publisher._control(package_control(self.manifest + b'Description: First\n continued\n'), 'armv7')
+        self.assertEqual(fields['Description'], 'First continued')
+
+    def test_rejects_over_limit_and_incomplete_control_archives(self):
+        inner = self.inner()
+        allowed_members = [('busybox-migration-armv7-2.6', self.helper_bytes(2, 960 * 1024), 0o755),
+                           ('busybox-migration-armv7-3.2', self.helper_bytes(3, 960 * 1024), 0o755),
+                           ('preinst', random.Random(4).randbytes(128 * 1024), 0o755),
+                           ('postinst', random.Random(5).randbytes(128 * 1024), 0o755)]
+        over_compressed = gzip.compress(self.inner(*allowed_members))
+        self.assertGreater(len(over_compressed), 2 * 1024 * 1024)
+        over_expanded = gzip.compress(inner + b'\0' * (4 * 1024 * 1024))
+        self.assertLess(len(over_expanded), 2 * 1024 * 1024)
+        for compressed in [over_compressed, over_expanded,
+                           gzip.compress(self.inner(('postinst', b'\0' * (128 * 1024 + 1), 0o755))),
+                           gzip.compress(inner)[:-1]]:
+            with self.subTest(length=len(compressed)), self.assertRaisesRegex(ValueError, 'invalid_release'):
+                publisher._control(ipk_bytes(compressed), 'armv7')
+
+    def test_rejects_incomplete_or_wrong_architecture_helpers(self):
+        first = 'busybox-migration-armv7-2.6'
+        second = 'busybox-migration-armv7-3.2'
+        for files in [[(first, self.helper_bytes(2), 0o755)],
+                      [(first, self.helper_bytes(2), 0o644), (second, self.helper_bytes(3), 0o755)],
+                      [(first, self.helper_bytes(2)[:18] + b'\xb7\x00', 0o755),
+                       (second, self.helper_bytes(3), 0o755)],
+                      [(first, b'\0' * (1024 * 1024 + 1), 0o755),
+                       (second, self.helper_bytes(3), 0o755)]]:
+            with self.subTest(members=len(files)), self.assertRaisesRegex(ValueError, 'invalid_release'):
+                publisher._control(ipk_bytes(gzip.compress(self.inner(*files))), 'armv7')
 
 
 class PackageUpdateFeedTests(unittest.TestCase):
@@ -63,14 +168,8 @@ class PackageUpdateFeedTests(unittest.TestCase):
         packages = []
         for family in ['aarch64-3.10', 'armv7']:
             control = f'Package: nfqws2-asus\nVersion: {version}\nArchitecture: {"all" if family=="armv7" else family}\n'
-            inner = io.BytesIO()
-            with tarfile.open(fileobj=inner, mode='w:gz') as archive:
-                info = tarfile.TarInfo('./control');info.size = len(control)
-                archive.addfile(info, io.BytesIO(control.encode()))
             name = f'nfqws2-asus_{version}_{family}.ipk'
-            with tarfile.open(source/name, 'w:gz') as archive:
-                raw = inner.getvalue();info = tarfile.TarInfo('control.tar.gz');info.size = len(raw)
-                archive.addfile(info, io.BytesIO(raw))
+            (source/name).write_bytes(package_control(control.encode()))
             (source/name).chmod(0o644)
             raw = (source/name).read_bytes()
             packages.append({'family': family, 'filename': name, 'size': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()})
@@ -176,13 +275,7 @@ class PackageUpdateFeedTests(unittest.TestCase):
         source, value = self.release()
         package = value['packages'][0]
         control = b'Package: nfqws2-asus\nVersion: 1.3.1-asus6+b9\nArchitecture: aarch64-3.10\n'
-        inner = io.BytesIO()
-        with tarfile.open(fileobj=inner, mode='w:gz') as archive:
-            info = tarfile.TarInfo('./control');info.size = len(control)
-            archive.addfile(info, io.BytesIO(control))
-        with tarfile.open(source/package['filename'], 'w:gz') as archive:
-            raw = inner.getvalue();info = tarfile.TarInfo('control.tar.gz');info.size = len(raw)
-            archive.addfile(info, io.BytesIO(raw))
+        (source/package['filename']).write_bytes(package_control(control))
         raw = (source/package['filename']).read_bytes()
         package.update(size=len(raw), sha256=hashlib.sha256(raw).hexdigest())
         (source/'release.json').write_text(json.dumps(value))

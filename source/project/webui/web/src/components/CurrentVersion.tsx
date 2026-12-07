@@ -24,7 +24,6 @@ import {
   type RabbitBuildState,
 } from '@/components/RabbitBuildBadge';
 
-import { useAppearanceStore } from '@/store/useAppearanceStore';
 import { useAppStore } from '@/store/useAppStore';
 
 import { usePackageRollback } from '@/hooks/usePackageRollback';
@@ -55,9 +54,11 @@ function forgetUpdateResult() {
 export const CurrentVersion = ({
   sx,
   rabbitSlot,
+  badgeSlot,
 }: {
   sx?: SxProps;
   rabbitSlot?: HTMLDivElement | null;
+  badgeSlot?: HTMLDivElement | null;
 }) => {
   const {
     platform,
@@ -82,7 +83,6 @@ export const CurrentVersion = ({
   });
   const { refetch: refreshStatus } = API.status(true);
   const { auth } = useAppStore();
-  const { appearance } = useAppearanceStore();
   const compact = useMediaQuery('(max-width: 599.95px), (max-height: 600px)');
   const [refreshingSession, setRefreshingSession] = useState(false);
   const [sessionError, setSessionError] = useState<string>();
@@ -351,25 +351,26 @@ export const CurrentVersion = ({
         />
       </Tooltip>
     );
+  const versionBadge = packageVersion && badge(
+    keenetic
+      ? packageVersion.replace(/\+b(\d+)-(\d+)$/, ' — Build $1-$2')
+      : formatPackageVersion(packageVersion),
+    badges.core || badges.web || badges.build,
+  );
   return (
     <>
-      <Stack
-        direction="row"
-        spacing={0.7}
-        useFlexGap
-        flexWrap="wrap"
-        sx={{ fontSize: 14, lineHeight: 1, ...sx }}
-      >
-        {packageVersion &&
-          badge(
-            keenetic
-              ? packageVersion.replace(/\+b(\d+)-(\d+)$/, ' — Build $1-$2')
-              : formatPackageVersion(packageVersion),
-            badges.core || badges.web || badges.build,
-          )}
-      </Stack>
-      {appearance === 'rabbit' &&
-        !compact &&
+      {badgeSlot ? createPortal(versionBadge, badgeSlot) : (
+        <Stack
+          direction="row"
+          spacing={0.7}
+          useFlexGap
+          flexWrap="wrap"
+          sx={{ fontSize: 14, lineHeight: 1, ...sx }}
+        >
+          {versionBadge}
+        </Stack>
+      )}
+      {!compact &&
         rabbitSlot &&
         packageVersion &&
         rabbitState !== 'unknown' &&

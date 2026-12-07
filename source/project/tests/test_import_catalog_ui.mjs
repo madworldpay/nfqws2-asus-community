@@ -337,7 +337,11 @@ try {
   assert.equal(await local.getByRole('button',{name:/Original name/}).count(),1);
   assert.equal(magiskPack.entries.filter(entry=>entry.group==='presets').length,98);
   assert.equal(supplemental.entries.filter(entry=>entry.collection==='avatar').length,4);
-  assert.equal(await local.getByRole('button').count(),103);
+  const bundledPresets=localPack.entries.filter(entry=>entry.group==='presets' && entry.collection!=='zemidala');
+  const publicPresets=profiles.filter(entry=>entry.category==='global');
+  const expectedIds=[...bundledPresets.map(entry=>`library:${entry.id}`),...publicPresets.map(entry=>`cloud:${entry.id}`)];
+  assert.equal(new Set(expectedIds).size,expectedIds.length,'each bundled or Community preset has a distinct source ID');
+  assert.equal(await local.getByRole('button').count(),expectedIds.length,'the preset list renders every entry from its sources');
   const layout=await local.evaluate(el=>[el.scrollWidth,el.clientWidth,el.scrollHeight,el.clientHeight]);
   assert.ok(layout[0]<=layout[1]+1 && layout[2]>layout[3],JSON.stringify(layout));
   await page.getByRole('searchbox').fill('avatarDD');

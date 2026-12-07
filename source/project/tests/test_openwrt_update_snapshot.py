@@ -2,7 +2,6 @@
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import tempfile
 import unittest
@@ -37,7 +36,7 @@ class NativeUpdateSnapshotTests(unittest.TestCase):
         path.chmod(0o600)
         return path
 
-    def invoke(self, operation, watched='etc/nfqws2/nfqws2.conf', module=None):
+    def invoke(self, operation, watched='etc/nfqws2/nfqws2.conf'):
         code = '''require $argv[1]; $root=$argv[2];$backup=$argv[3];$owner=(int)$argv[4];$operation=$argv[5];
         try{
           if($operation==='reject'){
@@ -49,11 +48,14 @@ class NativeUpdateSnapshotTests(unittest.TestCase):
           }
           $state=NfqwsOpenWrtUpdateSnapshot::state($root,$owner);
           if($operation==='identity-reject'){
-            $template=reset($state['files']);$badFiles=['files'=>[],'bytes'=>0];
-            for($i=0;$i<4097;$i++){$r=$template;$r['size']=0;$r['sha256']=hash('sha256','');$badFiles['files']['etc/nfqws2/lists/item-'.$i]=$r;}
+            $template=reset($state['files']);$badJson=['files'=>[],'bytes'=>0];
+            $target=str_repeat('x',2048);
+            $link=['type'=>'link','target'=>$target,'uid'=>$owner,'gid'=>$template['gid'],'mode'=>0777,
+                   'size'=>strlen($target),'sha256'=>hash('sha256',$target),'stock'=>false];
+            for($i=0;$i<1024;$i++)$badJson['files']['etc/nfqws2/link-'.$i]=$link;
             $badBytes=['files'=>[],'bytes'=>67108865];
             for($i=0;$i<5;$i++){$r=$template;$r['size']=$i===4?1:16777216;$badBytes['files']['etc/nfqws2/blobs/item-'.$i]=$r;}
-            $errors=[];foreach(['files'=>$badFiles,'bytes'=>$badBytes]as $key=>$bad){try{
+            $errors=[];foreach(['json'=>$badJson,'bytes'=>$badBytes]as $key=>$bad){try{
               NfqwsOpenWrtUpdateSnapshot::verifyState($bad,$root,$owner);$errors[$key]='accepted';
             }catch(Throwable $e){$errors[$key]=$e->getMessage();}}
             echo json_encode(['errors'=>$errors,'unchanged'=>$state===NfqwsOpenWrtUpdateSnapshot::state($root,$owner)]);exit;
@@ -83,7 +85,7 @@ class NativeUpdateSnapshotTests(unittest.TestCase):
         }catch(Throwable $e){echo json_encode(['error'=>$e->getMessage()]);}'''
         result = subprocess.run(
             [str(NATIVE), '-n', '-r', code,
-             str(module or ROOT / 'webui/web/public/openwrt-update-snapshot.php'),
+             str(ROOT / 'webui/web/public/openwrt-update-snapshot.php'),
              str(self.system), str(self.base / 'backup'), str(os.getuid()), operation, watched],
             capture_output=True, text=True, timeout=20,
         )
@@ -109,24 +111,13 @@ class NativeUpdateSnapshotTests(unittest.TestCase):
                 self.put(f'etc/nfqws2/device-profiles/saved-{strategy:016x}/lists/resource-{resource:03d}.list')
         self.assert_roundtrip(self.invoke('roundtrip'), 513)
 
-    def test_eight_full_saved_strategies_and_stock_exceed_old_2048_limit(self):
+    def test_eight_full_saved_strategies_and_stock_survive_native_roundtrip(self):
         self.put('etc/nfqws2/nfqws2.conf', b'owner config')
         for strategy in range(8):
             for resource in range(256):
                 self.put(f'etc/nfqws2/device-profiles/saved-{strategy:016x}/lists/resource-{resource:03d}.list')
         for resource in range(128):
             self.put(f'etc/nfqws2/device-profiles/stock/lists/resource-{resource:03d}.list')
-        # Reproduce the rejected beta library with the former limit in an
-        # isolated dependency copy; production files stay untouched.
-        public = ROOT / 'webui/web/public'
-        previous = self.base / 'previous-limit'
-        previous.mkdir(mode=0o700)
-        for source in public.glob('*.php'):
-            shutil.copyfile(source, previous / source.name)
-        limits = previous / 'update-snapshot-limits.php'
-        limits.write_text(limits.read_text().replace('FILES=4096', 'FILES=2048'))
-        self.assertEqual(self.invoke('estimate', module=previous / 'openwrt-update-snapshot.php'),
-                         {'error': 'output_limit'})
         self.assert_roundtrip(self.invoke('roundtrip'), 2177)
 
     def test_long_resource_names_allow_a_manifest_larger_than_150_kilobytes(self):
@@ -138,16 +129,15 @@ class NativeUpdateSnapshotTests(unittest.TestCase):
         self.assert_roundtrip(result, 484)
         self.assertGreater(result['manifest_bytes'], 150000)
 
-    def test_native_file_limit_accepts_4096_and_refuses_the_next_before_backup_creation(self):
+    def test_more_than_4096_files_survive_native_roundtrip_within_byte_budgets(self):
         watched = 'etc/nfqws2/lists/resource-0000.list'
-        for resource in range(4096):
+        self.put(watched, b'owner list')
+        for resource in range(1, 4097):
             self.put(f'etc/nfqws2/lists/resource-{resource:04d}.list', b'')
         result = self.invoke('roundtrip', watched)
-        self.assert_roundtrip(result, 4096)
-        shutil.rmtree(self.base / 'backup')
-        self.put('etc/nfqws2/lists/resource-4096.list', b'')
-        self.assertEqual(self.invoke('reject'), {'errors': {'state': 'output_limit', 'estimate': 'output_limit',
-                                                          'capture': 'output_limit'}, 'backup_exists': False})
+        self.assert_roundtrip(result, 4097)
+        self.assertEqual(result['bytes'], len(b'owner list'))
+        self.assertLess(result['manifest_bytes'], 2097152)
 
     def test_native_byte_limit_accepts_64_mib_and_refuses_overflow_before_copying(self):
         for resource in range(4):
@@ -159,6 +149,20 @@ class NativeUpdateSnapshotTests(unittest.TestCase):
         self.assertEqual(self.invoke('reject'), {'errors': {'state': 'output_limit', 'estimate': 'output_limit',
                                                           'capture': 'output_limit'}, 'backup_exists': False})
 
+    @unittest.skipIf(os.getuid() == 0, 'Directory read permission test requires an unprivileged user')
+    def test_unreadable_settings_directory_refuses_snapshot(self):
+        path = self.put('etc/nfqws2/lists/private/owner.list', b'example.invalid')
+        directory = path.parent
+        directory.chmod(0)
+        try:
+            self.assertFalse(os.access(directory, os.R_OK))
+            self.assertEqual(self.invoke('reject'), {
+                'errors': {'state': 'invalid_state', 'estimate': 'invalid_state', 'capture': 'invalid_state'},
+                'backup_exists': False,
+            })
+        finally:
+            directory.chmod(0o700)
+
     def test_native_json_limit_refuses_large_link_identity_before_backup_creation(self):
         directory = self.system / 'etc/nfqws2'
         directory.mkdir(parents=True, mode=0o700)
@@ -167,7 +171,7 @@ class NativeUpdateSnapshotTests(unittest.TestCase):
         self.assertEqual(self.invoke('reject'), {'errors': {'state': 'output_limit', 'estimate': 'output_limit',
                                                           'capture': 'output_limit'}, 'backup_exists': False})
 
-    def test_protected_identity_rejects_file_and_byte_overflow_without_changing_settings(self):
+    def test_protected_identity_rejects_json_and_byte_overflow_without_changing_settings(self):
         self.put('etc/nfqws2/nfqws2.conf', b'owner config')
-        self.assertEqual(self.invoke('identity-reject'), {'errors': {'files': 'invalid_state', 'bytes': 'invalid_state'},
+        self.assertEqual(self.invoke('identity-reject'), {'errors': {'json': 'invalid_state', 'bytes': 'invalid_state'},
                                                         'unchanged': True})

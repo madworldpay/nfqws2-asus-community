@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/update-prepare.php';
+require_once __DIR__.'/smartdns-store.php';
 final class AsusUpdateRollback
 {
     private const CAP=67108864;
@@ -11,6 +12,52 @@ final class AsusUpdateRollback
         'etc/nfqws-asus-web/support-relay.json'=>['sha256'=>'df6c14b241c9d23355fc3acfbf209e97d18f288a80821b1d2298ba0c43214fda','base64'=>'eyJlbmFibGVkIjp0cnVlLCJ1cmwiOiJodHRwczovL21hZDEzbWFuc3Byb2Z5MTMuYXN1c2NvbW0uY29tOjU0NDMvbmZxd3Mtc3VwcG9ydC92MS9yZXBvcnRzIiwiZHBpX2F0dGFjaG1lbnRzX2VuYWJsZWQiOnRydWUsInNoYXJpbmdfdjNfZW5hYmxlZCI6dHJ1ZSwic2hhcmluZ192NF9lbmFibGVkIjp0cnVlfQo='],
     ];
     private const OWNER_FILES=['etc/nfqws-asus-web/ark-backup.json','etc/nfqws-asus-web/smartdns/draft.json','etc/nfqws-asus-web/smartdns/resume-intent.json'];
+    private const APPROVED_WARMUP = 'etc/nfqws-asus-web/smartdns/approved-warmup.json';
+    private const APPROVED_WARMUP_LIMIT = 8192;
+
+    private static function knownOwnerFiles(array $files): bool
+    {
+        $names = array_keys($files);
+        return $names === self::OWNER_FILES || $names === [...self::OWNER_FILES, self::APPROVED_WARMUP];
+    }
+
+    private static function knownAux(array $aux): bool
+    {
+        $names=array_keys($aux);
+        $legacy=['migration','history','owners'];
+        if ($names===$legacy) return true;
+        if ($names!==[...$legacy,'draft_warmup']) return false;
+        if ($aux['draft_warmup']!==null) AsusSmartDnsStore::checkDraftWarmupSnapshot($aux['draft_warmup']);
+        return true;
+    }
+
+    private static function dnsStore(string $opt,int $owner): AsusSmartDnsStore
+    {
+        return new AsusSmartDnsStore($opt.'/etc/nfqws-asus-web/smartdns',$owner);
+    }
+
+    private static function draftWarmup(string $opt,int $owner): ?array
+    {
+        $path=$opt.'/etc/nfqws-asus-web/smartdns/draft-warmup.json';
+        AsusUpdateStore::noLinks($path);
+        clearstatcache(true,$path);
+        if (@lstat($path)===false) return null;
+        $saved=self::dnsStore($opt,$owner)->snapshotDraftWarmup();
+        AsusSmartDnsStore::checkDraftWarmupSnapshot($saved);
+        return $saved;
+    }
+
+    private static function ownerFile(string $directory, string $name, int $owner): ?array
+    {
+        $path = $directory.'/'.$name;
+        AsusUpdateStore::noLinks($path);
+        clearstatcache(true, $path);
+        if (@lstat($path) === false) return null;
+        $approval = $name === self::APPROVED_WARMUP;
+        $meta = self::file($path, $owner, $approval ? self::APPROVED_WARMUP_LIMIT : 131072);
+        if ($approval && $meta['mode'] !== 0600) throw new RuntimeException('rollback_unavailable');
+        return $meta;
+    }
     private static function tree(string $root,int $owner,bool $migration=false):array
     {
         AsusUpdateStore::noLinks($root);if(@lstat($root)===false)return ['present'=>false,'directories'=>[],'files'=>[]];$dirs=[];$files=[];$total=0;
@@ -38,7 +85,12 @@ final class AsusUpdateRollback
             $aux=['migration'=>self::tree($opt.'/etc/nfqws2-asus-migration',$owner,true),'history'=>self::history($opt,$owner),'owners'=>[]];
             if(isset($aux['migration']['directories']['snapshot'])&&!isset($aux['migration']['files']['data-restored'])&&!isset($aux['migration']['files']['complete']))throw new RuntimeException('recovery_required');
             foreach($aux['migration']['files'] as $name=>$meta)if($copy)self::copy($opt.'/etc/nfqws2-asus-migration/'.$name,$destination.'/aux/migration/'.$name,$meta,$owner);
-            foreach(self::OWNER_FILES as $name){AsusUpdateStore::noLinks($opt.'/'.$name);$meta=@lstat($opt.'/'.$name)===false?null:self::file($opt.'/'.$name,$owner,131072);$aux['owners'][$name]=$meta;if($copy&&$meta!==null)self::copy($opt.'/'.$name,$destination.'/aux/owners/'.$name,$meta,$owner);}
+            foreach ([...self::OWNER_FILES, self::APPROVED_WARMUP] as $name) {
+                $meta = self::ownerFile($opt, $name, $owner);
+                $aux['owners'][$name] = $meta;
+                if ($copy && $meta !== null) self::copy($opt.'/'.$name, $destination.'/aux/owners/'.$name, $meta, $owner);
+            }
+            $aux['draft_warmup']=self::draftWarmup($opt,$owner);
             return $aux;
         }finally{flock($lease,LOCK_UN);fclose($lease);}
     }
@@ -371,17 +423,42 @@ final class AsusUpdateRollback
             if(!is_array($m)||array_keys($m)!==['schema','version','architecture','foreign','payload','metadata','conffiles','aux','settings','defaults','package']||($m['schema']??null)!==1||!is_string($m['version'])||!preg_match('/^[0-9]+\.[0-9]+\.[0-9]+-asus[0-9]+\+b[1-9][0-9]*$/D',$m['version'])||!in_array($m['architecture'],['all','aarch64-3.10','armv7-2.6','armv7-3.2'],true)||!is_array($m['payload']??null)||count($m['payload'])>NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_PAYLOAD_FILES||!is_array($m['metadata']??null)||!is_array($m['conffiles']??null)||count($m['conffiles'])>512||!preg_match('/^[a-f0-9]{64}$/D',$m['foreign']??''))throw new RuntimeException();
             foreach(['payload','metadata'] as $group)foreach($m[$group] as $name=>$meta){self::meta($meta);if($group==='metadata'&&!in_array($name,self::META,true))throw new RuntimeException();if(!preg_match('~^[a-zA-Z0-9_@+.-]+(?:/[a-zA-Z0-9_@+.-]+)*$~D',$name)||array_intersect(explode('/',$name),['.','..']))throw new RuntimeException();$actual=self::file($directory.'/'.$group.'/'.$name,$owner);if($actual['size']!==$meta['size']||$actual['sha256']!==$meta['sha256']||$actual['mode']!==0600)throw new RuntimeException();}
             self::conffileClosure($m['conffiles'],$m['payload'],$directory.'/payload',$owner);
-            if(!is_array($m['aux'])||array_keys($m['aux'])!==['migration','history','owners']||!is_array($m['aux']['migration'])||array_keys($m['aux']['migration'])!==['present','directories','files']||!is_bool($m['aux']['migration']['present'])||!is_array($m['aux']['migration']['directories'])||!is_array($m['aux']['migration']['files'])||count($m['aux']['migration']['files'])>512||!is_array($m['aux']['history'])||count($m['aux']['history'])>1000||!is_array($m['aux']['owners'])||array_keys($m['aux']['owners'])!==self::OWNER_FILES)throw new RuntimeException();
+            if(!is_array($m['aux'])||!self::knownAux($m['aux'])||!is_array($m['aux']['migration'])||array_keys($m['aux']['migration'])!==['present','directories','files']||!is_bool($m['aux']['migration']['present'])||!is_array($m['aux']['migration']['directories'])||!is_array($m['aux']['migration']['files'])||count($m['aux']['migration']['files'])>512||!is_array($m['aux']['history'])||count($m['aux']['history'])>1000||!is_array($m['aux']['owners'])||!self::knownOwnerFiles($m['aux']['owners']))throw new RuntimeException();
             self::meta($m['settings']);self::meta($m['package']);if(!is_array($m['defaults'])||self::defaults($m['defaults'],['files'=>[]])!==$m['defaults'])throw new RuntimeException();
             foreach($m['aux']['migration']['directories'] as $name=>$meta){self::name($name,true);if(!is_array($meta)||array_keys($meta)!==['mode','uid','gid']||!is_int($meta['mode'])||$meta['mode']<0||$meta['mode']>0777||($meta['mode']&0022)!==0||$meta['uid']!==$owner||!is_int($meta['gid'])||$meta['gid']<0)throw new RuntimeException();}
             foreach($m['aux']['history'] as $name=>$meta){if(!preg_match('/^nfqws2-asus-migration\.previous\.([1-9][0-9]{0,2}|1000)$/D',$name)||!is_array($meta)||array_keys($meta)!==['ino','dev','sha256']||!is_int($meta['ino'])||!is_int($meta['dev'])||!preg_match('/^[a-f0-9]{64}$/D',$meta['sha256']))throw new RuntimeException();}
             foreach($m['aux']['migration']['files'] as $name=>$meta){self::name($name);self::meta($meta);$actual=self::file($directory.'/aux/migration/'.$name,$owner);if($actual['size']!==$meta['size']||$actual['sha256']!==$meta['sha256'])throw new RuntimeException();}
-            foreach($m['aux']['owners'] as $name=>$meta)if($meta!==null){self::meta($meta);if(!in_array($name,self::OWNER_FILES,true))throw new RuntimeException();$actual=self::file($directory.'/aux/owners/'.$name,$owner);if($actual['size']!==$meta['size']||$actual['sha256']!==$meta['sha256'])throw new RuntimeException();}
+            foreach ($m['aux']['owners'] as $name => $meta) {
+                if ($meta === null) continue;
+                self::meta($meta);
+                $actual = self::ownerFile($directory.'/aux/owners', $name, $owner);
+                if ($actual === null || $actual['size'] !== $meta['size'] || $actual['sha256'] !== $meta['sha256'] ||
+                    ($name === self::APPROVED_WARMUP && ($meta['mode'] !== 0600 || $meta['uid'] !== $owner))) {
+                    throw new RuntimeException();
+                }
+            }
             if(self::file($directory.'/package.ipk',$owner)!==$m['package'])throw new RuntimeException();return $m;
         }catch(Throwable $e){throw new RuntimeException('rollback_failed');}
     }
     public static function assertForeign(array $env,array $manifest):void
     {[$own,$foreign]=self::database($env['status']);if($own!==null&&(!in_array($own['Version']??null,[$manifest['version'],$env['candidate_version']??$manifest['version']],true)||($own['Architecture']??null)!==$manifest['architecture']||!preg_match('/^(?:install|deinstall) (?:ok|user|prefer|reinstreq) (?:installed|unpacked|half-installed|half-configured|not-installed)$/D',$own['Status']??''))||!hash_equals($manifest['foreign'],$foreign))throw new RuntimeException('rollback_failed');}
+
+    /** New installs must prove both the active approval and the independent editor draft. */
+    public static function verifySmartDnsWarmup(array $env, string $directory): void
+    {
+        $aux = self::load($directory, $env['owner'])['aux'];
+        $owners = $aux['owners'];
+        if (!array_key_exists(self::APPROVED_WARMUP, $owners) || !array_key_exists('draft_warmup',$aux))
+            throw new RuntimeException('rollback_failed');
+        try {
+            $current = self::ownerFile($env['opt'], self::APPROVED_WARMUP, $env['owner']);
+            $draft = self::draftWarmup($env['opt'],$env['owner']);
+        } catch (RuntimeException $error) {
+            throw new RuntimeException('settings_changed', 0, $error);
+        }
+        if ($current !== $owners[self::APPROVED_WARMUP] || $draft !== $aux['draft_warmup'])
+            throw new RuntimeException('settings_changed');
+    }
     private static function restoreFile(string $source,string $target,array $meta,int $owner,bool $retainExact=false):void
     {
         AsusUpdateStore::noLinks($target);clearstatcache(true,$target);$s=@lstat($target);if($s&&(($s['mode']&0170000)!==0100000||$s['nlink']!==1||!in_array($s['uid'],[$owner,65534],true)))throw new RuntimeException('rollback_failed');
@@ -408,7 +485,7 @@ final class AsusUpdateRollback
                 $leaf=$tag.'-'.bin2hex(random_bytes(8));if(!rename($opt.'/'.$name,$q.'/'.$leaf))throw new RuntimeException('rollback_failed');foreach($tree['files'] as $file=>$_)$quarantined[]='quarantine/'.$leaf.'/'.$file;
             }
             $target=$opt.'/etc/nfqws2-asus-migration';foreach($m['aux']['migration']['directories'] as $name=>$meta){$p=$target.($name===''?'':'/'.$name);if(!is_dir($p)&&!mkdir($p,$meta['mode'],true))throw new RuntimeException('rollback_failed');if(!chmod($p,$meta['mode']))throw new RuntimeException('rollback_failed');}
-            if(!is_array($m['aux'])||array_keys($m['aux'])!==['migration','history','owners']||!is_array($m['aux']['migration'])||array_keys($m['aux']['migration'])!==['present','directories','files']||!is_bool($m['aux']['migration']['present'])||!is_array($m['aux']['migration']['directories'])||!is_array($m['aux']['migration']['files'])||count($m['aux']['migration']['files'])>512||!is_array($m['aux']['history'])||count($m['aux']['history'])>1000||!is_array($m['aux']['owners'])||array_keys($m['aux']['owners'])!==self::OWNER_FILES)throw new RuntimeException();
+            if(!is_array($m['aux'])||!self::knownAux($m['aux'])||!is_array($m['aux']['migration'])||array_keys($m['aux']['migration'])!==['present','directories','files']||!is_bool($m['aux']['migration']['present'])||!is_array($m['aux']['migration']['directories'])||!is_array($m['aux']['migration']['files'])||count($m['aux']['migration']['files'])>512||!is_array($m['aux']['history'])||count($m['aux']['history'])>1000||!is_array($m['aux']['owners'])||!self::knownOwnerFiles($m['aux']['owners']))throw new RuntimeException();
             self::meta($m['settings']);self::meta($m['package']);if(!is_array($m['defaults'])||self::defaults($m['defaults'],['files'=>[]])!==$m['defaults'])throw new RuntimeException();
             foreach($m['aux']['migration']['directories'] as $name=>$meta){self::name($name,true);if(!is_array($meta)||array_keys($meta)!==['mode','uid','gid']||!is_int($meta['mode'])||$meta['mode']<0||$meta['mode']>0777||($meta['mode']&0022)!==0||$meta['uid']!==$owner||!is_int($meta['gid'])||$meta['gid']<0)throw new RuntimeException();}
             foreach($m['aux']['history'] as $name=>$meta){if(!preg_match('/^nfqws2-asus-migration\.previous\.([1-9][0-9]{0,2}|1000)$/D',$name)||!is_array($meta)||array_keys($meta)!==['ino','dev','sha256']||!is_int($meta['ino'])||!is_int($meta['dev'])||!preg_match('/^[a-f0-9]{64}$/D',$meta['sha256']))throw new RuntimeException();}
@@ -473,6 +550,8 @@ final class AsusUpdateRollback
         foreach($m['metadata'] as $name=>$meta)self::restoreFile($directory.'/metadata/'.$name,$env['opt'].'/lib/opkg/info/nfqws2-asus.'.$name,$meta,$owner);
         foreach(['preinst','postinst','prerm','postrm'] as $name)if(!isset($m['metadata'][$name])){$target=$env['opt'].'/lib/opkg/info/nfqws2-asus.'.$name;$current=self::file($target,$owner,131072);$stub=self::file($directory.'/archive/'.$name,$owner,131072);if($current['size']!==$stub['size']||$current['sha256']!==$stub['sha256']||!unlink($target))throw new RuntimeException('rollback_failed');}
         foreach(self::settingsFiles($settings,$m,$owner) as $name=>$meta)self::restoreFile($settings.'/'.$name,$env['opt'].'/'.$name,$meta,$owner,true);
+        if (array_key_exists('draft_warmup',$m['aux']))
+            self::dnsStore($env['opt'],$owner)->restoreDraftWarmup($m['aux']['draft_warmup']);
         AsusUpdateSnapshot::verify($env['opt'],$settings,$owner);self::index($directory,$owner,$quarantined);return ['restored'=>true];
     }
     public static function verifyInstalled(array $env,string $directory,string $settings):array
@@ -485,8 +564,11 @@ final class AsusUpdateRollback
         if(self::tree($env['opt'].'/etc/nfqws2-asus-migration',$env['owner'],true)!==$m['aux']['migration'])throw new RuntimeException('rollback_failed');
         $history=self::history($env['opt'],$env['owner']);foreach($m['aux']['history'] as $name=>$item)if(($history[$name]??null)!==$item)throw new RuntimeException('rollback_failed');
         foreach($m['aux']['owners'] as $name=>$item)if(!str_ends_with($name,'/resume-intent.json')){
-            $p=$env['opt'].'/'.$name;AsusUpdateStore::noLinks($p);if($item===null?@lstat($p)!==false:self::file($p,$env['owner'],131072)!==$item)throw new RuntimeException('rollback_failed');
+            if (self::ownerFile($env['opt'], $name, $env['owner']) !== $item) throw new RuntimeException('rollback_failed');
         }
+        if (array_key_exists('draft_warmup',$m['aux']) &&
+            self::draftWarmup($env['opt'],$env['owner'])!==$m['aux']['draft_warmup'])
+            throw new RuntimeException('rollback_failed');
         if(self::settingsSeal($settings,$env['owner'])!==$m['settings'])throw new RuntimeException('rollback_failed');
         AsusUpdateSnapshot::verify($env['opt'],$settings,$env['owner']);
         if(self::settingsSeal($settings,$env['owner'])!==$m['settings'])throw new RuntimeException('rollback_failed');
@@ -521,7 +603,12 @@ final class AsusUpdateRollback
             if($saved===null){
                 if(@lstat($path)!==false)throw new RuntimeException('settings_changed');
             } elseif($restore)self::restoreFile($successor.'/aux/owners/'.$name,$path,$saved,$owner,true);
-            elseif(self::file($path,$owner,131072)!==$saved)throw new RuntimeException('settings_changed');
+            elseif (self::ownerFile($env['opt'], $name, $owner) !== $saved) throw new RuntimeException('settings_changed');
+        }
+        if (array_key_exists('draft_warmup',$snapshot['aux'])) {
+            $draft=$snapshot['aux']['draft_warmup'];
+            if ($restore) self::dnsStore($env['opt'],$owner)->restoreDraftWarmup($draft);
+            elseif (self::draftWarmup($env['opt'],$owner)!==$draft) throw new RuntimeException('settings_changed');
         }
     }
 

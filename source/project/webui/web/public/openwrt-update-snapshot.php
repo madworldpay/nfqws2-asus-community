@@ -7,6 +7,29 @@ require_once __DIR__.'/resource-paths.php';
 /** Last-moment native settings backup; verification never overwrites operator edits. */
 final class NfqwsOpenWrtUpdateSnapshot
 {
+    private const WEB_SETTINGS=[
+        'etc/nfqws2-web/auth.json',
+        'etc/nfqws2-web/support-relay.json',
+        'etc/nfqws2-web/update-channel.json',
+        'etc/nfqws2-web/device-profiles-lab/draft.json',
+        'etc/nfqws2-web/device-profiles-lab/active.json',
+        'etc/nfqws2-web/device-profiles-lab/last-good.json',
+        'etc/nfqws2-web/smartdns/draft.json',
+        'etc/nfqws2-web/smartdns/layout.json',
+        'etc/nfqws2-web/smartdns/resume-intent.json',
+        'etc/nfqws2-web/smartdns/draft-warmup.json',
+        'etc/nfqws2-web/smartdns/approved-warmup.json',
+    ];
+    private const PROFILE_LIBRARY='etc/nfqws2-web/device-profiles-lab/library';
+    private const SAVED_PROFILE='saved-[a-f0-9]{16}\.json';
+
+    private static function allowedPath(string $name):bool
+    {
+        return preg_match('~^etc/(?:nfqws2(?:/[A-Za-z0-9_+.-]{1,128})*|config/nfqws2-web)$~D',$name)===1
+            || in_array($name,self::WEB_SETTINGS,true)
+            || preg_match('~^'.self::PROFILE_LIBRARY.'/'.self::SAVED_PROFILE.'$~D',$name)===1;
+    }
+
     private static function keys(array $value,array $expected):bool
     {$keys=array_keys($value);sort($keys);sort($expected);return $keys===$expected;}
     /** Validate a protected identity before using its paths or equivalence flags. */
@@ -15,7 +38,7 @@ final class NfqwsOpenWrtUpdateSnapshot
         if(!self::keys($value,['files','bytes'])||!is_array($value['files'])||!is_int($value['bytes'])||$value['bytes']<0||$value['bytes']>NfqwsUpdateSnapshotLimits::BYTES)throw new RuntimeException('invalid_state');
         $files=[];$bytes=0;
         foreach($value['files']as $name=>$r){
-            if(!is_string($name)||strlen($name)>4096||!preg_match('~^etc/(?:nfqws2(?:/[A-Za-z0-9_+.-]{1,128})*|config/nfqws2-web|nfqws2-web/(?:auth\.json|support-relay\.json|update-channel\.json|smartdns/(?:draft|layout|resume-intent)\.json))$~D',$name)||array_intersect(explode('/',$name),['.','..'])||!is_array($r)||!in_array($r['type']??null,['file','link'],true))throw new RuntimeException('invalid_state');
+            if(!is_string($name)||strlen($name)>4096||!self::allowedPath($name)||array_intersect(explode('/',$name),['.','..'])||!is_array($r)||!in_array($r['type']??null,['file','link'],true))throw new RuntimeException('invalid_state');
             $link=$r['type']==='link';$consent=!$link&&$name==='etc/nfqws2-web/smartdns/resume-intent.json';
             $expected=['type','uid','gid','mode','size','sha256','stock'];if($link)$expected[]='target';if($consent)$expected[]='consent';
             if(!self::keys($r,$expected)||$name==='etc/nfqws2'&&!$link||!is_int($r['uid'])||$r['uid']<0||$r['uid']>4294967295||!is_int($r['gid'])||$r['gid']<0||$r['gid']>4294967295||!is_int($r['mode'])||$r['mode']<0||$r['mode']>0777||!is_int($r['size'])||$r['size']<0||$r['size']>($link?4096:16777216)||!is_string($r['sha256'])||!preg_match('/^[a-f0-9]{64}$/D',$r['sha256'])||!is_bool($r['stock']))throw new RuntimeException('invalid_state');
@@ -66,7 +89,16 @@ final class NfqwsOpenWrtUpdateSnapshot
             $p=$root.'/'.$name;AsusUpdateStore::noLinks(dirname($p));clearstatcache(true,$p);$s=@lstat($p);if(!$s)return;
             if(is_link($p)){$target=readlink($p);if(!is_string($target)||strlen($target)>4096)throw new RuntimeException('invalid_state');
                 $remember($name,['type'=>'link','target'=>$target,'uid'=>$s['uid'],'gid'=>$s['gid'],'mode'=>$s['mode']&0777,'size'=>strlen($target),'sha256'=>hash('sha256',$target),'stock'=>false]);return;}
-            if(is_dir($p)){foreach(scandir($p)as $leaf){if($leaf==='.'||$leaf==='..')continue;if(!preg_match('/^[A-Za-z0-9_+.-]{1,128}$/D',$leaf))throw new RuntimeException('invalid_state');$scan($name.'/'.$leaf);}return;}
+            if(is_dir($p)){
+                $entries=@scandir($p);
+                if($entries===false)throw new RuntimeException('invalid_state');
+                foreach($entries as $leaf){
+                    if($leaf==='.'||$leaf==='..')continue;
+                    if(!preg_match('/^[A-Za-z0-9_+.-]{1,128}$/D',$leaf))throw new RuntimeException('invalid_state');
+                    $scan($name.'/'.$leaf);
+                }
+                return;
+            }
             if(!is_file($p)||$s['size']>16777216)throw new RuntimeException('output_limit');
             $bytes+=$s['size'];if($bytes>NfqwsUpdateSnapshotLimits::BYTES)throw new RuntimeException('output_limit');$hash=hash_file('sha256',$p);if(!is_string($hash))throw new RuntimeException('invalid_state');
             $plain=['size'=>$s['size'],'sha256'=>$hash];$owned=$s['uid']===$owner&&$s['nlink']===1&&($s['mode']&0022)===0;
@@ -75,7 +107,16 @@ final class NfqwsOpenWrtUpdateSnapshot
             $remember($name,$record);
         };
         $scan('etc/nfqws2');$scan('etc/config/nfqws2-web');
-        foreach(['auth.json','support-relay.json','update-channel.json','smartdns/draft.json','smartdns/layout.json','smartdns/resume-intent.json']as $name)$scan('etc/nfqws2-web/'.$name);
+        foreach(self::WEB_SETTINGS as $name)$scan($name);
+        $library=$root.'/'.self::PROFILE_LIBRARY;
+        AsusUpdateStore::noLinks($library);
+        if(file_exists($library)){
+            if(!is_dir($library))throw new RuntimeException('invalid_state');
+            foreach(new DirectoryIterator($library) as $entry){
+                $name=$entry->getFilename();
+                if(preg_match('~^'.self::SAVED_PROFILE.'$~D',$name))$scan(self::PROFILE_LIBRARY.'/'.$name);
+            }
+        }
         ksort($files);return ['files'=>$files,'bytes'=>$bytes];
     }
     /** A bounded settings identity, independent of whether backup copies exist. */

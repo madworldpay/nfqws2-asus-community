@@ -21,6 +21,8 @@ different firmware can run on the same model.
 
 The panel uses the `nfqws2-keenetic` service. It requires Entware and the stock `nfqws-keenetic-web` web interface version `3.0.24` or later.
 
+For an offline update from the published panel `1.5.2+b112-5`, download [`nfqws2-keenetic-netcraze-build114-offline.tar.gz`](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build114/nfqws2-keenetic-netcraze-build114-offline.tar.gz). The installer selects the correct Entware architecture from the bundled IPKs. [Manual installation](PACKAGE-UPDATES.en.md#manual-install)
+
 To install or move from an earlier revision, run the [universal installer](README.en.md#install-command) over SSH. It verifies the packages and installs the matching pair. Run `opkg print-architecture` to find your architecture. If an entry ends in `_kn`, use the corresponding base architecture.
 
 Choose the panel (`nfqws2-keenetic-community_` prefix) and service (`nfqws2-keenetic_` prefix) from the same signed pair. Available Entware architectures are `aarch64-3.10`, `mips-3.4`, and `mipsel-3.4`. [Latest release files](https://github.com/madworldpay/nfqws2-asus-community/releases/latest#assets).

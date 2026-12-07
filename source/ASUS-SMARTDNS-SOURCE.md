@@ -1,6 +1,6 @@
-# ASUS SmartDNS source for Build 112
+# Historical ASUS SmartDNS source for Build 112
 
-The files under `project/asus/smartdns/` correspond to the runtime shipped in the ASUS AArch64 and ARMv7 Build 112 packages. They supply the SmartDNS Live source missing from the base source tree and replace six earlier scripts with their exact release versions. Both packages contain identical bytes and modes for every file listed in `asus-smartdns-provenance.json`.
+This note records the SmartDNS Live source overlay prepared for the ASUS AArch64 and ARMv7 Build 112 packages. The [historical Build 112 manifest](metadata/asus-smartdns-build112.json) records the package and helper fingerprints. For Build 114, see the [source manifest](metadata/build114-source.json) and the [ASUS SmartDNS sources](project/asus/smartdns/).
 
 The parent-path fix calculates ancestors within the shell and retries a failed metadata lookup once after 20 ms. A successful result still has to pass the directory type, ownership, and permissions checks. The installer and the rest of the SmartDNS runtime were carried forward from the candidate.
 

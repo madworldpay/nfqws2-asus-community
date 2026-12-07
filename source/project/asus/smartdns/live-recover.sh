@@ -1,11 +1,16 @@
 #!/bin/sh
 # Source after live-journal.sh. The caller holds the native state and
 # forwarding locks and supplies identity, reload and LAN-probe callbacks.
-slr_directory=/tmp/nfqws2-smartdns-forward
+slr_directory=$slj_runtime/forward
 
 slr_protected_directory() {
-    local path=$slr_directory meta
-    case "$path" in /*) :;; *) return 1;; esac
+    local path=$slr_directory meta retired=$slj_runtime/.nfqws2-sd-retire.$$
+    slj_runtime_valid || return 1
+    case "$path" in
+        "$slj_runtime/forward") ;;
+        "$retired/withdrawn") [ "$(slj_stat -c '%u:%a' "$retired")" = "$slj_owner:700" ] || return 1;;
+        *) return 1;;
+    esac
     [ "$(slj_stat -c '%u:%a' "$path")" = "$slj_owner:755" ] || return 1
     while [ "$path" != / ]; do
         [ -d "$path" ] && [ ! -L "$path" ] || return 1

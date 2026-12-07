@@ -7,6 +7,23 @@ function removeTree($path){if(is_link($path)||!is_dir($path)){unlink($path);retu
 register_shutdown_function(fn()=>removeTree($root));
 function put($p,$v){if(!is_dir(dirname($p)))mkdir(dirname($p),0700,true);file_put_contents($p,$v);chmod($p,0600);}
 put($system.'/etc/nfqws2/nfqws2.conf','current config');put($system.'/etc/nfqws2/lists/auto.list','latest learned host');put($system.'/etc/nfqws2/lua/stock.lua','old stock');put($system.'/etc/nfqws2/lua/custom.lua','operator edit');put($system.'/etc/nfqws2-web/auth.json','anonymous explicitly selected');put($system.'/etc/config/nfqws2-web','custom listener');
+$persistent=[
+    'etc/nfqws2-web/device-profiles-lab/draft.json'=>'device groups and pending edits',
+    'etc/nfqws2-web/device-profiles-lab/active.json'=>'committed device groups',
+    'etc/nfqws2-web/device-profiles-lab/last-good.json'=>'last successful device groups',
+    'etc/nfqws2-web/device-profiles-lab/library/saved-1234567890abcdef.json'=>'operator strategy metadata',
+    'etc/nfqws2-web/smartdns/draft-warmup.json'=>'draft cache warmup',
+    'etc/nfqws2-web/smartdns/approved-warmup.json'=>'approved cache warmup',
+];
+$transient=[
+    'etc/nfqws2-web/device-profiles-lab/job.json',
+    'etc/nfqws2-web/device-profiles-lab/runtime.lock',
+    'etc/nfqws2-web/device-profiles-lab/library/.stage-1234567890abcdef',
+    'etc/nfqws2-web/device-profiles-lab/library/stock.json',
+    'etc/nfqws2-web/smartdns/import-warmup.json',
+];
+foreach($persistent as $path=>$value)put($system.'/'.$path,$value);
+foreach($transient as $path)put($system.'/'.$path,'initial operation state');
 put($system.'/elsewhere','do not follow');symlink('../../elsewhere',$system.'/etc/nfqws2/custom-link');
 $b=['resources'=>['lua/stock.lua'=>['bytes'=>9,'sha256'=>hash('sha256','old stock')],'lua/custom.lua'=>['bytes'=>11,'sha256'=>hash('sha256','old factory')]]];
 $listHash=hash('sha256','packaged domains');
@@ -63,6 +80,19 @@ ok(!file_exists($snapshot.'/staging.json')&&!file_exists($snapshot.'/.stage-stag
 $prune=json_decode(file_get_contents($snapshot.'/snapshot.json'),true);ok(isset($prune['files']['native-snapshot.json']),'native backup manifest must be safely prunable');
 ok(file_get_contents($snapshot.'/etc/nfqws2/lists/auto.list')==='latest learned host','captures current state at boundary');ok(!file_exists($snapshot.'/elsewhere')&&!is_link($snapshot.'/etc/nfqws2/custom-link'),'custom link recorded without following');
 ok(NfqwsOpenWrtUpdateSnapshot::verify($snapshot,$system,$owner),'untouched settings verified');
+foreach($persistent+['etc/nfqws2/lists/auto.list'=>'latest learned host'] as $path=>$value){
+    ok(isset($state['files'][$path])&&file_get_contents($snapshot.'/'.$path)===$value,'missing protected settings: '.$path);
+    put($system.'/'.$path,'unintended edit');
+    fails(fn()=>NfqwsOpenWrtUpdateSnapshot::verifyState($state,$system,$owner),'settings_changed');
+    fails(fn()=>NfqwsOpenWrtUpdateSnapshot::verify($snapshot,$system,$owner),'settings_changed');
+    put($system.'/'.$path,$value);
+}
+foreach($transient as $path){
+    ok(!isset($state['files'][$path])&&!file_exists($snapshot.'/'.$path),'unexpected operation state in snapshot: '.$path);
+    put($system.'/'.$path,'a later operation');
+}
+ok(NfqwsOpenWrtUpdateSnapshot::verify($snapshot,$system,$owner),'operation state does not affect settings verification');
+
 put($snapshot.'/etc/nfqws2/nfqws2.conf','partial copied bytes');fails(fn()=>NfqwsOpenWrtUpdateSnapshot::verify($snapshot,$system,$owner),'invalid_state');
 ok(NfqwsOpenWrtUpdateSnapshot::verifyState($state,$system,$owner),'live identity remains valid when copied bytes are corrupt');put($snapshot.'/etc/nfqws2/nfqws2.conf','current config');
 $b['resources']['lua/custom.lua']=['bytes'=>13,'sha256'=>hash('sha256','operator edit')];put($system.'/usr/share/nfqws2/report-baseline.json',json_encode($b));

@@ -1,0 +1,182 @@
+{
+  "build": 114,
+  "public_base_git_commit": "dda27072f9065804109c213a4d3eb71264e5a746",
+  "public_base_source_archive_sha256": "54e4c2f1e43e3e2425be6e9a6dce752d3cf12fea92d80a9d30afb4b27f35b484",
+  "checkpoint_patch_sha256": "18fa14706ccd2b9378669d84a3752309f33e1e6956d27421145ee3fb44d717a4",
+  "source_date_epoch": 1796635200,
+  "source_catalog": {
+    "signed_files": 31,
+    "signed_index_sha256": "336b62da26ca91310aa0f8a6b16808211329bff883016f3883e62f4fdccb2f73"
+  },
+  "upstream_review_at": "2026-12-07T16:11:59.936969+00:00",
+  "upstream_checked": {
+    "zapret2": {
+      "version": "v1.0.8",
+      "url": "https://github.com/bol-van/zapret2/releases/tag/v1.0.8"
+    },
+    "zapret2 main": {
+      "version": "a5b8b6d31560464e22a6dc64761a56e941ba36fe",
+      "url": "https://github.com/bol-van/zapret2/commit/a5b8b6d31560464e22a6dc64761a56e941ba36fe"
+    },
+    "SmartDNS": {
+      "version": "Release48.5",
+      "url": "https://github.com/pymumu/smartdns/releases/tag/Release48.5"
+    },
+    "DPI Detector": {
+      "version": "v5.0.0-alpha.21",
+      "url": "https://github.com/Runnin4ik/dpi-detector/releases/tag/v5.0.0-alpha.21"
+    },
+    "MTProto": {
+      "version": "v1.12.0",
+      "url": "https://github.com/Flowseal/tg-ws-proxy/releases/tag/v1.12.0"
+    },
+    "Keenetic core": {
+      "version": "v1.5.2",
+      "url": "https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.5.2"
+    },
+    "Keenetic web": {
+      "version": "v3.1.2",
+      "url": "https://github.com/nfqws/nfqws-keenetic-web/releases/tag/v3.1.2"
+    },
+    "Flowseal": {
+      "version": "2.0.0",
+      "url": "https://github.com/Flowseal/zapret-discord-youtube/releases/tag/2.0.0"
+    },
+    "Avatar": {
+      "version": "v0.27.01",
+      "url": "https://github.com/avatarDD/zapret-gui/releases/tag/v0.27.01"
+    },
+    "Zemidala": {
+      "version": "a2cda98f72357f6c26491e6d602cdd4fee2e0abd",
+      "url": "https://github.com/zemidala/nfqws2-strategies/commit/a2cda98f72357f6c26491e6d602cdd4fee2e0abd"
+    },
+    "nfqws-menu": {
+      "version": "1cdda060465bc37760da26aef357a0e95256fc5b",
+      "url": "https://github.com/rndnaame/nfqws-menu/commit/1cdda060465bc37760da26aef357a0e95256fc5b"
+    },
+    "NoDPI research": {
+      "version": "f565a6c3ccc22b2372d4af6e35a7e3d40212ac0e",
+      "url": "https://github.com/GVCoder09/NoDPI/commit/f565a6c3ccc22b2372d4af6e35a7e3d40212ac0e"
+    },
+    "Magisk": {
+      "version": "v2.3.10",
+      "url": "https://git2.zapret.moe/zapretdiscordyoutube/magisk-zapret2/releases/tag/v2.3.10"
+    }
+  },
+  "runtime_engine": "1.0.8",
+  "universal_installer_sha256": "73d8a55f066a5cc8a78f2acaf859405c33b3209a37b38efd90023a09795133f9",
+  "frontend_native_build": {
+    "index.html": "95024c71a47a066a9f4bc8c962946acd949ba0bc79040109f706e1ee78fde8f8",
+    "assets/App.6c3m4IXe.js": "8b47c0f1dc024ec0d1ee9f763bed6b3dd9bdc276de00f95c9fff68ce2008b195",
+    "assets/DpiTerminalDialog.CoKiF11b.js": "763cf52019de8d27472fdf01138132475d521acbca4b4382ac76c64e40ab3acd",
+    "assets/DpiTerminalDialog.DDGTF8rc.css": "98e9ef834903856257639ba3cc8cfe64401a8f6af89f9a6335280654fdfa22cb",
+    "assets/_tab._-_filename_.CZl16K8-.js": "463230f453e9289467bd5e1b8dbfd714d5022a128e13f019592baf3d4d17dc3c",
+    "assets/_tab._-_filename_.DpEfola9.js": "295f2548f0d3ab7fa20527e524f1dd911de2ab37967a57160178eb6883e0c209",
+    "assets/index.BK3o4wsP.js": "463230f453e9289467bd5e1b8dbfd714d5022a128e13f019592baf3d4d17dc3c",
+    "assets/index.Bd_PdaBZ.css": "60eb7f4d8780dfa9ce162298b89dfc28e940cca17d8866cf84a03295b2b3ad16",
+    "assets/index.BoMRIlkC.js": "1feb1d82224de9d5f9874969c9dbd269c4f074ba8b2932aac635260764cca3b6",
+    "assets/index.DF4nZzQE.js": "d47c37a893af9922190ce4b53ed6322617abb0bdfcdcd99d0ce9837686aeae6c",
+    "assets/ip-health.CBXEko5x.js": "dbd666a83151a363394a9ee0a16a905cb85eb1e41fc031b6f72938299378c0b1",
+    "assets/smartdns.Ce_e5KOZ.js": "4ab5f20c0270ca7b9332b94ffe57956a8b4333204d2db869e4124adba594ec34"
+  },
+  "license_notices": [
+    {
+      "path": "project/LICENSE",
+      "bytes": 1788,
+      "sha256": "845801b7daf38707dcb49f431a9100c1d5845fa1b48f72826c8836cf7ea80d35"
+    },
+    {
+      "path": "project/THIRD-PARTY-NOTICES.txt",
+      "bytes": 4161268,
+      "sha256": "a316b5b8b59de11bf0c08a8a960604bb6e1c31be54ffe777aa7d02f3a4cc4446"
+    },
+    {
+      "path": "project/core/LICENSE",
+      "bytes": 1062,
+      "sha256": "306576aa309eb45d994bfb8ecc1abe44a7692c5d817d8dcd10ebab6310bb2a6c"
+    },
+    {
+      "path": "project/webui/LICENSE",
+      "bytes": 1062,
+      "sha256": "306576aa309eb45d994bfb8ecc1abe44a7692c5d817d8dcd10ebab6310bb2a6c"
+    },
+    {
+      "path": "project/licenses/busybox-GPL2.txt",
+      "bytes": 18348,
+      "sha256": "bbfc9843646d483c334664f651c208b9839626891d8f17604db2146962f43548"
+    },
+    {
+      "path": "project/licenses/busybox-bzip2.txt",
+      "bytes": 1999,
+      "sha256": "b5a136ed67798e51fe2e0ca0b2a21cb01b904ff0c9f7d563a6292e276607e58f"
+    },
+    {
+      "path": "project/licenses/lighttpd-BSD.txt",
+      "bytes": 1503,
+      "sha256": "5c98cad2fbaf5c5e2562bcbab401a7c557c1bb1bac9914ecc63730925052fb13"
+    },
+    {
+      "path": "project/licenses/nfqws-upstream-MIT.txt",
+      "bytes": 1062,
+      "sha256": "306576aa309eb45d994bfb8ecc1abe44a7692c5d817d8dcd10ebab6310bb2a6c"
+    },
+    {
+      "path": "project/licenses/php-PHP-3.01.txt",
+      "bytes": 3204,
+      "sha256": "b42e4df5e50e6ecda1047d503d6d91d71032d09ed1027ba1ef29eed26f890c5a"
+    },
+    {
+      "path": "project/licenses/smartdns-GPL3.txt",
+      "bytes": 35149,
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "path": "project/licenses/zapret2-MIT.txt",
+      "bytes": 1069,
+      "sha256": "d089978dd77d53cb6aa5dff51cfdbff617e52dd44af1ac44a6df02c6644f17d5"
+    },
+    {
+      "path": "project/licenses/zapret2-magisk-AGPL-3.0.txt",
+      "bytes": 34020,
+      "sha256": "d8a6cc31abc16b6748c7a21f21611f5a1ec33f67d22ca23d7da1c19b95496bee"
+    },
+    {
+      "path": "notice-addendum/THIRD-PARTY-NOTICES-ADDENDUM-62.txt",
+      "bytes": 47756,
+      "sha256": "0a28ae713fdd1dcaeca3e342c253b5b2d79285d13ed1f32424bd87724e106050"
+    },
+    {
+      "path": "notice-addendum/gcc-15.2.0-COPYING.RUNTIME.txt",
+      "bytes": 3324,
+      "sha256": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74"
+    },
+    {
+      "path": "notice-addendum/gcc-15.2.0-COPYING3.txt",
+      "bytes": 35147,
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+    },
+    {
+      "path": "notice-addendum/manifest.json",
+      "bytes": 748,
+      "sha256": "0fa818a6baf42125bc1c2ad8bcd6291469587631315baf226886774aa2b10a57"
+    },
+    {
+      "path": "notice-addendum/musl-1.2.5-COPYRIGHT.txt",
+      "bytes": 6204,
+      "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+    },
+    {
+      "path": "notice-addendum/zlib-1.3.2-LICENSE.txt",
+      "bytes": 1002,
+      "sha256": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2"
+    },
+    {
+      "path": "notice-addendum/zlib-1.4-LICENSE.txt",
+      "bytes": 1002,
+      "sha256": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2"
+    }
+  ],
+  "public_baseline_build": 112,
+  "publication_base_commit": "8360a256bdbc4d1979cc51e065ff9d2239ae626d",
+  "engine_selection": "Retained verified zapret2 v1.0.8. The stable release and selected package inputs match Build 113 staging. Later upstream main commits are outside this update checkpoint."
+}

@@ -58,9 +58,13 @@ try {
     assert.deepEqual(selections[0].files,bareLua?[]:[{id:'a'.repeat(32)}],'required Lua is selected as data, trust is separate');
     assert.equal(selections[0].trusted_lua,false);
     if(!bareLua)await page.getByRole('alert').filter({hasText:'official.lua'}).waitFor();
-    await page.getByRole('checkbox',{name:tr.import.trust_lua,exact:true}).check();
+    await page.getByRole('checkbox',{name:tr.import.trust_lua,exact:true}).click();
+    const apply=page.getByRole('button',{name:tr.import.apply,exact:true});
+    await apply.and(page.locator(':enabled')).waitFor();
+    assert.equal(selections.at(-1).trusted_lua,true);
     await page.getByRole('button',{name:tr.import.preview,exact:true}).first().click();
-    await page.getByRole('button',{name:tr.import.apply,exact:true}).click();
+    await apply.click();
+    assert.equal(selections.at(-1).trusted_lua,true,'preview of the same selection retains explicit Lua consent');
     if(lostReply){await page.getByText(tr.import.uncertain,{exact:true}).waitFor();await page.getByRole('button',{name:tr.import.check_status,exact:true}).click();}
     await page.getByText(tr.import.saved,{exact:true}).waitFor();
     assert.equal(calls.filter(c=>['restart','start'].includes(c)).length,0,'save never restarts automatically');

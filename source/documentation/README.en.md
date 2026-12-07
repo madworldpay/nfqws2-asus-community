@@ -11,9 +11,9 @@
 
 **Install** · [Choose a package](DOWNLOADS.en.md) · [Quick start](QUICKSTART.en.md) · [ASUS / Entware](INSTALL.en.md#asus-entware) · [Keenetic and Netcraze](INSTALL.en.md#keenetic) · [OpenWrt](OPENWRT.en.md) · [Changelog](CHANGELOG.md)
 
-**Panel** · [Import](IMPORT.en.md) · [Strategies](PRESETS.en.md) · [Device profiles](docs/DEVICE-PROFILES.en.md) · [Generator (beta)](docs/LOCAL-STRATEGY-PICKER.en.md) · [SmartDNS](SMARTDNS.en.md) · [MTProto](#telegram-proxy-guide) · [DPI Detector](DPI-DETECTOR.en.md)
+**Panel** · [Import](IMPORT.en.md) · [Strategies](PRESETS.en.md) · [Device profiles](docs/DEVICE-PROFILES.en.md) · [Strategy selection (beta)](docs/LOCAL-STRATEGY-PICKER.en.md) · [SmartDNS](SMARTDNS.en.md) · [MTProto](#telegram-proxy-guide) · [DPI Detector](DPI-DETECTOR.en.md)
 
-**Guides** · [Compatibility](COMPATIBILITY.en.md) · [Updates](PACKAGE-UPDATES.en.md) · [Troubleshooting](DIAGNOSTICS.en.md) · [Screenshots](SCREENSHOTS.en.md#zapret2)
+**Guides** · [Compatibility](COMPATIBILITY.en.md) · [Updates](PACKAGE-UPDATES.en.md) · [Troubleshooting](DIAGNOSTICS.en.md) · [Screenshots](SCREENSHOTS.en.md#build114)
 
 **Contact** · [Message Frank](https://t.me/Profy13) · [Report an issue](https://github.com/madworldpay/nfqws2-asus-community/issues)
 
@@ -37,10 +37,10 @@ NFQWS2 COMMUNITY is a router web panel for ASUSWRT-Merlin, OpenWrt, Keenetic and
 
 | Feature | What you can do |
 | --- | --- |
-| [Import strategies](IMPORT.en.md) | Find presets from Zapret2 Magisk, Zemidala, Flowseal and nfqws-menu, or look up a provider profile. Search by name, author or note. Import your own JSON or Keenetic config. Preview settings and resources before applying them. |
-| [Profiles by device](docs/DEVICE-PROFILES.md) | Use a shared strategy or assign different profiles to phones, TV boxes and PCs. |
-| [Strategy generator (beta)](docs/LOCAL-STRATEGY-PICKER.md) | Run several rounds, compare numbered results and refine selected strategies. |
-| [SmartDNS](SMARTDNS.en.md) | Choose separate DNS resolvers for specific domains and test the configuration before confirming it. |
+| [Import strategies](IMPORT.en.md) | Find ready-made presets from Zapret2 Magisk, Zemidala, Flowseal and nfqws-menu, or look up a provider profile. Search by name, author or note. Import your own JSON or Keenetic config. Preview settings and resources before applying them. |
+| [Profiles by device](docs/DEVICE-PROFILES.en.md) | On ASUS with Entware and on OpenWrt, use a shared strategy or assign different profiles to phones, TV boxes and PCs. |
+| [Strategy selection (beta)](docs/LOCAL-STRATEGY-PICKER.en.md) | Run several rounds, compare numbered results and refine selected strategies. |
+| [SmartDNS](SMARTDNS.en.md) | Configure DNS for specific domains using the wizard on ASUS with Entware and on OpenWrt. On ARM64 Keenetic and Netcraze, the panel starts a local resolver that you select in the router DNS settings. |
 | [DPI Detector](DPI-DETECTOR.en.md) | Check service availability before and after a change and download TXT reports. |
 | [Telegram proxy](#telegram-proxy-guide) | Set up MTProto on ASUS with Entware, Linux or Docker. |
 
@@ -96,7 +96,7 @@ Use the same command over SSH as `root`. The installer selects the native packag
 
 1. Open the panel address printed by the installer. On Keenetic and Netcraze, use `http://<router-address>:90/nfqws-community/`.
 2. Select **Getting started** and choose the devices to process. On ASUS, follow the ARK check if it appears. [Setup guide](USAGE.en.md).
-3. Open **Import strategies → Strategies**, choose a profile, and click **Apply**. Use **Start** or **Restart** separately. If needed, connect a SmartDNS profile. [Import guide](IMPORT.en.md) · [SmartDNS guide](SMARTDNS.en.md).
+3. Open **Import strategies → Strategies**, choose a profile, and click **Apply**. Use **Start** or **Restart** separately. You can connect a SmartDNS profile on supported devices. [Import guide](IMPORT.en.md) · [SmartDNS guide](SMARTDNS.en.md).
 4. Check the service on the device you use. For video, test playback and seeking. For voice, test a call. [Detector guide](DPI-DETECTOR.en.md).
 
 On ASUS and OpenWrt, processing starts off on a fresh install. On Keenetic and Netcraze the panel connects to the existing NFQWS2 service.
@@ -107,9 +107,11 @@ On ASUS, sign in with the router administrator account. If the panel cannot read
 
 ## What the panel looks like
 
-[![NFQWS2 main panel](images/screenshots/build99-panel-overview-en.jpg)](SCREENSHOTS.en.md)
+[![NFQWS2 Build 114 settings on ASUS in dark mode](images/screenshots/build114-panel-dark-en.png)](SCREENSHOTS.en.md#build114)
 
-[Desktop and mobile views, strategy import and other screenshots](SCREENSHOTS.en.md).
+On wide screens, the sidebar contains the sections, build version and help. On narrow or short screens, sections use horizontal tabs. The bottom panel starts collapsed.
+
+[Build 114 light mode and lists](SCREENSHOTS.en.md#build114) · [Mobile layouts and earlier builds](SCREENSHOTS.en.md#build99).
 
 <a id="panel-capabilities"></a>
 
@@ -118,9 +120,9 @@ On ASUS, sign in with the router administrator account. If the panel cannot read
 | Setting | Options |
 | --- | --- |
 | Which sites | **List** uses your domain list. **Auto** also learns domains on failed connections. **All** processes matching traffic except exclusions. |
-| Which devices | All devices, only selected devices, or all except selected devices. Use the **Devices** section to assign different strategies. |
+| Which devices | All devices, only selected devices, or all except selected devices. On ASUS with Entware and on OpenWrt, use **Devices** to assign different strategies. |
 
-The selected strategy sets the ports and protocols. Auto adds domains to a list. Use the generator to search for a suitable strategy. [Panel settings](USAGE.en.md) · [Device profiles](docs/DEVICE-PROFILES.md).
+The selected strategy sets the ports and protocols. Auto adds domains to a list. Use **Strategy selection (beta)** to search for a suitable strategy. [Panel settings](USAGE.en.md) · [Device profiles](docs/DEVICE-PROFILES.en.md).
 
 ### Compatibility and troubleshooting
 
@@ -152,9 +154,11 @@ Save the link and configuration before closing the dialog: the panel does not re
 
 Use **Check for updates** in the panel. If that path is unavailable, run the current installer over SSH or follow the manual package guide. Each release provides checksums and source archives. [Panel update, manual installation and SCP/WinSCP](PACKAGE-UPDATES.en.md).
 
+Keenetic and Netcraze routers on the published Build 112 can update to Build 114 without internet access on the router. [Offline archive for all three Entware architectures](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build114/nfqws2-keenetic-netcraze-build114-offline.tar.gz) · [Manual installation](PACKAGE-UPDATES.en.md#manual-install).
+
 To share a strategy or diagnostic report, open **Export / share**. Review the selected files before downloading a copy or sending it to the project. [Export guide](IMPORT.en.md).
 
-For help, include the router platform, what you tried and the exact error. The **Technical channel** in the panel provides temporary administrator access for agreed diagnostics. [Telegram community](https://t.me/nfqws2AsusCommunityChat) · [GitHub issues](https://github.com/madworldpay/nfqws2-asus-community/issues) · [Diagnostics](DIAGNOSTICS.en.md).
+For help, include the router platform, what you tried and the exact error. On supported ASUS and OpenWrt installations, the **Technical channel** provides temporary administrator access for agreed diagnostics. [Telegram community](https://t.me/nfqws2AsusCommunityChat) · [GitHub issues](https://github.com/madworldpay/nfqws2-asus-community/issues) · [Diagnostics](DIAGNOSTICS.en.md).
 
 <a id="project-support"></a>
 
@@ -204,9 +208,9 @@ Our ASUS adaptation is distributed under [MIT](LICENSE). Third-party components
 retain their licenses and attribution.
 [Component attribution and licenses](UPSTREAM.en.md) · [Full notices](THIRD-PARTY-NOTICES.txt).
 
-The **Technical channel** at the bottom of the panel provides temporary router
-access for diagnostics or configuration after prior arrangements with the
-Administrator. Paste the link they provide and connect. A panel password is
+On supported ASUS and OpenWrt installations, the **Technical channel** at the
+bottom of the panel provides temporary router access after prior arrangements
+with the Administrator. Paste the link they provide and connect. A panel password is
 required. You can disconnect at any time; access ends at expiry or reboot.
 The channel lets the Administrator run commands as root. Its expiry is set by the invitation and reconnection does not extend it. Disconnecting ends access; completed configuration changes remain. This does not submit a request for permanent or 24/7 support.
 
@@ -222,7 +226,7 @@ Start with your task; each guide contains its main steps on the page itself.
 | Choose a file for manual installation | [Packages](DOWNLOADS.en.md) · [IPK installation](MANUAL-INSTALL.en.md) |
 | Configure the application | [Panel and devices](USAGE.en.md) · [Import and profile sharing](IMPORT.en.md) |
 | Choose a ready-made strategy or DNS | [Profile catalog](PRESETS.en.md) · [SmartDNS](SMARTDNS.en.md) |
-| Strategy generator | [Strategy selection: panel workflow and results](docs/LOCAL-STRATEGY-PICKER.en.md) |
+| Strategy selection (beta) | [Panel workflow and results](docs/LOCAL-STRATEGY-PICKER.en.md) |
 | Update the application | [Updates](PACKAGE-UPDATES.en.md) |
 | Troubleshoot a problem | [Diagnostics](DIAGNOSTICS.en.md) · [DPI Detector](DPI-DETECTOR.en.md) |
 | Check compatibility | [ASUS / Entware](COMPATIBILITY.en.md) · [Keenetic and Netcraze](COMPATIBILITY.en.md#keenetic) · [OpenWrt](OPENWRT.en.md) |

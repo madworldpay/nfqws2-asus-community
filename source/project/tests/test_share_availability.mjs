@@ -25,7 +25,7 @@ export function render(language,mail,preview){
  globalThis.window={isSecureContext:false};
  globalThis.fetch=async()=>{throw Error('Availability rendering must not send requests');};
  const cases=[
-  [{configured:false,sharing_v3:false,sharing_v4:false,code:'not_configured'},/Отправка разработчику не подключена/,/Sending to the developer is not connected/],
+  [{configured:false,sharing_v3:false,sharing_v4:false,code:'not_configured'},/Отправка Фрэнку не подключена/,/Sending to Frank is not connected/],
   [{configured:true,sharing_v3:true,sharing_v4:false,code:'ready'},/не поддерживают выбранные материалы/,/do not support the selected materials/],
   [{configured:true,sharing_v3:true,code:'ready'},/не поддерживают выбранные материалы/,/do not support the selected materials/],
   [{configured:true,sharing_v3:true,sharing_v4:'true',code:'ready'},/не поддерживают выбранные материалы/,/do not support the selected materials/],
@@ -40,14 +40,14 @@ export function render(language,mail,preview){
   assert.ok(!html.includes('PRIVATE_CHANNEL_CANARY'),'Unknown server codes must not be disclosed');
   const buttons=[...html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)];
   const save=buttons.find(([, ,text])=>text.includes(lang==='ru'?'Скачать JSON':'Download JSON'));
-  const send=buttons.find(([, ,text])=>text.includes(lang==='ru'?'Отправить':'Send'));
+  const send=buttons.find(([, ,text])=>text.includes(lang==='ru'?'Поделиться с Фрэнком':'Share with Frank'));
   assert.ok(save);assert.ok(send);
   assert.equal(save[1].includes('disabled=""'),!preview,'Previewed JSON saves even if sending is unavailable');
   assert.ok(send[1].includes('disabled=""'),'Preview cannot enable an unavailable channel');
  }
  for(const lang of ['ru','en'])for(const preview of [false,true]) {
   const html=view.render(lang,{configured:true,sharing_v3:false,sharing_v4:true,code:'ready'},preview);
-  const send=[...html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)].find(([, ,text])=>text.includes(lang==='ru'?'Отправить':'Send'));
+  const send=[...html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)].find(([, ,text])=>text.includes(lang==='ru'?'Поделиться с Фрэнком':'Share with Frank'));
   assert.equal(send[1].includes('disabled=""'),!preview,'Ready v4 still requires explicit preview');
  }
  console.log('PASS specific RU/EN channel reasons before/after preview, no private codes, v4 gate and independent JSON saving');

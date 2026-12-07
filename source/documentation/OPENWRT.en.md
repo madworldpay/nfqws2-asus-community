@@ -115,6 +115,6 @@ Official information: [OpenWrt device catalog](https://openwrt.org/toh/start),
 `opkg remove nfqws2-native` (24.10) or `apk del nfqws2-native` (25.12) stops our
 services and removes their rules while retaining user settings. It removes the
 application; the OpenWrt firmware remains installed.
-Native integration source: [source/project/openwrt](../../source/project/openwrt/).
+Native integration source: [source/project/openwrt](../project/openwrt/).
 
 [Project documentation](README.en.md#documentation).

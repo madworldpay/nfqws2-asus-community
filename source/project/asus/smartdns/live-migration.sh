@@ -5,12 +5,7 @@
 
 slm_parent() {
     local parent=${slr_directory%/*}
-    [ "$slr_directory" = /tmp/nfqws2-smartdns-forward ] &&
-        [ -d "$parent" ] && [ ! -L "$parent" ] || return 1
-    case "$(slj_stat -c '%u:%a' "$parent")" in
-        "$slj_owner":755|0:1777) :;;
-        *) return 1;;
-    esac
+    [ "$slr_directory" = "$slj_runtime/forward" ] && slj_runtime_valid || return 1
     printf '%s\n' "$parent"
 }
 

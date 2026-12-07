@@ -1,10 +1,34 @@
 # Скриншоты панели
 
-На снимках Build 101 показано, как найти готовый пресет Zapret2 и посмотреть, что он добавит. Ниже в галерее Build 100 есть примеры поиска по заметкам, выбора колонок и установки MTProto.
-
 Разверните нужный снимок и нажмите на него для полного размера. Изображения без анимации; разделы свёрнуты, чтобы галерея занимала меньше места на телефоне.
 
 [English](SCREENSHOTS.en.md) · [Инструкция](README.md)
+
+<a id="build114"></a>
+
+## Build 114 · Настройки и списки
+
+Интерфейс ASUS с Entware в светлой и тёмной темах. В редакторе списков открыты примеры доменов.
+
+<details>
+<summary>Настройки</summary>
+
+[![Build 114 · Настройки, тёмная тема](images/screenshots/build114-panel-dark-ru.png)](images/screenshots/build114-panel-dark-ru.png)
+
+[![Build 114 · Настройки, светлая тема](images/screenshots/build114-panel-light-ru.png)](images/screenshots/build114-panel-light-ru.png)
+
+</details>
+
+<details>
+<summary>Списки</summary>
+
+[![Build 114 · Списки, тёмная тема](images/screenshots/build114-lists-dark-ru.png)](images/screenshots/build114-lists-dark-ru.png)
+
+[![Build 114 · Списки, светлая тема](images/screenshots/build114-lists-light-ru.png)](images/screenshots/build114-lists-light-ru.png)
+
+</details>
+
+На снимках Build 101 показано, как найти готовый пресет Zapret2 и посмотреть, что он добавит. Ниже в галерее Build 100 есть примеры поиска по заметкам, выбора колонок и установки MTProto.
 
 <a id="zapret2"></a>
 
@@ -16,25 +40,25 @@
 
 Кнопка **«Импорт стратегий»** находится в шапке панели Keenetic и Netcraze.
 
-[![Шапка панели Build 101 с кнопкой «Импорт стратегий»](../../images/screenshots/build101-keenetic-import-ru.png)](../../images/screenshots/build101-keenetic-import-ru.png)
+[![Шапка панели Build 101 с кнопкой «Импорт стратегий»](images/screenshots/build101-keenetic-import-ru.png)](images/screenshots/build101-keenetic-import-ru.png)
 
 ### Найдите полный пресет
 
 В разделе **«Полные пресеты»** 98 записей. Над списком находится поиск, рядом с каждой стратегией есть поле для личной заметки.
 
-[![98 полных пресетов Zapret2 и поля для заметок](../../images/screenshots/build101-zapret2-library-ru.png)](../../images/screenshots/build101-zapret2-library-ru.png)
+[![98 полных пресетов Zapret2 и поля для заметок](images/screenshots/build101-zapret2-library-ru.png)](images/screenshots/build101-zapret2-library-ru.png)
 
 ### Посмотрите состав
 
 В этом пресете вместе выбраны пять файлов. Это скрипт Lua, бинарный шаблон и три списка.
 
-[![Пять отмеченных файлов одного пресета Zapret2](../../images/screenshots/build101-zapret2-resources-ru.png)](../../images/screenshots/build101-zapret2-resources-ru.png)
+[![Пять отмеченных файлов одного пресета Zapret2](images/screenshots/build101-zapret2-resources-ru.png)](images/screenshots/build101-zapret2-resources-ru.png)
 
 ### Проверьте зависимости
 
 Если в конфигурации нет нужных версий Lua, предпросмотр указывает имена файлов до сохранения стратегии.
 
-[![Предпросмотр показывает, какие Lua нужны выбранному пресету](../../images/screenshots/build101-zapret2-preview-ru.png)](../../images/screenshots/build101-zapret2-preview-ru.png)
+[![Предпросмотр показывает, какие Lua нужны выбранному пресету](images/screenshots/build101-zapret2-preview-ru.png)](images/screenshots/build101-zapret2-preview-ru.png)
 
 <a id="build100"></a>
 

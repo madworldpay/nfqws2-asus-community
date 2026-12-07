@@ -1,10 +1,34 @@
 # Panel screenshots
 
-Build 101 shows how to find a complete Zapret2 preset and see what it imports. The Build 100 gallery below covers personal notes, result columns and the MTProto button.
-
 Expand a screenshot and click it for full size. Static images have no animation; collapsed sections keep the gallery compact on phones.
 
 [Русский](SCREENSHOTS.md) · [Documentation](README.en.md)
+
+<a id="build114"></a>
+
+## Build 114 · Settings and lists
+
+The ASUS / Entware panel in light and dark mode. The list editor shows example domains.
+
+<details>
+<summary>Settings</summary>
+
+[![Build 114 · Settings, dark mode](images/screenshots/build114-panel-dark-en.png)](images/screenshots/build114-panel-dark-en.png)
+
+[![Build 114 · Settings, light mode](images/screenshots/build114-panel-light-en.png)](images/screenshots/build114-panel-light-en.png)
+
+</details>
+
+<details>
+<summary>Lists</summary>
+
+[![Build 114 · Lists, dark mode](images/screenshots/build114-lists-dark-en.png)](images/screenshots/build114-lists-dark-en.png)
+
+[![Build 114 · Lists, light mode](images/screenshots/build114-lists-light-en.png)](images/screenshots/build114-lists-light-en.png)
+
+</details>
+
+Build 101 shows how to find a complete Zapret2 preset and see what it imports. The Build 100 gallery below covers personal notes, result columns and the MTProto button.
 
 <a id="zapret2"></a>
 

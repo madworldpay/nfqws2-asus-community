@@ -8,12 +8,72 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import threading
+from concurrent.futures import ThreadPoolExecutor
 import unittest
 from test_dpi_normalize import ROOT,PHP,PUBLIC
 from test_smartdns_profile import profile,upstream
 
 
 class SmartDnsNativeBackendTests(unittest.TestCase):
+    def test_native_state_read_survives_atomic_replace_and_refuses_unsafe_links(self):
+        _, files, _ = self.scenario()
+        original = files['nfqws2-asus-smartdns/state']
+        code = r'''require $argv[1].'/smartdns-native.php';
+        $root=$argv[2];$owner=(int)$argv[3];
+        $backend=new AsusSmartDnsNativeBackend(new AsusSmartDnsStore($root.'/store',$owner),
+            new AsusSmartDnsInstaller(),['native'=>$root],['owner'=>$owner]);
+        try {
+            for ($n=0;$n<(int)$argv[4];$n++) {
+                $state=$backend->state();
+                if (($state['phase']??null)!=='prepared' || ($state['request_id']??null)!==str_repeat('c',32)) exit(2);
+            }
+            echo 'verified';
+        } catch (RuntimeException $error) {echo $error->getMessage();}'''
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            state = root/'state'
+            staged = root/'state-new'
+            state.write_bytes(original)
+            state.chmod(0o600)
+            running = threading.Event()
+            stop = threading.Event()
+
+            def publish():
+                while not stop.is_set():
+                    fd = os.open(staged, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+                    with os.fdopen(fd, 'wb') as stream:
+                        stream.write(original)
+                    staged.replace(state)
+                    running.set()
+
+            def read(count):
+                result = subprocess.run([PHP, '-n', '-r', code, str(PUBLIC), str(root), str(os.getuid()), str(count)],
+                                        capture_output=True, text=True, timeout=30)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stderr, '')
+                return result.stdout
+
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                writer = pool.submit(publish)
+                try:
+                    self.assertTrue(running.wait(5))
+                    self.assertEqual(read(30000), 'verified')
+                finally:
+                    stop.set()
+                    writer.result(timeout=5)
+
+            other = root/'state-elsewhere'
+            os.link(state, other)
+            self.assertEqual(read(1), 'invalid_state')
+            other.unlink()
+            state.chmod(0o644)
+            self.assertEqual(read(1), 'invalid_state')
+            state.chmod(0o600)
+            state.rename(other)
+            state.symlink_to(other)
+            self.assertEqual(read(1), 'invalid_state')
+
     def scenario(self,mode='ready'):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);library=root/'lib';library.mkdir(mode=0o700)

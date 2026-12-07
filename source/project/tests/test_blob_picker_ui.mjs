@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { build } from '../webui/web/node_modules/esbuild/lib/main.js';
 const { chromium } = await import(process.env.NFQWS_PLAYWRIGHT_MODULE || 'playwright');
 const web = fileURLToPath(new URL('../webui/web/', import.meta.url));
+const russian = JSON.parse(await readFile(join(web, 'src/translations/ru.json'), 'utf8')).blobs;
+const english = JSON.parse(await readFile(join(web, 'src/translations/en.json'), 'utf8')).blobs;
 const dir = await mkdtemp(join(tmpdir(), 'blob-picker-ui-'));
 let browser, server;
 try {
@@ -45,8 +47,8 @@ try {
   await page.route('**/saved', async route => { saves.push(route.request().postData()); await route.fulfill({ body: '{}' }); });
   await page.goto(base);
   assert.deepEqual(calls, [], 'Inventory is lazy');
-  await page.getByText('Блоб — готовый шаблон данных для обхода блокировок. Если сайт, видео или звонок не работают, можно попробовать другой шаблон, не меняя стратегию.', { exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Шаблоны пакетов (blobs)', exact: true }).click();
+  await page.getByText(russian.help, { exact: true }).waitFor();
+  await page.getByRole('button', { name: russian.title, exact: true }).click();
   await page.getByText('Файлов на роутере: 3', { exact: true }).waitFor();
   if (process.env.NFQWS_BLOB_SCREENSHOT) await page.screenshot({ path: process.env.NFQWS_BLOB_SCREENSHOT });
   const draft = page.getByRole('textbox', { name: 'Draft', exact: true });
@@ -64,8 +66,10 @@ try {
   await selects.nth(0).selectOption('/opt/etc/nfqws2/blobs/device.bin');
   assert.equal(await draft.inputValue(), original.replace('blobs/old.bin', 'blobs/device.bin'));
   assert.equal(await selects.nth(1).inputValue(), '/opt/etc/nfqws2/blobs/quic.bin', 'TLS change does not automatically replace QUIC');
-  await page.getByRole('button', { name: 'Save fixture', exact: true }).click();
-  await page.waitForResponse(r => r.url().endsWith('/saved')); assert.equal(saves[0], await draft.inputValue());
+  await Promise.all([
+    page.waitForResponse(r => r.url().endsWith('/saved')),
+    page.getByRole('button', { name: 'Save fixture', exact: true }).click(),
+  ]); assert.equal(saves[0], await draft.inputValue());
   failUpload = true;
   const beforeFailure = await draft.inputValue();
   await page.locator('input[type=file]').setInputFiles({ name: 'busy.bin', mimeType: '', buffer: bytes });
@@ -79,13 +83,13 @@ try {
   assert.equal(await selects.count(), 1); assert.equal(await selects.first().inputValue(), '/etc/nfqws2/blobs/manual.bin', 'Raw edits refresh current selection without losing them');
   assert.ok(calls.every(c => ['blobinventory', 'blobupload'].includes(c)));
   await page.goto(base + '/?lang=en');
-  await page.getByRole('button', { name: 'Packet templates (blobs)', exact: true }).click();
+  await page.getByRole('button', { name: english.title, exact: true }).click();
   await page.getByRole('button', { name: 'Upload from device', exact: true }).waitFor();
   await page.getByText('Files on router: 3', { exact: true }).waitFor();
   assert.match(await page.getByRole('combobox').first().textContent(), /Example template.*other\.bin.*TLS/);
   failInventory = true; failUpload = false;
   await page.goto(base);
-  await page.getByRole('button', { name: 'Шаблоны пакетов (blobs)', exact: true }).click();
+  await page.getByRole('button', { name: russian.title, exact: true }).click();
   await page.getByRole('alert').waitFor();
   await page.locator('input[type=file]').setInputFiles({ name: 'device.bin', mimeType: '', buffer: bytes });
   await page.getByText('Показано файлов: 1', { exact: true }).waitFor();

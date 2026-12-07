@@ -6,7 +6,7 @@ Choose 2–10 consecutive runs. The default is two. Enter the number of concurre
 
 Selection requires DPI Detector and common strategy mode with AUTO or LIST.
 
-1. Open **Strategy selection**. Choose **Create a new strategy**, the number of concurrent checks and **Number of runs — 2 to 10**.
+1. Open **Strategy selection (beta)**. Choose **Create a new strategy**, the number of concurrent checks and **Number of runs — 2 to 10**.
 2. Keep the default **Main services**, choose **All services**, or select the services you need. Adding custom sites is optional.
 3. Click **Start selection**, check the goals, request pool and run count, then **Continue**. Subsequent runs start automatically after restoring settings and rechecking conditions.
 4. Wait for the result and **Original settings restored**. Use **Stop and restore** to cancel. Closing the tab also starts restoration.
@@ -45,7 +45,7 @@ Readings refresh every 8 seconds while the page is visible. Returning to it requ
 
 ## Compare existing profiles
 
-The “Strategy selection” tab compares strategies on the router. DPI Detector must be installed. Use common strategy mode with AUTO or LIST; per-device mode and ALL are excluded from this operation.
+The “Strategy selection (beta)” tab compares strategies on the router. DPI Detector must be installed. Use common strategy mode with AUTO or LIST; per-device mode and ALL are excluded from this operation.
 
 The controller backs up the exact original configuration and service state. It tests the current strategy, stock strategy and compatible global profiles from the signed catalog. Each profile has isolated lists, blobs, Lua and AUTO history. Packaged Lua is recognized by its recorded checksum; modified or unknown Lua is not trusted automatically. Incomplete profiles are skipped with a reason.
 

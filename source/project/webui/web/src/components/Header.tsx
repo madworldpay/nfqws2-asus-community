@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { useConfig } from '@/config/useConfig';
+import { createPortal } from 'react-dom';
 import CloudDoneIcon from '@mui/icons-material/CloudDone';
 import CloudOffIcon from '@mui/icons-material/CloudOff';
 import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import PasswordIcon from '@mui/icons-material/Password';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import SaveIcon from '@mui/icons-material/Save';
+import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 import StopCircleIcon from '@mui/icons-material/StopCircle';
 import TerminalIcon from '@mui/icons-material/Terminal';
 import {
@@ -42,7 +43,6 @@ import { ArtifactShareDialog, ShareDialog } from '@/components/ShareDialog';
 import { ShareThanks } from '@/components/ShareThanks';
 import { Trans } from '@/components/Trans';
 
-import { useAppearanceStore } from '@/store/useAppearanceStore';
 import { useAppStore } from '@/store/useAppStore';
 
 import { useStatus } from '@/hooks/useStatus';
@@ -55,22 +55,29 @@ const DpiTerminalDialog = lazy(() =>
 );
 
 const platformDisplay = {
-  'asus-entware': { title: 'ASUS', service: 'nfqws2-asus' },
-  'keenetic-entware': { title: 'Keenetic / Netcraze', service: 'S51nfqws2' },
-  openwrt: { title: 'OpenWrt', service: 'nfqws2-native' },
+  'asus-entware': 'nfqws2-asus',
+  'keenetic-entware': 'S51nfqws2',
+  openwrt: 'nfqws2-native',
 } as const;
 
 export const Header = ({
   rabbitSlot,
+  sidebarVersionSlot,
+  sidebarHelpSlot,
+  dpiTerminalOpen: controlledDpiTerminalOpen,
+  setDpiTerminalOpen: setControlledDpiTerminalOpen,
 }: {
   rabbitSlot?: HTMLDivElement | null;
+  sidebarVersionSlot?: HTMLDivElement | null;
+  sidebarHelpSlot?: HTMLDivElement | null;
+  dpiTerminalOpen?: boolean;
+  setDpiTerminalOpen?: (open: boolean) => void;
 } = {}) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
   const {
     service,
-    nfqws2,
     arkLoaded,
     platform,
     authenticated,
@@ -78,8 +85,6 @@ export const Header = ({
     csrfToken,
     isReady,
   } = useStatus();
-
-  const config = useConfig(nfqws2);
 
   const { auth, needSave, onSave, needReload, setNeedReload } = useAppStore();
 
@@ -150,7 +155,9 @@ export const Header = ({
   }, [canControlService, csrfToken, needSave]);
   const [shareThanks, setShareThanks] = useState(0);
   const [scheduleOpen, setScheduleOpen] = useState(false);
-  const [dpiTerminalOpen, setDpiTerminalOpen] = useState(false);
+  const [localDpiTerminalOpen, setLocalDpiTerminalOpen] = useState(false);
+  const dpiTerminalOpen = controlledDpiTerminalOpen ?? localDpiTerminalOpen;
+  const setDpiTerminalOpen = setControlledDpiTerminalOpen ?? setLocalDpiTerminalOpen;
   const [siteCheckTargets, setSiteCheckTargets] = useState<
     string[] | undefined
   >();
@@ -183,11 +190,10 @@ export const Header = ({
     } catch {
       /* The handoff contains optional input, never job or permission state. */
     }
-  }, [canControlService, csrfToken]);
+  }, [canControlService, csrfToken, setDpiTerminalOpen]);
 
   const [actionPending, setActionPending] = useState(false);
   const actionInFlight = useRef(false);
-  const { appearance } = useAppearanceStore();
 
   const handleMenuClick = async (command: ServiceActionRequest['cmd']) => {
     if (!canControlService || actionInFlight.current) return;
@@ -199,7 +205,7 @@ export const Header = ({
       const lines = data?.output?.join('\n') || '';
       const failed = error || !data || data.status !== 0;
       setOutput(
-        `> ${platformDisplay[platform].service} ${command}\n${lines}${failed ? `\n${t(command === 'restart' ? 'restart_schedule.restart_failed' : 'restart_schedule.action_failed')}` : ''}`,
+        `> ${platformDisplay[platform]} ${command}\n${lines}${failed ? `\n${t(command === 'restart' ? 'restart_schedule.restart_failed' : 'restart_schedule.action_failed')}` : ''}`,
       );
       if (!failed && command === 'upgrade') setNeedReload(true);
       if (!failed && (command === 'start' || command === 'restart'))
@@ -219,6 +225,35 @@ export const Header = ({
     }
   };
 
+  const sidebarToolbar = Boolean(sidebarHelpSlot && sidebarVersionSlot);
+  const helpActions = (
+    <>
+      <Button
+        variant={sidebarToolbar ? 'text' : 'outlined'}
+        size="small"
+        onClick={() => setRequirementsOpen(true)}
+        startIcon={<HelpOutlineIcon />}
+        sx={sidebarToolbar ? undefined : {
+          borderWidth: 2,
+          borderColor: 'primary.main',
+          '&:hover': { borderWidth: 2 },
+        }}
+      >
+        <Trans i18nKey="requirements.title" />
+      </Button>
+      {auth && platform !== 'keenetic-entware' && (
+        <Button
+          variant={sidebarToolbar ? 'text' : 'outlined'}
+          size="small"
+          startIcon={sidebarToolbar ? <ShieldOutlinedIcon /> : undefined}
+          onClick={() => setArkOpen(true)}
+        >
+          <Trans i18nKey="ark.title" />
+        </Button>
+      )}
+    </>
+  );
+
   return (
     <>
       <Box
@@ -228,7 +263,7 @@ export const Header = ({
           flexDirection: 'column',
           justifyContent: 'center',
           px: 'max(15px, 1.6vh)',
-          py: 'max(15px, 1.6vh)',
+          py: sidebarToolbar ? 1.75 : 'max(15px, 1.6vh)',
           borderBottom: '1px solid',
           borderColor: 'divider',
           backgroundColor: 'background.paper',
@@ -257,9 +292,9 @@ export const Header = ({
           display="flex"
           alignItems="center"
           justifyContent="space-between"
-          flexWrap="wrap"
+          flexWrap={sidebarToolbar ? 'nowrap' : 'wrap'}
           rowGap={{ xs: 1, sm: 2 }}
-          columnGap={1}
+          columnGap={sidebarToolbar ? 2.25 : 1}
         >
           <Link
             component={RouterLink}
@@ -279,7 +314,9 @@ export const Header = ({
               fontFamily={'Roboto, sans-serif'}
               textTransform="uppercase"
               color="primary.main"
-              fontSize="1.25em"
+              fontSize="1.1875rem"
+              fontWeight={650}
+              letterSpacing="0.035em"
               lineHeight={1}
               sx={{
                 '@media (max-width: 475px)': {
@@ -287,25 +324,7 @@ export const Header = ({
                 },
               }}
             >
-              {((!isReady || platform === 'keenetic-entware') &&
-                document.documentElement.dataset.routerBrand) ||
-                platformDisplay[platform].title}
-            </Typography>
-            <Typography
-              component="h2"
-              fontFamily={'Device Model, Roboto, sans-serif'}
-              textTransform="uppercase"
-              color="textPrimary"
-              fontSize="1.131em"
-              lineHeight={1}
-              pt="3px"
-              sx={{
-                '@media (max-width: 475px)': {
-                  fontSize: '0.8em',
-                },
-              }}
-            >
-              {config.title}
+              NFQWS2 COMMUNITY
             </Typography>
 
             {auth && service && (
@@ -339,39 +358,44 @@ export const Header = ({
             direction="row"
             spacing={{ xs: 0.5, sm: 0.75 }}
             useFlexGap
-            flexWrap="wrap"
+            flexWrap={sidebarToolbar ? 'nowrap' : 'wrap'}
             flexGrow={1}
             alignItems="center"
             justifyContent="flex-end"
-            sx={{ rowGap: 1, flexBasis: { xs: '100%', lg: 0 }, minWidth: 0 }}
+            sx={sidebarToolbar ? {
+              display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(0, 1fr)',
+              flexBasis: 'min(100%, 773px)', flexGrow: 0, gap: 0.75, minWidth: 0,
+              justifyContent: 'stretch',
+              '& .MuiButton-root, & .MuiIconButton-root': {
+                width: '100%', minWidth: 0, px: 0.75, border: '1px solid',
+                borderColor: 'divider', borderRadius: 2, fontSize: 12,
+              },
+              '& .MuiButton-startIcon': { ml: 0, mr: 0.625 },
+              '& .MuiButton-startIcon svg': { fontSize: 16 },
+              '@media (max-width: 1280px)': {
+                '& .panel-action-label': { display: 'none' },
+                '& .MuiButton-startIcon': { m: 0 },
+              },
+            } : { rowGap: 1, flexBasis: { xs: '100%', lg: 0 }, minWidth: 0 }}
           >
             <CurrentVersion
               rabbitSlot={rabbitSlot}
+              badgeSlot={sidebarVersionSlot}
               sx={{ alignItems: 'center', flexGrow: 0, height: 36 }}
             />
-            <Button
-              variant="outlined"
-              size="small"
-              onClick={() => setRequirementsOpen(true)}
-              startIcon={<HelpOutlineIcon />}
-              sx={{
-                borderWidth: 2,
-                borderColor: 'primary.main',
-                '&:hover': { borderWidth: 2 },
-              }}
-            >
-              <Trans i18nKey="requirements.title" />
-            </Button>
-            {auth && platform !== 'keenetic-entware' && (
-              <Button
-                variant="outlined"
-                size="small"
-                onClick={() => setArkOpen(true)}
-              >
-                <Trans i18nKey="ark.title" />
-              </Button>
-            )}
-            {canControlService && csrfToken && (
+            {sidebarHelpSlot ? createPortal(
+              <Stack spacing={0.5} sx={{
+                mt: 1.375,
+                '& .MuiButton-root': {
+                  justifyContent: 'flex-start', color: 'text.primary', minHeight: 40,
+                  borderRadius: 2, px: 1.5, fontSize: 14, fontWeight: 400,
+                },
+                '& .MuiButton-startIcon': { ml: 0, mr: 0.75 },
+                '& .MuiButton-startIcon svg': { fontSize: 18 },
+              }}>{helpActions}</Stack>,
+              sidebarHelpSlot,
+            ) : helpActions}
+            {!sidebarToolbar && canControlService && csrfToken && (
               <Button
                 variant="outlined"
                 size="small"
@@ -385,6 +409,7 @@ export const Header = ({
             )}
             {auth && (
               <CommunityActions
+                inToolbar={sidebarToolbar}
                 onImport={() => setImportOpen(true)}
                 importDisabled={needSave || actionPending}
                 onShare={() => {
@@ -411,22 +436,12 @@ export const Header = ({
                 </IconButton>
               </Tooltip>
             )}
-            <Button
-              variant="contained"
-              size="small"
-              startIcon={<SaveIcon />}
-              disabled={!needSave}
-              color="error"
-              onClick={onSave}
-            >
-              <Trans i18nKey="common.save" />
-            </Button>
-
             <Stack
               direction="row"
               alignItems="center"
               flexGrow={0}
               justifyContent="flex-end"
+              sx={sidebarToolbar ? { display: 'contents' } : undefined}
             >
               {canControlService && (
                 <>
@@ -504,6 +519,19 @@ export const Header = ({
                 </>
               )}
             </Stack>
+            <Button
+              variant="contained"
+              size="small"
+              aria-label={t('common.save')}
+              startIcon={<SaveIcon />}
+              disabled={!needSave}
+              color="error"
+              onClick={onSave}
+            >
+              <Box component="span" className="panel-action-label">
+                <Trans i18nKey="common.save" />
+              </Box>
+            </Button>
           </Stack>
         </Box>
         {auth && arkLoaded === true && (
@@ -595,7 +623,6 @@ export const Header = ({
         />
       )}
       <ShareThanks
-        appearance={appearance}
         event={shareThanks}
         onClose={() => setShareThanks(0)}
       />

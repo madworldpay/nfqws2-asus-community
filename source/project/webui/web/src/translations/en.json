@@ -8,9 +8,8 @@
     "change_lang_en": "English",
     "change_lang_ru": "Russian",
     "thanks_projects": "Thanks to these projects:",
-    "theme_classic_light": "Classic · light",
-    "theme_classic_dark": "Classic · dark",
-    "theme_rabbit": "Rabbit hole"
+    "theme_light": "Light theme",
+    "theme_dark": "Dark theme"
   },
   "auth": {
     "login": "Sign in",
@@ -34,8 +33,10 @@
     "copied": "Link copied",
     "copy_failed": "Could not copy. Copy the link address manually.",
     "export": "Export / share",
+    "export_short": "Export",
     "export_help": "Download files or send them to Frank",
     "import": "Import strategies",
+    "import_short": "Import",
     "import_soon": "Import from the reviewed strategy catalog is coming later",
     "import_help": "Add a strategy from a file, library or cloud catalog"
   },
@@ -47,7 +48,7 @@
     "scripts": "Scripts",
     "devices_beta": "Devices",
     "ip_health": "Unavailable IPs",
-    "strategy_picker_beta": "Strategy selection"
+    "strategy_picker_beta": "Strategy selection (beta)"
   },
   "restart_schedule": {
     "title": "Scheduled restart",
@@ -1317,6 +1318,7 @@
     "router_status_failed": "Could not read the installation status. Check your connection to the panel.",
     "router_check": "Check status",
     "button": "Telegram proxy (MTProto)",
+    "sidebar_button": "Telegram proxy",
     "title": "Install or update Telegram proxy",
     "intro": "Choose where to run your Telegram proxy. The device needs internet access and Python 3 or Docker.",
     "method": "Installation method",

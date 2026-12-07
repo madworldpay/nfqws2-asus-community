@@ -21,6 +21,8 @@
 
 Панель использует службу `nfqws2-keenetic`. Нужны Entware и штатная веб-панель `nfqws-keenetic-web` версии `3.0.24` или новее.
 
+Для офлайн-обновления с опубликованной панели `1.5.2+b112-5` скачайте один архив [`nfqws2-keenetic-netcraze-build114-offline.tar.gz`](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build114/nfqws2-keenetic-netcraze-build114-offline.tar.gz). Установщик сам выберет архитектуру Entware из упакованных IPK. [Ручная установка](PACKAGE-UPDATES.md#manual-install)
+
 Для установки или перехода со старой ревизии запустите [универсальный установщик](README.md#install-command) по SSH. Он проверит пакеты и установит подходящую пару. Узнать архитектуру можно командой `opkg print-architecture`. Если рядом есть вариант с суффиксом `_kn`, используйте основную архитектуру без этого суффикса.
 
 Выбирайте панель (префикс `nfqws2-keenetic-community_`) и службу (префикс `nfqws2-keenetic_`) из одной подписанной пары. Доступны архитектуры Entware `aarch64-3.10`, `mips-3.4` и `mipsel-3.4`. [Файлы последнего выпуска](https://github.com/madworldpay/nfqws2-asus-community/releases/latest#assets).

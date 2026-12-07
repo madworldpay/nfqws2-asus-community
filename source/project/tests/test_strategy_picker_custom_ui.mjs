@@ -188,55 +188,67 @@ async function withUi(check,{preview,plan,mutation,status,job=null,capability=tr
   }
 }
 
-test('A failed series retains selectable results and hands off only the sealed choice to Import',async()=>{
+function resultChoice(ui,index=0){
+  const row=ui.nodes.get('results').childNodes[index];
+  return row.childNodes.find(node=>node.className==='result-actions')?.childNodes[0]?.childNodes[0];
+}
+
+async function selectCard(choice,ui){
+  assert.ok(choice);
+  assert.equal(choice.disabled,false);
+  choice.checked=true;
+  await choice.listeners.get('change')();
+  await ui.flush();
+}
+
+function measuredFixture(id,entry){
+  return {
+    id,round:entry.round,
+    cards:[{id:entry.id,number:1,can_export:entry.document_available,
+      profile:{name:entry.name,sample_type:entry.sample_type,runs:report().profiles[0].runs}}],
+  };
+}
+
+test('A failed series keeps restored cards and applies only a selected sealed result',async()=>{
   const id='a'.repeat(32),early='2'.repeat(32),late='3'.repeat(32);
   const first={id:early,number:1,round:1,name:'First result',sample_type:'repeated',document_available:true};
-  const second={id:late,number:2,round:2,name:'Completed measurements',sample_type:'repeated',document_available:false};
+  const second={id:late,number:1,round:2,name:'Completed measurements',sample_type:'repeated',document_available:false};
   const job={...report(),id,state:'failed',code:'service_stop_failed',can_apply:false,can_export:false,
     profiles:[],restored:true,measured_results:[first,second]};
-  await withUi(async({nodes,requests,navigation,downloads,fire,click,flush,set,stored})=>{
-    assert.equal(nodes.get('measured-section').hidden,false);
-    assert.equal(nodes.get('apply').hidden,true);
-    assert.deepEqual(nodes.get('measured-select').childNodes.map(n=>n.value),['',early,late]);
-    set('measured-select',{value:late});await fire('measured-select','change');await flush();
-    assert.equal(nodes.get('measured-report').hidden,false);
-    assert.equal(nodes.get('measured-export').hidden,true);
-    assert.equal(nodes.get('measured-import').hidden,true);
-    set('measured-select',{value:early});await fire('measured-select','change');await flush();
-    assert.equal(nodes.get('measured-import').hidden,false);
-    await click('measured-export');
-    assert.deepEqual(downloads,['NFQWS2_MEASURED_'+early+'.json']);
-    await click('measured-import');
-    assert.deepEqual(navigation,['/?picker-import=1']);
-    assert.deepEqual(JSON.parse(stored.get('nfqws-picker-import-v1')),{id,result:early});
-    assert.deepEqual(requests.filter(r=>['pickerexport','pickerapply'].includes(r.cmd)),[
-      {cmd:'pickerexport',csrf_token:'fixture',id,result:early},
+  await withUi(async ui=>{
+    const rounds=()=>ui.nodes.get('result-rounds').childNodes;
+    assert.deepEqual(rounds().map(button=>button.textContent),['Прогон 1','Прогон 2']);
+    await rounds()[1].listeners.get('click')();await ui.flush();
+    assert.equal(resultChoice(ui),undefined);
+    assert.equal(ui.nodes.get('apply-result').disabled,true);
+    await rounds()[0].listeners.get('click')();await ui.flush();
+    await selectCard(resultChoice(ui),ui);
+    assert.match(ui.nodes.get('selected-result-numbers').textContent,/1-1/);
+    await ui.click('apply-result');
+    assert.deepEqual(ui.navigation,[]);
+    assert.deepEqual(ui.requests.filter(r=>['pickerexport','pickerapply'].includes(r.cmd)),[
+      {cmd:'pickerapply',csrf_token:'fixture',id,result:early},
     ]);
-  },{job,mutation:p=>{
-    if(p.cmd==='pickerresult'){
-      const selected=p.result===early?first:second;
-      return {id:selected.id,round:selected.round,can_export:selected.document_available,
-        profile:{name:selected.name,sample_type:selected.sample_type,runs:report().profiles[0].runs}};
-    }
-    if(p.cmd==='pickerexport')return {filename:'NFQWS2_MEASURED_'+p.result+'.json',raw:'{"fixture":true}'};
-  }});
+  },{job,mutation:p=>p.cmd==='pickerreport'?measuredFixture(id,p.round==='1'?first:second):undefined});
 });
 
-test('Stopping exposes previous choices only after restoration confirms an importable result',async()=>{
+test('Stopping enables a measured card only after restoring the service',async()=>{
   const id='a'.repeat(32),result='2'.repeat(32);
   const item={id:result,number:1,round:1,name:'Measured option',sample_type:'repeated',document_available:true};
   const job={...report(),id,state:'running',can_apply:false,can_export:false,restored:false,measured_results:[item]};
-  await withUi(async({nodes,update})=>{
-    assert.equal(nodes.get('stopped-measured')?.hidden,true);
-    await update({active:false,job:{...job,state:'cancelled'}});
-    assert.equal(nodes.get('stopped-measured').hidden,true);
-    await update({job:{...job,state:'cancelled',restored:true}});
-    assert.equal(nodes.get('stopped-measured').hidden,false);
-    assert.equal(nodes.get('apply').hidden,true);
-    await update({job:{...job,state:'cancelled',restored:true,measured_results:[{...item,document_available:false}]}});
-    assert.equal(nodes.get('stopped-measured').hidden,true);
-    assert.equal(nodes.get('measured-section').hidden,false);
-  },{job});
+  await withUi(async ui=>{
+    assert.equal(ui.nodes.get('apply-result').disabled,true);
+    await ui.update({active:false,job:{...job,state:'cancelled'}});
+    assert.equal(ui.nodes.get('apply-result').disabled,true);
+    await ui.update({job:{...job,state:'cancelled',restored:true}});
+    await ui.flush();
+    await selectCard(resultChoice(ui),ui);
+    assert.equal(ui.nodes.get('apply-result').disabled,false);
+    await ui.update({job:{...job,state:'cancelled',restored:true,measured_results:[{...item,document_available:false}]}});
+    await ui.flush();
+    assert.equal(resultChoice(ui),undefined);
+    assert.equal(ui.nodes.get('apply-result').disabled,true);
+  },{job,mutation:(p,options,status)=>p.cmd==='pickerreport'?measuredFixture(id,status.job.measured_results[0]):undefined});
 });
 
 function fixturePlan(p,budget={cores:4,available_kib:3000000,load:0,concurrency:10,deadline_seconds:2700,max_profiles:5}){
@@ -524,11 +536,23 @@ test('Reload restores the actual active custom scope and keeps every editing con
   },{job});
 });
 
-test('A custom-only recommendation names its measured scope and its Apply confirmation names the sites',async()=>{
+test('A custom-only card names its measured sites and applies the selected recommendation',async()=>{
   await withUi(async ui=>{
-    assert.match(ui.nodes.get('winner').textContent,/свои сайты/i);assert.doesNotMatch(ui.nodes.get('winner').textContent,/все сервисы/i);
-    await ui.click('apply');assert.match(ui.nodes.get('confirmation-text').textContent,/alpha\.example\.com.*beta\.example\.com/);
+    const cards=ui.nodes.get('results').childNodes;
+    const winner=cards.findIndex((card,index)=>Boolean(resultChoice(ui,index)));
+    assert.ok(winner>=0,'the eligible recommendation is selectable');
+    const card=cards[winner];
+    const metricRows=card.childNodes.filter(node=>node.className==='custom-metrics');
+    assert.ok(metricRows.some(node=>/свои сайты/i.test(node.textContent)));
+    for(const host of ['alpha.example.com','beta.example.com']){
+      assert.ok(metricRows.some(node=>node.textContent.startsWith(host+':')));
+    }
+    await selectCard(resultChoice(ui,winner),ui);
     assert.equal(ui.requests.some(p=>p.cmd==='pickerapply'),false);
+    await ui.click('apply-result');
+    assert.deepEqual(ui.requests.filter(p=>p.cmd==='pickerapply'),[
+      {cmd:'pickerapply',csrf_token:'fixture',id:report().id,torrent_sites:'0'},
+    ]);
   },{job:{...report(),search:'synthesis',skipped:[]}});
 });
 
@@ -792,6 +816,6 @@ test('All services displays measured ranges for each service and labels missing 
     ui.set('result-show-totals',{checked:true});await ui.fire('result-show-totals','change');
     assert.equal(section(ui.nodes.get('results').childNodes[1],'tfoot').hidden,false);
     assert.equal(ui.nodes.get('error').textContent,'DPI Detector не завершил измерение. Сохраните отчёт.');
-    assert.equal(ui.nodes.get('apply').hidden,true);
+    assert.equal(ui.nodes.get('apply-result').disabled,true);
   },{job});
 });

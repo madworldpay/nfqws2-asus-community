@@ -41,6 +41,8 @@ slo_identity() (
     printf '%s:%s\n' "$5" "$6"
 )
 
+# Private failure statuses: 21 means the repeated probe failed, 22 an
+# invalid stamp, and 23 a returned stamp that does not prove a safe parent.
 slo_parent_path() (
     local path=$1 raw mode IFS=' '
     case "$path" in
@@ -55,17 +57,17 @@ slo_parent_path() (
         # the same strict permissions and ownership on the returned stamp.
         if ! raw=$("$slo_stat_binary" lstat "$path"); then
             "$slj_bb" usleep 20000 || exit 1
-            raw=$("$slo_stat_binary" lstat "$path") || exit 1
+            raw=$("$slo_stat_binary" lstat "$path") || exit 21
         fi
         set -- $raw
-        [ "$#" = 8 ] || exit 1
-        case "$2" in ''|*[!0-7]*) exit 1;; esac
-        [ "${#2}" -le 6 ] || exit 1
+        [ "$#" = 8 ] || exit 22
+        case "$2" in ''|*[!0-7]*) exit 22;; esac
+        [ "${#2}" -le 6 ] || exit 22
         mode=$((0$2))
-        [ "$((mode & 0170000))" = "$((0040000))" ] || exit 1
+        [ "$((mode & 0170000))" = "$((0040000))" ] || exit 23
         if [ "$path:$1:$2" != /tmp:0:41777 ]; then
-            [ "$1" = 0 ] || [ "$1" = "$slj_owner" ] || exit 1
-            [ "$((mode & 0022))" = 0 ] || exit 1
+            [ "$1" = 0 ] || [ "$1" = "$slj_owner" ] || exit 23
+            [ "$((mode & 0022))" = 0 ] || exit 23
         fi
         path=${path%/*}
         path=${path:-/}
@@ -94,8 +96,9 @@ slo_context() {
     case "$slo_base/" in */../*|*/./*|*//*|*[!a-zA-Z0-9_./-]*) return 1;; esac
     parent=${slo_base%/*}
     slj_dir && [ -x "$slo_stat_binary" ] && [ -x "$slo_helper" ] &&
-        slo_stamp 100700 lstat "$slo_stat_binary" >/dev/null &&
-        slo_parent_path "${parent:-/}" || return 1
+        slo_stamp 100700 lstat "$slo_stat_binary" >/dev/null || return 1
+    # Preserve the private parent-proof result for the initial guard journal.
+    slo_parent_path "${parent:-/}" || return "$?"
     slo_helper_id=$(slo_identity 100700 lstat "$slo_helper") || return 1
     guardian=$(slo_process "$$") || return 1
     slo_guard_ticks=${guardian#*:}
@@ -199,14 +202,16 @@ slo_start_held() {
 
 # Call directly in the guardian, never in a command substitution.
 slo_start() {
-    local slo_request=${1:-} slo_base=${slo_directory:-/tmp/nfqws2-smartdns-owners}
+    local slo_request=${1:-} slo_base=$slj_runtime/owners
     local slo_stat_binary slo_helper slo_helper_id slo_guard_ticks slo_boot slo_channel slo_stage slo_guard_parent
     local myself binding
     slo_owner_pid=;slo_owner_ticks=;slo_child_pid=;slo_child_ticks=
     [ "$#" -ge 2 ] && slo_request_id "$slo_request" || return 1
     shift
     case "$1" in /*) :;; *) return 1;; esac
-    IFS= read -r myself < /proc/self/stat && [ "${myself%% *}" = "$$" ] && slo_context || return 1
+    IFS= read -r myself < /proc/self/stat && [ "${myself%% *}" = "$$" ] || return 1
+    slj_runtime_valid || return 1
+    slo_context || return "$?"
     binding=$(slo_process "$$") || return 1
     slo_guard_parent=${binding%%:*}
     slo_channel=$slo_base/$slo_request
@@ -218,7 +223,7 @@ slo_start() {
         "$slj_bb" mknod -m 600 "$slo_channel/control" p && "$slj_bb" mknod -m 600 "$slo_channel/report" p &&
         slj_sync "$slo_base" || return 1
     slo_stage=$(slo_stage_line) && slo_publish "$slo_channel/stage" "$slo_stage" || return 1
-    slo_start_held "$@" 4<>"$slo_channel/control" 5<>"$slo_channel/report"
+    slo_start_held "$@" 4<>"$slo_channel/control" 5<>"$slo_channel/report" || return 1
 }
 
 slo_stop_held() {
@@ -230,9 +235,10 @@ slo_stop_held() {
 # Success means a command was sent, not that the DNS process already exited.
 slo_stop() (
     local slo_request=${1:-} expected_pid=${2:-} expected_ticks=${3:-}
-    local slo_base=${slo_directory:-/tmp/nfqws2-smartdns-owners} slo_stat_binary slo_helper slo_helper_id slo_guard_ticks slo_guard_parent
+    local slo_base=$slj_runtime/owners slo_stat_binary slo_helper slo_helper_id slo_guard_ticks slo_guard_parent
     local slo_boot slo_channel slo_stage slo_receipt prefix binding tail tab owner owner_ticks child child_ticks
-    [ "$#" = 3 ] && slo_request_id "$slo_request" && slo_pid "$expected_pid" && slo_ticks "$expected_ticks" && slo_context || exit 1
+    [ "$#" = 3 ] && slo_request_id "$slo_request" && slo_pid "$expected_pid" && slo_ticks "$expected_ticks" &&
+        slj_runtime_valid && slo_context || exit 1
     binding=$(slo_process "$$") || exit 1
     slo_guard_parent=${binding%%:*}
     slo_channel=$slo_base/$slo_request

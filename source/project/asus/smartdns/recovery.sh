@@ -65,8 +65,23 @@ if [ "$sd_runtime_pid" = 0 ]; then
     # unknown engine between launch and transfer of ownership.
     sd_unlock
     if [ "$sd_schema" = 2 ]; then
-        if ! slb_start_initial "$request"; then
-            sd_lock && sd_state_load && slb_complete_restore
+        sd_initial_guard_ticks=$sd_guard_ticks
+        if slb_start_initial "$request"; then :
+        else
+            case "$?" in
+                21) sd_start_detail=owner_parent_stat_unavailable;;
+                22) sd_start_detail=owner_parent_stamp_invalid;;
+                23) sd_start_detail=owner_parent_unsafe;;
+                *) sd_start_detail=;;
+            esac
+            if sd_lock && sd_state_load; then
+                if [ -n "$sd_start_detail" ] && [ "$sd_schema" = 2 ] && [ "$sd_phase" = prepared ] &&
+                    [ "$sd_request_id" = "$request" ] && [ "$sd_boot_id" = "$sd_current_boot" ] &&
+                    [ "$sd_guard_pid" = "$$" ] && [ "$sd_guard_ticks" = "$sd_initial_guard_ticks" ]; then
+                    sd_log "$sd_start_detail" || :
+                fi
+                slb_complete_restore
+            fi
             sd_unlock
             exit 2
         fi

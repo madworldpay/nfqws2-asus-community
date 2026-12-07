@@ -15,6 +15,7 @@ import test_package_update_apply as apply_fixtures
 from test_dpi_normalize import PHP, PUBLIC, ROOT
 
 OPKG = ROOT / '.work/packaging-audit-20261012/opkg-x64'
+APPROVED_WARMUP = 'etc/nfqws-asus-web/smartdns/approved-warmup.json'
 
 
 class PackageRollbackIndexTests(unittest.TestCase):
@@ -108,6 +109,7 @@ class PackageRollbackTests(unittest.TestCase):
             'load'=>AsusUpdateRollback::load($argv[3],(int)$argv[5]),
             'finalize'=>AsusUpdateRollback::finalize($env,$argv[3],$argv[4]),
             'verify'=>AsusUpdateRollback::verifyInstalled($env,$argv[3],$argv[4]),
+            'verify-warmup'=>AsusUpdateRollback::verifySmartDnsWarmup($env,$argv[3]),
             'defaults'=>AsusUpdatePackage::stockDefaults($argv[9],$env['opt'],$env['owner'])};}
           echo json_encode(['value'=>$result]);
         }catch(Throwable $e){echo json_encode(['error'=>$e->getMessage()]);}'''
@@ -130,6 +132,102 @@ class PackageRollbackTests(unittest.TestCase):
         self.assertFalse((self.opt/'share/new-only').exists())
         self.assertIn('value', self.call('verify'))
         self.assertIn('Version: 1.3.2-asus6+b80', self.status.read_text())
+
+    def approval(self, names, mode=0o600):
+        path = self.opt / APPROVED_WARMUP
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({'version': 1, 'profile_hash': 'e'*64, 'domains': names}))
+        path.chmod(mode)
+        return path
+
+    def test_smartdns_active_warmup_is_checked_and_restored_with_the_old_package(self):
+        warmup = self.approval(['first.example'])
+        expected = warmup.read_bytes()
+        snapshot = self.call('capture')['value']
+        self.assertIn(APPROVED_WARMUP, snapshot['aux']['owners'])
+        self.assertEqual(self.call('verify-warmup'), {'value': None})
+        self.package(self.base/'new.ipk', 81, b'new executable\n')
+        self.assertEqual(self.opkg(self.base/'new.ipk').returncode, 0)
+        self.approval(['unexpected.example'])
+        self.assertEqual(self.call('verify-warmup'), {'error': 'settings_changed'})
+        restored = self.opkg(self.snapshot/'package.ipk')
+        self.assertEqual(restored.returncode, 0, restored.stdout+restored.stderr)
+        self.assertEqual(warmup.read_bytes(), expected)
+        self.assertEqual(warmup.stat().st_mode & 0o777, 0o600)
+        self.assertIn('value', self.call('verify'))
+
+    def use_dns_draft(self, names=None, label=None):
+        code = """require $argv[1].'/smartdns-store.php';
+        $s=new AsusSmartDnsStore($argv[2],(int)$argv[3]);
+        if ($argv[4]!=='') {
+            $s->saveDraft(json_decode($argv[4], true, 32, JSON_THROW_ON_ERROR));
+        }
+        echo json_encode($s->snapshotDraftWarmup());"""
+        from test_smartdns_profile import profile, upstream
+        draft = '' if names is None else json.dumps(
+            profile(upstream(label=label or 'main')) |
+            {'performance': {'cache': True, 'cache_warmup_domains': names}}
+        )
+        result = subprocess.run(
+            [PHP, '-n', '-r', code, str(PUBLIC), str(self.opt/'etc/nfqws-asus-web/smartdns'),
+             str(os.getuid()), draft],
+            capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
+        return json.loads(result.stdout)
+
+    def test_smartdns_draft_warmup_rebinds_after_old_payload_is_restored(self):
+        saved = self.use_dns_draft(['first.example'])
+        self.assertEqual(saved['domains'], ['first.example'])
+        self.assertIn('value', self.call('capture'))
+        self.package(self.base/'new.ipk', 81, b'new executable\n')
+        self.assertEqual(self.opkg(self.base/'new.ipk').returncode, 0)
+        self.use_dns_draft(['unexpected.example'])
+        self.assertEqual(self.call('verify-warmup'), {'error': 'settings_changed'})
+        restored = self.opkg(self.snapshot/'package.ipk')
+        self.assertEqual(restored.returncode, 0, restored.stdout+restored.stderr)
+        self.assertEqual(self.use_dns_draft(), saved)
+        self.assertIn('value', self.call('verify'))
+
+    def test_smartdns_draft_warmup_follows_a_restored_draft_inode(self):
+        saved = self.use_dns_draft(['first.example'])
+        self.assertIn('value', self.call('capture'))
+        self.package(self.base/'new.ipk', 81, b'new executable\n')
+        self.assertEqual(self.opkg(self.base/'new.ipk').returncode, 0)
+        changed = self.use_dns_draft(['unexpected.example'], label='new pool label')
+        self.assertNotEqual(changed['profile_hash'], saved['profile_hash'])
+        draft = self.opt/'etc/nfqws-asus-web/smartdns/draft.json'
+        candidate_inode = draft.stat().st_ino
+        restored = self.opkg(self.snapshot/'package.ipk')
+        self.assertEqual(restored.returncode, 0, restored.stdout+restored.stderr)
+        self.assertNotEqual(draft.stat().st_ino, candidate_inode)
+        self.assertEqual(self.use_dns_draft(), saved)
+        self.assertIn('value', self.call('verify'))
+
+    def test_smartdns_legacy_rollback_without_warmup_record_stays_readable(self):
+        warmup = self.approval(['existing.example'])
+        expected = warmup.read_bytes()
+        snapshot = self.call('capture')['value']
+        del snapshot['aux']['owners'][APPROVED_WARMUP]
+        del snapshot['aux']['draft_warmup']
+        (self.snapshot/'aux/owners'/APPROVED_WARMUP).unlink()
+        (self.snapshot/'snapshot.json').write_text(json.dumps(snapshot, separators=(',', ':')))
+        self.assertIn('value', self.call('load'))
+        self.assertEqual(self.call('verify-warmup'), {'error': 'rollback_failed'})
+        restored = self.opkg(self.snapshot/'package.ipk')
+        self.assertEqual(restored.returncode, 0, restored.stdout+restored.stderr)
+        self.assertIn('value', self.call('verify'))
+        self.assertEqual(warmup.read_bytes(), expected)
+
+    def test_smartdns_warmup_absence_and_private_mode_are_enforced(self):
+        warmup = self.approval(['first.example'], 0o644)
+        self.assertEqual(self.call('capture'), {'error': 'rollback_unavailable'})
+        warmup.unlink()
+        snapshot = self.call('capture')['value']
+        self.assertIsNone(snapshot['aux']['owners'][APPROVED_WARMUP])
+        self.assertEqual(self.call('verify-warmup'), {'value': None})
+        self.approval(['unexpected.example'])
+        self.assertEqual(self.call('verify-warmup'), {'error': 'settings_changed'})
 
     def test_real_opkg_legacy_umask_index_is_read_without_chmod_or_db_rewrite(self):
         index=self.opt/'lib/opkg/info/nfqws2-asus.list';index.unlink()

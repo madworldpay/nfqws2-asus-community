@@ -21,7 +21,7 @@ try {
     function Fixture(){const [event,setEvent]=React.useState(0);const [serial,setSerial]=React.useState(0);
       return <TranslationContext.Provider value={{t}}>
         <button onClick={()=>{setSerial(n=>n+1);setEvent(serial+1)}}>New accepted send</button>
-        <ShareThanks appearance="rabbit" event={event} onClose={()=>setEvent(0)}/>
+        <ShareThanks event={event} onClose={()=>setEvent(0)}/>
       </TranslationContext.Provider>}
     createRoot(document.getElementById('root')).render(<Fixture/>);
   ` }, bundle: true, platform: 'browser', format: 'iife', outfile: join(dir, 'fixture.js'),

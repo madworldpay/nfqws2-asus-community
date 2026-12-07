@@ -39,7 +39,11 @@ sd_now() { "$sd_bb" awk '{printf "%.3f\n",$1}' /proc/uptime; }
 sd_log() {
     # Only fixed result tokens, never DNS names, addresses, query history,
     # upstream URLs or raw tool output. Two bounded 64KiB files.
-    case "$1" in guard_ready|confirmed|rolled_back|hook_conflict|primary_dns_unverified|dns_restart_failed|dns_validation_failed|runtime_stop_failed|runtime_lost|timed_out|interrupted|invalid_state) :;; *) return 1;; esac
+    case "$1" in
+        guard_ready|confirmed|rolled_back|hook_conflict|primary_dns_unverified|dns_restart_failed|dns_validation_failed|runtime_stop_failed|runtime_lost|timed_out|interrupted|invalid_state) :;;
+        owner_parent_stat_unavailable|owner_parent_stamp_invalid|owner_parent_unsafe) :;;
+        *) return 1;;
+    esac
     [ ! -L "$sd_root/recovery.log" ] && [ ! -L "$sd_root/recovery.log.1" ] || return 1
     if [ -f "$sd_root/recovery.log" ]; then
         sd_bytes=$("$sd_bb" wc -c < "$sd_root/recovery.log")
@@ -181,15 +185,17 @@ sd_render_forwarding() (
     [ "$sd_before" = "$sd_after" ] && { [ -z "$sd_live" ] || [ "$(sd_live_forward_port)" = "$sd_live" ]; }
 )
 
-sd_live_forward_port() {
-    local directory=/tmp/nfqws2-smartdns-forward path=/tmp/nfqws2-smartdns-forward/servers.conf port
+sd_live_forward_port() (
+    local path port
+    sd_live_load || exit 1
+    path=$slr_directory/servers.conf
     # dnsmasq may reread this fixed, harmless loopback route after dropping UID.
-    sd_protected "$directory" d drwxr-xr-x && sd_protected "$path" - -rw-r--r-- || return 1
+    slr_pointer "$path" >/dev/null || exit 1
     for port in 6054 6055; do
-        if printf 'server=127.0.0.1#%s\n' "$port" | "$sd_bb" cmp -s "$path" -; then printf '%s\n' "$port"; return 0; fi
+        if printf 'server=127.0.0.1#%s\n' "$port" | "$sd_bb" cmp -s "$path" -; then printf '%s\n' "$port"; exit 0; fi
     done
-    return 1
-}
+    exit 1
+)
 sd_live_load() {
     local file
     for file in live-journal.sh live-recover.sh live-migration.sh stat-proof; do
@@ -232,7 +238,7 @@ sd_config_declares_forwarding() {
         }
         {line=$0;sub(/^[ \t]+/,"",line);sub(/[ \t\r]+$/,"",line)}
         line=="no-resolv" {noresolve++;next}
-        line=="servers-file=/tmp/nfqws2-smartdns-forward/servers.conf" && live {server++;next}
+        line=="servers-file=/jffs/nfqws2-smartdns-runtime/forward/servers.conf" && live {server++;next}
         line~/^server[ \t]*=/ {if (service(line)) next;if (live || line!="server=127.0.0.1#6054") bad=1;server++;next}
         line~/^(resolv-file|servers-file|conf-file|conf-dir|conf-script)[ \t]*=/ {bad=1}
         END {exit (bad || noresolve!=1 || server!=1)}' "$config"

@@ -3,14 +3,12 @@ import { TranslationProvider } from '@/context/TranslationProvider';
 import { Box, Container, CssBaseline, ThemeProvider } from '@mui/material';
 import { createTheme } from '@mui/material/styles';
 
-import { useAppearanceStore } from '@/store/useAppearanceStore';
-
 const theme = createTheme({
   colorSchemes: {
     light: {
       palette: {
-        primary: { main: '#0097dc' },
-        secondary: { main: '#5cc8ff' },
+        primary: { main: '#245b89' },
+        secondary: { main: '#765d9d' },
 
         background: {
           default: '#f4f7fb',
@@ -19,11 +17,11 @@ const theme = createTheme({
 
         text: {
           primary: '#0f172a',
-          secondary: '#6e6e6e',
+          secondary: '#495e76',
           disabled: 'rgba(0, 0, 0, 0.23)',
         },
 
-        divider: 'rgba(15,23,42,0.08)',
+        divider: '#cbd8e7',
 
         success: { main: '#16a34a' },
         error: { main: '#dc2626' },
@@ -33,26 +31,15 @@ const theme = createTheme({
     },
     dark: {
       palette: {
-        primary: { main: '#0097dc' },
-        secondary: { main: '#5cc8ff' },
-
-        background: {
-          default: '#161c27',
-          paper: '#1b2434',
-        },
-
-        text: {
-          primary: '#e6edf3',
-          secondary: '#949b9f',
-          disabled: 'rgba(255, 255, 255, 0.23)',
-        },
-
-        divider: 'rgba(255, 255, 255, 0.08)',
-
-        success: { main: '#22c55e' },
-        error: { main: '#ef4444' },
-        warning: { main: '#f59e0b' },
-        info: { main: '#38bdf8' },
+        primary: { main: '#91b9df' },
+        secondary: { main: '#b6a7d7' },
+        background: { default: '#0a101a', paper: '#131e2e' },
+        text: { primary: '#e8edf5', secondary: '#a9b9cd', disabled: '#728198' },
+        divider: '#2b3a50',
+        success: { main: '#81c6a4' },
+        error: { main: '#ff9d9d' },
+        warning: { main: '#efb575' },
+        info: { main: '#91b9df' },
       },
     },
   },
@@ -73,57 +60,31 @@ const theme = createTheme({
     },
   },
 
-  components: {
-    MuiPaper: {
-      styleOverrides: {
-        root: {
-          backgroundImage: 'none',
-        },
-      },
-    },
-  },
-});
-
-const rabbitPalette = {
-  mode: 'dark' as const,
-  primary: { main: '#91b9df' },
-  secondary: { main: '#b6a7d7' },
-  background: { default: '#0a101a', paper: '#131e2e' },
-  text: { primary: '#e8edf5', secondary: '#a9b9cd', disabled: '#728198' },
-  divider: '#2b3a50',
-  success: { main: '#81c6a4' },
-  error: { main: '#ff9d9d' },
-  warning: { main: '#efb575' },
-  info: { main: '#91b9df' },
-};
-
-const rabbitTheme = createTheme({
-  colorSchemes: {
-    light: { palette: rabbitPalette },
-    dark: { palette: rabbitPalette },
-  },
-  typography: theme.typography,
   shape: { borderRadius: 10 },
   components: {
     MuiCssBaseline: {
-      styleOverrides: {
+      styleOverrides: (activeTheme) => ({
         body: {
           backgroundImage:
-            'radial-gradient(ellipse at 75% 0%, #1c2c44 0%, #0a101a 65%)',
+            activeTheme.palette.mode === 'dark'
+              ? 'radial-gradient(ellipse at 75% 0%, #1c2c44 0%, #0a101a 65%)'
+              : 'radial-gradient(ellipse at 75% 0%, #e2edf9 0%, #f4f7fb 65%)',
           backgroundAttachment: 'fixed',
         },
-      },
+      }),
     },
     MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
     MuiOutlinedInput: {
       styleOverrides: {
-        root: {
-          backgroundColor: '#0e1827',
+        root: ({ theme: activeTheme }) => ({
+          backgroundColor: activeTheme.palette.mode === 'dark' ? '#0e1827' : '#f6f9fd',
           '&:hover .MuiOutlinedInput-notchedOutline': {
-            borderColor: '#8ca2bc',
+            borderColor: activeTheme.palette.mode === 'dark' ? '#8ca2bc' : activeTheme.palette.primary.main,
           },
-        },
-        notchedOutline: { borderColor: '#41526a' },
+        }),
+        notchedOutline: ({ theme: activeTheme }) => ({
+          borderColor: activeTheme.palette.mode === 'dark' ? '#41526a' : activeTheme.palette.divider,
+        }),
       },
     },
     MuiTab: { styleOverrides: { root: { fontWeight: 500 } } },
@@ -132,13 +93,8 @@ const rabbitTheme = createTheme({
 });
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { appearance } = useAppearanceStore();
   return (
-    <ThemeProvider
-      theme={appearance === 'rabbit' ? rabbitTheme : theme}
-      modeStorageKey="theme"
-      defaultMode={appearance === 'rabbit' ? 'dark' : 'system'}
-    >
+    <ThemeProvider theme={theme} modeStorageKey="theme" defaultMode="dark">
       <CssBaseline />
 
       <TranslationProvider>

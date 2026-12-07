@@ -142,7 +142,7 @@ test('polling adopts an imported draft while the editor is clean', async t => {
 test('polling preserves a locally selected preset and saves it on the first check', async t => {
   const { page, model } = await fixture(t);
   await card(page, 'Original DNS').click();
-  await page.getByRole('combobox').first().click();
+  await page.getByRole('combobox', { name: en.smartdns.form.preset }).click();
   await page.getByRole('option', { name: 'Cloudflare — DoH', exact: true }).click();
   const nextPoll = page.waitForResponse(r => r.url().endsWith('/index.php') && new URLSearchParams(r.request().postData()).get('cmd') === 'smartdnsconfigstatus');
   model.draft = profile('Imported elsewhere');

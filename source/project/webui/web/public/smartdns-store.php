@@ -201,6 +201,54 @@ final class AsusSmartDnsStore
             } catch (RuntimeException) {return $draft['profile'];}
         },false);
     }
+    public static function checkDraftWarmupSnapshot(array $saved): void
+    {
+        if (array_keys($saved)!==['epoch','profile_hash','domains'] || !self::id($saved['epoch']) ||
+            ($saved['profile_hash']!==null && !self::hash($saved['profile_hash'])) ||
+            ($saved['profile_hash']===null && $saved['domains']!==[])) throw new RuntimeException('invalid_state');
+        self::checkedWarmupNames($saved['domains']);
+    }
+
+    /** Restore the saved consent for the exact draft, even if its inode changed. */
+    public function restoreDraftWarmup(?array $saved): void
+    {
+        $path=$this->root.'/'.self::DRAFT_WARMUP;
+        if ($saved!==null) self::checkDraftWarmupSnapshot($saved);
+        else {
+            clearstatcache(true,$path);
+            if (@lstat($path)===false) return;
+        }
+        $this->locked(function()use($saved,$path):void{
+            $existing=$this->regular($path,self::WARMUP_LIMIT);
+            if ($saved===null) {
+                if ($existing!==null) {
+                    if (!unlink($path)) throw new RuntimeException('storage_unavailable');
+                    $this->syncDirectory();
+                }
+                return;
+            }
+            $draft=$this->draftBase();
+            if (($draft['profile_hash']??null)!==$saved['profile_hash'] ||
+                ($saved['domains'] && ($draft['profile']['performance']['cache']??false)!==true))
+                throw new RuntimeException('invalid_state');
+            $slots=$draft===null?[]:[['profile_hash'=>$draft['profile_hash'],'dev'=>$draft['dev'],'ino'=>$draft['ino'],
+                'mtime'=>$draft['mtime'],'domains'=>$saved['domains']]];
+            $next=['version'=>1,'epoch'=>$saved['epoch'],'slots'=>$slots];
+            if ($existing!==null) {
+                try {
+                    $stored=$this->draftWarmupState();
+                    $bound=self::boundDraftWarmup($stored,$draft);
+                    if ($stored['epoch']===$saved['epoch'] &&
+                        ($draft===null ? $stored['slots']===[] : ($bound['domains']??null)===$saved['domains'])) return;
+                } catch (RuntimeException) {
+                    // A private but damaged receipt can be replaced by the verified snapshot.
+                }
+            }
+            $this->write(self::DRAFT_WARMUP,$next,self::WARMUP_LIMIT);
+            $this->syncDirectory();
+        });
+    }
+
     /** A separate version lets import prove no intervening editor save, even when functional hashes match. */
     public function snapshotDraftWarmup(): array
     {

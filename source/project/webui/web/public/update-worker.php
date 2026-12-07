@@ -296,6 +296,9 @@ final class AsusUpdateWorker
                 $this->install($id,$candidate);
                 $after=$this->prepare->environment();if($after['installed']!==$candidate['package_version']||$after['pending'])throw new RuntimeException('version_mismatch');
                 AsusUpdateSnapshot::verify($env['opt'],$this->settings($id),$this->owner(),true);
+                if (($candidate['action'] ?? 'install') === 'install') {
+                    AsusUpdateRollback::verifySmartDnsWarmup($env, $this->store->path('operations/'.$id.'/rollback'));
+                }
                 $t=$this->ticket($id,'starting');$this->store->update($id,['phase'=>'verifying','installed_version'=>$after['installed'],'settings_verified'=>true]);
                 $q=$this->quiesce($id);if($q===null)throw new RuntimeException('recovery_required');
                 if($q['web_running']){$this->store->writeFile('operations/'.$id.'/web-started.json',json_encode(['started'=>true],JSON_THROW_ON_ERROR));$this->lifecycle->web();if(!$this->webHealth())throw new RuntimeException('web_health_failed');}

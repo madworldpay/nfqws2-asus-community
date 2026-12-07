@@ -4,6 +4,7 @@ import DevicesOtherOutlinedIcon from '@mui/icons-material/DevicesOtherOutlined';
 import DisplaySettingsIcon from '@mui/icons-material/DisplaySettings';
 import DnsOutlinedIcon from '@mui/icons-material/DnsOutlined';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
+import TerminalIcon from '@mui/icons-material/Terminal';
 import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
 import { Box, Tab, Tabs } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
@@ -23,8 +24,19 @@ import { useTranslation } from '@/hooks/useTranslation';
 const deviceProfilesHref = '/device-profiles-lab/device-profiles-lab.html';
 
 const strategyPickerHref = panelApi + '?strategy-picker=1';
+const dpiTerminalValue = 'dpi-terminal';
 
-export const MainTabs = ({ inPanelNavigation = false } = {}) => {
+export const MainTabs = ({
+  inPanelNavigation = false,
+  vertical = false,
+  dpiTerminalOpen = false,
+  onOpenDpiTerminal,
+}: {
+  inPanelNavigation?: boolean;
+  vertical?: boolean;
+  dpiTerminalOpen?: boolean;
+  onOpenDpiTerminal?: VoidFunction;
+} = {}) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
@@ -63,18 +75,30 @@ export const MainTabs = ({ inPanelNavigation = false } = {}) => {
         }}
       >
         <Tabs
+          key={vertical ? 'vertical' : 'horizontal'}
           value={currentTab}
           onChange={(_, value) => {
-            if (value === deviceProfilesHref || value === strategyPickerHref)
+            if ([deviceProfilesHref, strategyPickerHref, dpiTerminalValue].includes(value))
               return;
             void navigate({ to: value === 'settings' ? '/' : `/${value}` });
           }}
-          variant="scrollable"
-          scrollButtons="auto"
+          orientation={vertical ? 'vertical' : 'horizontal'}
+          variant={vertical ? 'standard' : 'scrollable'}
+          scrollButtons={vertical ? false : 'auto'}
           sx={{
             minHeight: 50,
             flex: 1,
             minWidth: 0,
+            ...(vertical && {
+              px: 1,
+              '& .MuiTabs-list': { gap: 0.5 },
+              '& .MuiTab-root': {
+                display: 'flex', justifyContent: 'flex-start', width: '100%', maxWidth: 'none',
+                textAlign: 'start', borderRadius: 2, px: 1.5, minHeight: 44,
+              },
+              '& .MuiTab-root.Mui-selected': { bgcolor: 'primary.main', color: 'primary.contrastText' },
+              '& .MuiTabs-indicator': { display: 'none' },
+            }),
           }}
         >
           <Tab
@@ -132,6 +156,19 @@ export const MainTabs = ({ inPanelNavigation = false } = {}) => {
             sx={{ minHeight: 50, fontSize: 14 }}
           />
 
+          {onOpenDpiTerminal && (
+            <Tab
+              value={dpiTerminalValue}
+              icon={<TerminalIcon fontSize="small" />}
+              iconPosition="start"
+              label={t('dpi_terminal.title')}
+              aria-haspopup="dialog"
+              aria-expanded={dpiTerminalOpen}
+              onClick={onOpenDpiTerminal}
+              sx={{ minHeight: 50, fontSize: 14 }}
+            />
+          )}
+
           {platform !== 'keenetic-entware' && (
             <Tab
               component="a"
@@ -143,16 +180,6 @@ export const MainTabs = ({ inPanelNavigation = false } = {}) => {
               sx={{ minHeight: 50, fontSize: 14 }}
             />
           )}
-
-          <Tab
-            component="a"
-            href={strategyPickerHref}
-            value={strategyPickerHref}
-            icon={<TuneOutlinedIcon fontSize="small" />}
-            iconPosition="start"
-            label={t('tabs.strategy_picker_beta')}
-            sx={{ minHeight: 50, fontSize: 14 }}
-          />
 
           <Tab
             key="logs"
@@ -182,6 +209,16 @@ export const MainTabs = ({ inPanelNavigation = false } = {}) => {
               sx={{ minHeight: 50, fontSize: 14 }}
             />
           )}
+
+          <Tab
+            component="a"
+            href={strategyPickerHref}
+            value={strategyPickerHref}
+            icon={<TuneOutlinedIcon fontSize="small" />}
+            iconPosition="start"
+            label={t('tabs.strategy_picker_beta')}
+            sx={{ minHeight: 50, fontSize: 14 }}
+          />
         </Tabs>
       </Box>
     </>

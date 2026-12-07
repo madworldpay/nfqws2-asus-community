@@ -34,10 +34,10 @@ lighttpd использует BSD-3-Clause. LuaJIT, musl, Rust и зависим
   `afd9f6a8a1be6b7ca28afc722a1be81946c41c6b`, пакет v1.3.3; MIT, исходное авторство сохранено.
 - `webui/`: https://github.com/nfqws/nfqws-keenetic-web — импорт коммита
   `c225df3`; MIT, исходное авторство сохранено. Интерфейс адаптирован для ASUS.
-- Build 112 содержит zapret2 **1.0.8**, коммит
+- Build 114 содержит zapret2 **1.0.8**, коммит
   `93fbe9af8110107f44b70dba1ee956a0902f65b6`, с двумя закреплёнными fastpath-патчами.
   Бинарники и соответствующие Lua связаны контрольными суммами в `source/project/core/engine-release.json`;
-  проверенные входы движка из Build 110 сохранены без изменения.
+  проверенные входы движка из Build 110 сохранены без изменения. [Происхождение компонентов Build 114](../metadata/build114-source.json).
 - Финальные пакеты Keenetic/Netcraze используют скрипты и ресурсы **nfqws2-keenetic v1.5.2**, коммит
   `648e65a77e1cb593312048ae07fd5e8c43889838`, и указанный выше движок сообщества.
   Переходная панель сохраняет точное прежнее ядро `1.3.3+community108-1`.
@@ -108,4 +108,4 @@ libmnl1.0.5 (LGPLv2.1), libnfnetlink1.0.2 и libnetfilter_queue1.0.5 (GPLv2).
 
 ## Снимки исходников Build 111
 
-Для современных ARM Entware используются BusyBox **1.38.0-5**, lighttpd/mod_cgi **1.4.85-1** и PHP sockets **8.4.27-1**. Входы старой ветки armv7-2.6 сохранены отдельно. Точные исходные архивы, рецепты Entware, конфигурации и SHA-256 описаны в [source/recipes/entware-build111/README.md](source/recipes/entware-build111/README.md). Входы MTProto: [описание зависимостей](source/project/docs/MTPROTO-DEPENDENCIES.md).
+Для современных ARM Entware используются BusyBox **1.38.0-5**, lighttpd/mod_cgi **1.4.85-1** и PHP sockets **8.4.27-1**. Входы старой ветки armv7-2.6 сохранены отдельно. Точные исходные архивы, рецепты Entware, конфигурации и SHA-256 описаны в [source/recipes/entware-build111/README.md](../recipes/entware-build111/README.md). Входы MTProto: [описание зависимостей](../project/docs/MTPROTO-DEPENDENCIES.md).

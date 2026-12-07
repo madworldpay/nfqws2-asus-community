@@ -8,10 +8,12 @@ export const CommunityActions = ({
   onShare,
   onImport,
   importDisabled = false,
+  inToolbar = false,
 }: {
   onShare: VoidFunction;
   onImport: VoidFunction;
   importDisabled?: boolean;
+  inToolbar?: boolean;
 }) => {
   const { t } = useTranslation();
   const buttonStyle = {
@@ -22,6 +24,7 @@ export const CommunityActions = ({
     borderColor: 'divider',
     '&.Mui-disabled img': { opacity: 0.55 },
   };
+  const artworkSize = inToolbar ? 19 : 28;
   const artwork = (src: string) => (
     <Box
       component="img"
@@ -29,14 +32,14 @@ export const CommunityActions = ({
       alt=""
       aria-hidden="true"
       draggable={false}
-      width={28}
-      height={28}
-      style={{ width: 28, height: 28, flexShrink: 0 }}
+      width={artworkSize}
+      height={artworkSize}
+      style={{ width: artworkSize, height: artworkSize, flexShrink: 0 }}
       sx={{ display: 'block', objectFit: 'contain', borderRadius: '50%' }}
     />
   );
   return (
-    <Stack direction="row" spacing={0.75} alignItems="center">
+    <Stack direction="row" spacing={inToolbar ? 0 : 0.75} alignItems="center" sx={inToolbar ? { display: 'contents' } : undefined}>
       <Tooltip title={t('community.export_help')} enterTouchDelay={0}>
         <Button
           variant="outlined"
@@ -46,7 +49,9 @@ export const CommunityActions = ({
           sx={buttonStyle}
         >
           {artwork('/community/export-e9a226cd.png')}
-          <FileUploadOutlinedIcon fontSize="small" />
+          {inToolbar ? (
+            <Box component="span" className="panel-action-label">{t('community.export_short')}</Box>
+          ) : <FileUploadOutlinedIcon fontSize="small" />}
         </Button>
       </Tooltip>
       <Tooltip
@@ -63,11 +68,12 @@ export const CommunityActions = ({
             onClick={onImport}
             aria-label={t('community.import')}
             aria-haspopup="dialog"
-            sx={{ ...buttonStyle, px: 1.25, gap: 0.75 }}
+            sx={{ ...buttonStyle, px: inToolbar ? 0.75 : 1.25, gap: inToolbar ? 0.5 : 0.75 }}
           >
             {artwork('/community/import-937c2946.png')}
-            <FileDownloadOutlinedIcon fontSize="small" />
-            {t('community.import')}
+            {inToolbar ? (
+              <Box component="span" className="panel-action-label">{t('community.import_short')}</Box>
+            ) : <><FileDownloadOutlinedIcon fontSize="small" />{t('community.import')}</>}
           </Button>
         </span>
       </Tooltip>

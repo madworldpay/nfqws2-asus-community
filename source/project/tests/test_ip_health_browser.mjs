@@ -242,7 +242,6 @@ try {
     });
     page.setDefaultTimeout(6000);
     await page.addInitScript(() => {
-      localStorage.setItem("nfqws2-appearance", "rabbit");
       localStorage.setItem("theme", "dark");
     });
     const pack = JSON.parse(

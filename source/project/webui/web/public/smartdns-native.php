@@ -74,11 +74,18 @@ final class AsusSmartDnsNativeBackend implements NfqwsSmartDnsBackend
     {
         for ($p=$path;$p!=='/' && $p!=='.';$p=dirname($p)) if (is_link($p)) throw new RuntimeException('invalid_state');
     }
-    private function regular(string $path,int $limit,bool $private=false): array
+    private function regular(string $path,int $limit,bool $private=false,bool $atomic=false): array
     {
-        $this->safePath($path);clearstatcache(true,$path);$s=@lstat($path);
-        if (!$s || ($s['mode']&0170000)!==0100000 || $s['uid']!==$this->owner || $s['nlink']!==1 || ($s['mode']&0022)!==0 || ($private && ($s['mode']&0777)!==0600) || $s['size']>$limit) throw new RuntimeException('invalid_state');
-        return $s;
+        for ($attempt=0;$attempt<8;$attempt++) {
+            $this->safePath($path);clearstatcache(true,$path);$s=@lstat($path);
+            if (!$s || ($s['mode']&0170000)!==0100000 || $s['uid']!==$this->owner || ($s['mode']&0022)!==0 || ($private && ($s['mode']&0777)!==0600) || $s['size']>$limit) break;
+            if ($s['nlink']===1) return $s;
+            if (!$atomic || $s['nlink']!==0) break;
+            // lstat can still see the unlinked predecessor during a rename.
+            // Discard it and recheck all metadata on the published path.
+            if ($attempt<7) usleep(2000);
+        }
+        throw new RuntimeException('invalid_state');
     }
     private function readExact(string $path,int $limit): string
     {
@@ -164,7 +171,7 @@ final class AsusSmartDnsNativeBackend implements NfqwsSmartDnsBackend
     {
         $root=$this->paths['native'];$this->safePath($root);
         if (!file_exists($root)) return null;
-        $this->directory($root);$this->regular($root.'/state',16384,true);
+        $this->directory($root);$this->regular($root.'/state',16384,true,atomic:true);
         $raw=@file_get_contents($root.'/state');
         if (!is_string($raw) || !str_ends_with($raw,"\n") || str_contains($raw,"\0")) throw new RuntimeException('invalid_state');
         $values=[];
@@ -681,7 +688,7 @@ final class AsusSmartDnsNativeBackend implements NfqwsSmartDnsBackend
                 if ($guard!==null && $runtime!==null && $runtime['exe']===$bundle.'/smartdns') {
                     $ready=$this->paths['native'].'/ready';
                     if (is_file($ready)) {
-                        $this->regular($ready,512,true);$proof=explode(' ',trim(file_get_contents($ready)));
+                        $this->regular($ready,512,true,atomic:true);$proof=explode(' ',trim(file_get_contents($ready)));
                         $cmd=explode("\0",rtrim((string)@file_get_contents('/proc/'.$guard['pid'].'/cmdline'),"\0"));
                         if ($proof===[$job['request_id'],(string)$guard['pid'],$guard['starttime'],$guard['boot_id']] && $cmd===['/bin/sh',$this->paths['native'].'/recovery.sh','guard',$job['request_id']] && AsusSmartDnsCandidate::ownsPorts($runtime['pid'],$port))
                             return ['guard_identity'=>$guard,'identity'=>$runtime];

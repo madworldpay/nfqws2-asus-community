@@ -139,7 +139,7 @@ class SmartDnsBootResumeTests(unittest.TestCase):
           public function prepare(array $j,array $s):void{$this->fresh=['request_id'=>$j['request_id'],'profile_hash'=>$j['profile_hash'],'boot_id'=>$this->boot,'phase'=>'prepared'];}
           public function baseline():array{return ['hash'=>str_repeat('a',64),'snapshot'=>[],'conflicts'=>[]];}
           public function healthy():bool{return str_starts_with($this->mode,'same_boot')||($this->fresh['phase']??null)==='confirmed';}
-          public function forwarding():string{return 'external';}
+          public function forwarding():string{return $this->mode==='same_boot_external'?'external':'managed';}
           public function lastCode(string $id):?string{return $this->native->lastCode($id);}
           public function guard(array $j,array $p):array{return ['identity'=>[],'guard_identity'=>[]];}
           public function forward(array $j):array{$this->switches++;$this->fresh['phase']='awaiting_confirmation';return ['deadline_uptime'=>(float)explode(' ',file_get_contents('/proc/uptime'))[0]+60];}
@@ -243,6 +243,13 @@ class SmartDnsBootResumeTests(unittest.TestCase):
         self.assertTrue(value['same_intent'])
         self.assertEqual((value['restores'], value['validations'], value['switches']), (0, 0, 0))
 
+    def test_a_healthy_engine_with_external_forwarding_preserves_the_saved_intent(self):
+        value = self.scenario('same_boot_external')
+        self.assertEqual(value['result'], {'state': 'action_required', 'code': 'routing_lost'})
+        self.assertTrue(value['same_intent'])
+        self.assertEqual((value['restores'], value['validations'], value['switches']), (0, 0, 0))
+        self.assertEqual(value['events'], '')
+
     def test_revoked_consent_stops_before_the_next_attempt(self):
         value = self.scenario('revoked')
         self.assertEqual(value['result']['state'], 'action_required', value)
@@ -253,12 +260,17 @@ class SmartDnsBootResumeTests(unittest.TestCase):
     def test_boot_outcome_is_bounded_private_and_contains_only_safe_fields(self):
         value = self.scenario('restart_ready')
         self.assertIsInstance(value['boot_status'], dict, value)
-        self.assertEqual(set(value['boot_status']), {'attempt', 'state', 'code', 'boot'})
+        self.assertEqual(set(value['boot_status']), {
+            'attempt', 'state', 'code', 'boot', 'recorded_uptime', 'consent_receipt', 'terminal',
+        })
         self.assertEqual(value['boot_status']['attempt'], 2)
         self.assertEqual(value['boot_status']['state'], 'confirmed')
         self.assertIsNone(value['boot_status']['code'])
         self.assertEqual(value['boot_status_mode'], 0o600)
         self.assertEqual(value['boot_status']['boot'], Path('/proc/sys/kernel/random/boot_id').read_text().strip())
+        self.assertTrue(value['boot_status']['terminal'])
+        self.assertGreater(value['boot_status']['recorded_uptime'], 0)
+        self.assertRegex(value['boot_status']['consent_receipt'], r'^[0-9a-f]{64}$')
         self.assertNotIn(profile()['upstreams'][0]['address'], json.dumps(value['boot_status']))
 
     def test_boot_outcome_rejects_links_and_oversized_files_before_dns_actions(self):

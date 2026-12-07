@@ -113,6 +113,6 @@ cp "/mnt/usb/package.ipk" /tmp/package.ipk
 Удаление через `opkg remove nfqws2-native` (24.10) или `apk del nfqws2-native`
 (25.12) останавливает наши службы и убирает их правила. Пользовательские настройки
 сохраняются. Это удаление программы; прошивка OpenWrt остаётся на устройстве.
-Исходники нативной интеграции: [source/project/openwrt](../../source/project/openwrt/).
+Исходники нативной интеграции: [source/project/openwrt](../project/openwrt/).
 
 [Документация проекта](README.md#документация).

@@ -1,10 +1,34 @@
 # Скриншоты панели
 
-На снимках Build 101 показано, как найти готовый пресет Zapret2 и посмотреть, что он добавит. Ниже в галерее Build 100 есть примеры поиска по заметкам, выбора колонок и установки MTProto.
-
 Разверните нужный снимок и нажмите на него для полного размера. Изображения без анимации; разделы свёрнуты, чтобы галерея занимала меньше места на телефоне.
 
 [English](SCREENSHOTS.en.md) · [Инструкция](README.md)
+
+<a id="build114"></a>
+
+## Build 114 · Настройки и списки
+
+Интерфейс ASUS с Entware в светлой и тёмной темах. В редакторе списков открыты примеры доменов.
+
+<details>
+<summary>Настройки</summary>
+
+[![Build 114 · Настройки, тёмная тема](images/screenshots/build114-panel-dark-ru.png)](images/screenshots/build114-panel-dark-ru.png)
+
+[![Build 114 · Настройки, светлая тема](images/screenshots/build114-panel-light-ru.png)](images/screenshots/build114-panel-light-ru.png)
+
+</details>
+
+<details>
+<summary>Списки</summary>
+
+[![Build 114 · Списки, тёмная тема](images/screenshots/build114-lists-dark-ru.png)](images/screenshots/build114-lists-dark-ru.png)
+
+[![Build 114 · Списки, светлая тема](images/screenshots/build114-lists-light-ru.png)](images/screenshots/build114-lists-light-ru.png)
+
+</details>
+
+На снимках Build 101 показано, как найти готовый пресет Zapret2 и посмотреть, что он добавит. Ниже в галерее Build 100 есть примеры поиска по заметкам, выбора колонок и установки MTProto.
 
 <a id="zapret2"></a>
 

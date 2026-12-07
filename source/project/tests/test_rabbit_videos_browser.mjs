@@ -159,7 +159,6 @@ try {
     await context.addInitScript(
       ({ language }) => {
         localStorage.setItem("lang", JSON.stringify(language));
-        localStorage.setItem("nfqws2-appearance", "rabbit");
       },
       { language },
     );

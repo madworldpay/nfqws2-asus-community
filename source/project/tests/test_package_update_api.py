@@ -16,7 +16,7 @@ class PackageUpdateApiTests(unittest.TestCase):
         api=ROOT/'webui/web/public/update-api.php'
         if api.is_file():(self.base/'update-api.php').write_text(api.read_text())
         (self.base/'update-dispatch.php').write_text('''<?php
-        class AsusUpdateStore {function status(){return ['active'=>null,'history'=>[]];}}
+        class AsusUpdateStore {const TERMINAL=['succeeded','failed','interrupted'];function status(){return ['active'=>null,'history'=>[]];}}
         class AsusUpdatePrepare {static function code($e){return $e->getMessage();}}
         class AsusUpdateDispatch {
           function __construct($s){} function prepare($rev,$req){return $this->record('prepare');}

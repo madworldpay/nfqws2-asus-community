@@ -18,8 +18,8 @@ slb_load() {
 
 slb_start_initial() {
     local slb_runtime=/opt/lib/nfqws2-asus/smartdns/runtime.sh
-    [ "$#" = 1 ] && sd_protected "$slb_runtime" - -rwx------ &&
-        slo_start "$1" /bin/sh "$slb_runtime" start "$1" || return 1
+    [ "$#" = 1 ] && sd_protected "$slb_runtime" - -rwx------ && slj_runtime_prepare || return 1
+    slo_start "$1" /bin/sh "$slb_runtime" start "$1" || return "$?"
     sd_owned_child=$slo_child_pid
     sd_owned_ticks=$slo_child_ticks
 }

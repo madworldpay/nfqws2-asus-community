@@ -103,7 +103,13 @@ try {
   const count = (f, cmd) => f.calls.filter(call => call.cmd === cmd).length;
   const settle = page => page.evaluate(() => new Promise(resolve => setTimeout(resolve, 80)));
   for (const lang of ['ru', 'en']) {
-    const p = { ...texts[lang], session: locales[lang].restart_schedule.session, csrf: locales[lang].restart_schedule.csrf, recover: locales[lang].restart_schedule.recover ?? 'Refresh session', ...locales[lang].auth };
+    const labels = locales[lang].restart_schedule;
+    const p = {
+      ...texts[lang], ...locales[lang].auth,
+      description: labels.description, watchdog: labels.watchdog,
+      watchdogHelp: labels.watchdog_help, watchdogTooltip: labels.watchdog_tooltip,
+      session: labels.session, csrf: labels.csrf, recover: labels.recover,
+    };
     const run = async (name, settings, test) => {
       if (process.env.NFQWS_RESTART_CASE_FILTER && !`${lang}-${name}`.includes(process.env.NFQWS_RESTART_CASE_FILTER)) return;
       const fixture = { auth: true, csrf: 'session-a', schedule: schedule(), calls: [], held: [], ...settings };

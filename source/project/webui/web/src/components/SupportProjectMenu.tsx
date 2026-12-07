@@ -22,7 +22,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 
 import { copyText } from '@/utils/copyText';
 
-export function SupportProjectMenu() {
+export function SupportProjectMenu({ inSidebar = false }: { inSidebar?: boolean } = {}) {
   const { t } = useTranslation();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [copyResult, setCopyResult] = useState<{
@@ -48,7 +48,15 @@ export function SupportProjectMenu() {
           setCopyResult(null);
           setAnchor(event.currentTarget);
         }}
-        sx={{ color: 'text.secondary', fontSize: 14, py: 0.25 }}
+        sx={{
+          color: 'text.secondary', fontSize: 14, py: 0.25,
+          ...(inSidebar && {
+            justifyContent: 'flex-start', minHeight: 40, px: 1.5, borderRadius: 2,
+            '& .MuiButton-startIcon': { ml: 0, mr: 0.75 },
+            '& .MuiButton-startIcon svg': { fontSize: 18 },
+            '& .MuiButton-endIcon': { ml: 'auto', mr: 0 },
+          }),
+        }}
       >
         {t('support.button')}
       </Button>

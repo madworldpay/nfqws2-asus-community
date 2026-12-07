@@ -279,7 +279,7 @@ export const ImportDialog = ({
     loadDocuments(() => readImportFiles(files), { files });
   const review = (trustedLua?: boolean) =>
     void run(async () => {
-      const next = { ...selection, trusted_lua: trustedLua ?? false };
+      const next = { ...selection, trusted_lua: trustedLua ?? selection.trusted_lua };
       requestId.current = '';
       if (trustedLua === undefined) setPlan(undefined);
       setSelection(next);

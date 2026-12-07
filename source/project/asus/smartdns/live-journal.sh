@@ -2,6 +2,7 @@
 # Unwired ASUS guardian library. The caller owns and verifies both processes
 # and takes the native and pointer locks across each decision and its action.
 slj_root=/jffs/nfqws2-asus-smartdns
+slj_runtime=/jffs/nfqws2-smartdns-runtime
 slj_owner=0
 slj_bb=/bin/busybox
 slj_flock=/usr/bin/flock
@@ -88,6 +89,52 @@ slj_dir() {
         esac
     done
 }
+
+slj_runtime_mountinfo() { "$slj_bb" cat /proc/self/mountinfo; }
+
+# 0: our mount, 1: unmounted, 2: foreign, nested or unreadable mount.
+slj_runtime_mount_state() {
+    local info
+    info=$(slj_runtime_mountinfo) && [ -n "$info" ] || return 2
+    printf '%s\n' "$info" | "$slj_bb" awk -v target="$slj_runtime" '
+        function option(list,name) { return index("," list ",", "," name ",") != 0 }
+        NF>=10 && $1~/^[0-9]+$/ && $5=="/" {root=1}
+        index($5,target "/")==1 {bad=1}
+        $5==target {
+            count++
+            for (separator=7; separator<=NF && $separator!="-"; separator++) { }
+            if ($4!="/" || separator+3!=NF || $(separator+1)!="tmpfs" ||
+                $(separator+2)!="nfqws2-smartdns" || !option($6,"rw") ||
+                !option($6,"nosuid") || !option($6,"nodev") || !option($6,"noexec") ||
+                !option($NF,"rw")) bad=1
+        }
+        END {if (!root || bad || count>1) exit 2; exit !count}'
+}
+
+slj_runtime_valid() {
+    [ "${slj_runtime%/*}" = "${slj_root%/*}" ] && slj_dir &&
+        [ -d "$slj_runtime" ] && [ ! -L "$slj_runtime" ] &&
+        [ "$(slj_stat -c '%u:%a' "$slj_runtime")" = "$slj_owner:755" ] &&
+        slj_runtime_mount_state
+}
+
+# Called by the initial guardian after the user's saved profile is approved.
+# No status or postconf path creates a mount or makes stale forwarding live.
+slj_runtime_prepare() (
+    slj_runtime_valid && exit 0
+    [ "${slj_runtime%/*}" = "${slj_root%/*}" ] && slj_lock || exit 1
+    slj_runtime_valid && exit 0
+    state=0;slj_runtime_mount_state || state=$?
+    [ "$state" = 1 ] || exit 1
+    if [ ! -e "$slj_runtime" ] && [ ! -L "$slj_runtime" ]; then
+        "$slj_bb" mkdir -m 755 "$slj_runtime" || exit 1
+    fi
+    [ -d "$slj_runtime" ] && [ ! -L "$slj_runtime" ] &&
+        [ "$(slj_stat -c '%u:%a' "$slj_runtime")" = "$slj_owner:755" ] || exit 1
+    entries=$("$slj_bb" ls -A "$slj_runtime") && [ -z "$entries" ] || exit 1
+    "$slj_bb" mount -t tmpfs -o rw,nosuid,nodev,noexec,mode=0755,size=1m nfqws2-smartdns "$slj_runtime" || exit 1
+    slj_runtime_valid
+)
 
 # Bound the data file and retain its full identity for later CAS.
 slj_stamp() {

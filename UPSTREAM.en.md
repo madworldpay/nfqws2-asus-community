@@ -34,10 +34,10 @@ Native packages do not include the legacy ASUS kernel module or the private Entw
   `afd9f6a8a1be6b7ca28afc722a1be81946c41c6b`, package v1.3.3; MIT, original attribution preserved.
 - `webui/`: https://github.com/nfqws/nfqws-keenetic-web — imported commit
   `c225df3`; MIT, original attribution preserved. The interface has been adapted for ASUS.
-- Build 112 ships zapret2 **1.0.8**, commit
+- Build 114 ships zapret2 **1.0.8**, commit
   `93fbe9af8110107f44b70dba1ee956a0902f65b6`, with the two recorded fastpath patches.
   Engine binaries and matching Lua are bound by `source/project/core/engine-release.json`;
-  the verified Build 110 engine inputs are retained unchanged.
+  the verified Build 110 engine inputs are retained unchanged. [Build 114 component provenance](source/metadata/build114-source.json).
 - Keenetic/Netcraze final packages use the scripts and resources from **nfqws2-keenetic v1.5.2**, commit
   `648e65a77e1cb593312048ae07fd5e8c43889838`, and the community engine above.
   The compatibility bridge retains the old exact core `1.3.3+community108-1`.
