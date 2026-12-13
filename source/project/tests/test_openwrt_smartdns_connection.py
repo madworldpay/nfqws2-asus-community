@@ -350,6 +350,26 @@ case "$action" in start) start_service;; stop)
         status=self.poll(['rolled_back','conflict']);self.assertEqual(status['state'],'rolled_back',status)
         self.assertEqual(self.query('native.example')['answers'],['8.8.8.8']);self.poll_engine_gone()
         self.api('smartdnsrollback',request_id=applied['request_id'])
+    def test_confirmed_frozen_engine_restores_native_dns(self):
+        applied = self.begin('5')
+        request = applied['request_id']
+        confirmed = self.api('smartdnsconfirm', request_id=request)
+        self.assertEqual(confirmed['state'], 'confirmed')
+        self.assertEqual(self.query('native.example')['answers'], ['1.1.1.1'])
+        pid = self.php('echo json_encode((int)file_get_contents("/tmp/nfqws2-native-state/smartdns-runtime/runtime.pid"));')
+        self.assertGreater(pid, 1)
+        self.sh(f'kill -STOP {pid}')
+        stopped = time.monotonic()
+        self.assertIn('T (stopped)', self.sh(f'grep "^State:" /proc/{pid}/status').stdout)
+        time.sleep(8)
+        self.assertEqual(self.api('smartdnsconfigstatus')['status']['state'], 'confirmed')
+        status = self.poll(['rolled_back', 'conflict'], limit=35)
+        self.assertGreaterEqual(time.monotonic() - stopped, 10)
+        self.assertEqual((status['state'], status['code']), ('rolled_back', 'dns_validation_failed'), status)
+        self.assertEqual(self.query('native.example')['answers'], ['8.8.8.8'])
+        self.assertEqual(self.query('vpn.example')['answers'], ['8.8.4.4'])
+        self.poll_engine_gone()
+
     def poll_engine_gone(self):
         end=time.monotonic()+6
         while time.monotonic()<end:

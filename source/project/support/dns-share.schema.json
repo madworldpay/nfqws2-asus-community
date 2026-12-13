@@ -1,6 +1,79 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
+  "$defs": {
+    "domain_match": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 253 },
+        "include_subdomains": { "type": "boolean" }
+      },
+      "required": ["name", "include_subdomains"],
+      "additionalProperties": false
+    },
+    "performance": {
+      "type": "object",
+      "properties": {
+        "cache": { "const": true },
+        "fastest_ip": { "const": true },
+        "cache_size": { "enum": [2048, 4096] },
+        "cache_warmup_domains": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 253 },
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "speedcheck_domains": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/domain_match" },
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false,
+      "anyOf": [{ "required": ["cache"] }, { "required": ["fastest_ip"] }, { "required": ["speedcheck_domains"] }],
+      "allOf": [
+        { "if": { "required": ["cache_size"] }, "then": { "required": ["cache"] } },
+        { "if": { "required": ["cache_warmup_domains"] }, "then": { "required": ["cache"] } },
+        { "if": { "required": ["fastest_ip"] }, "then": { "properties": { "speedcheck_domains": false } } }
+      ]
+    },
+    "category_route": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-f0-9]{32}$" },
+        "enabled": { "type": "boolean" },
+        "upstreams": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$" },
+          "maxItems": 32,
+          "uniqueItems": true
+        },
+        "domains": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/domain_match" },
+          "maxItems": 32,
+          "uniqueItems": true
+        },
+        "suppress_aaaa": { "const": true },
+        "suppress_https": { "const": true },
+        "tcp_443": { "const": true },
+        "ignore_addresses": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 45 },
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true
+        }
+      },
+      "required": ["id", "enabled", "upstreams", "domains"],
+      "additionalProperties": false,
+      "if": { "properties": { "enabled": { "const": true } } },
+      "then": { "properties": { "upstreams": { "minItems": 1 }, "domains": { "minItems": 1 } } }
+    }
+  },
   "properties": {
     "type": {
       "const": "nfqws2_dns"
@@ -213,6 +286,13 @@
                 },
                 "minItems": 0,
                 "maxItems": 64
+              },
+              "performance": { "$ref": "#/$defs/performance" },
+              "category_routes": {
+                "type": "array",
+                "items": { "$ref": "#/$defs/category_route" },
+                "minItems": 1,
+                "maxItems": 16
               }
             },
             "required": [
@@ -254,7 +334,7 @@
             "maxItems": 128
           },
           "scope": {
-            "const": "upstreams_and_domain_rules"
+            "enum": ["upstreams_and_domain_rules", "managed_profile"]
           }
         },
         "required": [
@@ -266,7 +346,28 @@
           "warnings",
           "scope"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": { "properties": { "scope": { "const": "managed_profile" } } },
+            "then": {
+              "properties": {
+                "id": { "enum": ["active", "draft"] },
+                "origin": { "enum": ["active", "draft"] },
+                "complete": { "const": true },
+                "warnings": { "maxItems": 0 },
+                "profile": {
+                  "properties": { "upstreams": { "minItems": 1 } },
+                  "anyOf": [{ "required": ["performance"] }, { "required": ["category_routes"] }]
+                }
+              }
+            }
+          },
+          {
+            "if": { "properties": { "scope": { "const": "upstreams_and_domain_rules" } } },
+            "then": { "properties": { "profile": { "properties": { "performance": false, "category_routes": false } } } }
+          }
+        ]
       },
       "minItems": 1,
       "maxItems": 3

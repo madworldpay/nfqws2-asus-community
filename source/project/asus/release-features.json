@@ -1,0 +1,244 @@
+{
+  "files": {
+    "opt/lib/nfqws2-asus/smartdns/live-ack.php": {
+      "mode": 420,
+      "source": "smartdns/live-ack.php"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-ack.sh": {
+      "mode": 493,
+      "source": "smartdns/live-ack.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-admission.sh": {
+      "mode": 493,
+      "source": "smartdns/live-admission.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-api.php": {
+      "mode": 420,
+      "source": "smartdns/live-api.php"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-bootstrap.sh": {
+      "mode": 493,
+      "source": "smartdns/live-bootstrap.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-canary.php": {
+      "mode": 420,
+      "source": "smartdns/live-canary.php"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-child.sh": {
+      "mode": 493,
+      "source": "smartdns/live-child.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-cleanup.sh": {
+      "mode": 493,
+      "source": "smartdns/live-cleanup.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-commit.php": {
+      "mode": 420,
+      "source": "smartdns/live-commit.php"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-context.sh": {
+      "mode": 493,
+      "source": "smartdns/live-context.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-controller.sh": {
+      "mode": 493,
+      "source": "smartdns/live-controller.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-engine-proof.sh": {
+      "mode": 493,
+      "source": "smartdns/live-engine-proof.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-engine-record.sh": {
+      "mode": 493,
+      "source": "smartdns/live-engine-record.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-finish.php": {
+      "mode": 420,
+      "source": "smartdns/live-finish.php"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-finish.sh": {
+      "mode": 448,
+      "source": "smartdns/live-finish.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-guardian.sh": {
+      "mode": 493,
+      "source": "smartdns/live-guardian.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-journal.sh": {
+      "mode": 493,
+      "source": "smartdns/live-journal.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-leases.sh": {
+      "mode": 493,
+      "source": "smartdns/live-leases.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-migration.sh": {
+      "mode": 493,
+      "source": "smartdns/live-migration.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-old-boot.sh": {
+      "mode": 493,
+      "source": "smartdns/live-old-boot.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-owner-channel.sh": {
+      "mode": 493,
+      "source": "smartdns/live-owner-channel.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-probes.sh": {
+      "mode": 493,
+      "source": "smartdns/live-probes.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-promote.sh": {
+      "mode": 493,
+      "source": "smartdns/live-promote.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-reconcile.sh": {
+      "mode": 493,
+      "source": "smartdns/live-reconcile.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-recover.sh": {
+      "mode": 493,
+      "source": "smartdns/live-recover.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-request.php": {
+      "mode": 420,
+      "source": "smartdns/live-request.php"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-request.sh": {
+      "mode": 493,
+      "source": "smartdns/live-request.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-restore.sh": {
+      "mode": 493,
+      "source": "smartdns/live-restore.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-result.php": {
+      "mode": 420,
+      "source": "smartdns/live-result.php"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-retire.sh": {
+      "mode": 493,
+      "source": "smartdns/live-retire.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-runtime.sh": {
+      "mode": 493,
+      "source": "smartdns/live-runtime.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-stage.php": {
+      "mode": 420,
+      "source": "smartdns/live-stage.php"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-switch.sh": {
+      "mode": 493,
+      "source": "smartdns/live-switch.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-terminal.sh": {
+      "mode": 493,
+      "source": "smartdns/live-terminal.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-unchanged.sh": {
+      "mode": 493,
+      "source": "smartdns/live-unchanged.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-watch.sh": {
+      "mode": 493,
+      "source": "smartdns/live-watch.sh"
+    },
+    "opt/lib/nfqws2-asus/smartdns/live-worker.php": {
+      "mode": 420,
+      "source": "smartdns/live-worker.php"
+    },
+    "opt/lib/nfqws2-asus/smartdns/vpn-discovery.php": {
+      "mode": 420,
+      "source": "smartdns/vpn-discovery.php"
+    },
+    "opt/lib/nfqws2-asus/update/checkpoint.php": {
+      "mode": 420,
+      "source": "update/checkpoint.php"
+    },
+    "opt/lib/nfqws2-asus/update/checkpoint.sh": {
+      "mode": 493,
+      "source": "update/checkpoint.sh"
+    },
+    "opt/lib/nfqws2-asus/update/rollback-admission.php": {
+      "mode": 420,
+      "source": "update/rollback-admission.php"
+    },
+    "opt/lib/nfqws2-asus/update/rollback-application.php": {
+      "mode": 420,
+      "source": "update/rollback-application.php"
+    },
+    "opt/lib/nfqws2-asus/update/rollback-execution.php": {
+      "mode": 420,
+      "source": "update/rollback-execution.php"
+    },
+    "opt/lib/nfqws2-asus/update/rollback-host.php": {
+      "mode": 420,
+      "source": "update/rollback-host.php"
+    },
+    "opt/lib/nfqws2-asus/update/rollback-panel-worker.php": {
+      "mode": 420,
+      "source": "update/rollback-panel-worker.php"
+    },
+    "opt/lib/nfqws2-asus/update/rollback-rebind.php": {
+      "mode": 420,
+      "source": "update/rollback-rebind.php"
+    },
+    "opt/lib/nfqws2-asus/update/rollback-request.php": {
+      "mode": 420,
+      "source": "update/rollback-request.php"
+    },
+    "opt/lib/nfqws2-asus/update/rollback-runtime.php": {
+      "mode": 420,
+      "source": "update/rollback-runtime.php"
+    },
+    "opt/lib/nfqws2-asus/update/rollback-worker.php": {
+      "mode": 420,
+      "source": "update/rollback-worker.php"
+    },
+    "opt/share/nfqws2-asus/manual-restore-protocol": {
+      "mode": 420,
+      "source": "release-features/manual-restore-protocol"
+    },
+    "opt/share/nfqws2-asus/smartdns-editor-format": {
+      "mode": 420,
+      "source": "release-features/smartdns-editor-format"
+    },
+    "opt/share/nfqws2-asus/smartdns-live-pilot": {
+      "mode": 420,
+      "source": "release-features/smartdns-live-pilot"
+    }
+  },
+  "native": {
+    "opt/lib/nfqws2-asus/smartdns/live-process-owner": {
+      "aarch64-3.10": {
+        "sha256": "c5b405ec7b29259e31d6bf0b45e96eb2b68dd4187acbc79126c28fa4301802cf",
+        "source": "release-features/bin/aarch64-3.10-live-process-owner"
+      },
+      "armv7": {
+        "sha256": "a1c3a621b9b48c8f06648229e0ee8a3875cad77cf1d59fafffbd6d5a3ea89e7c",
+        "source": "release-features/bin/armv7-live-process-owner"
+      }
+    },
+    "opt/lib/nfqws2-asus/smartdns/stat-proof": {
+      "aarch64-3.10": {
+        "sha256": "39eabe385c7c8d2056085de6159fc82e13f2de67b17d7a5b7afa3a583674f3d7",
+        "source": "release-features/bin/aarch64-3.10-stat-proof"
+      },
+      "armv7": {
+        "sha256": "42a48b40a3ba15d878f085204bad2bf9f77d35f68c8bd086aed9fc01369db314",
+        "source": "release-features/bin/armv7-stat-proof"
+      }
+    },
+    "opt/libexec/nfqws2-asus/rollback-launch": {
+      "aarch64-3.10": {
+        "sha256": "4d9a12fa475026e10e073a4a69db67962909c584f1f2be1bdd25b2c7e4fdbe7f",
+        "source": "release-features/bin/aarch64-3.10-rollback-launch"
+      },
+      "armv7": {
+        "sha256": "11beb0103180724b5286e404c519a759439789b7dc8e1223fd1a5d4788707568",
+        "source": "release-features/bin/armv7-rollback-launch"
+      }
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import {
   Accordion,
@@ -47,20 +47,32 @@ export const RequirementsDialog = ({
   const dirty = useAppStore((s) => s.needSave);
   const pendingRestart = useAppStore((s) => s.needReload);
   const [checkup, setCheckup] = useState<Checkup>();
-  const [dns, setDns] = useState<ConfigView>();
-  const [hasStrategy, setHasStrategy] = useState<boolean>();
+  const [dns, setDns] = useState<{ checkup: Checkup; value: ConfigView }>();
+  const [hasStrategy, setHasStrategy] = useState<{
+    checkup: Checkup;
+    value: boolean;
+  }>();
+  const onCheckupResult = useCallback(
+    (data: Checkup | undefined, current: boolean) => {
+      setCheckup(current ? data : undefined);
+    },
+    [],
+  );
   useEffect(() => {
     if (!csrfToken || !checkup) return;
     let active = true;
     void getStrategyDraft(csrfToken)
       .then((draft) => {
         if (active)
-          setHasStrategy(draft.blocks.some((block) => block.value.trim()));
+          setHasStrategy({
+            checkup,
+            value: draft.blocks.some((block) => block.value.trim()),
+          });
       })
       .catch(() => {});
     void getSmartDnsConfigStatus(csrfToken)
       .then((value) => {
-        if (active) setDns(value);
+        if (active) setDns({ checkup, value });
       })
       .catch(() => {});
     return () => {
@@ -69,8 +81,9 @@ export const RequirementsDialog = ({
   }, [csrfToken, checkup]);
   const progress = startProgress({
     checkup,
-    dns,
-    hasStrategy,
+    dns: dns?.checkup === checkup ? dns?.value : undefined,
+    hasStrategy:
+      hasStrategy?.checkup === checkup ? hasStrategy?.value : undefined,
     dirty,
     pendingRestart,
   });
@@ -85,7 +98,7 @@ export const RequirementsDialog = ({
           <RouterCheckup
             csrf={csrfToken}
             onOpenSmartDns={onOpenSmartDns}
-            onResult={setCheckup}
+            onResult={onCheckupResult}
           />
         )}
         {onOpenArk && checkup && !arkAbsent && (
@@ -231,17 +244,19 @@ export const RequirementsDialog = ({
           >
             NFQWS2 Community
           </Link>
-          {!keenetic && <Link
-            href={
-              native
-                ? 'https://github.com/madworldpay/nfqws2-asus-community/blob/main/OPENWRT.md'
-                : 'https://www.asuswrt-merlin.net/download'
-            }
-            target="_blank"
-            rel="noreferrer"
-          >
-            {native ? 'OpenWrt' : 'Asuswrt-Merlin'}
-          </Link>}
+          {!keenetic && (
+            <Link
+              href={
+                native
+                  ? 'https://github.com/madworldpay/nfqws2-asus-community/blob/main/OPENWRT.md'
+                  : 'https://www.asuswrt-merlin.net/download'
+              }
+              target="_blank"
+              rel="noreferrer"
+            >
+              {native ? 'OpenWrt' : 'Asuswrt-Merlin'}
+            </Link>
+          )}
           <Link
             href="https://github.com/nfqws/nfqws2-keenetic#подготовка-keeneticnetcraze"
             target="_blank"

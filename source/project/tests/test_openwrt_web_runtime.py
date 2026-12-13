@@ -37,6 +37,7 @@ class NativeWebRequests(unittest.TestCase):
         from test_openwrt_builder import builder
         cls.sh('mkdir -p /usr/share/nfqws2/defaults; cat > /usr/share/nfqws2/defaults/nfqws2.conf',input=builder.native_defaults().decode())
         for name,value in [('platform-profile.json','{"schema_version":1,"platform":"openwrt"}'),
+                           ('strategy-picker-build','public\n'),
                            ('index.html','<!doctype html><html><body>native-shell-version</body></html>'),
                            ('auth.json','{"mode":"system","username":"root","password_hash":""}'),
                            ('passwd','root:x:0:0:root:/root:/bin/ash\n')]:
@@ -65,6 +66,7 @@ require $argv[1].'/index.php';'''
         status,data=self.request({'cmd':'status'})
         self.assertEqual(status,200);self.assertFalse(data['service']);self.assertFalse(data['ark_loaded'])
         self.assertEqual(data['platform'],'openwrt')
+        self.assertIs(data['strategy_picker'],False)
         _,checkup=self.request({'cmd':'routercheckup','csrf_token':data['csrf_token']})
         platform=next(x['facts']for x in checkup['items']if x['id']=='platform')
         self.assertEqual(platform['package_arch'],'x86_64')
@@ -86,7 +88,15 @@ require $argv[1].'/index.php';'''
         self.assertIn('native-shell-version',r.stdout)
         self.assertNotIn('Location:',r.stdout)
 
-    def picker_get(self,query='strategy-picker=1'):
+    def picker_get(self,query='strategy-picker=1',local_asus=False):
+        if local_asus:
+            profile=self.base+'/platform-profile.json'
+            marker=self.base+'/strategy-picker-build'
+            self.sh('mv '+profile+' '+profile+'.saved; printf "local\\n" > '+marker)
+            try:
+                return self.picker_get(query)
+            finally:
+                self.sh('mv '+profile+'.saved '+profile+'; printf "public\\n" > '+marker)
         r=subprocess.run(['docker','exec','-e','REQUEST_METHOD=GET','-e','REDIRECT_STATUS=200',
                           '-e','SCRIPT_FILENAME='+self.base+'/index.php','-e','QUERY_STRING='+query,
                           '-e','HTTP_IF_MODIFIED_SINCE=Thu, 01 Jan 1970 00:00:00 GMT',
@@ -96,10 +106,10 @@ require $argv[1].'/index.php';'''
         self.assertEqual(r.stderr,'')
         return r.stdout.split('\n\n',1)
 
-    def test_picker_entry_bypasses_stale_html_and_binds_current_asset_bytes(self):
+    def test_local_asus_picker_bypasses_stale_html_and_binds_current_asset_bytes(self):
         # Fixed timestamps cannot distinguish the old and new scripts. Their
         # URLs must follow their bytes, even when a browser sends old validators.
-        head,body=self.picker_get()
+        head,body=self.picker_get(local_asus=True)
         self.assertIn('Cache-Control: no-store',head)
         self.assertNotIn('Status: 304',head)
         self.assertNotIn('ETag:',head)
@@ -112,36 +122,38 @@ require $argv[1].'/index.php';'''
         original=self.sh('cat '+path).stdout
         try:
             self.sh('cat > '+path+'; touch -t 197001010000 '+path,input=original+'\n// next package\n')
-            _,changed=self.picker_get()
+            _,changed=self.picker_get(local_asus=True)
             before=re.search(r'src="([^"]*picker\.js[^\"]*)"',body).group(1)
             after=re.search(r'src="([^"]*picker\.js[^\"]*)"',changed).group(1)
             self.assertNotEqual(before,after)
             self.assertIn(hashlib.sha256((original+'\n// next package\n').encode()).hexdigest(),after)
         finally:self.sh('cat > '+path,input=original)
 
-    def test_picker_entry_rejects_invalid_selector_and_unsafe_fixed_asset(self):
+    def test_local_asus_picker_rejects_invalid_selector_and_unsafe_fixed_asset(self):
         for query in ['strategy-picker[]=1','strategy-picker=../../etc/shadow']:
             with self.subTest(query=query):
-                head,body=self.picker_get(query)
+                head,body=self.picker_get(query,local_asus=True)
                 self.assertIn('Status: 400',head)
                 self.assertEqual(json.loads(body),{'error':'invalid_request'})
         path=self.base+'/strategy-picker/picker.js'
         self.sh('mv '+path+' '+path+'.saved; ln -s /etc/passwd '+path)
         try:
-            head,body=self.picker_get()
+            head,body=self.picker_get(local_asus=True)
             self.assertIn('Status: 503',head)
             self.assertNotIn('root:',body)
         finally:self.sh('rm '+path+'; mv '+path+'.saved '+path)
 
-    def test_entware_picker_entry_uses_the_same_current_page(self):
-        profile=self.base+'/platform-profile.json'
-        self.sh('mv '+profile+' '+profile+'.saved')
+    def test_native_picker_entry_stays_disabled_even_with_local_marker(self):
+        marker=self.base+'/strategy-picker-build'
         try:
-            head,body=self.picker_get()
-            self.assertIn('Cache-Control: no-store',head)
-            self.assertNotIn('Location:',head)
-            self.assertIn('id="pool-value"',body)
-        finally:self.sh('mv '+profile+'.saved '+profile)
+            for mode in ('public','local'):
+                with self.subTest(mode=mode):
+                    self.sh('printf "'+mode+'\\n" > '+marker)
+                    head,body=self.picker_get()
+                    self.assertIn('Status: 404',head)
+                    self.assertIn('Cache-Control: no-store',head)
+                    self.assertEqual(json.loads(body),{'error':'not_found'})
+        finally:self.sh('printf "public\\n" > '+marker)
 
     def test_native_file_writer_and_symlink_rejection(self):
         self.session='native-write';token=self.login()

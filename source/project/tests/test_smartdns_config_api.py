@@ -1,7 +1,11 @@
 """Closed HTTP inputs cannot become shell arguments, paths or hidden defaults."""
+import fcntl
 import json
+import os
+from pathlib import Path
 import subprocess
 import unittest
+import test_smartdns_native_restore_retry as native_restore
 from test_dpi_normalize import PHP,PUBLIC
 from test_smartdns_profile import profile
 
@@ -45,6 +49,79 @@ class SmartDnsConfigApiTests(unittest.TestCase):
         r=subprocess.run([PHP,'-n','-r',code,str(PUBLIC)],capture_output=True,text=True)
         self.assertEqual(r.returncode,0,r.stdout+r.stderr)
         self.assertEqual(json.loads(r.stdout),{'error':'hook_permissions'})
+
+
+    @unittest.skipUnless(Path('/bin/busybox').is_file(), 'requires BusyBox')
+    def test_api_retries_only_the_same_native_restore_after_conflict(self):
+        fixture = native_restore.SmartDnsNativeRestoreRetryTests(
+            'test_explicit_same_boot_retry_reaches_original_guard_once')
+        self.addCleanup(fixture.doCleanups)
+        fixture.setUp()
+        code = r'''require $argv[1].'/smartdns-config-api.php';
+        $root=$argv[2];$owner=(int)$argv[3];$id=$argv[5];
+        $store=new AsusSmartDnsStore($root.'/store',$owner);
+        $backend=new AsusSmartDnsNativeBackend($store,new AsusSmartDnsInstaller(),
+            ['native'=>$root],['owner'=>$owner]);
+        try {
+            if ($argv[4]==='seed') {
+                $profile=json_decode(stream_get_contents(STDIN),true,32,JSON_THROW_ON_ERROR);
+                $hash=$store->saveDraft($profile);$base=str_repeat('a',64);
+                $store->savePreview(['id'=>str_repeat('b',32),'profile_hash'=>$hash,
+                    'baseline_hash'=>$base,'expires_uptime'=>PHP_FLOAT_MAX]);
+                $store->begin($id,$hash,$base);
+                $backup=$store->backup(['candidate_profile'=>$profile]);
+                $store->transition($id,['applying'],['state'=>'confirmed',
+                    'active'=>['profile'=>$profile,'profile_hash'=>$hash,'backup_id'=>$backup]]);
+                $store->saveIntent(['schema_version'=>1,'profile'=>$profile,'profile_hash'=>$hash,
+                    'engine_sha'=>str_repeat('e',64),'source_request_id'=>$id]);
+                echo json_encode(['hash'=>$hash]);
+            } else {
+                $command=match ($argv[4]) {
+                    'validate'=>['cmd'=>'smartdnsvalidate','profile_hash'=>str_repeat('a',64)],
+                    'apply'=>['cmd'=>'smartdnsapply','preview_id'=>str_repeat('b',32),
+                        'profile_hash'=>str_repeat('a',64),'baseline_hash'=>str_repeat('c',64)],
+                    default=>['cmd'=>'smartdnsrollback'],
+                };
+                $result=AsusSmartDnsConfigApi::dispatch(
+                    $command+['request_id'=>$id,'csrf_token'=>'token'],
+                    ['store'=>$store,'backend'=>$backend,'lease'=>fn()=>null,
+                        'writer'=>fn($fn)=>$fn(),'jobs_deps'=>['owner'=>$owner]]);
+                echo json_encode(['result'=>$result,'has_intent'=>$store->intent()!==null]);
+            }
+        } catch (Throwable $e) {echo json_encode(AsusSmartDnsConfigApi::error($e));}'''
+
+        def dispatch(action, request=native_restore.REQUEST):
+            result = subprocess.run(
+                [PHP, '-n', '-r', code, str(PUBLIC), str(fixture.root), str(os.getuid()), action, request],
+                input=json.dumps(profile()), capture_output=True, text=True, timeout=16,
+            )
+            self.assertEqual((result.returncode, result.stderr), (0, ''), result.stdout + result.stderr)
+            return json.loads(result.stdout)
+
+        seed = dispatch('seed')
+        self.assertIn('hash', seed, seed)
+        with (fixture.root/'state.lock').open() as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            fixture.replace_state({**fixture.state(), 'profile_hash': seed['hash']})
+
+        (fixture.root/'restart-fail').unlink()
+        marker = fixture.root/'live-restore'
+        self.assertTrue(marker.exists())
+        self.assertEqual(dispatch('restore', 'd'*32), {'error':'busy'})
+        for action in ('validate', 'apply'):
+            self.assertEqual(dispatch(action, 'd'*32), {'error':'restore_required'})
+        fixture.write('live-context', 'foreign live edit')
+        self.assertEqual(dispatch('restore'), {'error':'busy'})
+        for action in ('validate', 'apply'):
+            self.assertEqual(dispatch(action, 'd'*32), {'error':'busy'})
+        (fixture.root/'live-context').unlink()
+        self.assertEqual(fixture.attempts(), ['restart'])
+
+        result = dispatch('restore')
+        self.assertEqual((result.get('result', {}).get('state'), result.get('has_intent')),
+                         ('rolled_back', False), result)
+        self.assertEqual(fixture.attempts(), ['restart', 'restart'])
+        self.assertFalse(marker.exists())
 
 
 if __name__=='__main__':unittest.main()

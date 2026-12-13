@@ -14,6 +14,7 @@ from pathlib import Path
 
 ZEMIDALA_OFFLINE = 'zapret2-pack/zemidala-offline.json'
 SYNTHESIS_SEEDS = 'zapret2-pack/synthesis-seeds.json'
+STRATEGY_PICKER_BUILD = 'strategy-picker-build'
 LEGACY_STOCK_LUA = {
     '36598d78118fd5144c9cfe130bd73981': 'zapret-lib.lua',
     '927f16944241e3c31a0e0837dc8ba5aa': 'zapret-antidpi.lua',
@@ -73,12 +74,23 @@ def add_synthesis_seeds(files, web_root, shared_root, lua_root, build_number):
         raise RuntimeError('Invalid package inputs for synthesis seed catalog') from error
     # Keep source observations tied to their existing released catalog inputs.
     # Only the package-local import record uses its compatibly shipped factory Lua.
+    bind_package_stock_lua(files, web_root, lua_root)
+    files[web_root+'/'+SYNTHESIS_SEEDS] = raw, 0o644
+
+
+def bind_package_stock_lua(files, web_root, lua_root):
+    resources = web_root + '/zapret2-pack/resources.json'
     try:
-        resources = packaged_stock_lua(packed['resources.json'], files, lua_root)
+        files[resources] = packaged_stock_lua(files[resources], files, lua_root)
     except (KeyError, TypeError, ValueError) as error:
         raise RuntimeError('Invalid package inputs for legacy stock Lua') from error
-    files[pack_root+'resources.json'] = resources
-    files[web_root+'/'+SYNTHESIS_SEEDS] = raw, 0o644
+
+
+def add_strategy_package_inputs(files, web_root, shared_root, lua_root, build_number, *, local_strategy_picker=False):
+    if local_strategy_picker:
+        add_synthesis_seeds(files, web_root, shared_root, lua_root, build_number)
+    else:
+        bind_package_stock_lua(files, web_root, lua_root)
 
 
 def zemidala_offline(source, catalog):
@@ -108,7 +120,7 @@ def zemidala_offline(source, catalog):
     return raw, 0o644
 
 
-def payload(public, dist, verified_vendor):
+def payload(public, dist, verified_vendor, *, local_strategy_picker=False):
     public, dist = Path(public), Path(dist)
     try:
         if public.is_symlink() or dist.is_symlink():
@@ -124,6 +136,8 @@ def payload(public, dist, verified_vendor):
             name = path.relative_to(public).as_posix()
             if name == ZEMIDALA_OFFLINE:
                 raise ValueError('Zemidala offline input belongs outside public source')
+            if name == STRATEGY_PICKER_BUILD:
+                raise ValueError('Strategy picker capability is a package-owned file')
             if name == SYNTHESIS_SEEDS:
                 raise ValueError('Synthesis seeds must be generated from verified package inputs')
             if name != 'mockServiceWorker.js' and not name.endswith('.map'):
@@ -164,6 +178,9 @@ def payload(public, dist, verified_vendor):
             if index not in files:
                 raise ValueError('missing Zemidala catalog index')
             files[ZEMIDALA_OFFLINE] = zemidala_offline(offline, files[index][0])
+        if not local_strategy_picker:
+            files = {name: record for name, record in files.items() if not name.startswith('strategy-picker/')}
+        files[STRATEGY_PICKER_BUILD] = (b'local\n' if local_strategy_picker else b'public\n'), 0o644
         return files
     except (OSError, ValueError, TypeError) as error:
         raise RuntimeError('Rebuild the shared production frontend: public assets are stale or unsafe (' + str(error) + ')') from error

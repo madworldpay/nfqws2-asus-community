@@ -1,5 +1,8 @@
 # Component origins
 
+Current Build 128 provider information is documented in [UPSTREAM.md](UPSTREAM.md) and the [source manifest](../metadata/build128-source.json). The archived English notes below retain historical component context.
+
+
 Full notices: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 [Release status](DOWNLOADS.en.md).
 

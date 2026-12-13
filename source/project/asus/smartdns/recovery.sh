@@ -2,11 +2,14 @@
 # Independent of PHP and /opt after the initial guard lease handshake.
 set -f
 umask 077
-[ "$#" = 2 ] || exit 2
+case "${1:-}" in
+    guard|rollback|cold-stock|confirm|forward|dns) [ "$#" = 2 ] || exit 2;;
+    orphan-check|orphan-stock) [ "$#" = 4 ] || exit 2;;
+    *) exit 2;;
+esac
 case "$2" in ''|*[!a-f0-9]*) exit 2;; esac
 [ "${#2}" = 32 ] || exit 2
 command=$1;request=$2
-case "$command" in guard|rollback|cold-stock|confirm|forward|dns) :;; *) exit 2;; esac
 . /jffs/nfqws2-asus-smartdns/native-common.sh || exit 2
 IFS= read -r sd_current_boot < /proc/sys/kernel/random/boot_id || exit 2
 sd_lock;result=$?
@@ -15,6 +18,49 @@ sd_state_load && [ "$sd_request_id" = "$request" ] || exit 2
 if [ "$sd_schema" = 2 ]; then
     sd_protected "$sd_root/live-bootstrap.sh" - -rwx------ && . "$sd_root/live-bootstrap.sh" &&
         slb_load || { sd_unlock;exit 2; }
+fi
+
+if [ "$command" = orphan-check ] || [ "$command" = orphan-stock ]; then
+    # Match the protected native generation while holding both recovery locks.
+    # Previous-boot cleanup is a separate transaction.
+    sd_recorded_process_gone() {
+        local pid=$1 ticks=$2 named=/proc/$1
+        [ "$pid" = 0 ] || [ "$(slv_named_process)" = gone ]
+    }
+    sd_orphan_listeners_gone() {
+        sd_recorded_process_gone "$sd_guard_pid" "$sd_guard_ticks" &&
+            sd_recorded_process_gone "$sd_runtime_pid" "$sd_runtime_ticks" &&
+            slv_port_empty 6054 && slv_port_empty 6055 && slj_assert_lock
+    }
+    [ "$sd_schema" = 2 ] && [ "$sd_boot_id:$sd_profile_hash" = "$3:$4" ] &&
+        [ "$sd_boot_id" = "$sd_current_boot" ] && slj_lock &&
+        sd_orphan_listeners_gone || { sd_unlock;exit 1; }
+    case "$sd_phase" in
+        confirmed|rolling_back|conflict) :;;
+        *) sd_unlock;exit 1;;
+    esac
+    if [ "$command" = orphan-check ]; then sd_unlock;exit 0;fi
+
+    # Reuse the stock rollback, but require both transports before it can
+    # publish rolled_back when there is no guardian to complete the handoff.
+    sd_dns53() {
+        local identity protocol
+        identity=$(sd_primary_identity) && sd_restored_config &&
+            sd_protected "$sd_root/dns-probe" - && [ -x "$sd_root/dns-probe" ] || return 1
+        for protocol in udp tcp; do
+            "$sd_root/dns-probe" 127.0.0.1 53 example.com A "$protocol" 2500 \
+                >/dev/null 2>&1 6>&- 7>&- 8>&- 9>&- || return 1
+        done
+        [ "$(sd_primary_identity)" = "$identity" ] && sd_restored_config && sd_orphan_listeners_gone
+    }
+    if ! sd_rollback; then sd_unlock;exit 1;fi
+    # A validated restore marker belongs to this transaction. Retain all
+    # other live records so an uncertain handoff cannot be overwritten.
+    if sd_orphan_listeners_gone && slb_restore_mark_matches; then
+        "$sd_bb" rm "$sd_root/live-restore" && slj_sync "$sd_root" || :
+    fi
+    sd_unlock
+    exit 0
 fi
 
 if [ "$command" = cold-stock ]; then
@@ -116,7 +162,7 @@ printf '%s %s %s %s\n' "$request" "$$" "$sd_guard_ticks" "$sd_boot_id" > "$sd_ro
 "$sd_bb" mv "$sd_root/.ready.$$" "$sd_root/ready" || exit 2
 sd_prepare_end=$("$sd_bb" awk '{printf "%.3f\n",$1+30}' /proc/uptime)
 sd_log guard_ready;sd_unlock
-sd_signal=0;sd_leased=1;sd_stalled=0
+sd_signal=0;sd_leased=1;sd_stalled=0;sd_restore_attempt=''
 trap 'sd_signal=1' HUP INT TERM
 while :; do
     "$sd_bb" sleep 1
@@ -126,14 +172,15 @@ while :; do
     if ! sd_state_load || [ "$sd_request_id" != "$request" ] || [ "$sd_boot_id" != "$sd_current_boot" ]; then
         sd_log invalid_state;sd_unlock;exit 2
     fi
-    # A failed durable transition must not turn into a DNS restart every
-    # second. Keep the owner/lease and allow an explicit verified retry.
-    if [ "$sd_stalled" = 1 ] && [ "$sd_phase" != rolled_back ]; then sd_unlock;continue;fi
-    if [ "$sd_schema" = 2 ] && slb_restore_mark_matches && [ "$sd_phase" != rolled_back ]; then
+    if [ "$sd_schema" = 2 ] && slb_claim_restore; then
+        sd_stalled=0
         slb_complete_restore || sd_stalled=1
         sd_unlock
         continue
     fi
+    # Keep the owner and lease after a failed restore. Only a fresh verified
+    # request above can rearm it, so a failed DNS restart is never polled.
+    if [ "$sd_stalled" = 1 ] && [ "$sd_phase" != rolled_back ]; then sd_unlock;continue;fi
     case "$sd_phase" in
         rolled_back)
             sd_unlock

@@ -69,6 +69,11 @@ export const TechnicalChannel = () => {
     expired: t('technical.expired'),
     failed: t('technical.failed'),
   };
+  const statusLabel = error
+    ? t('technical.status_unavailable')
+    : unresolved
+      ? t('technical.status_checking')
+      : labels[state.state];
   const messages: Record<string, string> = {
     auth_required: t('technical.auth_required'),
     invalid_invitation: t('technical.invalid_invitation'),
@@ -98,8 +103,8 @@ export const TechnicalChannel = () => {
     <>
       <Box
         sx={{
-          px: 'max(15px, 1.6vh)',
-          py: 0.5,
+          px: { xs: 0.5, sm: 1.5 },
+          minWidth: 0,
           display: 'flex',
           alignItems: 'center',
           gap: 0.5,
@@ -109,7 +114,14 @@ export const TechnicalChannel = () => {
         <Button
           size="small"
           color="inherit"
-          sx={{ color: 'text.secondary', textTransform: 'none', fontSize: 12 }}
+          aria-haspopup="dialog"
+          sx={{
+            color: 'text.secondary',
+            textTransform: 'none',
+            fontSize: 12,
+            minHeight: { xs: 36, sm: 28 },
+            '@media (pointer:coarse)': { minHeight: 36 },
+          }}
           onClick={() => {
             setOpen(true);
             if (csrfToken && !anonym) void refresh();
@@ -132,9 +144,13 @@ export const TechnicalChannel = () => {
             ))}
           </Stack>
         </InlineHelp>
-        {active && (
-          <Typography variant="caption" color="text.secondary">
-            {labels[state.state]}
+        {(active || (Boolean(error) && csrfToken && !anonym)) && (
+          <Typography
+            variant="caption"
+            color={error ? 'warning.main' : 'text.secondary'}
+            role="status"
+          >
+            {statusLabel}
           </Typography>
         )}
       </Box>
@@ -146,7 +162,7 @@ export const TechnicalChannel = () => {
             <Typography variant="body2" color="text.secondary">
               {t('technical.access')}
             </Typography>
-            <Typography role="status">{labels[state.state]}</Typography>
+            <Typography role="status">{statusLabel}</Typography>
             {state.expires_at !== null && (
               <Typography variant="body2">
                 {t('technical.deadline', {
@@ -183,6 +199,11 @@ export const TechnicalChannel = () => {
         </DialogContent>
         <DialogActions>
           <Button onClick={close}>{t('common.close')}</Button>
+          {error && !anonym && csrfToken && (
+            <Button disabled={busy} onClick={() => void refresh()}>
+              {t('technical.check_status')}
+            </Button>
+          )}
           {active ? (
             <Button
               disabled={busy || anonym}

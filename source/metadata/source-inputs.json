@@ -201,5 +201,13 @@
     "url": "https://codeload.github.com/nfqws/nfqws2-keenetic/tar.gz/a28981462217a3776eed3dbabbd838b35a82add3",
     "sha256": "aff05dcc6d4416f426710df324799e24dce483315863a35e6f34fd738b21e5c0",
     "bytes": 53917
+  },
+  {
+    "file": "provider153-source.tar.gz",
+    "url": "https://codeload.github.com/nfqws/nfqws2-keenetic/tar.gz/869f1927db2f9029437571e4b067934c2c07e046",
+    "sha256": "33969651895d184014948260527329568d9b11fcb7a5e661e28cea4b6fc5462c",
+    "bytes": 66997,
+    "tar_members": 81,
+    "commit": "869f1927db2f9029437571e4b067934c2c07e046"
   }
 ]

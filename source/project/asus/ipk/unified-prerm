@@ -1,5 +1,8 @@
 #!/bin/sh
 ASUS_UPDATE_TRANSACTION=0
+if [ -f /opt/lib/nfqws2-asus/core-service.php ]; then
+    /opt/bin/php-cgi -n -d register_argc_argv=1 -q -f /opt/lib/nfqws2-asus/core-service.php -- guard-package || exit $?
+fi
 if [ -f /opt/lib/nfqws2-asus/update/lifecycle.sh ]; then
     . /opt/lib/nfqws2-asus/update/lifecycle.sh || exit $?
     if asus_update_transaction hook-prerm; then ASUS_UPDATE_TRANSACTION=1; fi

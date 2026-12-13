@@ -1,7 +1,9 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import CloudDoneIcon from '@mui/icons-material/CloudDone';
 import CloudOffIcon from '@mui/icons-material/CloudOff';
+import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
+import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined';
 import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import PasswordIcon from '@mui/icons-material/Password';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
@@ -64,12 +66,16 @@ export const Header = ({
   rabbitSlot,
   sidebarVersionSlot,
   sidebarHelpSlot,
+  compactMenu,
+  onCloseCompactMenu,
   dpiTerminalOpen: controlledDpiTerminalOpen,
   setDpiTerminalOpen: setControlledDpiTerminalOpen,
 }: {
   rabbitSlot?: HTMLDivElement | null;
   sidebarVersionSlot?: HTMLDivElement | null;
   sidebarHelpSlot?: HTMLDivElement | null;
+  compactMenu?: ReactNode;
+  onCloseCompactMenu?: VoidFunction;
   dpiTerminalOpen?: boolean;
   setDpiTerminalOpen?: (open: boolean) => void;
 } = {}) => {
@@ -80,6 +86,7 @@ export const Header = ({
     service,
     arkLoaded,
     platform,
+    strategyPicker,
     authenticated,
     anonym,
     csrfToken,
@@ -130,6 +137,7 @@ export const Header = ({
   useEffect(() => {
     if (
       !canControlService ||
+      !strategyPicker ||
       !csrfToken ||
       needSave ||
       new URLSearchParams(window.location.search).get('picker-import') !== '1'
@@ -152,7 +160,7 @@ export const Header = ({
     } catch {
       /* The handoff contains only references to locally saved measurements. */
     }
-  }, [canControlService, csrfToken, needSave]);
+  }, [canControlService, csrfToken, needSave, strategyPicker]);
   const [shareThanks, setShareThanks] = useState(0);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [localDpiTerminalOpen, setLocalDpiTerminalOpen] = useState(false);
@@ -225,15 +233,26 @@ export const Header = ({
     }
   };
 
-  const sidebarToolbar = Boolean(sidebarHelpSlot && sidebarVersionSlot);
+  const compact = Boolean(compactMenu);
+  const menuTools = compact || Boolean(sidebarHelpSlot && sidebarVersionSlot);
+  const sidebarToolbar = !compact && menuTools;
+  const openMenuDialog = (open: () => void) => {
+    if (compact) onCloseCompactMenu?.();
+    open();
+  };
+  const openImport = () => setImportOpen(true);
+  const openShare = () => {
+    setShareThanks(0);
+    setShareOpen(true);
+  };
   const helpActions = (
     <>
       <Button
-        variant={sidebarToolbar ? 'text' : 'outlined'}
+        variant={menuTools ? 'text' : 'outlined'}
         size="small"
-        onClick={() => setRequirementsOpen(true)}
+        onClick={() => openMenuDialog(() => setRequirementsOpen(true))}
         startIcon={<HelpOutlineIcon />}
-        sx={sidebarToolbar ? undefined : {
+        sx={menuTools ? undefined : {
           borderWidth: 2,
           borderColor: 'primary.main',
           '&:hover': { borderWidth: 2 },
@@ -243,15 +262,68 @@ export const Header = ({
       </Button>
       {auth && platform !== 'keenetic-entware' && (
         <Button
-          variant={sidebarToolbar ? 'text' : 'outlined'}
+          variant={menuTools ? 'text' : 'outlined'}
           size="small"
-          startIcon={sidebarToolbar ? <ShieldOutlinedIcon /> : undefined}
-          onClick={() => setArkOpen(true)}
+          startIcon={menuTools ? <ShieldOutlinedIcon /> : undefined}
+          onClick={() => openMenuDialog(() => setArkOpen(true))}
         >
           <Trans i18nKey="ark.title" />
         </Button>
       )}
     </>
+  );
+
+  const displayVersion = (
+    <CurrentVersion
+      rabbitSlot={rabbitSlot}
+      badgeSlot={sidebarVersionSlot}
+      sx={{ alignItems: 'center', flexGrow: 0, height: 36 }}
+    />
+  );
+  const menuButtons = sidebarHelpSlot && createPortal(
+    <Stack spacing={0.5} sx={{
+      mt: compact ? 0 : 1.375,
+      '& .MuiButton-root': {
+        justifyContent: 'flex-start', color: 'text.primary', minHeight: 40,
+        borderRadius: 2, px: 1.5, fontSize: 14, fontWeight: 400,
+      },
+      '& .MuiButton-startIcon': { ml: 0, mr: 0.75 },
+      '& .MuiButton-startIcon svg': { fontSize: 18 },
+    }}>
+      {helpActions}
+      {compact && auth && (
+        <Button size="small" startIcon={<FileUploadOutlinedIcon />} onClick={() => openMenuDialog(openShare)}>
+          {t('community.export')}
+        </Button>
+      )}
+      {compact && auth && platform !== 'keenetic-entware' && (
+        <Button size="small" startIcon={<PasswordIcon />} onClick={() => openMenuDialog(() => setPasswordOpen(true))}>
+          {t('auth.change_password')}
+        </Button>
+      )}
+      {compact && canControlService && (
+        <>
+          <Button size="small" startIcon={<PlayArrowIcon />} disabled={service || actionPending}
+            onClick={() => openMenuDialog(() => void handleMenuClick('start'))}>
+            {t('common.start')}
+          </Button>
+          <Button size="small" startIcon={<Box component="span" aria-hidden="true">↻</Box>}
+            disabled={!service || actionPending} onClick={() => openMenuDialog(() => void handleMenuClick('restart'))}>
+            {t('restart_schedule.restart')}
+          </Button>
+          <Button size="small" startIcon={<StopCircleIcon />} disabled={!service || actionPending}
+            onClick={() => openMenuDialog(() => void handleMenuClick('stop'))}>
+            {t('common.stop')}
+          </Button>
+          {csrfToken && (
+            <Button size="small" startIcon={<Box component="span" aria-hidden="true">⏱</Box>}
+              aria-haspopup="dialog" onClick={() => openMenuDialog(() => setScheduleOpen(true))}>
+              {t('restart_schedule.title')}
+            </Button>
+          )}
+        </>
+      )}
+    </Stack>, sidebarHelpSlot,
   );
 
   return (
@@ -263,7 +335,7 @@ export const Header = ({
           flexDirection: 'column',
           justifyContent: 'center',
           px: 'max(15px, 1.6vh)',
-          py: sidebarToolbar ? 1.75 : 'max(15px, 1.6vh)',
+          py: compact ? 1 : sidebarToolbar ? 1.75 : 'max(15px, 1.6vh)',
           borderBottom: '1px solid',
           borderColor: 'divider',
           backgroundColor: 'background.paper',
@@ -292,10 +364,11 @@ export const Header = ({
           display="flex"
           alignItems="center"
           justifyContent="space-between"
-          flexWrap={sidebarToolbar ? 'nowrap' : 'wrap'}
+          flexWrap={compact || sidebarToolbar ? 'nowrap' : 'wrap'}
           rowGap={{ xs: 1, sm: 2 }}
           columnGap={sidebarToolbar ? 2.25 : 1}
         >
+          {compactMenu}
           <Link
             component={RouterLink}
             underline="none"
@@ -306,7 +379,9 @@ export const Header = ({
               alignItems: 'center',
               direction: 'row',
               userSelect: 'none',
-              flexShrink: 0,
+              flexShrink: compact ? 1 : 0,
+              minWidth: 0,
+              ...(compact && { marginRight: 'auto' }),
             }}
           >
             <Typography
@@ -319,6 +394,7 @@ export const Header = ({
               letterSpacing="0.035em"
               lineHeight={1}
               sx={{
+                ...(compact && { overflow: 'hidden', textOverflow: 'ellipsis' }),
                 '@media (max-width: 475px)': {
                   fontSize: '0.85em',
                 },
@@ -354,7 +430,30 @@ export const Header = ({
               />
             )}
           </Link>
-          <Stack
+          {compact ? (
+            <Stack direction="row" spacing={0.5} sx={{ flexShrink: 0 }}>
+              {auth && (
+                <IconButton
+                  size="small"
+                  disabled={needSave || actionPending}
+                  onClick={openImport}
+                  aria-label={t('community.import')}
+                  aria-haspopup="dialog"
+                >
+                  <FileDownloadOutlinedIcon fontSize="small" />
+                </IconButton>
+              )}
+              <IconButton
+                size="small"
+                disabled={!needSave}
+                color="error"
+                onClick={onSave}
+                aria-label={t('common.save')}
+              >
+                <SaveIcon fontSize="small" />
+              </IconButton>
+            </Stack>
+          ) : <Stack
             direction="row"
             spacing={{ xs: 0.5, sm: 0.75 }}
             useFlexGap
@@ -378,23 +477,8 @@ export const Header = ({
               },
             } : { rowGap: 1, flexBasis: { xs: '100%', lg: 0 }, minWidth: 0 }}
           >
-            <CurrentVersion
-              rabbitSlot={rabbitSlot}
-              badgeSlot={sidebarVersionSlot}
-              sx={{ alignItems: 'center', flexGrow: 0, height: 36 }}
-            />
-            {sidebarHelpSlot ? createPortal(
-              <Stack spacing={0.5} sx={{
-                mt: 1.375,
-                '& .MuiButton-root': {
-                  justifyContent: 'flex-start', color: 'text.primary', minHeight: 40,
-                  borderRadius: 2, px: 1.5, fontSize: 14, fontWeight: 400,
-                },
-                '& .MuiButton-startIcon': { ml: 0, mr: 0.75 },
-                '& .MuiButton-startIcon svg': { fontSize: 18 },
-              }}>{helpActions}</Stack>,
-              sidebarHelpSlot,
-            ) : helpActions}
+            {displayVersion}
+            {sidebarHelpSlot ? menuButtons : helpActions}
             {!sidebarToolbar && canControlService && csrfToken && (
               <Button
                 variant="outlined"
@@ -410,12 +494,9 @@ export const Header = ({
             {auth && (
               <CommunityActions
                 inToolbar={sidebarToolbar}
-                onImport={() => setImportOpen(true)}
+                onImport={openImport}
                 importDisabled={needSave || actionPending}
-                onShare={() => {
-                  setShareThanks(0);
-                  setShareOpen(true);
-                }}
+                onShare={openShare}
               />
             )}
             {auth && platform !== 'keenetic-entware' && (
@@ -532,7 +613,7 @@ export const Header = ({
                 <Trans i18nKey="common.save" />
               </Box>
             </Button>
-          </Stack>
+          </Stack>}
         </Box>
         {auth && arkLoaded === true && (
           <Alert
@@ -554,6 +635,7 @@ export const Header = ({
         )}
       </Box>
 
+      {compact && <Box hidden>{displayVersion}{menuButtons}</Box>}
       {canControlService && (
         <OutputLogDialog
           content={output}

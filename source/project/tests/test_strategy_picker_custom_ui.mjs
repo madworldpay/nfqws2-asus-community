@@ -141,17 +141,28 @@ test('Per-line validation errors do not quote raw URLs, markup or secrets',()=>{
 });
 
 async function withUi(check,{preview,plan,mutation,status,job=null,capability=true,savedMutation=null,beacon=false}={}){
-  const previous={document:globalThis.document,window:globalThis.window,fetch:globalThis.fetch,setTimeout:globalThis.setTimeout,clearTimeout:globalThis.clearTimeout,sessionStorage:globalThis.sessionStorage};
+  const previous={document:globalThis.document,window:globalThis.window,fetch:globalThis.fetch,setTimeout:globalThis.setTimeout,clearTimeout:globalThis.clearTimeout,
+    setInterval:globalThis.setInterval,clearInterval:globalThis.clearInterval,sessionStorage:globalThis.sessionStorage};
   const nodes=new Map(),events=new Map(),documentEvents=new Map(),requests=[],navigation=[],downloads=[],deadlines=new Map(),stored=new Map(),beacons=[],keepalive=[];
+  const statusTimers=new Map();
   if(savedMutation)stored.set('nfqws-picker-pending-v1',JSON.stringify(savedMutation));
   globalThis.sessionStorage={getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)};
   globalThis.setTimeout=(fn,ms,...args)=>{if(ms===15000){const id={};deadlines.set(id,fn);return id;}return previous.setTimeout(fn,ms,...args);};
   globalThis.clearTimeout=id=>{if(!deadlines.delete(id))previous.clearTimeout(id);};
+  globalThis.setInterval=(fn,ms,...args)=>{if(ms===8000){const id={};statusTimers.set(id,fn);return id;}return previous.setInterval(fn,ms,...args);};
+  globalThis.clearInterval=id=>{if(!statusTimers.delete(id))previous.clearInterval(id);};
+  const contains=(node,target)=>node===target||node.childNodes.some(child=>contains(child,target));
   const element=tagName=>({tagName,hidden:false,disabled:false,checked:false,value:'',textContent:'',childNodes:[],
-    listeners:new Map(),classList:{toggle(){}},append(v){this.childNodes.push(v);},replaceChildren(...children){this.childNodes=children;},
+    listeners:new Map(),classList:{toggle(){}},append(v){this.childNodes.push(v);},
+    replaceChildren(...children){
+      if(this.childNodes.some(child=>contains(child,document.activeElement)))document.activeElement=document.body;
+      this.childNodes=children;
+    },
+    focus(){if(!this.disabled)document.activeElement=this;},
     click(){if(this.download)downloads.push(this.download);},
     setAttribute(name,value){this[name]=value;},addEventListener(type,listener){this.listeners.set(type,listener);}});
-  const document={hidden:false,documentElement:{lang:'ru'},addEventListener(type,listener){const list=documentEvents.get(type)||new Set();list.add(listener);documentEvents.set(type,list);},removeEventListener(type,listener){documentEvents.get(type)?.delete(listener);},
+  const body=element('body');
+  const document={hidden:false,body,activeElement:body,documentElement:{lang:'ru'},addEventListener(type,listener){const list=documentEvents.get(type)||new Set();list.add(listener);documentEvents.set(type,list);},removeEventListener(type,listener){documentEvents.get(type)?.delete(listener);},
     createElement:element,getElementById(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);}};
   document.getElementById('search').value='synthesis';document.getElementById('goal-all').checked=true;
   document.getElementById('goal-youtube').checked=true;document.getElementById('custom-joint').checked=true;
@@ -177,9 +188,10 @@ async function withUi(check,{preview,plan,mutation,status,job=null,capability=tr
   const set=(id,values)=>Object.assign(document.getElementById(id),values);
   try{
     await import('../webui/web/public/strategy-picker/picker.js?custom-test='+Math.random());await flush();
-    await check({nodes,requests,navigation,downloads,fire,click,flush,set,stored,beacons,keepalive,
+    await check({nodes,requests,navigation,downloads,fire,click,flush,set,stored,beacons,keepalive,body,focused:()=>document.activeElement,
       leave(){events.get('pagehide')?.();},back(){events.get('pageshow')?.();},
       hide(){document.hidden=true;for(const fn of documentEvents.get('visibilitychange')||[])fn();},
+      async poll(next={}){assert.equal(statusTimers.size,1);response={...response,...next};[...statusTimers.values()][0]();await flush();},
       async timeout(){assert.ok(deadlines.size,'request must have a finite timeout');[...deadlines.values()].forEach(fn=>fn());await flush();await flush();},async update(next){response={...response,...next};await click('refresh');}});
   }finally{
     events.get('pagehide')?.();for(const [key,value]of Object.entries(previous)){
@@ -230,6 +242,27 @@ test('A failed series keeps restored cards and applies only a selected sealed re
       {cmd:'pickerapply',csrf_token:'fixture',id,result:early},
     ]);
   },{job,mutation:p=>p.cmd==='pickerreport'?measuredFixture(id,p.round==='1'?first:second):undefined});
+});
+
+test('Refreshing a comparison keeps focus on its run or result and never redirects it to a new job',async()=>{
+  const first={id:'2'.repeat(32),number:1,round:1,name:'First strategy',sample_type:'repeated',document_available:true};
+  const second={...first,id:'3'.repeat(32),round:2,name:'Second strategy'};
+  const job={...report(),profiles:[],measured_results:[first,second]};
+  await withUi(async ui=>{
+    const buttons=()=>ui.nodes.get('result-rounds').childNodes;
+    buttons()[0].focus();
+    await ui.poll();
+    assert.equal(ui.focused(),buttons()[0]);
+    resultChoice(ui).focus();
+    await ui.poll();
+    assert.equal(ui.focused(),resultChoice(ui));
+    await selectCard(resultChoice(ui),ui);
+    assert.equal(ui.focused(),resultChoice(ui));
+    assert.equal(resultChoice(ui).checked,true);
+    buttons()[0].focus();
+    await ui.poll({job:{...job,id:'f'.repeat(32)}});
+    assert.equal(ui.focused(),ui.body);
+  },{job,mutation:p=>p.cmd==='pickerreport'?measuredFixture(p.id,p.round==='1'?first:second):undefined});
 });
 
 test('Stopping enables a measured card only after restoring the service',async()=>{

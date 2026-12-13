@@ -18,7 +18,7 @@ export const InlineNfqwsRestart = ({
   disabled?: boolean;
   compact?: boolean;
   onPendingChange?: (pending: boolean) => void;
-  onApplied: () => void;
+  onApplied: (action: 'restart' | 'start') => void;
 }) => {
   const { t } = useTranslation();
   const { csrfToken, isReady, nfqws2, service, authenticated, anonym } =
@@ -40,9 +40,10 @@ export const InlineNfqwsRestart = ({
     setWorking(true);
     setFailed(false);
     onPendingChange?.(true);
+    const action = service ? 'restart' : 'start';
     let applied = false;
     try {
-      const { data, error } = await API.action(service ? 'restart' : 'start');
+      const { data, error } = await API.action(action);
       applied = !error && data?.status === 0;
     } catch {
       applied = false;
@@ -57,7 +58,7 @@ export const InlineNfqwsRestart = ({
         onPendingChange?.(false);
       }
     }
-    if (applied) onApplied();
+    if (applied) onApplied(action);
     else setFailed(true);
   };
   return (

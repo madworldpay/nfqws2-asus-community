@@ -49,13 +49,26 @@ while ! ctl ready "$id" "$$" "$child" >/dev/null 2>&1; do
     n=$((n+1));[ "$n" -lt 5 ] || cleanup
     /bin/busybox sleep 1
 done
+probe_in=6
+failed_probes=0
 while :; do
     ctl tick "$id" >/dev/null 2>&1;rc=$?
     case "$rc" in
-        0|3) :;;
-        10) exec 8>&-;;
+        10)
+            exec 8>&-
+            probe_in=$((probe_in-1))
+            if [ "$probe_in" -eq 0 ]; then
+                # Three failed checks, with at least twelve seconds between the first and last.
+                probe_in=6
+                ctl probe "$id" "$failed_probes" >/dev/null 2>&1;rc=$?
+                case "$rc" in
+                    1) cleanup;;
+                    11) failed_probes=$((failed_probes+1));;
+                    *) failed_probes=0;;
+                esac
+            fi;;
         1) cleanup;;
-        *) /bin/busybox sleep 1;continue;;
+        *) probe_in=6;failed_probes=0;;
     esac
     /bin/busybox sleep 1
 done

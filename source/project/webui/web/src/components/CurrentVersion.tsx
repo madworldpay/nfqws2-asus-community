@@ -179,12 +179,15 @@ export const CurrentVersion = ({
       if (!overview) return;
       discard();
       const operation = overview.operation;
+      // The authenticated status above already matched the installed version.
+      // A busy release check can omit its version while the receipt is valid.
+      const channelVersion = overview.check.installed_version;
       if (
         operation?.state === 'succeeded' &&
         operation.id === receipt.id &&
         operation.revision === receipt.revision &&
         operation.installed_version === receipt.version &&
-        overview.check.installed_version === receipt.version
+        (channelVersion === null || channelVersion === receipt.version)
       )
         setOpen(true);
     } catch {
@@ -351,10 +354,20 @@ export const CurrentVersion = ({
         />
       </Tooltip>
     );
+  const panelRevision = platform === 'asus-entware'
+    ? document.documentElement.dataset.panelRevision
+    : undefined;
+  const displayVersion = formatPackageVersion(packageVersion);
+  const revisionMatchesBuild =
+    buildNumber &&
+    panelRevision?.startsWith(`${buildNumber}-`) &&
+    /^[1-9]\d*-(?:[2-9]|[1-9]\d+)$/.test(panelRevision);
   const versionBadge = packageVersion && badge(
     keenetic
       ? packageVersion.replace(/\+b(\d+)-(\d+)$/, ' — Build $1-$2')
-      : formatPackageVersion(packageVersion),
+      : revisionMatchesBuild
+        ? displayVersion?.replace(/ — Build \d+$/, ` — Build ${panelRevision}`)
+        : displayVersion,
     badges.core || badges.web || badges.build,
   );
   return (

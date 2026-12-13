@@ -89,8 +89,31 @@ const negativeZero = snapshot();
 negativeZero.flags[0] = { ...negativeZero.flags[0], value: "-0" };
 assert.equal(classifyArkReadiness(negativeZero).result, "ready");
 
+const main = snapshot();
+main.flags[8] = { key: keys[8], present: false, value: "", enabled: false };
+const mainReady = classifyArkReadiness(main);
+assert.equal(mainReady.result, "ready", "MAIN is ready with its unsupported IDS flag absent");
+assert.equal(mainReady.flags[8].state, "absent");
+assert.equal(mainReady.disabled, 8);
+assert.equal(mainReady.unknown, 0);
+
+const mainBeforeReboot = {
+  ...main,
+  ark_loaded: true,
+  diagnostics: { ...main.diagnostics, ark: { present: "present", loaded: "loaded" } },
+};
+assert.equal(classifyArkReadiness(mainBeforeReboot).result, "reboot_required");
+
+const mainUnknownRuntime = { ...main, ark_loaded: null, diagnostics: undefined };
+assert.equal(classifyArkReadiness(mainUnknownRuntime).result, "runtime_unknown");
+assert.equal(
+  classifyArkReadiness({ ...mainBeforeReboot, flags: main.flags.slice(0, -1) }).result,
+  "flags_unknown",
+);
+
 for (const flag of [
-  { present: false, value: "", enabled: false },
+  { present: false, value: "0", enabled: false },
+  { present: false, value: "", enabled: true },
   { present: true, value: "", enabled: false },
   { present: true, value: "garbage", enabled: false },
   { present: true, value: "0", enabled: true },
@@ -296,20 +319,24 @@ try {
   assert.match(readyMarkup, /MuiAlert-standardSuccess/);
   assert.match(
     visible(readyMarkup),
-    /Все 9 функций ARK выключены, модуль ARK не загружен/,
+    /Модуль ARK не загружен\. Все доступные функции выключены \(9 из 9\)/,
   );
   assert.match(
     visible(readyMarkup),
-    /Приём пакетов и обход проверьте отдельно/,
+    /Проверка NFQUEUE покажет, поступают ли пакеты в NFQWS2/,
   );
   const rebootMarkup = renderReadiness(
     snapshot({ ark_loaded: true, diagnostics: undefined }),
     "ru",
   );
   assert.match(rebootMarkup, /MuiAlert-standardError/);
-  assert.match(visible(rebootMarkup), /Подготовка выполнена\. Перезагрузите роутер вручную через панель ASUS/);
-  assert.match(visible(rebootMarkup), /ARK загружен/);
+  assert.match(visible(rebootMarkup), /Перезагрузите роутер через панель ASUS/);
+  assert.match(visible(rebootMarkup), /ARK ещё загружен/);
   assert.match(visible(rebootMarkup), /Проверить ARK/);
+  assert.match(visible(renderReadiness(main, "ru")), /Все доступные функции выключены \(8 из 9\)/);
+  assert.match(visible(renderReadiness(mainBeforeReboot, "ru")), /Перезагрузите роутер через панель ASUS/);
+  assert.match(visible(renderReadiness(mainUnknownRuntime, "ru")), /8 из 9/);
+  assert.match(visible(renderReadiness(mainUnknownRuntime, "en")), /8 of 9/);
   assert.match(
     visible(renderReadiness(missing, "ru")),
     /Подтверждено выключение 8 из 9/,
@@ -348,7 +375,7 @@ try {
   );
   assert.match(
     visible(renderReadiness(active, "ru")),
-    /Включены функции ARK: 1 из 9/,
+    /Включено 1 из 9 функций ARK/,
   );
   assert.match(
     visible(
@@ -368,7 +395,7 @@ try {
   );
   assert.match(
     visible(renderReadiness(negative, "ru")),
-    /Включены функции ARK: 1 из 9/,
+    /Включено 1 из 9 функций ARK/,
   );
   const malformedDiagnostics = {
     ark: { present: { toString: null }, loaded: { toString: null } },
@@ -423,6 +450,14 @@ try {
     table
       .match(/<tr\b[^>]*>[\s\S]*?<\/tr>/g)
       .find((row) => visible(row).includes(name));
+  assert.match(
+    visible(rowNamed(renderFlags(main, "ru"), "IDS (внутренний флаг)")),
+    /Параметр отсутствует/,
+  );
+  assert.match(
+    visible(rowNamed(renderFlags(main, "en"), "IDS (internal flag)")),
+    /Setting absent/,
+  );
   const activeQueue = {
     ...snapshot().diagnostics,
     nfqueue: { queue_number: 300, state: "bound", sequence: 7 },

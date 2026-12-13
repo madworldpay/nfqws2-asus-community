@@ -89,5 +89,68 @@ try{
  assert.equal(new URL(await open.getAttribute('href')).searchParams.get('secret'),parameters.secret);
  assert.equal(startCount,1,'reopening and reading the verified link must not reinstall');
  await direct.close();
+ const maintenance=await browser.newPage({locale:'ru-RU'});
+ maintenance.setDefaultTimeout(6000);
+ await maintenance.addInitScript(()=>localStorage.setItem('lang',JSON.stringify('ru')));
+ const rollbackId='b'.repeat(32);
+ const submitted=[];
+ let service={job:null,managed:true,rollback_id:null,recovery_pending:false};
+ let terminal;
+ await maintenance.route('**/index.php',async route=>{
+   const data=new URLSearchParams(route.request().postData());
+   const cmd=data.get('cmd');
+   if(cmd==='mtprotoaddresses')return route.fulfill({json:{router:'192.0.2.1',docker:null}});
+   if(cmd==='mtprotoinstallstatus'){
+     if(terminal){service=terminal;terminal=undefined;}
+     return route.fulfill({json:service});
+   }
+   assert.ok(['mtprotoinstallupdate','mtprotoinstallrollback'].includes(cmd));
+   const action=cmd==='mtprotoinstallupdate'?'update':'rollback';
+   const required=['cmd','csrf_token','request_id'];
+   if(action==='rollback'){
+     required.push('rollback_id');
+     assert.equal(data.get('rollback_id'),rollbackId);
+   }
+   assert.deepEqual([...data.keys()].sort(),required);
+   assert.equal(data.get('csrf_token'),'fixture');
+   const id=data.get('request_id');
+   assert.match(id,/^[a-f0-9]{32}$/);
+   assert.ok(submitted.every(entry=>entry.id!==id));
+   submitted.push({action,id});
+   const recovering=service.recovery_pending;
+   service={...service,job:{action,id,state:'queued',code:null}};
+   terminal={
+     job:{action,id,state:'completed',code:recovering?'recovered':null},
+     managed:true,
+     rollback_id:action==='update'&&!recovering?rollbackId:null,
+     recovery_pending:false,
+   };
+   return route.fulfill({json:service});
+ });
+ await maintenance.goto('http://127.0.0.1:'+server.address().port+'/?router');
+ await maintenance.getByRole('button',{name:'Обновить',exact:true}).click();
+ const update=maintenance.getByRole('button',{name:'Обновить на этом роутере',exact:true});
+ const rollback=maintenance.getByRole('button',{name:'Вернуть предыдущую версию',exact:true});
+ assert.equal(await rollback.count(),0,'no rollback without a receipt');
+ await maintenance.getByLabel('Адрес роутера ASUS',{exact:true}).fill('not a host');
+ assert.equal(submitted.length,0,'opening management is read-only');
+ await update.click();
+ await maintenance.getByText('Прокси обновлён. Используйте прежнюю ссылку для Telegram.').waitFor();
+ await rollback.click();
+ await maintenance.getByText('Предыдущая версия прокси восстановлена. Ссылка для Telegram сохранилась.').waitFor();
+ assert.equal(await rollback.count(),0,'consumed rollback disappears');
+ service={job:null,managed:false,rollback_id:rollbackId,recovery_pending:true};
+ await maintenance.getByRole('button',{name:'Установить',exact:true}).click();
+ await maintenance.getByRole('button',{name:'Обновить',exact:true}).click();
+ const recover=maintenance.getByRole('button',{name:'Восстановить',exact:true});
+ await recover.waitFor();
+ assert.equal(await update.count(),0,'interrupted operations expose recovery');
+ assert.equal(await rollback.count(),0,'receipt does not permit rollback during recovery');
+ await recover.click();
+ await maintenance.getByText('Прокси восстановлен. Используйте прежнюю ссылку для Telegram.').waitFor();
+ await maintenance.getByRole('button',{name:'С Docker',exact:true}).click();
+ assert.equal(await update.count(),0,'Docker stays on its manual workflow');
+ assert.deepEqual(submitted.map(entry=>entry.action),['update','rollback','update']);
+ await maintenance.close();
  console.log('PASS real MTProto UI: native/Docker + Portainer YAML, HTTP clipboard fallback, exact downloaded script, key/link consistency, invalid input and low ports, fresh keys on reopen, RU/EN, mobile, no backend mutations');
 }finally{await browser?.close();if(server)await new Promise(r=>server.close(r));}

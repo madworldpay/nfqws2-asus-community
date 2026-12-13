@@ -5,11 +5,14 @@ ASUS_HEALTH_PUBLIC=/tmp/nfqws2-asus-ip-health
 ASUS_HEALTH_LIB=/opt/lib/nfqws2-asus/ip-health
 
 asus_ip_health_php() {
+    set -- -d register_argc_argv=1 -q -f "$ASUS_HEALTH_LIB/worker.php" -- "$@"
     if [ -f /opt/lib/php8/sockets.so ]; then
-        /opt/bin/php-cgi -n -d extension=/opt/lib/php8/sockets.so -d register_argc_argv=1 -q -f "$ASUS_HEALTH_LIB/worker.php" -- "$@"
-    else
-        /opt/bin/php-cgi -n -d register_argc_argv=1 -q -f "$ASUS_HEALTH_LIB/worker.php" -- "$@"
+        set -- -d extension=/opt/lib/php8/sockets.so "$@"
     fi
+    if [ -f /opt/lib/php8/openssl.so ]; then
+        set -- -d extension=/opt/lib/php8/openssl.so "$@"
+    fi
+    /opt/bin/php-cgi -n "$@"
 }
 
 asus_ip_health_queue_sockets() {
@@ -159,7 +162,7 @@ asus_ip_health_start() {
     ASUS_HEALTH_LAN=$(nvram get lan_ifname 2>/dev/null)
     asus_interface_valid "$ASUS_HEALTH_LAN" && [ "$ASUS_HEALTH_LAN" != "$ASUS_WAN" ] || { asus_ip_health_stop || :; return 1; }
     addresses=$(ip -o addr show dev "$ASUS_WAN") || return 1
-    generation=$({ cat /proc/sys/kernel/random/boot_id; printf '%s\n' "$ASUS_WAN" "$addresses"; sha256sum "$RUN_DIR/runtime.conf"; } | sha256sum)
+    generation=$({ cat /proc/sys/kernel/random/boot_id; printf '%s\n' "$ASUS_WAN" "$addresses" "$NFQWS_BIN"; sha256sum "$RUN_DIR/runtime.conf"; } | sha256sum)
     generation=${generation%% *};pid=$(cat "$PIDFILE")
     asus_ip_health_php healthy "$generation" "$pid" >/dev/null 2>&1 && return 0
     asus_ip_health_stop || return 1

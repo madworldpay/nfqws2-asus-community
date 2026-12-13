@@ -67,19 +67,21 @@ and dependency checks are not connectivity tests. No strategy or device was run.
 
 ## Zemidala
 
-The package uses [zemidala/nfqws2-strategies](https://github.com/zemidala/nfqws2-strategies/tree/794f53a27b8c7fc70c737c4548dba85e286eeca6),
-commit `794f53a27b8c7fc70c737c4548dba85e286eeca6`. All 83 existing rule chains and card IDs are preserved.
-Five unique additional TLS chains are bundled from ten new rows in the upstream
-submission queue. The stable chains were unchanged. The package retains Zemidala
-attribution. Contributor hashes and submitted targets stay upstream.
+The package uses [zemidala/nfqws2-strategies](https://github.com/zemidala/nfqws2-strategies/tree/8f96c2a5b94bed236c33b1bf79fc2514820825c1),
+commit `8f96c2a5b94bed236c33b1bf79fc2514820825c1`. The catalog contains 95 rule
+chains, including the 88 existing chains and seven new TLS chains from the
+upstream submission queue. The new rules use built-in or literal payloads and
+pass NFQWS2 1.0.8 configuration checks on ARMv7, AArch64, and x86_64.
+The package retains Zemidala attribution. Contributor hashes and submitted
+targets stay upstream.
 
 The common packager checks the roster and hash of every bundled rule. The
 `NFQWS_ZEMIDALA_OFFLINE_INPUT` option uses the same checks. The index also pins
 the size and SHA-256 of every source page for the online fallback.
 
 Rules use the existing `user.list`. Thirteen rules reference `tls_clienthello`
-and use the verified stock file under a separate resource name. Rules requiring
-unverified original blobs remain excluded.
+and use the verified stock file under a separate resource name. Four additional
+chains require original blob files that lack verified bytes.
 
 DPI Detector runs: 0. Provider labels come from submissions. Test date,
 confirmed provider, region, mode, and TCP, HTTP, TLS 1.2, TLS 1.3 and QUIC

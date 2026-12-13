@@ -82,7 +82,7 @@ final class NfqwsOpenWrtSmartDnsBackend implements NfqwsSmartDnsBackend
             $s=$this->checked($job);
             if($s['phase']!==($restored?'rolled_back':'confirmed'))throw new RuntimeException('stale_baseline');
             if(empty($s['resolver']['permission_sources']))return;
-            $this->resolver->repairSnapshot($s['resolver'],$restored?'external':'managed',[$this->store,'backupPermissions']);
+            $this->resolver->repairSnapshot($s['resolver'],$restored?'external':'managed',[$this->store,'backupUpgradePermissions']);
         });
     }
     public function prepare(array $job,array $snapshot):void
@@ -256,6 +256,35 @@ final class NfqwsOpenWrtSmartDnsBackend implements NfqwsSmartDnsBackend
             if($reason!==null){$this->restoreState($s,$reason,$lease);return 1;}
             return $s['phase']==='confirmed'?10:0;
         },0);
+    }
+    public function ownerProbe(string $id,int $caller,int $previousFailures):int
+    {
+        require_once __DIR__.'/openwrt-update-guard.php';
+        $apply=(new NfqwsOpenWrtUpdateGuard(new AsusUpdateStore()))->mutationLease();
+        try {
+            return $this->locked(function($lease)use($id,$caller,$previousFailures){
+                $s=$this->read();
+                if(($s['phase']??null)!=='confirmed'||$s['request_id']!==$id) return 0;
+                $guard=$this->identity($s,'guard');$runtime=$this->identity($s,'runtime');
+                if(($guard['pid']??null)!==$caller||$runtime===null||
+                    !AsusSmartDnsCandidate::ownsPorts($runtime['pid'],6054)||$this->forwarding()!=='managed') return 0;
+
+                // A fixed record in this engine answers locally even when an upstream is slow.
+                $healthy=true;
+                foreach(['udp','tcp']as $transport){
+                    $answer=NfqwsOpenWrtDnsProbe::query('127.0.0.1',6054,'nfqws-'.$id.'.example.net','A',$transport,400);
+                    if(!$answer['ok']||$answer['answers']!==['1.0.0.1']) $healthy=false;
+                }
+                if($healthy) return 0;
+                if($previousFailures<2) return 11;
+
+                if($this->read()!==$s||$this->identity($s,'guard')!==$guard||$this->identity($s,'runtime')!==$runtime||
+                    !AsusSmartDnsCandidate::ownsPorts($runtime['pid'],6054)||$this->forwarding()!=='managed'||
+                    !$this->resolver->sourcesUnchanged($s['resolver'])) return 0;
+                $this->restoreState($s,'dns_validation_failed',$lease);
+                return 1;
+            },0);
+        }finally{flock($apply,LOCK_UN);fclose($apply);}
     }
     public function canStop():bool
     {$s=$this->state();return $s===null||$s['phase']==='rolled_back';}

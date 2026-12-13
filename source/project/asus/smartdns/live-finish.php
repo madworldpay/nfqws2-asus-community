@@ -8,6 +8,9 @@ if (count($args)!==2 || !preg_match('/^[a-f0-9]{32}$/D',$args[0]) ||
     !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$args[1])) exit(2);
 [$guard,$boot]=$args;
 umask(0077);
+// Match the panel's budget for trusted DNS work without changing php.ini.
+$memoryLimit=ini_parse_quantity((string)ini_get('memory_limit'));
+if ($memoryLimit>0 && $memoryLimit<33554432 && ini_set('memory_limit','32M')===false) exit(2);
 
 require_once '/opt/share/nfqws-asus-web/smartdns-lifecycle.php';
 require_once __DIR__.'/live-worker.php';

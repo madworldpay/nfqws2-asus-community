@@ -50,10 +50,12 @@ def native_metadata(series,arch,release=1):
         raise ValueError('invalid_native_release')
     engine=platform.engine_for_arch(arch)
     dependencies=DEPENDENCIES.copy()
-    if series=='25.12' and arch in ('aarch64_cortex-a53','arm_cortex-a15_neon-vfpv4'):
-        # These stock SmartDNS binaries import OpenSSL 3.3 symbols and libz.
+    if series=='25.12':
+        # SmartDNS 48.5 links zlib on every supported OpenWrt 25.12 target.
         dependencies[dependencies.index('libopenssl3')]='libopenssl3>=3.3.0'
         dependencies.append('zlib')
+        if arch in ('i386_pentium4','mips_24kc','mipsel_24kc','mipsel_74kc'):
+            dependencies.append('libatomic1')
     return dict(package='nfqws2-native',series=series,arch=arch,engine=engine,
                 format='ipk'if series=='24.10'else'apk',
                 version='1.3.2-'+('r'if series=='25.12'else'')+str(release),
@@ -260,9 +262,11 @@ def smartdns_runtime_files():
         files['usr/lib/nfqws2/smartdns/'+name]=(data,0o644)
     files['usr/lib/nfqws2/smartdns/control.php']=(adapt('control.php',[
         ('/opt/share/nfqws-asus-web/update-guard.php','/usr/share/nfqws2-web/update-guard.php'),
-        ('/opt/share/nfqws-asus-web/smartdns-lifecycle.php','/usr/share/nfqws2-web/smartdns-lifecycle.php'),
+        ('/opt/share/nfqws-asus-web/smartdns-engine-transition-runtime.php','/usr/share/nfqws2-web/smartdns-engine-transition-runtime.php'),
         ('/opt/share/nfqws-asus-web/update-smartdns-resume.php','/usr/share/nfqws2-web/update-smartdns-resume.php'),
-        ('/opt/etc/nfqws-asus-web/smartdns/resume-intent.json','/etc/nfqws2-web/smartdns/resume-intent.json')]),0o644)
+        ('/opt/etc/nfqws-asus-web/smartdns/resume-intent.json','/etc/nfqws2-web/smartdns/resume-intent.json'),
+        ('/opt/lib/nfqws2-asus/smartdns-engine/engine-transition.json','/usr/lib/nfqws2/smartdns-engine/engine-transition.json'),
+        ("'resume','boot-resume','recover-engine'],true)) exit(2);","'resume','boot-resume'],true)) exit(2);")]),0o644)
     files['usr/lib/nfqws2/smartdns/config-worker.sh']=(adapt('config-worker.sh',[
         ('root=/opt/etc/nfqws-asus-web/smartdns','root=/etc/nfqws2-web/smartdns'),
         ('lib=/opt/lib/nfqws2-asus/smartdns','lib=/usr/lib/nfqws2/smartdns'),
@@ -276,6 +280,10 @@ def smartdns_runtime_files():
         ('/opt/lib/nfqws2-asus/smartdns-engine','/usr/lib/nfqws2/smartdns-engine'),
         ('/opt/bin/php-cgi','/usr/bin/php-cgi'),
         ('/opt/lib/nfqws2-asus/smartdns/worker.php','/usr/lib/nfqws2/smartdns/worker.php'),
+        # Active engine replacement currently has an ASUS AArch64 implementation only.
+        ('case "$mode" in install) budget=150;; active-engine) budget=720;; *) exit 2;; esac',
+         'case "$mode" in install) budget=150;; *) exit 2;; esac'),
+        ('if [ "$mode" = active-engine ]; then /bin/sh /opt/lib/nfqws2-asus/smartdns/control.sh recover-engine; fi\n',''),
         ('"$bb" usleep 250000','"$bb" sleep 1'),
         ('"$bb" usleep 1000000','"$bb" sleep 1')]),0o644)
     for source,name in [('smartdns-native-control.php','native-control.php'),('smartdns-runtime.sh','runtime.sh'),('smartdns-resume.sh','resume.sh'),('dnsmasq-transaction.sh','dnsmasq-transaction.sh'),('nfqws2-dns.init','nfqws2-native-dns'),('nfqws2-dns-resume.init','nfqws2-native-dns-resume')]:
@@ -341,6 +349,7 @@ def web_payload(dist=None):
         if not (dist/name).is_file():raise RuntimeError('Build the shared production frontend before native packaging')
     public = ROOT/'webui/web/public'
     verified = public_payload.payload(public, dist, idna_payload.payload(public))
+    verified.pop('community/rabbit-respect-once.webp', None)
     files = {'usr/share/nfqws2-web/'+name: value for name, value in verified.items()}
     modules=ROOT/'webui/web/node_modules';notices=[]
     for p in sorted(modules.rglob('*')):
@@ -376,7 +385,7 @@ def build_native(series,package_arch,cache,output,offline=False,upx=None,release
     source=source_payload(cache,offline);engine=prepare_engine(target,source,upx)
     with tempfile.TemporaryDirectory(prefix='nfqws-native-package-')as td:
         payload = payload_files(target,engine,source) | web_payload() | smartdns_payload(target,cache,offline)
-        public_payload.add_synthesis_seeds(payload, 'usr/share/nfqws2-web', 'usr/share/nfqws2',
+        public_payload.add_strategy_package_inputs(payload, 'usr/share/nfqws2-web', 'usr/share/nfqws2',
                                            'usr/share/nfqws2/defaults/lua', target['application_build'])
         payload = device_profiles.integrate(payload, 'openwrt')
         stage=Path(td)/'payload';write_files(stage,payload)

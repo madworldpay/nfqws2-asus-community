@@ -169,7 +169,13 @@ export const ArkFlagsTable = ({ flags }: { flags: ArkReadiness['flags'] }) => {
                   alignItems="center"
                   justifyContent="flex-end"
                 >
-                  <span>{t(`ark.${flag.state}`)}</span>
+                  <span>
+                    {t(
+                      flag.state === 'absent'
+                        ? 'ark.flag_absent'
+                        : `ark.${flag.state}`,
+                    )}
+                  </span>
                   {flag.key === 'ark_ids_enable' &&
                     flag.state === 'unknown' && (
                       <Tooltip title={t('ark.internal_flag_help_title')}>

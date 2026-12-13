@@ -83,6 +83,48 @@ asus_b100_lists_restore() {
     return 0
 }
 
+# opkg may widen an otherwise identical conffile at unpack. Remember only
+# private active files that still match the old factory. Postinst also checks
+# their exact old and new package fingerprints before restoring the mode.
+asus_lua_stock_modes_save() {
+    local stage=$1 snapshot=$2 previous=$3 saved=$2/stock-modes
+    local factory=/opt/share/nfqws2-asus/factory/lua active=/opt/etc/nfqws2/lua
+    local source target name before size digest count=0
+    if [ -e "$previous" ]; then
+        # An interrupted upgrade keeps its original mode evidence. A snapshot
+        # from an older hook may have no mode evidence.
+        [ -e "$saved" ] || [ -L "$saved" ] || return 0
+        asus_lua_sidecar_file_safe "$saved" || return 1
+        before=$(asus_b100_list_stat "$saved") || return 1
+        set -- $before
+        [ "$#" = 9 ] && [ "$((0x$3 & 07777))" = "$((0600))" ] && [ "$7" -le 131072 ] &&
+            asus_migration_cmd cp -p "$saved" "$stage/stock-modes" &&
+            asus_migration_cmd cmp -s "$saved" "$stage/stock-modes" &&
+            [ "$(asus_b100_list_stat "$saved")" = "$before" ]
+        return $?
+    fi
+    [ -d "$factory" ] && [ -d "$active" ] || return 0
+    asus_migration_blob_parent_safe "$factory" && asus_migration_blob_parent_safe "$active" || return 0
+    printf 'NFQWS LUA STOCK MODES 1\n' > "$stage/stock-modes" || return 1
+    for source in "$factory"/*.lua; do
+        name=${source##*/};target=$active/$name
+        printf '%s\n' "$name" | asus_migration_cmd grep -Eq '^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,123}\.lua$' || continue
+        asus_lua_sidecar_file_safe "$source" && asus_lua_sidecar_file_safe "$target" || continue
+        before=$(asus_b100_list_stat "$target") || return 1
+        set -- $before
+        [ "$#" = 9 ] && [ "$((0x$3 & 07777))" = "$((0600))" ] || continue
+        size=$7
+        asus_migration_cmd cmp -s "$target" "$source" || continue
+        digest=$(asus_migration_cmd sha256sum < "$target") || return 1
+        digest=${digest%% *}
+        [ "$(asus_b100_list_stat "$target")" = "$before" ] || return 1
+        printf '%s\n' "$digest" | asus_migration_cmd grep -Eq '^[0-9a-f]{64}$' || return 1
+        count=$((count+1));[ "$count" -le 512 ] || return 1
+        printf '%s\t%s\t%s\n' "$name" "$size" "$digest" >> "$stage/stock-modes" || return 1
+    done
+    asus_migration_cmd chmod 600 "$stage/stock-modes"
+}
+
 asus_lua_sidecars_save() {
     local state=$1 previous=$2 snapshot=$1/sidecar-snapshot garbage=$1/sidecar-complete stage path name factory metadata mode owner size total=0 count=0
     for stage in "$state"/.sidecars.??????; do
@@ -144,6 +186,7 @@ asus_lua_sidecars_save() {
         local baseline=/opt/share/nfqws2-asus/report-baseline.json
         [ ! -f "$previous" ] || baseline=$previous
         asus_b100_lists_save "$stage" "$snapshot" "$baseline" || exit 1
+        asus_lua_stock_modes_save "$stage" "$snapshot" "$previous" || exit 1
         asus_migration_cmd chmod 600 "$stage/names" && asus_migration_cmd sync || exit 1
     ); then
         asus_migration_cmd rm -rf "$stage";return 1

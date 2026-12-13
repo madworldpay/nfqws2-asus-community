@@ -1,4 +1,5 @@
 """A dead validator's uptime belongs to its boot; status remains read-only."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,25 @@ import test_smartdns_resume_retry as entry_fixture
 
 from test_dpi_normalize import PHP, PUBLIC
 from test_smartdns_profile import profile
+
+
+def install_cold_stock_fixture(root, native):
+    # Exercise the actual PHP receipt parser with a confined firmware boundary.
+    recovery = native/'recovery.sh'
+    recovery.write_text("""#!/bin/sh
+set -eu
+[ "$#" = 2 ] && [ "$1" = cold-stock ] && [ "$2" = cccccccccccccccccccccccccccccccc ]
+root=$(dirname "$(dirname "$0")")
+native=$(dirname "$0")
+printf 'cold\n' >> "$root/events"
+[ ! -e "$root/cold-unready" ] || exit 1
+cat "$root/cold-state" > "$native/state"
+(umask 077; cat "$root/cold-receipt" > "$native/live-stock.receipt")
+(umask 077; cat "$root/cold-complete" > "$native/live-stock.complete")
+cat "$root/cold-proof"
+""")
+    recovery.chmod(0o700)
+
 
 
 class SmartDnsBootRecoveryTests(unittest.TestCase):
@@ -91,6 +111,12 @@ class SmartDnsBootResumeTests(unittest.TestCase):
         root = fixture.root
         old_boot = '00000000-0000-0000-0000-000000000000'
         fixture.state(phase='conflict', boot_id=old_boot)
+        if mode.startswith('cold_'):
+            fixture.state(schema='2', phase='conflict', boot_id=old_boot, runtime_port='6054',
+                runtime_request_id='c'*32, runtime_pointer='1:2:'+'f'*64)
+            if mode != 'cold_disabled':
+                (root/'cold-unready').touch()
+            install_cold_stock_fixture(root, fixture.jffs)
         if mode in ['restart_ready', 'restart_forever', 'manual', 'revoked', 'fresh_switch', 'receipt_rotation', 'receipt_wrong_id', 'receipt_truncate']:
             (root/'restart-fail').touch()
         if mode in ['hook_conflict', 'stale_restart_hard']:
@@ -125,7 +151,7 @@ class SmartDnsBootResumeTests(unittest.TestCase):
           $j=json_decode(file_get_contents($root.'/dns/state.json'),true);$j['job']['boot']=$boot;file_put_contents($root.'/dns/state.json',json_encode($j));
         }
         if($mode==='fresh_switch'){$j=json_decode(file_get_contents($root.'/dns/state.json'),true);$j['job']['boot']=$boot;file_put_contents($root.'/dns/state.json',json_encode($j));}
-        if($mode==='no_consent')$store->saveIntent(null);
+        if(in_array($mode,['no_consent','cold_disabled'],true))$store->saveIntent(null);
         $store=new AsusSmartDnsStore($root.'/dns',$owner);
         $bundle=$root.'/engine/'.str_repeat('e',64);mkdir($root.'/engine',0700);mkdir($bundle,0700);mkdir($bundle.'/lib',0700);symlink(str_repeat('e',64),$root.'/engine/current');
         $artifact=['sha256'=>str_repeat('e',64),'version'=>'48.4','files'=>[],'links'=>[]];
@@ -150,17 +176,29 @@ class SmartDnsBootResumeTests(unittest.TestCase):
           public function stop(array $j):bool{return $this->native->stop($j);}
           public function dependencies():array{$out=[];foreach(['baseline','prepare','guard','forward','dns','confirm','restore','stop'] as $n)$out[$n]=[$this,$n];$out['release']=fn()=>null;return $out;}
         };
+        if(str_starts_with($mode,'cold_')){
+          $receipt="claim\t-\n";$digest=hash('sha256',$receipt);
+          file_put_contents($root.'/cold-receipt',$receipt);
+          file_put_contents($root.'/cold-complete',"1\t$digest\n");
+          file_put_contents($root.'/cold-proof',implode("\t",['1',$old,$boot,$id,$id,$hash,$digest])."\n");
+          file_put_contents($root.'/cold-state',str_replace("phase\tconflict\n","phase\trolled_back\n",$state));
+        }
         $validations=0;$pauses=[];$ids=[];$original=$store->intent();
         $deps=['jobs_deps'=>['owner'=>$owner],
-          'boot_pause'=>function($seconds)use(&$pauses,$root,$mode,$store){$pauses[]=$seconds;if(in_array($mode,['restart_ready','revoked'],true))unlink($root.'/restart-fail');if($mode==='revoked')$store->saveIntent(null);},
+          'boot_pause'=>function($seconds)use(&$pauses,$root,$mode,$store){
+            $pauses[]=$seconds;
+            if(in_array($mode,['restart_ready','revoked'],true))unlink($root.'/restart-fail');
+            if($mode==='cold_ready')unlink($root.'/cold-unready');
+            if(in_array($mode,['revoked','cold_revoked'],true))$store->saveIntent(null);
+          },
           'validate'=>function($id,$hash,$source)use($store,&$validations,&$ids,$mode,$base){$validations++;$ids[]=$id;
             if($mode==='baseline_throw'&&$validations===1)throw new RuntimeException('baseline_unavailable');
             $store->beginValidation($id,$hash,$base,$source);
             if(in_array($mode,['baseline_ready','baseline_forever'],true)&&($validations===1||$mode==='baseline_forever')){$store->transition($id,['validating'],['state'=>'failed','code'=>'baseline_unavailable']);return;}
-            if($mode==='hard_validation'){$store->transition($id,['validating'],['state'=>'failed','code'=>'unsupported_binary']);return;}
+            if(in_array($mode,['hard_validation','cold_ready'],true)){$store->transition($id,['validating'],['state'=>'failed','code'=>'unsupported_binary']);return;}
             $preview=bin2hex(random_bytes(16));$store->savePreview(['id'=>$preview,'profile_hash'=>$hash,'baseline_hash'=>$base,'expires_uptime'=>PHP_FLOAT_MAX,'checks'=>[['stage'=>'profile','name'=>'example.com','ok'=>true]]]);$store->transition($id,['validating'],['state'=>'preview_ready','preview_id'=>$preview]);
           }];
-        $life=new AsusSmartDnsLifecycle($store,$backend,$installer,$deps);
+        $life=new AsusSmartDnsLifecycle($store,str_starts_with($mode,'cold_')?$native:$backend,$installer,$deps);
         if(str_starts_with($mode,'status_')){
           file_put_contents($root.'/foreign','private fixture');chmod($root.'/foreign',0600);
           if($mode==='status_symlink')symlink($root.'/foreign',$root.'/dns/boot-status.json');
@@ -176,6 +214,36 @@ class SmartDnsBootResumeTests(unittest.TestCase):
         value = json.loads(result.stdout)
         self.assertIn('result', value, value)
         return value
+
+    def test_schema_two_cold_stock_retries_when_firmware_is_delayed(self):
+        value = self.scenario('cold_ready')
+        self.assertEqual(value['events'], 'cold\ncold\n', value)
+        self.assertEqual(value['pauses'], [2])
+        self.assertEqual(value['native']['phase'], 'rolled_back')
+        self.assertEqual(value['validations'], 1)
+        self.assertEqual(value['result']['code'], 'unsupported_binary')
+        self.assertTrue(value['same_intent'])
+
+    def test_schema_two_cold_stock_retry_is_bounded_and_honors_revoked_intent(self):
+        for mode, attempts, code in [('cold_forever', 4, 'dns_restore_failed'),
+                                     ('cold_revoked', 1, 'stale_state')]:
+            with self.subTest(mode=mode):
+                value = self.scenario(mode)
+                self.assertEqual(value['events'], 'cold\n' * attempts, value)
+                self.assertEqual(value['result']['error'], code)
+                self.assertEqual(value['validations'], 0)
+                self.assertEqual(value['native']['phase'], 'conflict')
+                self.assertEqual(value['boot_status']['attempt'], attempts)
+                self.assertTrue(value['boot_status']['terminal'])
+                self.assertEqual(value['boot_status']['code'], code)
+
+    def test_schema_two_cold_stock_recovers_only_stock_when_intent_is_disabled(self):
+        value = self.scenario('cold_disabled')
+        self.assertEqual(value['events'], 'cold\n', value)
+        self.assertEqual(value['result']['state'], 'idle')
+        self.assertEqual(value['native']['phase'], 'rolled_back')
+        self.assertEqual(value['validations'], 0)
+        self.assertTrue(value['same_intent'])
 
     def test_previous_boot_restore_retries_only_proven_dns_restart_failure(self):
         value = self.scenario('restart_ready')
@@ -304,6 +372,70 @@ class SmartDnsBootEntryTests(unittest.TestCase):
         self.fixture = entry_fixture.SmartDnsQueuedResumeGenerationTests()
         self.fixture.setUp()
         self.addCleanup(self.fixture.doCleanups)
+        self.native = self.fixture.root/'native'
+        source = self.fixture.control.read_text()
+        installer = f'new AsusSmartDnsInstaller({json.dumps(str(self.fixture.engine))},{os.getuid()})'
+        backend = ('new AsusSmartDnsNativeBackend($store,'+installer+
+            ',["native"=>'+json.dumps(str(self.native))+'],["owner"=>'+str(os.getuid())+'])')
+        source = source.replace(f'AsusSmartDnsNativeBackend::create($store,{installer})', backend)
+        source = source.replace('/jffs/nfqws2-asus-smartdns/state', str(self.native/'state'))
+        source = source.replace('/opt/lib/nfqws2-asus/smartdns-engine/engine-transition.json',
+            str(self.fixture.root/'transition.json'))
+        self.fixture.control.write_text(source)
+
+    def seed_cold_journal(self, request, old_boot):
+        code = r"""require $argv[1].'/smartdns-store.php';
+        $id=$argv[4];$boot=$argv[5];$store=new AsusSmartDnsStore($argv[2],(int)$argv[3],['boot'=>fn()=>$boot]);
+        $profile=json_decode(stream_get_contents(STDIN),true);$hash=$store->saveDraft($profile);$base=str_repeat('a',64);
+        $store->savePreview(['id'=>str_repeat('b',32),'profile_hash'=>$hash,'baseline_hash'=>$base,'expires_uptime'=>PHP_FLOAT_MAX]);
+        $store->begin($id,$hash,$base);$backup=$store->backup(['candidate_profile'=>$profile]);
+        $store->transition($id,['applying'],['state'=>'confirmed','active'=>['profile'=>$profile,'profile_hash'=>$hash,'backup_id'=>$backup]]);
+        echo $hash;"""
+        result = subprocess.run([PHP, '-n', '-r', code, str(PUBLIC), str(self.fixture.dns), str(os.getuid()), request, old_boot],
+            input=json.dumps(profile()), capture_output=True, timeout=5, text=True)
+        self.assertEqual((result.returncode,result.stderr),(0,''),result.stdout+result.stderr)
+        self.assertRegex(result.stdout, r'^[0-9a-f]{64}$')
+        return result.stdout
+
+    def seed_cold_native(self, previous, journal=False):
+        root = self.fixture.root
+        self.native.mkdir(mode=0o700)
+        boot = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+        old_boot = '00000000-0000-0000-0000-000000000000' if previous else boot
+        request = 'c'*32
+        profile_hash = self.seed_cold_journal(request, old_boot) if journal else 'd'*64
+        fields = dict(schema='2', request_id=request, boot_id=old_boot, phase='conflict',
+            deadline='0.000', guard_pid='0', guard_ticks='0', runtime_pid='0', runtime_ticks='0',
+            runtime_exe='', hook_created='0', profile_hash=profile_hash, runtime_port='6054',
+            runtime_request_id=request, runtime_pointer='1:2:'+'f'*64)
+        state = self.native/'state'
+        raw = ''.join(f'{key}\t{value}\n' for key, value in fields.items())
+        state.write_text(raw)
+        state.chmod(0o600)
+        receipt = 'claim\t-\n'
+        digest = hashlib.sha256(receipt.encode()).hexdigest()
+        (root/'cold-state').write_text(raw.replace('phase\tconflict\n','phase\trolled_back\n'))
+        (root/'cold-receipt').write_text(receipt)
+        (root/'cold-complete').write_text(f'1\t{digest}\n')
+        (root/'cold-proof').write_text('\t'.join(['1',old_boot,boot,request,request,profile_hash,digest])+'\n')
+        install_cold_stock_fixture(root, self.native)
+        return state
+
+    def queue_script(self):
+        source = (PUBLIC.parents[2]/'asus/smartdns/control.sh').read_text()
+        script = self.fixture.root/'control.sh'
+        source = source.replace('/opt/etc/nfqws-asus-web/smartdns/resume-intent.json', str(self.fixture.dns/'resume-intent.json'))
+        source = source.replace('/opt/lib/nfqws2-asus/smartdns-engine/engine-transition.json',
+            str(self.fixture.root/'transition.json'))
+        source = source.replace('/jffs/nfqws2-asus-smartdns/state', str(self.native/'state'))
+        source = source.replace('/opt/libexec/nfqws2-asus/busybox', '/bin/busybox')
+        source = source.replace('/opt/var/run/nfqws2-smartdns-resume.pid', str(self.fixture.root/'resume.pid'))
+        source = source.replace('/opt/lib/nfqws2-asus/smartdns/control.sh', str(script))
+        source = source.replace('/opt/lib/nfqws2-asus/smartdns/control.php', str(self.fixture.control))
+        source = source.replace('/opt/bin/php-cgi', PHP)
+        script.write_text(source)
+        script.chmod(0o700)
+        return script
 
     def run_boot(self):
         return subprocess.run([PHP, '-n', '-f', str(self.fixture.control), '--', 'boot-resume'],
@@ -313,6 +445,49 @@ class SmartDnsBootEntryTests(unittest.TestCase):
         result = self.run_boot()
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, '', ''))
         self.assertFalse(self.fixture.dns.exists())
+
+    def test_boot_entry_recovers_previous_state_without_consent_or_entware_journal(self):
+        state = self.seed_cold_native(previous=True)
+        result = self.run_boot()
+        self.assertEqual((result.returncode, result.stderr), (0,''), result.stdout+result.stderr)
+        self.assertTrue(result.stdout, 'entry skipped previous-boot native state')
+        self.assertEqual(json.loads(result.stdout), {'state':'idle','code':None})
+        self.assertIn('phase\trolled_back\n',state.read_text())
+        self.assertEqual((self.fixture.root/'events').read_text(), 'cold\n')
+        self.assertFalse(self.fixture.dns.exists())
+        self.assertFalse(self.fixture.engine.exists())
+
+    def test_boot_entry_leaves_same_boot_state_inert_without_consent(self):
+        state = self.seed_cold_native(previous=False)
+        prior = state.read_bytes()
+        result = self.run_boot()
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, '', ''))
+        self.assertEqual(state.read_bytes(), prior)
+        self.assertFalse((self.fixture.root/'events').exists())
+        self.assertFalse(self.fixture.dns.exists())
+
+    def test_real_queue_recovers_prior_native_state_without_consent(self):
+        state = self.seed_cold_native(previous=True,journal=True)
+        draft = (self.fixture.dns/'draft.json').read_bytes()
+        journal = self.fixture.dns/'state.json'
+        backups = {path.name:path.read_bytes() for path in self.fixture.dns.glob('backup-*.json')}
+        result = subprocess.run(['/bin/sh', str(self.queue_script()), 'queue-resume'],
+            capture_output=True, text=True, timeout=2)
+        self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
+        end = time.monotonic()+3
+        value = json.loads(journal.read_text())
+        while time.monotonic()<end and value['job']['state']!='rolled_back':
+            time.sleep(.025)
+            value = json.loads(journal.read_text())
+        self.assertEqual(value['job']['state'],'rolled_back','queue skipped previous-boot native state')
+        self.assertEqual(value['job']['code'],'interrupted')
+        self.assertIsNone(value['active'])
+        self.assertTrue((self.native/'live-stock.complete').exists())
+        self.assertIn('phase\trolled_back\n',state.read_text())
+        self.assertEqual((self.fixture.dns/'draft.json').read_bytes(),draft)
+        self.assertEqual({path.name:path.read_bytes() for path in self.fixture.dns.glob('backup-*.json')},backups)
+        self.assertFalse((self.fixture.dns/'resume-intent.json').exists())
+        self.assertFalse(self.fixture.engine.exists())
 
     def test_boot_entry_keeps_the_existing_single_owner_mutex(self):
         import fcntl
@@ -341,15 +516,7 @@ class SmartDnsBootEntryTests(unittest.TestCase):
     def test_real_queue_detaches_before_update_finishes_then_runs_boot_mode(self):
         import fcntl
         self.fixture.save_consent()
-        source = (PUBLIC.parents[2]/'asus/smartdns/control.sh').read_text()
-        script = self.fixture.root/'control.sh'
-        source = source.replace('/opt/etc/nfqws-asus-web/smartdns/resume-intent.json', str(self.fixture.dns/'resume-intent.json'))
-        source = source.replace('/opt/libexec/nfqws2-asus/busybox', '/bin/busybox')
-        source = source.replace('/opt/var/run/nfqws2-smartdns-resume.pid', str(self.fixture.root/'resume.pid'))
-        source = source.replace('/opt/lib/nfqws2-asus/smartdns/control.sh', str(script))
-        source = source.replace('/opt/lib/nfqws2-asus/smartdns/control.php', str(self.fixture.control))
-        source = source.replace('/opt/bin/php-cgi', PHP)
-        script.write_text(source);script.chmod(0o700)
+        script = self.queue_script()
         status = self.fixture.dns/'boot-status.json'
         with self.fixture.lock.open('r') as held:
             fcntl.flock(held, fcntl.LOCK_EX)

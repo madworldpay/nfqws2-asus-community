@@ -112,7 +112,8 @@ final class AsusUpdateGuard
                 require_once __DIR__.'/update-manual-restore-guard.php';(new AsusUpdateManualRestoreGuard($this->store,$this->owner,$this->opkg))->assertIdle();
             }
             if(NfqwsPlatform::current()==='keenetic-entware'){require_once __DIR__.'/keenetic-pair-guard.php';NfqwsKeeneticPairGuard::assertRecovered($this->store);}
-            $this->store->reconcile(AsusUpdateStore::boot(),AsusUpdateStore::uptime());
+            // The panel can briefly hold the journal lock while polling the result.
+            $this->store->withRetryLock(fn()=>$this->store->reconcile(AsusUpdateStore::boot(),AsusUpdateStore::uptime()));
             $job=$this->store->status()['active'];if(($job['state']??null)==='applying'){
                 $identity=$job['identity']??null;
                 if(is_array($identity)&&AsusUpdateLifecycle::alive($identity)||$identity===null&&AsusUpdateStore::uptime()-($job['apply_uptime']??$job['created_uptime'])<15)throw new RuntimeException('busy');

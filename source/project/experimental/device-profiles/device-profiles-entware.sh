@@ -3,8 +3,13 @@
 # Sourced by S51nfqws2; this is never a separate boot service.
 
 nfqws_lab_entware_php() {
+    if [ -f /opt/lib/php8/openssl.so ]; then
+        set -- -d extension=/opt/lib/php8/openssl.so -q -f /opt/share/nfqws-asus-web/device-profiles-runtime.php -- "$@"
+    else
+        set -- -q -f /opt/share/nfqws-asus-web/device-profiles-runtime.php -- "$@"
+    fi
     /opt/bin/php-cgi -n -d register_argc_argv=1 -d max_execution_time=0 \
-        -d memory_limit=48M -q -f /opt/share/nfqws-asus-web/device-profiles-runtime.php -- "$@"
+        -d memory_limit=48M "$@"
 }
 nfqws_lab_entware_active() {
     printf '%s\n' "${NFQWS_LAB_RUN:-${RUN_DIR:-/tmp/nfqws2-asus}/device-profiles/active}"
@@ -151,24 +156,27 @@ nfqws_lab_entware_identity() {
     local slot=$1 root path
     root=$(nfqws_lab_entware_root);path=$root/engine-$slot.identity
     nfqws_lab_entware_private "$root" && nfqws_lab_entware_file "$path" || return 1
+    [ "$(stat -t "$path" | awk '{print $2}')" -le 4608 ] || return 1
     awk -v q="$((41000 + slot))" '
         NR==1 {if($0 !~ /^[0-9]+$/ || $0+0<2)exit 1}
         NR==2 {if($0 !~ /^[0-9]+$/)exit 1}
         NR==3 {if($0 !~ /^[a-f0-9-]+$/ || length($0)!=36)exit 1}
         NR==4 {if($0!=q)exit 1}
         NR==5 {if($0 !~ /^[a-f0-9]+$/ || length($0)!=64)exit 1}
-        NR>5 {exit 1}
-        END {if(NR!=5)exit 1}' "$path" || return 1
+        NR==6 {if(substr($0,1,1)!="/" || length($0)>4096)exit 1}
+        NR==7 {if($0 !~ /^[a-f0-9]+$/ || length($0)!=64)exit 1}
+        NR>7 {exit 1}
+        END {if(NR!=5 && NR!=7)exit 1}' "$path" || return 1
     cat "$path"
 }
 nfqws_lab_entware_owned() {
-    local slot=$1 root pid ticks boot queue hash extra exe expected actual
+    local slot=$1 root pid ticks boot queue hash expected digest exe actual
     root=$(nfqws_lab_entware_root)
     nfqws_lab_entware_identity "$slot" >/dev/null || return 1
     {
-        read -r pid;read -r ticks;read -r boot;read -r queue;read -r hash;read -r extra
+        read -r pid;read -r ticks;read -r boot;read -r queue;read -r hash
+        IFS= read -r expected;read -r digest
     } < "$root/engine-$slot.identity"
-    [ -z "$extra" ] || return 1
     case "$pid:$ticks:$queue:$hash" in *[!0-9a-f:]*|'') return 1;; esac
     [ "$pid" -gt 1 ] && [ "$queue" = "$((41000 + slot))" ] || return 1
     nfqws_lab_entware_file "$root/engine-$slot.pid" || return 1
@@ -176,18 +184,32 @@ nfqws_lab_entware_owned() {
     [ "$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)" = "$boot" ] || return 1
     [ "$(nfqws_lab_entware_ticks "$pid")" = "$ticks" ] || return 1
     exe=$(readlink "/proc/$pid/exe" 2>/dev/null) || return 1
-    expected=$(readlink -f "${NFQWS_BIN:-/opt/usr/bin/nfqws2}") || return 1
+    if [ -n "$digest" ]; then
+        command -v asus_core_component_path >/dev/null 2>&1 && asus_core_component_path "$expected" || return 1
+    else
+        expected=/opt/usr/bin/nfqws2
+        if ! command -v asus_core_component_path >/dev/null 2>&1; then expected=${NFQWS_BIN:-$expected}; fi
+        expected=$(readlink -f "$expected") || return 1
+    fi
     case "$exe" in "$expected"|"$expected (deleted)") ;; *) return 1;; esac
+    [ -z "$digest" ] || [ "$(nfqws_lab_entware_hash "/proc/$pid/exe")" = "$digest" ] || return 1
     actual=$(nfqws_lab_entware_hash "/proc/$pid/cmdline") || return 1
-    [ "$actual" = "$hash" ] || return 1
+    [ "$actual" = "$hash" ] && [ "$(nfqws_lab_entware_ticks "$pid")" = "$ticks" ] &&
+        [ "$(readlink "/proc/$pid/exe" 2>/dev/null)" = "$exe" ] || return 1
     printf '%s\n' "$pid"
 }
 nfqws_lab_entware_start() {
-    local root active slot args pid tries ticks hash expected
+    local root active slot args pid tries ticks hash expected engine_path='' engine_digest='' identity
     root=$(nfqws_lab_entware_root);active=$(nfqws_lab_entware_active)
     [ ! -L "$root" ] || return 1
     (umask 077; mkdir -p "$root") || return 1
     nfqws_lab_entware_private "$root" || return 1
+    if command -v asus_core_component_path >/dev/null 2>&1 && [ "$NFQWS_BIN" != /opt/usr/bin/nfqws2 ]; then
+        asus_core_component_path "$NFQWS_BIN" || return 1
+        engine_path=$NFQWS_BIN
+        engine_digest=$(nfqws_lab_entware_hash "$engine_path")
+        [ "${#engine_digest}" = 64 ] || return 1
+    fi
     for slot in 0 1 2 3; do
         [ -e "$active/args.$slot" ] || continue
         nfqws_lab_entware_file "$active/args.$slot" || return 1
@@ -209,7 +231,15 @@ nfqws_lab_entware_start() {
         ticks=$(nfqws_lab_entware_ticks "$pid");case "$ticks" in ''|*[!0-9]*) return 1;; esac
         hash=$(nfqws_lab_entware_hash "/proc/$pid/cmdline") || return 1
         [ "$hash" = "$expected" ] || return 1
-        (umask 077; printf '%s\n' "$pid" "$ticks" "$(cat /proc/sys/kernel/random/boot_id)" "$((41000 + slot))" "$hash" > "$root/engine-$slot.identity") || return 1
+        # Older factory records keep their original five fields. Selected
+        # engines add a launch path and digest for retirement after a switch.
+        identity=$(umask 077; mktemp "$root/.engine-$slot.XXXXXXXX") || return 1
+        if ! { printf '%s\n' "$pid" "$ticks" "$(cat /proc/sys/kernel/random/boot_id)" "$((41000 + slot))" "$hash" &&
+            { [ -z "$engine_path" ] || printf '%s\n' "$engine_path" "$engine_digest"; }; } > "$identity" ||
+            ! mv -f "$identity" "$root/engine-$slot.identity"; then
+            rm -f "$identity"
+            return 1
+        fi
         nfqws_lab_entware_owned "$slot" >/dev/null || return 1
     done
     nfqws_lab_entware_ready
@@ -273,7 +303,7 @@ nfqws_lab_entware_main() {
     umask 077;set -f
     unset REQUEST_METHOD QUERY_STRING CONTENT_TYPE CONTENT_LENGTH SCRIPT_FILENAME
     RUN_DIR=/tmp/nfqws2-asus;PIDFILE=$RUN_DIR/pid
-    NFQWS_BIN=/opt/usr/bin/nfqws2;CONFFILE=/opt/etc/nfqws2/nfqws2.conf
+    CONFFILE=/opt/etc/nfqws2/nfqws2.conf
     . /opt/lib/nfqws2-asus/update/lifecycle.sh || return 1
     if ! asus_update_enter core restart; then
         case "$action" in work|guard) nfqws_lab_entware_php queued-failure "$id";; esac
@@ -289,6 +319,12 @@ nfqws_lab_entware_main() {
             ASUS_CLIENT_MODE=all;ASUS_CLIENTS4='';ASUS_CLIENTS6='';IPV6_ENABLED=0
             NFQUEUE_NUM=300;USER=nobody;LOG_LEVEL=0
             sh -n "$CONFFILE" && . "$CONFFILE" || return 1
+            NFQWS_BIN=/opt/usr/bin/nfqws2
+            if [ -e /opt/lib/nfqws2-asus/core-runtime.sh ] || [ -L /opt/lib/nfqws2-asus/core-runtime.sh ]; then
+                . /opt/lib/nfqws2-asus/core-runtime.sh || return 1
+                NFQWS_BIN=$(asus_core_binary) || return 1
+                [ -n "$NFQWS_BIN" ] || return 1
+            fi
             asus_check || return 1
             ASUS_WAN=$(asus_interfaces) || ASUS_WAN=''
             nfqws_lab_entware_php pending "$id" "$ASUS_WAN" || return 1

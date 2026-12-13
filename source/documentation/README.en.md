@@ -1,5 +1,8 @@
 <a id="nfqws2-asus-community"></a>
 
+See the [installation guide](INSTALL.en.md) and [release notes](release-notes.en.md) for Build 128. Older screenshots and release links below are from Build 114.
+
+
 # NFQWS2 COMMUNITY
 
 [Русский](README.md)

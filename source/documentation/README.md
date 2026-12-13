@@ -1,5 +1,8 @@
 <a id="nfqws2-asus-community"></a>
 
+Сведения по Build 128 находятся в [инструкции установки](INSTALL.md) и [описании выпуска](release-notes.md). Прежние снимки экрана и ссылки ниже относятся к Build 114.
+
+
 # NFQWS2 COMMUNITY
 
 [English](README.en.md)

@@ -40,14 +40,12 @@ const localGroups = [
   'tcp',
   'udp',
   'voice',
-  'assets',
 ] as const;
 type Group = (typeof localGroups)[number] | 'provider' | 'global';
 const sections = {
   complete: ['global', 'presets'],
   providers: ['provider'],
   rules: ['http80', 'tcp', 'udp', 'voice'],
-  files: ['assets'],
 } as const satisfies Record<string, readonly Group[]>;
 type Section = keyof typeof sections;
 
@@ -63,7 +61,6 @@ type LocalEntry = {
   methods?: string[];
   adapted?: string[];
   unavailable?: string[];
-  resident?: boolean;
 };
 type LocalCatalog = {
   entries: LocalEntry[];
@@ -93,16 +90,14 @@ async function loadLocalCatalog(csrf: string): Promise<LocalCatalog> {
     !result ||
     typeof result !== 'object' ||
     !('entries' in result) ||
-    !('assets' in result) ||
     !('archive_date' in result) ||
     typeof result.archive_date !== 'string' ||
     !('attribution' in result) ||
     typeof result.attribution !== 'string' ||
-    !Array.isArray(result.entries) ||
-    !Array.isArray(result.assets)
+    !Array.isArray(result.entries)
   )
     throw new Error('invalid_catalog');
-  const entries = [...result.entries, ...result.assets] as LocalEntry[];
+  const entries = result.entries as LocalEntry[];
   if (
     new Set(entries.map((entry) => entry?.id)).size !== entries.length ||
     !entries.every(
@@ -138,12 +133,14 @@ async function loadLocalCatalog(csrf: string): Promise<LocalCatalog> {
 export function ImportStrategies({
   csrf,
   disabled,
+  active,
   onSelectLocal,
   onSelectProfile,
 }: {
   csrf: string;
   disabled: boolean;
-  onSelectLocal: (id: string, title?: string) => void;
+  active: boolean;
+  onSelectLocal: (id: string, title: string) => void;
   onSelectProfile: (profile: CatalogProfile) => void;
 }) {
   const { t } = useTranslation();
@@ -153,6 +150,12 @@ export function ImportStrategies({
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const selectedScroll = useRef(0);
+  useLayoutEffect(() => {
+    if (active && listRef.current) {
+      listRef.current.scrollTop = selectedScroll.current;
+    }
+  }, [active]);
   const [marks, setMarks] = useState<SourceMark[]>([]);
   const { notes, write, failed: notesFailed } = useStrategyNotes();
 
@@ -212,15 +215,9 @@ export function ImportStrategies({
             ' ' +
             entry.adapted.join(', ') +
             ' → multisplit (1,midsld)'
-          : entry.resident
-            ? t('import.local.resident')
-            : undefined,
-      disabled: Boolean(entry.unavailable?.length || entry.resident),
-      select: () =>
-        onSelectLocal(
-          entry.id,
-          entry.group === 'assets' ? undefined : entry.title,
-        ),
+          : undefined,
+      disabled: Boolean(entry.unavailable?.length),
+      select: () => onSelectLocal(entry.id, entry.title),
     })),
   ];
   const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
@@ -296,6 +293,8 @@ export function ImportStrategies({
     return () => observer.disconnect();
   }, [blockKey]);
   const loading = library === undefined || packaged === undefined;
+  const sectionHelp = words.length === 0 && section === 'rules';
+  const hasUnavailable = !disabled && visible.some((row) => row.disabled);
   return (
     <Stack spacing={1} sx={{ minWidth: 0 }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
@@ -322,6 +321,13 @@ export function ImportStrategies({
           onChange={(event) => setQuery(event.target.value)}
         />
       </Stack>
+      {(sectionHelp || hasUnavailable) && (
+        <Typography variant="body2" color="text.secondary">
+          {sectionHelp && t(`import.strategies.section_help.${section}`)}
+          {sectionHelp && hasUnavailable && ' '}
+          {hasUnavailable && t('import.strategies.section_help.unavailable')}
+        </Typography>
+      )}
       {loading && <CircularProgress size={20} />}
       {library === null && (
         <Alert severity="info">{t('import.local.error')}</Alert>
@@ -389,13 +395,22 @@ export function ImportStrategies({
                     {source}
                   </Typography>
                   <List disablePadding>
-                    {members.map((row) => {
-                      const choice = (
+                    {members.map((row) => (
+                      <StrategyNoteRow
+                        key={row.number}
+                        number={row.number}
+                        title={row.title}
+                        value={notes[row.number] ?? ''}
+                        onChange={write}
+                        onEdit={setEditing}
+                      >
                         <ListItemButton
-                          key={row.number}
                           component="button"
                           disabled={disabled || row.disabled}
-                          onClick={row.select}
+                          onClick={() => {
+                            selectedScroll.current = listRef.current?.scrollTop ?? 0;
+                            row.select();
+                          }}
                           sx={{
                             width: '100%',
                             textAlign: 'left',
@@ -418,22 +433,8 @@ export function ImportStrategies({
                             }
                           />
                         </ListItemButton>
-                      );
-                      return group === 'assets' ? (
-                        choice
-                      ) : (
-                        <StrategyNoteRow
-                          key={row.number}
-                          number={row.number}
-                          title={row.title}
-                          value={notes[row.number] ?? ''}
-                          onChange={write}
-                          onEdit={setEditing}
-                        >
-                          {choice}
-                        </StrategyNoteRow>
-                      );
-                    })}
+                      </StrategyNoteRow>
+                    ))}
                   </List>
                 </Box>
               ))}

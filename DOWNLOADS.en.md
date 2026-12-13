@@ -1,5 +1,7 @@
 # Downloads
 
+See the [installation guide](INSTALL.en.md) and [Build 128 release notes](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
+
 **[Latest release](https://github.com/madworldpay/nfqws2-asus-community/releases/latest)**
 
 [Install with one command](QUICKSTART.en.md#install-command). Use the table if you prefer to choose the file manually.
@@ -19,17 +21,17 @@ different firmware can run on the same model.
 
 ## Keenetic and Netcraze
 
-The panel uses the `nfqws2-keenetic` service. It requires Entware and the stock `nfqws-keenetic-web` web interface version `3.0.24` or later.
+Run the [universal installer](README.en.md#install-command) over Entware SSH for installation and updates with Internet access. The installer selects the files for your router.
 
-For an offline update from the published panel `1.5.2+b112-5`, download [`nfqws2-keenetic-netcraze-build114-offline.tar.gz`](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build114/nfqws2-keenetic-netcraze-build114-offline.tar.gz). The installer selects the correct Entware architecture from the bundled IPKs. [Manual installation](PACKAGE-UPDATES.en.md#manual-install)
+To update Build 114 to Build 128 without Internet access, download one archive for your Entware architecture. The router needs the published Build 114 pair, including its matching NFQWS2 core and working Entware dependencies. Run `opkg print-architecture` to check it. For an entry ending in `_kn`, use the corresponding base architecture.
 
-To install or move from an earlier revision, run the [universal installer](README.en.md#install-command) over SSH. It verifies the packages and installs the matching pair. Run `opkg print-architecture` to find your architecture. If an entry ends in `_kn`, use the corresponding base architecture.
+| Entware architecture | Build 128 offline archive |
+| --- | --- |
+| `aarch64-3.10` | [Download](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build128/nfqws2-keenetic-netcraze-build128-offline_aarch64-3.10.tar.gz) |
+| `mips-3.4` | [Download](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build128/nfqws2-keenetic-netcraze-build128-offline_mips-3.4.tar.gz) |
+| `mipsel-3.4` | [Download](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build128/nfqws2-keenetic-netcraze-build128-offline_mipsel-3.4.tar.gz) |
 
-Choose the panel (`nfqws2-keenetic-community_` prefix) and service (`nfqws2-keenetic_` prefix) from the same signed pair. Available Entware architectures are `aarch64-3.10`, `mips-3.4`, and `mipsel-3.4`. [Latest release files](https://github.com/madworldpay/nfqws2-asus-community/releases/latest#assets).
-
-Keenetic specifies MIPSEL for the KN-1711. [Keenetic instructions for the KN-1711](https://support.keenetic.com/carrier/kn-1711/en/20980-installing-the-entware-repository-on-a-usb-drive.html).
-
-After installing, open `http://<router-address>:90/nfqws-community/`.
+Keenetic Extra KN-1711 uses MIPSEL. Follow the [offline update steps](PACKAGE-UPDATES.en.md#manual-install) once the archive is on the router. Open the panel at `http://<router-address>:90/nfqws-community/` after installation.
 
 ## ASUS and OpenWrt
 
@@ -45,6 +47,6 @@ Packages include NFQWS2 and the panel in Russian and English. On ASUS, you can i
 Verify checksums against the `SHA256SUMS` file from the same release as your package. [Release files](https://github.com/madworldpay/nfqws2-asus-community/releases/latest#assets).
 The source archive ending in `_source.tar.gz` is available alongside the IPK files in each
 release. For your installed version, choose the sources from the same release.
-[Sources in the repository](source/).
+[Sources in the repository](source/README.md).
 
 [Project documentation](README.en.md#project-guides).

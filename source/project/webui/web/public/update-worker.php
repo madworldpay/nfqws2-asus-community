@@ -16,12 +16,22 @@ final class AsusUpdateWorker
     private function owner(): int {return $this->options['owner']??0;}
     private function dnsJobs(): AsusSmartDnsConfigJobs
     {return new AsusSmartDnsConfigJobs($this->options['dns_store']??new AsusSmartDnsStore(),$this->options['dns_backend']??null);}
-    private function assertDnsUpdateReady(): void
+    private function assertDnsUpdateReady(bool $manualRecovery=false): void
     {
         // The exclusive updater lease is already held. Dead processes alone
         // cannot release an unresolved native DNS transaction.
+        require_once __DIR__.'/smartdns-engine-transition-runtime.php';
+        if (AsusSmartDnsEngineTransitionRuntime::pending()) throw new RuntimeException('dns_restore_required');
         $jobs=$this->dnsJobs();$jobs->reconcile();
-        if ($jobs->blocksUpdate()) throw new RuntimeException('dns_restore_required');
+        if (!$jobs->blocksUpdate()) return;
+        if ($manualRecovery && NfqwsPlatform::current()==='asus-entware') {
+            $store=$this->options['dns_store']??new AsusSmartDnsStore();
+            $backend=$this->options['dns_backend']??null;
+            (new AsusSmartDnsLifecycle($store,$backend))->recoverForPackage();
+            $jobs->reconcile();
+            if (!$jobs->blocksUpdate()) return;
+        }
+        throw new RuntimeException('dns_restore_required');
     }
     private function guard(): AsusUpdateGuard {return new AsusUpdateGuard($this->store,$this->owner(),$this->options['opkg']??'/opt/bin/opkg');}
     private function writeTicket(array $ticket): void
@@ -154,7 +164,7 @@ final class AsusUpdateWorker
             $this->ticket($id,'stopping',['installer'=>$installer,'intent'=>$checkpoint['intent']]);$this->store->update($id,['intent'=>$checkpoint['intent'],'phase'=>'stopping']);
             $this->quiesceDns($id,'before');$this->assertDnsUpdateReady();
             $smartDns=new AsusSmartDnsLifecycle(new AsusSmartDnsStore());
-            $smartDns->stop('upgrade');
+            $smartDns->stop('upgrade',(float)$guard['deadline']);
             $this->lifecycle->stop(true);if($this->lifecycle->intent()['mode']!=='stopped')throw new RuntimeException('core_stop_failed');$q=$this->quiescePhase($id,$q,'stopped');
             if($this->original($this->prepare->environment(),$candidate,$id)!==$q['attestation'])throw new RuntimeException('settings_changed');
             $this->store->update($id,['phase'=>'backing_up']);
@@ -208,7 +218,7 @@ final class AsusUpdateWorker
         $result=(new AsusUpdateSmartDnsResume($this->options['dns_resume_options']??[]))->quiesce();
         $this->store->writeFile('operations/'.$id.'/dns-resume-quiesced-'.$phase.'.json',json_encode($result,JSON_THROW_ON_ERROR));
     }
-    private function resumeDns(string $id,string $installedVersion):void
+    private function resumeDns(string $id,string $installedVersion,bool $settingsVerified):void
     {
         // This subprocess loads freshly installed code only after our updater
         // lease is released. A failed queue keeps the consent-bound intent.
@@ -219,7 +229,11 @@ final class AsusUpdateWorker
                 if(($s['mode']&0170000)!==0100000||$s['uid']!==$this->owner()||$s['nlink']!==1||($s['mode']&0022)!==0||$s['size']>16384)throw new RuntimeException('invalid_state');
                 try{
                     $report=AsusUpdateSmartDnsResume::reportingContext($env['opt'],$this->owner());
-                    if ($report!==[]) $binding=AsusUpdateSmartDnsResume::prepareDispatch($this->store,$id,$installedVersion,$report);
+                    // The detached worker requires verified settings before it
+                    // can report a result for this specific package operation.
+                    if ($settingsVerified && $report!==[]) {
+                        $binding=AsusUpdateSmartDnsResume::prepareDispatch($this->store,$id,$installedVersion,$report);
+                    }
                 }catch(Throwable $ignored){}
                 $environment=['PATH'=>'/opt/bin:/usr/bin:/bin','LANG'=>'C','LC_ALL'=>'C'];
                 if ($binding!==null) $environment[AsusUpdateSmartDnsResume::DISPATCH_ENV]=$id.':'.$binding['dispatch_id'];
@@ -265,7 +279,7 @@ final class AsusUpdateWorker
             if(!is_array($r)||($r['restored']??null)!==true)throw new RuntimeException('recovery_required');
             $failure=$this->store->readFile('operations/'.$id.'/update-failure.json',1024);$cancel=$this->store->readFile('operations/'.$id.'/cancel.json',1024);
             $code=$cancel!==null?'timed_out':($failure===null?'interrupted':(json_decode($failure,true,4,JSON_THROW_ON_ERROR)['code']??'interrupted'));
-            $this->resumeDns($id,$r['version']);$this->ticket($id,'finished');
+            $this->resumeDns($id,$r['version'],$r['settings_verified']===true);$this->ticket($id,'finished');
             $this->store->update($id,['state'=>'failed','code'=>$code,'core_state'=>$r['core_state'],'installed_version'=>$r['version'],'settings_verified'=>$r['settings_verified'],'phase'=>'finished']);return ['state'=>'restored'];
         }catch(Throwable $e){
             // Rejected/duplicate entrypoints have no authority to terminalize
@@ -285,7 +299,8 @@ final class AsusUpdateWorker
                 if(NfqwsPlatform::current()==='asus-entware'&&$this->store->readFile('manual-active.json',1024)!==null){
                     require_once __DIR__.'/update-manual-restore-guard.php';(new AsusUpdateManualRestoreGuard($this->store,$this->owner()))->assertIdle();
                 }
-                $this->assertDnsUpdateReady();
+                $manualRecovery=($this->options['manual_dns_recovery']??false)===true;
+                if (!$manualRecovery) $this->assertDnsUpdateReady();
                 $identity=AsusUpdateLifecycle::identity(getmypid());$runtime=$this->store->path('operations/'.$id.'/runtime').'/';
                 if($identity===null||$identity['uid']!==$this->owner()||!str_starts_with($identity['exe'],$runtime)||($identity['exe']!==$runtime.'php'&&!preg_match('~^lib/ld[a-zA-Z0-9_.-]+$~D',substr($identity['exe'],strlen($runtime)))))throw new RuntimeException('invalid_state');
                 $this->writeTicket(['schema'=>1,'id'=>$id,'boot_id'=>AsusUpdateStore::boot(),'worker'=>$identity,'installer'=>null,'phase'=>'validating','intent'=>['mode'=>'stopped']]);$ticket=true;
@@ -293,6 +308,7 @@ final class AsusUpdateWorker
                 if(!is_array($blocker)||($blocker['uid']??null)!==$this->owner()||!AsusUpdateLifecycle::alive($blocker)||!AsusUpdateGuard::ancestor($blocker['pid']))$blocker=$identity;
                 $this->store->update($id,['identity'=>$blocker,'phase'=>'validating']);
                 [$env,$candidate]=$this->validate($id,true);
+                if ($manualRecovery) $this->assertDnsUpdateReady(true);
                 $this->install($id,$candidate);
                 $after=$this->prepare->environment();if($after['installed']!==$candidate['package_version']||$after['pending'])throw new RuntimeException('version_mismatch');
                 AsusUpdateSnapshot::verify($env['opt'],$this->settings($id),$this->owner(),true);
@@ -309,7 +325,7 @@ final class AsusUpdateWorker
                         throw new RuntimeException('web_health_failed');
                     }
                 }
-                $this->quiesceDns($id,'after');$this->resumeDns($id,$after['installed']);$this->ticket($id,'finished');
+                $this->quiesceDns($id,'after');$this->resumeDns($id,$after['installed'],true);$this->ticket($id,'finished');
                 return $this->finishOrdinaryUpdate($id,$core,$apply,$after,$candidate);
             }catch(Throwable $e){
                 $code=AsusUpdatePrepare::code($e);$patch=[];
@@ -317,7 +333,7 @@ final class AsusUpdateWorker
                 if($ticket&&$this->store->readFile('operations/'.$id.'/boundary.json',1024)===null&&$this->store->readFile('operations/'.$id.'/quiesce.json')!==null){
                     $this->store->writeFile('operations/'.$id.'/update-failure.json',json_encode(['code'=>$code],JSON_THROW_ON_ERROR));
                     try{$this->install($id,['action'=>'rollback-verify']);$r=json_decode($this->store->readFile('operations/'.$id.'/quiesce-result.json',1024)??'',true,8,JSON_THROW_ON_ERROR);
-                        if(($r['restored']??null)!==true)throw new RuntimeException('recovery_required');$patch=['core_state'=>$r['core_state'],'installed_version'=>$r['version'],'settings_verified'=>$r['settings_verified'],'phase'=>'finished'];$this->resumeDns($id,$r['version']);
+                        if(($r['restored']??null)!==true)throw new RuntimeException('recovery_required');$patch=['core_state'=>$r['core_state'],'installed_version'=>$r['version'],'settings_verified'=>$r['settings_verified'],'phase'=>'finished'];$this->resumeDns($id,$r['version'],$r['settings_verified']===true);
                     }catch(Throwable $restore){$this->store->writeFile('operations/'.$id.'/quiesce-recovery-error.json',json_encode(['code'=>AsusUpdatePrepare::code($restore)],JSON_THROW_ON_ERROR));$code='recovery_required';$patch=['settings_verified'=>false];}
                 }
                 if($ticket&&$this->store->readFile('operations/'.$id.'/boundary.json',1024)!==null&&is_dir($this->store->path('operations/'.$id.'/rollback'))){
@@ -327,7 +343,7 @@ final class AsusUpdateWorker
                         $this->install($id,['action'=>'rollback']);$this->install($id,['action'=>'rollback-verify']);
                         $result=json_decode($this->store->readFile('operations/'.$id.'/rollback-result.json',1024)??'',true,4,JSON_THROW_ON_ERROR);
                         if(!is_array($result)||($result['settings_verified']??null)!==true||!in_array($result['core_state']??null,['running','waiting_for_wan','stopped'],true))throw new RuntimeException('rollback_failed');
-                        $this->resumeDns($id,$result['version']);$patch=['core_state'=>$result['core_state'],'installed_version'=>$result['version'],'settings_verified'=>true,'phase'=>'finished'];$code='update_rolled_back';
+                        $this->resumeDns($id,$result['version'],true);$patch=['core_state'=>$result['core_state'],'installed_version'=>$result['version'],'settings_verified'=>true,'phase'=>'finished'];$code='update_rolled_back';
                     }catch(Throwable $rollback){$this->store->writeFile('operations/'.$id.'/rollback-failure.json',json_encode(['code'=>AsusUpdatePrepare::code($rollback)],JSON_THROW_ON_ERROR));$patch=['settings_verified'=>false];$code='rollback_failed';}
                 }
                 if($ticket){try{$this->ticket($id,'finished');}catch(Throwable $ignored){}}

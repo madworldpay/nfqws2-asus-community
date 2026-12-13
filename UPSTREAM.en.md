@@ -22,8 +22,8 @@ package from ASUS, Entware, or the authors of the original projects.
 For new SmartDNS installations on ASUS and supported Keenetic/Netcraze targets, the installer selects official [Release48.5](https://github.com/pymumu/smartdns/releases/tag/Release48.5). An existing Release48.4 installation is preserved by a panel update. The optional downloaded binaries are pinned in `source/project/support/smartdns-catalog.json`; stock provider installation/init scripts are not executed. SmartDNS retains GPLv3 and its upstream notices.
 
 The **native OpenWrt packages** use the system PHP, uhttpd, and firewall4.
-The bundled SmartDNS comes from official OpenWrt packages: 1.2023.43 for 24.10
-and 46.1 or 48.5 for 25.12, depending on the architecture. Enable the component separately
+Build 128 bundles official OpenWrt SmartDNS packages: 1.2023.43-r1 for 24.10
+and 48.5-r1 for all ten supported 25.12 architectures. Enable the component separately
 in the panel. See the exact inputs and SHA256 checksums in [smartdns-assets.json](https://github.com/madworldpay/nfqws2-asus-community/blob/main/source/project/openwrt/smartdns-assets.json).
 The corresponding sources and recipe snapshots are included in the release archive:
 [sources](https://github.com/madworldpay/nfqws2-asus-community/blob/main/source/metadata/openwrt-smartdns-sources.json),
@@ -34,14 +34,12 @@ Native packages do not include the legacy ASUS kernel module or the private Entw
   `afd9f6a8a1be6b7ca28afc722a1be81946c41c6b`, package v1.3.3; MIT, original attribution preserved.
 - `webui/`: https://github.com/nfqws/nfqws-keenetic-web — imported commit
   `c225df3`; MIT, original attribution preserved. The interface has been adapted for ASUS.
-- Build 114 ships zapret2 **1.0.8**, commit
+- Build 128 ships zapret2 **1.0.8**, commit
   `93fbe9af8110107f44b70dba1ee956a0902f65b6`, with the two recorded fastpath patches.
-  Engine binaries and matching Lua are bound by `source/project/core/engine-release.json`;
-  the verified Build 110 engine inputs are retained unchanged. [Build 114 component provenance](source/metadata/build114-source.json).
-- Keenetic/Netcraze final packages use the scripts and resources from **nfqws2-keenetic v1.5.2**, commit
-  `648e65a77e1cb593312048ae07fd5e8c43889838`, and the community engine above.
-  The compatibility bridge retains the old exact core `1.3.3+community108-1`.
-  [Provider source](https://github.com/nfqws/nfqws2-keenetic/tree/648e65a77e1cb593312048ae07fd5e8c43889838). The MIT notices are included.
+  [Build 128 component provenance](source/metadata/build128-source.json) and the [engine checksums](source/project/core/engine-release.json) identify the exact inputs.
+- Build 128 for Keenetic and Netcraze uses the scripts and resources from **nfqws2-keenetic v1.5.3**, commit
+  `869f1927db2f9029437571e4b067934c2c07e046`, with the same community engine.
+  [Provider source](https://github.com/nfqws/nfqws2-keenetic/tree/869f1927db2f9029437571e4b067934c2c07e046) · [Build and rollback packages](source/BUILD-KEENETIC.md).
 - lighttpd 1.4.85-1 and mod_cgi of the same version come from Entware armv7sf-k3.2/aarch64-k3.10
   (BSD-3-Clause). They are installed at private paths, without the standard S80lighttpd.
   Sources: https://github.com/lighttpd/lighttpd1.4/tree/lighttpd-1.4.85

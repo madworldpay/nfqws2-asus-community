@@ -178,7 +178,7 @@ final class AsusSmartDnsConnection
     private static function digest(mixed $value): bool { return is_string($value) && (bool)preg_match('/^[a-f0-9]{64}$/D',$value); }
     private static function code(Throwable $error): string
     {
-        $allowed=['guard_unavailable','recovery_unavailable','stale_baseline','existing_dns_rules','native_fallback_unavailable','primary_dns_unverified','hook_conflict','dns_restart_failed','dns_validation_failed','insufficient_space','storage_unavailable','busy','port_busy','timed_out','interrupted','invalid_state'];
+        $allowed=['guard_unavailable','recovery_unavailable','stale_baseline','existing_dns_rules','native_fallback_unavailable','primary_dns_unverified','hook_conflict','dns_restart_failed','dns_validation_failed','runtime_stop_failed','insufficient_space','storage_unavailable','busy','port_busy','timed_out','interrupted','invalid_state'];
         return in_array($error->getMessage(),$allowed,true)?$error->getMessage():'connection_failed';
     }
     public function baseline(): array
@@ -233,7 +233,8 @@ final class AsusSmartDnsConnection
                 if (!hash_equals($baselineHash,$baseline['hash']) || ($baseline['includes_need_repair']??false)===true)
                     throw new RuntimeException('stale_baseline');
             }
-            $backup=$this->store->backup(['baseline'=>$baseline['snapshot'],'candidate_profile'=>$profile]);
+            $snapshot=['baseline'=>$baseline['snapshot'],'candidate_profile'=>$profile];
+            $backup=$source==='confirmed' ? $this->store->backupForResume($requestId,$snapshot) : $this->store->backup($snapshot);
             $job=$this->job($requestId);
             $this->call('prepare',$job,$this->store->snapshot($backup));
             // Preparing recovery files must not quietly accept a hook edit.

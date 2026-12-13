@@ -439,7 +439,7 @@ sd_restart_verified() {
 
 sd_remove_hook() {
     [ ! -L "$sd_hook" ] || return 1
-    [ -e "$sd_hook" ] || return 0
+    if [ ! -e "$sd_hook" ]; then [ "${1:-}" != owned-hook ];return $?;fi
     sd_protected "$sd_hook" - && sd_protected "$sd_root/owned-block" - && sd_protected "$sd_root/hook-edit.awk" - || return 1
     sd_bytes=$("$sd_bb" wc -c < "$sd_hook")
     [ "$sd_bytes" -le 262144 ] 2>/dev/null || return 1
@@ -449,7 +449,8 @@ sd_remove_hook() {
     "$sd_bb" cp -p "$sd_hook" "$sd_copy" || return 1
     sd_ok=0
     if "$sd_bb" tr -d '\000' < "$sd_copy" | "$sd_bb" cmp -s "$sd_copy" -; then
-        if ! "$sd_bb" grep -q 'NFQWS2 SMARTDNS MANAGED' "$sd_copy"; then sd_ok=1
+        if ! "$sd_bb" grep -q 'NFQWS2 SMARTDNS MANAGED' "$sd_copy"; then
+            if [ "${1:-}" != owned-hook ]; then sd_ok=1;fi
         else
             sd_ending=0;[ -z "$("$sd_bb" tail -c 1 "$sd_copy")" ] && sd_ending=1
             if "$sd_bb" awk -v expected="$sd_root/owned-block" -v ending="$sd_ending" -f "$sd_root/hook-edit.awk" "$sd_copy" > "$sd_clean" &&
@@ -498,7 +499,7 @@ sd_stop_runtime() {
 sd_rollback() {
     [ "$sd_phase" != rolled_back ] || return 0
     sd_phase=rolling_back;sd_state_save || return 1
-    sd_remove_hook || { sd_conflict hook_conflict;return 1; }
+    sd_remove_hook "$@" || { sd_conflict hook_conflict;return 1; }
     sd_before_dns=$(sd_primary_identity) || { sd_conflict primary_dns_unverified;return 1; }
     sd_restart_verified restored "$sd_before_dns" || { sd_conflict dns_restart_failed;return 1; }
     sd_stop_runtime || { sd_conflict runtime_stop_failed;return 1; }

@@ -1,5 +1,6 @@
 """Exercise the PHP wrapper with a real CGI interpreter when available."""
 import os
+import json
 from pathlib import Path
 import shlex
 import shutil
@@ -54,6 +55,43 @@ class ApiCommandTests(unittest.TestCase):
 
 @unittest.skipUnless(PHP_CGI, 'optional PHP CGI interpreter not supplied')
 class CgiTests(unittest.TestCase):
+    def test_ark_diagnostics_runs_without_lighttpd_cgi_environment(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            service = root / 'S51nfqws2'
+            service.write_text(
+                '#!/bin/sh\n'
+                '[ "$1" = diagnostics ] || exit 1\n'
+                '[ -z "${REQUEST_METHOD+x}${GATEWAY_INTERFACE+x}${SERVER_SOFTWARE+x}'
+                '${SERVER_NAME+x}${REDIRECT_STATUS+x}${SCRIPT_FILENAME+x}" ] || exit 2\n'
+                'printf "%s\\n" \'{"ark":{"present":"present","loaded":"unloaded"},'
+                '"nfqueue":{"queue_number":300,"state":"bound","sequence":42},'
+                '"process_running":true}\'\n'
+            )
+            service.chmod(0o700)
+            public = ROOT / 'webui' / 'web' / 'public'
+            (root / 'ark.php').write_text((public / 'ark.php').read_text().replace(
+                '/opt/etc/init.d/S51nfqws2', str(service)))
+            shutil.copyfile(public / 'platform.php', root / 'platform.php')
+            script = root / 'index.php'
+            script.write_text(
+                "<?php require __DIR__.'/ark.php'; "
+                'echo json_encode((new AsusArkPlatform())->diagnostics());'
+            )
+            env = {**os.environ, 'SCRIPT_FILENAME': str(script), 'SCRIPT_NAME': '/index.php',
+                   'DOCUMENT_ROOT': tmp, 'REQUEST_METHOD': 'POST', 'CONTENT_LENGTH': '0',
+                   'REDIRECT_STATUS': '200', 'SERVER_PROTOCOL': 'HTTP/1.1',
+                   'GATEWAY_INTERFACE': 'CGI/1.1', 'SERVER_NAME': '127.0.0.1',
+                   'SERVER_SOFTWARE': 'lighttpd'}
+            env.pop('PATH_TRANSLATED', None)
+            r = subprocess.run([PHP_CGI, '-n', '-d', f'doc_root={tmp}'], input='',
+                               text=True, capture_output=True, env=env, timeout=10)
+            self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
+            response = json.loads(r.stdout.split('\n\n', 1)[1])
+            self.assertEqual(response['ark'], {'present': 'present', 'loaded': 'unloaded'})
+            self.assertEqual(response['nfqueue']['sequence'], 42)
+            self.assertTrue(response['process_running'])
+
     def test_script_filename_from_lighttpd_is_executed(self):
         with tempfile.TemporaryDirectory() as tmp:
             script = Path(tmp) / 'index.php'

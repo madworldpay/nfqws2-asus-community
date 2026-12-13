@@ -18,7 +18,7 @@ asus_lock || exit $?
 case "$1" in
     start) web_start ;;
     stop) web_stop ;;
-    restart) web_stop && web_start ;;
+    restart) web_kill && web_start ;;
     status) web_running && echo 'NFQWS2 ASUS web is running' ;;
     reconcile) web_reconcile ;;
     *) echo "Usage: $0 {start|stop|restart|status|reconcile}"; exit 2 ;;

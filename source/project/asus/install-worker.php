@@ -31,6 +31,7 @@ try{
     }
     if($mode==='apply'){
         $prepare=new AsusUpdatePrepare($store,new AsusGithubUpdateSource(),['resources'=>__DIR__.'/resources'],$key,new AsusUpdateDeadline($store,$id));
-        $job=(new AsusUpdateWorker($store,$prepare))->apply($id);exit($job['state']==='succeeded'?0:1);
+        $job=(new AsusUpdateWorker($store,$prepare,null,['manual_dns_recovery'=>true]))->apply($id);
+        exit($job['state']==='succeeded'?0:1);
     }
 }catch(Throwable $e){file_put_contents('php://stderr','ASUS bootstrap worker: '.AsusUpdatePrepare::code($e)."\n");}exit(1);

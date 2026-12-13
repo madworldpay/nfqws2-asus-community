@@ -62,6 +62,14 @@ final class AsusRouterCheckup
         }
         $processes = $this->io->dnsProcesses(true);
         $items[] = self::item('memory', $available !== null && $available < 65536 ? 'attention' : 'info', ['total_kib'=>$mem['MemTotal']??null, 'available_kib'=>$available, 'available_estimated'=>!isset($mem['MemAvailable']), 'nfqws2_rss_kib'=>$rss, 'dns_process_rss'=>$processes['rss'], 'dns_process_read_state'=>$processes['state'], 'rss_includes_shared_pages'=>true, 'installer_reserve_kib'=>65536, 'router_minimum_memory_claimed'=>false], 'installer_reserve_not_router_minimum');
+        $average = $this->io->read('loadavg',128);
+        $load = ['one_minute'=>null, 'five_minutes'=>null, 'fifteen_minutes'=>null];
+        if ($average['state']==='available' && preg_match(
+            '/^([0-9]{1,8}\.[0-9]{1,4}) +([0-9]{1,8}\.[0-9]{1,4}) +([0-9]{1,8}\.[0-9]{1,4})(?=\s|$)/',
+            $average['value'], $matches)) {
+            $load = ['one_minute'=>(float)$matches[1], 'five_minutes'=>(float)$matches[2], 'fifteen_minutes'=>(float)$matches[3]];
+        }
+        $items[] = self::item('system_load', 'info', $load);
         $modules = $this->io->read('modules'); $component = $this->io->arkComponents();
         $loaded = ($component['loaded']??false) || ($modules['state']==='available' && preg_match('/^ark\s/m',$modules['value']));
         $arkKnown = $modules['state']==='available' || ($component['loaded']??false);

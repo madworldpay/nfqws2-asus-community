@@ -3,6 +3,7 @@
 ini_set('memory_limit', '32M');
 require_once __DIR__ . '/asus.php';
 require_once __DIR__ . '/ark.php';
+require_once __DIR__ . '/strategy-picker-feature.php';
 
 define('NFQWS2', true);
 define('ROOT_DIR', NfqwsPlatform::settings()['root']);
@@ -240,7 +241,19 @@ function upgradeAction(): array
 
 function main(): void
 {
-  if (($_SERVER['REQUEST_METHOD']??'')==='GET' && array_key_exists('strategy-picker',$_GET)) {
+  $method = $_SERVER['REQUEST_METHOD'] ?? '';
+  $pickerPage = $method === 'GET' && array_key_exists('strategy-picker', $_GET);
+  $command = $_POST['cmd'] ?? null;
+  $pickerCommand = $method === 'POST' && is_string($command) &&
+    (str_starts_with($command, 'picker') || in_array($command, ['importsupplementstate','importsupplementpreview'], true));
+  if (($pickerPage || $pickerCommand) && !nfqwsStrategyPickerAvailable()) {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    http_response_code(404);
+    echo json_encode(['error'=>'not_found']);
+    exit();
+  }
+  if ($pickerPage) {
     // Serve the picker through the same uncached PHP entry as the native shell.
     // Static package timestamps alone cannot invalidate an older uhttpd cache.
     header('Cache-Control: no-store');
@@ -502,7 +515,7 @@ function main(): void
     exit();
   }
 
-  if (in_array($_POST['cmd'],['mtprotoinstall','mtprotoinstallstatus','mtprotoinstalllink'],true)) {
+  if (in_array($_POST['cmd'],['mtprotoinstall','mtprotoinstallupdate','mtprotoinstallrollback','mtprotoinstallstatus','mtprotoinstalllink'],true)) {
     header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
     if(!$authEnabled||!$sessionValid){http_response_code(403);echo json_encode(['error'=>'auth_required']);exit();}
     require_once __DIR__.'/mtproto-install-api.php';require_once __DIR__.'/support-report.php';
@@ -576,14 +589,26 @@ function main(): void
     exit();
   }
 
-  if (in_array($_POST['cmd'], ['smartdnsstatus','smartdnsinstall'], true)) {
+  if (in_array($_POST['cmd'], ['smartdnsstatus','smartdnsinstall','smartdnsengineupgrade','smartdnsenginerollback'], true)) {
     require_once __DIR__.'/support-report.php';require_once __DIR__.'/smartdns-api.php';
     header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
+    $engineMutation=in_array($_POST['cmd'],['smartdnsengineupgrade','smartdnsenginerollback'],true);
+    if ($engineMutation && (!$authEnabled || !$sessionValid)) {http_response_code(403);echo json_encode(['error'=>'auth_required']);exit();}
     try {
       AsusSmartDnsApi::validate($_POST);
       if(!hash_equals($_SESSION['csrf_token'],$_POST['csrf_token'])||!asusReportSameOrigin()){http_response_code(403);echo json_encode(['error'=>'csrf_failed']);exit();}
-      session_write_close();$result=AsusSmartDnsApi::dispatch($_POST);http_response_code(200);echo json_encode($result,JSON_THROW_ON_ERROR);
-    }catch(Throwable $e){$code=AsusSmartDnsInstaller::code($e->getMessage());http_response_code($code==='busy'?409:(in_array($code,['invalid_request','consent_required'],true)?400:503));echo json_encode(['error'=>$code]);}
+      session_write_close();
+      if ($engineMutation) {
+        require_once __DIR__.'/update-guard.php';
+        $mutationLease=(new AsusUpdateGuard(new AsusUpdateStore()))->mutationLease();
+      }
+      $result=AsusSmartDnsApi::dispatch($_POST,$authEnabled && $sessionValid);
+      http_response_code(200);echo json_encode($result,JSON_THROW_ON_ERROR);
+    }catch(Throwable $e){
+      $code=AsusSmartDnsInstaller::code($e->getMessage());
+      http_response_code(in_array($code,['busy','request_conflict','engine_requires_stopped','engine_changed'],true)?409:
+        (in_array($code,['invalid_request','consent_required'],true)?400:503));echo json_encode(['error'=>$code]);
+    }
     exit();
   }
 
@@ -751,6 +776,7 @@ function main(): void
     case 'status':
       $status = nfqwsServiceStatus();
       $response = array('status' => $status['status'], 'service' => $status['service'], 'ark_loaded' => nfqwsArkLoaded(), 'nfqws2' => NFQWS2, 'platform'=>NfqwsPlatform::current(), 'version' => nfqwsInstalledVersion(), 'anonym' => !$authEnabled, 'authenticated' => $authEnabled && $sessionValid, 'csrf_token' => $_SESSION['csrf_token'], 'username' => $sessionValid ? $_SESSION['auth_username'] : $auth['username']);
+      $response['strategy_picker'] = nfqwsStrategyPickerAvailable();
       break;
 
     case 'filenames':

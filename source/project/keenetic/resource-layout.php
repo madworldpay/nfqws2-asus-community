@@ -59,16 +59,46 @@ function layoutFactory(string $opt): array
     };
     $baseline = json_decode($read($manifest), true, 32, JSON_THROW_ON_ERROR);
     $copies = [];
-    foreach (['zapret-lib.lua', 'zapret-antidpi.lua', 'zapret-auto.lua', 'local-guarded-ts.lua', 'local-tls13-stun.lua'] as $name) {
+    $names = ['zapret-lib.lua', 'zapret-antidpi.lua', 'zapret-auto.lua', 'local-guarded-ts.lua',
+        'local-tls13-stun.lua', 'local-flowseal-compat.lua'];
+    foreach ($names as $name) {
         $key = "lua/$name";
         $source = "$share/factory/$key";
         $bytes = $read($source);
         $sha = hash('sha256', $bytes);
         $pin = $baseline['resources'][$key] ?? [];
         layoutRequire(($pin['bytes'] ?? null) === strlen($bytes) && ($pin['sha256'] ?? null) === $sha, $source);
-        $copies[$sha] = $bytes;
+        $copies[$name] = ['sha' => $sha, 'bytes' => $bytes];
     }
     return $copies;
+}
+
+function layoutCopy(string $dest, string $tmp, string $bytes, bool $preserveExisting = false): void
+{
+    // Recover a previous postinstall interrupted before removing its staging link.
+    $pending = layoutStat($tmp);
+    $existing = layoutStat($dest);
+    if ($pending !== null) {
+        layoutRequire($pending['uid'] === 0 && ($pending['mode'] & 0170022) === 0100000, $tmp);
+        if ($existing !== null && $existing['ino'] === $pending['ino'] && $existing['dev'] === $pending['dev']) {
+            layoutRequire($pending['nlink'] === 2, $tmp);
+        } else {
+            layoutRequire($pending['nlink'] === 1 && str_starts_with($bytes, layoutBytes($tmp, $pending)), $tmp);
+        }
+        layoutRequire(unlink($tmp), $tmp);
+        $existing = layoutStat($dest);
+    }
+    if ($existing !== null) {
+        if (!$preserveExisting) {
+            layoutRequire($existing['uid'] === 0 && ($existing['mode'] & 0022) === 0
+                && layoutBytes($dest, $existing) === $bytes, $dest);
+        }
+        return;
+    }
+    layoutWrite($tmp, $bytes, 0644);
+    try {
+        layoutRequire(@link($tmp, $dest) || ($preserveExisting && layoutStat($dest) !== null), $dest);
+    } finally { unlink($tmp); }
 }
 
 function layoutInstall(string $opt): void
@@ -117,29 +147,12 @@ function layoutInstall(string $opt): void
             try { layoutRequire(mkdir($dir, 0755), $dir); } finally { umask($mask); }
         }
         layoutDirectory($dir);
-        foreach ($copies as $sha=>$bytes) {
-            $dest = "$dir/$sha.lua";
-            $tmp = "$dir/.$sha.community-install";
-            // A previous postinst may have died between link and unlink.
-            $pending = layoutStat($tmp);
-            $existing = layoutStat($dest);
-            if ($pending !== null) {
-                layoutRequire($pending['uid'] === 0 && ($pending['mode'] & 0170022) === 0100000, $tmp);
-                if ($existing !== null && $existing['ino'] === $pending['ino'] && $existing['dev'] === $pending['dev']) {
-                    layoutRequire($pending['nlink'] === 2, $tmp);
-                } else {
-                    layoutRequire($pending['nlink'] === 1 && str_starts_with($bytes, layoutBytes($tmp, $pending)), $tmp);
-                }
-                layoutRequire(unlink($tmp), $tmp);
-                $existing = layoutStat($dest);
-            }
-            if ($existing !== null) {
-                layoutRequire($existing['uid'] === 0 && ($existing['mode'] & 0022) === 0
-                    && layoutBytes($dest, $existing) === $bytes, $dest);
-                continue;
-            }
-            layoutWrite($tmp, $bytes, 0644);
-            try { layoutRequire(link($tmp, $dest), $dest); } finally { unlink($tmp); }
+        foreach ($copies as $name => $copy) {
+            ['sha' => $sha, 'bytes' => $bytes] = $copy;
+            layoutCopy("$dir/$sha.lua", "$dir/.$sha.community-install", $bytes);
+            // Signed Community profiles and the vendor's config use these names.
+            // An existing local file remains under its owner's control.
+            layoutCopy("$base/lua/$name", "$base/lua/.$name.$sha.community-install", $bytes, true);
         }
     } finally { fclose($lock); }
 }

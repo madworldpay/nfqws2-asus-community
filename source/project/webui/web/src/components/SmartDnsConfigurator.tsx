@@ -109,10 +109,12 @@ export const SmartDnsConfigurator = ({
   const current = useRef(editor);
   current.current = editor;
   const [status, setStatus] = useState<ConfigStatus>();
+  const [statusUnavailable, setStatusUnavailable] = useState(false);
+  const [storedDraft, setStoredDraft] = useState<Profile | null>(null);
   const [savedProfile, setSavedProfile] = useState<Profile | null>(null);
   const [resumeInfo, setResumeInfo] = useState<string | null>(null);
   const [routing, setRouting] = useState('unknown');
-  const [dns, setDns] = useState<ConfigView['dns']>();
+  const [dnsObservation, setDns] = useState<ConfigView['dns']>();
   const [activeProfile, setActiveProfile] = useState<Profile | null>(null);
   const [warmupSupported, setWarmupSupported] = useState(false);
   const [warmupSaved, setWarmupSaved] = useState<
@@ -164,7 +166,9 @@ export const SmartDnsConfigurator = ({
       const data = await queryClient.fetchQuery(smartDnsConfigQuery(csrf));
       if (!alive.current || seq !== reply.current) return;
       statusLoaded = true;
+      setStatusUnavailable(false);
       updateStatus(data.status);
+      setStoredDraft(data.draft);
       setSavedProfile(data.confirmed_profile || null);
       setResumeInfo(data.resume_code || null);
       setRouting(data.routing || 'unknown');
@@ -299,6 +303,7 @@ export const SmartDnsConfigurator = ({
     } catch (e) {
       if (alive.current && seq === reply.current) {
         if (!statusLoaded) {
+          setStatusUnavailable(true);
           setVerifiedActiveHash(null);
           setLiveBase(null);
           setLiveRuntimeRequestId(undefined);
@@ -480,7 +485,13 @@ export const SmartDnsConfigurator = ({
   const reloadDraft = () =>
     void perform(async () => {
       const data = await queryClient.fetchQuery(smartDnsConfigQuery(csrf));
-      change(data.draft || data.active_profile || emptyProfile());
+      if (alive.current) {
+        setStoredDraft(data.draft);
+        if (data.draft) {
+          change(data.draft);
+          dirty.current = false;
+        }
+      }
       return data.status;
     });
   const explanation = (code: string) => {
@@ -520,6 +531,8 @@ export const SmartDnsConfigurator = ({
       ].includes(code)
     )
       return t('smartdns.errors.validation');
+    if (code === 'dns_restore_failed' || code === 'runtime_stop_failed')
+      return t('smartdns.errors.restore_failed');
     if (code === 'dns_restart_failed') return t('smartdns.errors.restart');
     if (code === 'insufficient_memory') return t('smartdns.errors.memory');
     if (code === 'invalid_profile') return t('smartdns.form.invalid');
@@ -547,6 +560,8 @@ export const SmartDnsConfigurator = ({
       'rolling_back',
     ].includes(status?.state || '');
   const connected = status?.state === 'confirmed';
+  const freshStatus = initialized.current && !statusUnavailable;
+  const dns = freshStatus ? dnsObservation : undefined;
   const activeCategoryRoutes =
     activeProfile?.category_routes?.filter((route) => route.enabled) ?? [];
   const editedCategoryRoutes =
@@ -657,23 +672,30 @@ export const SmartDnsConfigurator = ({
   const draftReadyToApply =
     !dirty.current && checkedLivePreview?.dns_answered === true;
   const liveConflict = liveOperation?.state === 'conflict';
-  const confirmedCategoryProfile =
-    !external &&
+  const verifiedConnection =
+    freshStatus &&
     connected &&
     routing === 'managed' &&
-    verifiedActiveHash &&
+    verifiedActiveHash !== null &&
     status?.active_profile_hash === verifiedActiveHash &&
+    !external &&
     !liveConflict &&
-    liveOperation?.state !== 'applying'
-      ? activeProfile ?? undefined
-      : undefined;
-  const canRestore = [
+    liveOperation?.state !== 'applying';
+  const confirmedCategoryProfile = verifiedConnection
+    ? activeProfile ?? undefined
+    : undefined;
+  const draftDiffers =
+    verifiedConnection &&
+    storedDraft !== null &&
+    JSON.stringify(storedDraft) !== JSON.stringify(activeProfile);
+  const restoreRequest = [
     'applying',
     'awaiting_confirmation',
     'confirmed',
     'rolling_back',
     'conflict',
-  ].includes(status?.state || '');
+  ].includes(status?.state || '') ? status?.request_id : null;
+  const canRetryRestore = freshStatus && status?.state === 'conflict';
   const alertCode = pollError || error || status?.code;
   return (
     <Stack spacing={2}>
@@ -708,18 +730,31 @@ export const SmartDnsConfigurator = ({
         </InlineHelp>
         <Button
           size="small"
-          disabled={busy || pending || connected || !initialized.current}
+          disabled={busy || pending || connected || !freshStatus || !storedDraft}
           onClick={reloadDraft}
         >
           {t('smartdns.reload_draft')}
         </Button>
       </Stack>
-      {connected &&
-        routing === 'managed' &&
-        !liveConflict &&
-        liveOperation?.state !== 'applying' && (
-          <Alert severity="success">{t('smartdns.confirmed')}</Alert>
-        )}
+      {verifiedConnection && (
+        <Alert severity="success">{t('smartdns.confirmed')}</Alert>
+      )}
+      {freshStatus && (
+        <Typography variant="body2" role="status">
+          {t(
+            draftDiffers
+              ? 'smartdns.profile_state.draft_differs'
+              : storedDraft
+                ? 'smartdns.profile_state.draft_saved'
+                : 'smartdns.profile_state.no_draft',
+          )}
+        </Typography>
+      )}
+      {dirty.current && (
+        <Typography variant="body2" color="text.secondary">
+          {t('smartdns.profile_state.unsaved')}
+        </Typography>
+      )}
       <Box component="details">
         <Box
           component="summary"
@@ -808,7 +843,7 @@ export const SmartDnsConfigurator = ({
               {t('smartdns.domain_dns')} {dns.conditional_servers.join('; ')}
             </Typography>
           )}
-          {connected &&
+          {verifiedConnection &&
             categoryRoutingChanged &&
             activeCategoryRoutes.length > 0 && (
               <Box>
@@ -859,7 +894,7 @@ export const SmartDnsConfigurator = ({
         </Stack>
       </Box>
       {external && <Alert severity="info">{t('smartdns.external')}</Alert>}
-      {resumeInfo && (
+      {freshStatus && resumeInfo && (
         <Alert severity="warning">
           <Stack spacing={1}>
             <Typography variant="body2">
@@ -882,16 +917,16 @@ export const SmartDnsConfigurator = ({
           </Stack>
         </Alert>
       )}
-      {status?.state === 'rolled_back' && (
+      {freshStatus && status?.state === 'rolled_back' && (
         <Alert severity="info">{t('smartdns.rolled_back')}</Alert>
       )}
-      {status?.state === 'validating' && (
+      {freshStatus && status?.state === 'validating' && (
         <Alert severity="info">{t('smartdns.validating')}</Alert>
       )}
-      {['applying', 'rolling_back'].includes(status?.state || '') && (
+      {freshStatus && ['applying', 'rolling_back'].includes(status?.state || '') && (
         <Alert severity="info">{t('smartdns.switching')}</Alert>
       )}
-      {livePending && (
+      {freshStatus && livePending && (
         <Alert severity="info">
           {canRetryLive ? (
             <Stack spacing={1} alignItems="flex-start">
@@ -925,26 +960,26 @@ export const SmartDnsConfigurator = ({
           )}
         </Alert>
       )}
-      {liveOperation?.state === 'applied' &&
+      {freshStatus && liveOperation?.state === 'applied' &&
         (!external && verifiedActiveHash === liveOperation.profile_hash ? (
           <Alert severity="success">{t('smartdns.live.applied')}</Alert>
         ) : (
           <Alert severity="warning">{t('smartdns.live.unverified')}</Alert>
         ))}
-      {liveOperation?.state === 'rolled_back' &&
+      {freshStatus && liveOperation?.state === 'rolled_back' &&
         (!external &&
         verifiedActiveHash === liveOperation.active_profile_hash ? (
           <Alert severity="info">{t('smartdns.live.rolled_back')}</Alert>
         ) : (
           <Alert severity="warning">{t('smartdns.live.unverified')}</Alert>
         ))}
-      {liveConflict && (
+      {freshStatus && liveConflict && (
         <Alert severity="warning">{t('smartdns.live.unverified')}</Alert>
       )}
-      {liveOperation?.state === 'failed' && (
+      {freshStatus && liveOperation?.state === 'failed' && (
         <Alert severity="warning">{t('smartdns.live.failed')}</Alert>
       )}
-      {status?.state === 'awaiting_confirmation' && (
+      {freshStatus && status?.state === 'awaiting_confirmation' && (
         <Alert severity="info" role="status">
           <Stack spacing={1}>
             <Typography variant="body2">
@@ -966,10 +1001,12 @@ export const SmartDnsConfigurator = ({
           </Stack>
         </Alert>
       )}
-      {alertCode && (
+      {statusUnavailable ? (
+        <Alert severity="warning">{t('smartdns.request_error')}</Alert>
+      ) : alertCode && (
         <Alert severity="info">{explanation(alertCode)}</Alert>
       )}
-      {alertCode === 'hook_permissions' && !connected && (
+      {freshStatus && alertCode === 'hook_permissions' && !connected && (
         <Stack spacing={1}>
           <Typography variant="body2">
             {t('smartdns.repair_hook_hint')}
@@ -988,19 +1025,19 @@ export const SmartDnsConfigurator = ({
           </Button>
         </Stack>
       )}
-      {canRestore && (
+      {restoreRequest && (
         <Button
           color="warning"
           variant="outlined"
           disabled={
             busy ||
             livePending ||
-            liveConflict ||
+            (liveConflict && !canRetryRestore) ||
             status?.state === 'rolling_back'
           }
           onClick={() =>
             void perform(async () => {
-              const s = await rollbackSmartDns(csrf, status!.request_id!);
+              const s = await rollbackSmartDns(csrf, restoreRequest);
               if (s.state === 'rolled_back')
                 setEditor((v) => ({ ...v, preview: null }));
               return s;
@@ -1010,11 +1047,15 @@ export const SmartDnsConfigurator = ({
           {t('smartdns.restore')}
         </Button>
       )}
-      {connected && !activeEdit && !liveConflict && (
+      {freshStatus && connected && !activeEdit && !liveConflict && (
         <Typography variant="body2">{t('smartdns.restore_first')}</Typography>
       )}
-      {initialized.current &&
+      {freshStatus &&
+        status?.state === 'idle' &&
+        routing === 'inactive' &&
         !external &&
+        !storedDraft &&
+        !savedProfile &&
         !activeProfile &&
         editor.profile.upstreams.length === 0 &&
         editor.profile.records.length === 0 && (
@@ -1055,7 +1096,7 @@ export const SmartDnsConfigurator = ({
           pending ||
           liveConflict ||
           (connected && !liveChanged && !activeCheck) ||
-          !initialized.current ||
+          !freshStatus ||
           editor.profile.upstreams.length === 0
         }
         onClick={() =>
@@ -1078,7 +1119,7 @@ export const SmartDnsConfigurator = ({
           {t(activeEdit ? 'smartdns.live.edited' : 'smartdns.edited')}
         </Typography>
       )}
-      {checkedPreview && !dirty.current && (
+      {freshStatus && checkedPreview && !dirty.current && (
         <SmartDnsPreview
           profile={editor.profile}
           preview={checkedPreview}

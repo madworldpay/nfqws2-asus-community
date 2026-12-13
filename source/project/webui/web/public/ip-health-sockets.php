@@ -158,7 +158,13 @@ final class NfqwsIpHealthSockets
     {
         require_once __DIR__.'/ip-health-store.php';$directory=$this->opt.'/etc/nfqws2/ip-health';$path=$directory.'/bans.json';
         if(file_exists($path)||is_link($path)){$this->file($path,524288,0600);return (new NfqwsIpHealthStore($directory))->status()['enabled'];}
-        require_once __DIR__.'/update-lifecycle.php';$intent=(new AsusUpdateLifecycle(['owner'=>$this->owner,'run'=>$this->options['run']??'/tmp/nfqws2-asus','engine'=>$this->opt.'/usr/bin/nfqws2']))->intent();
+        require_once __DIR__.'/update-lifecycle.php';
+        $engine=$this->opt.'/usr/bin/nfqws2';
+        if($this->opt===realpath('/opt')&&is_file(__DIR__.'/core-runtime.php')){
+            require_once __DIR__.'/core-runtime.php';
+            $engine=AsusCoreRuntime::binary();
+        }
+        $intent=(new AsusUpdateLifecycle(['owner'=>$this->owner,'run'=>$this->options['run']??'/tmp/nfqws2-asus','engine'=>$engine]))->intent();
         if($intent['mode']!=='running'||!$intent['enabled'])return false;$init=$this->opt.'/etc/init.d/S51nfqws2';$this->file($init,262144);if(!is_executable($init))return false;[$exit]=$this->command([$init,'check'],8);return $exit===0;
     }
     public function lease(){return $this->store()->lease('apply.lock');}

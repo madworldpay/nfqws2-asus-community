@@ -11,7 +11,7 @@
 
 **Install** · [Choose a package](DOWNLOADS.en.md) · [Quick start](QUICKSTART.en.md) · [ASUS / Entware](INSTALL.en.md#asus-entware) · [Keenetic and Netcraze](INSTALL.en.md#keenetic) · [OpenWrt](OPENWRT.en.md) · [Changelog](CHANGELOG.md)
 
-**Panel** · [Import](IMPORT.en.md) · [Strategies](PRESETS.en.md) · [Device profiles](docs/DEVICE-PROFILES.en.md) · [Strategy selection (beta)](docs/LOCAL-STRATEGY-PICKER.en.md) · [SmartDNS](SMARTDNS.en.md) · [MTProto](#telegram-proxy-guide) · [DPI Detector](DPI-DETECTOR.en.md)
+**Panel** · [Import](IMPORT.en.md) · [Strategies](PRESETS.en.md) · [Device profiles](docs/DEVICE-PROFILES.en.md) · [SmartDNS](SMARTDNS.en.md) · [MTProto](#telegram-proxy-guide) · [DPI Detector](DPI-DETECTOR.en.md)
 
 **Guides** · [Compatibility](COMPATIBILITY.en.md) · [Updates](PACKAGE-UPDATES.en.md) · [Troubleshooting](DIAGNOSTICS.en.md) · [Screenshots](SCREENSHOTS.en.md#build114)
 
@@ -39,7 +39,6 @@ NFQWS2 COMMUNITY is a router web panel for ASUSWRT-Merlin, OpenWrt, Keenetic and
 | --- | --- |
 | [Import strategies](IMPORT.en.md) | Find ready-made presets from Zapret2 Magisk, Zemidala, Flowseal and nfqws-menu, or look up a provider profile. Search by name, author or note. Import your own JSON or Keenetic config. Preview settings and resources before applying them. |
 | [Profiles by device](docs/DEVICE-PROFILES.en.md) | On ASUS with Entware and on OpenWrt, use a shared strategy or assign different profiles to phones, TV boxes and PCs. |
-| [Strategy selection (beta)](docs/LOCAL-STRATEGY-PICKER.en.md) | Run several rounds, compare numbered results and refine selected strategies. |
 | [SmartDNS](SMARTDNS.en.md) | Configure DNS for specific domains using the wizard on ASUS with Entware and on OpenWrt. On ARM64 Keenetic and Netcraze, the panel starts a local resolver that you select in the router DNS settings. |
 | [DPI Detector](DPI-DETECTOR.en.md) | Check service availability before and after a change and download TXT reports. |
 | [Telegram proxy](#telegram-proxy-guide) | Set up MTProto on ASUS with Entware, Linux or Docker. |
@@ -62,7 +61,7 @@ On a fresh ASUSWRT-Merlin installation, prepare Entware first:
 
 Paste this block into the router’s SSH shell. The same command selects the package for ASUS with Entware, Keenetic or Netcraze with Entware, and native OpenWrt.
 
-On Keenetic or Netcraze, enable the OPKG component, select the Entware drive and wait for Entware to finish installing. Open the Entware SSH shell as `root`. The installer checks the firmware and Entware architecture, installs the matching panel and engine, and prints the panel address. The panel uses the stock NFQWS2 service.
+On Keenetic or Netcraze, enable the OPKG component, select an external ext4 USB drive for Entware and wait for Entware to finish installing. Open the Entware SSH shell as `root`. The installer checks the firmware and Entware architecture, installs the matching panel and engine, and prints the panel address. The panel uses the stock NFQWS2 service.
 
 ```sh
 (
@@ -122,7 +121,7 @@ On wide screens, the sidebar contains the sections, build version and help. On n
 | Which sites | **List** uses your domain list. **Auto** also learns domains on failed connections. **All** processes matching traffic except exclusions. |
 | Which devices | All devices, only selected devices, or all except selected devices. On ASUS with Entware and on OpenWrt, use **Devices** to assign different strategies. |
 
-The selected strategy sets the ports and protocols. Auto adds domains to a list. Use **Strategy selection (beta)** to search for a suitable strategy. [Panel settings](USAGE.en.md) · [Device profiles](docs/DEVICE-PROFILES.en.md).
+The selected strategy sets the ports and protocols. Auto adds domains to a list. [Panel settings](USAGE.en.md) · [Device profiles](docs/DEVICE-PROFILES.en.md).
 
 ### Compatibility and troubleshooting
 
@@ -152,9 +151,9 @@ Save the link and configuration before closing the dialog: the panel does not re
 
 ## Updating and getting help
 
-Use **Check for updates** in the panel. If that path is unavailable, run the current installer over SSH or follow the manual package guide. Each release provides checksums and source archives. [Panel update, manual installation and SCP/WinSCP](PACKAGE-UPDATES.en.md).
+**Build 128** is available for ASUS, OpenWrt, Keenetic and Netcraze. From Build 114, use **Check for updates** on ASUS and OpenWrt. If the panel cannot update, use the [same SSH installer](#install-command) or follow the manual guide. Each release includes checksums and a source archive. [Panel update](PACKAGE-UPDATES.en.md#panel-update) · [Manual installation](PACKAGE-UPDATES.en.md#manual-install) · [SCP/WinSCP](PACKAGE-UPDATES.en.md#scp).
 
-Keenetic and Netcraze routers on the published Build 112 can update to Build 114 without internet access on the router. [Offline archive for all three Entware architectures](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build114/nfqws2-keenetic-netcraze-build114-offline.tar.gz) · [Manual installation](PACKAGE-UPDATES.en.md#manual-install).
+On Keenetic and Netcraze with Build 114, [prepare the signed packages first](PACKAGE-UPDATES.en.md#panel-update), then start the installation in the panel. For an offline update, download [one archive for your Entware architecture](DOWNLOADS.en.md#keenetic).
 
 To share a strategy or diagnostic report, open **Export / share**. Review the selected files before downloading a copy or sending it to the project. [Export guide](IMPORT.en.md).
 
@@ -226,7 +225,6 @@ Start with your task; each guide contains its main steps on the page itself.
 | Choose a file for manual installation | [Packages](DOWNLOADS.en.md) · [IPK installation](MANUAL-INSTALL.en.md) |
 | Configure the application | [Panel and devices](USAGE.en.md) · [Import and profile sharing](IMPORT.en.md) |
 | Choose a ready-made strategy or DNS | [Profile catalog](PRESETS.en.md) · [SmartDNS](SMARTDNS.en.md) |
-| Strategy selection (beta) | [Panel workflow and results](docs/LOCAL-STRATEGY-PICKER.en.md) |
 | Update the application | [Updates](PACKAGE-UPDATES.en.md) |
 | Troubleshoot a problem | [Diagnostics](DIAGNOSTICS.en.md) · [DPI Detector](DPI-DETECTOR.en.md) |
 | Check compatibility | [ASUS / Entware](COMPATIBILITY.en.md) · [Keenetic and Netcraze](COMPATIBILITY.en.md#keenetic) · [OpenWrt](OPENWRT.en.md) |

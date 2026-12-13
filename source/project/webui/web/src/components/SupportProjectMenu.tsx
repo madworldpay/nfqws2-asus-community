@@ -112,6 +112,18 @@ export function SupportProjectMenu({ inSidebar = false }: { inSidebar?: boolean 
           </ListItemIcon>
           <ListItemText>Boosty</ListItemText>
         </MenuItem>
+        <MenuItem
+          component="a"
+          href="https://pay.cloudtips.ru/p/0fc92e97"
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => setAnchor(null)}
+        >
+          <ListItemIcon>
+            <FavoriteBorderIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>CloudTips</ListItemText>
+        </MenuItem>
         <Divider component="li" />
         <Box component="li" role="presentation" sx={{ px: 2, pt: 1, pb: 0.5 }}>
           <Typography variant="caption" color="text.secondary">

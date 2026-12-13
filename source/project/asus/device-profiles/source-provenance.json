@@ -1,0 +1,15 @@
+{
+  "compiled_hook_sha256": {
+    "/opt/etc/init.d/S51nfqws2": "01bfd8859e3d5b15d1011f88d81dc39806b98dd67f31f4095017edecdd47b740",
+    "/opt/lib/nfqws2-asus/lifecycle.sh": "33edc4f8b31feafc1a886d3b2ef9d5f6588456ff9db0ef95b287fc808b12cae1",
+    "/opt/lib/nfqws2-asus/platform.sh": "8cae2c8cbdcb098a3b5054c8871929530ec2c60e9456473785bb2155abdc373d",
+    "/opt/share/nfqws-asus-web/index.php": "7ac4f55549f9f4b5560a7f567cb66036789cb5425c669c2affe62b039908955c"
+  },
+  "containing_package_sha256": "17ddf2e526a6114c87876ae5de55b1b59ea65085ab3f8c2012ab700516895192",
+  "source_sha256": {
+    "device-profiles-lab.html": "e9e6deef9544182e064fb3cc310ddb378141feef9f41a618af0b0c9a7584b0e2",
+    "device-profiles-lab.js": "11d6f0e4e3bf359bcb97f6389aacd84f0ceed7006646ab5cc889b6c0b63af67b",
+    "device-profiles-runtime.php": "13ac329195e5a888f7aebc1ec0c3a242971451b84f67c2c2baa6e932042db4f9",
+    "dispatcher-hook.php.inc": "55e47f12b6041ed9916b5cbcd3e0394f35c5bfae7a0a33ed14b0e3b72c803123"
+  }
+}

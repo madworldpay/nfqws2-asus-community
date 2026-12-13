@@ -20,6 +20,10 @@ try{
         if(!preg_match('/^PPid:\s+'.$args[0].'\s*$/m',$status))exit(2);
         $b->ownerReady($id,(int)$args[0],(int)$args[1]);exit(0);
     }
+    if($operation==='probe'&&count($args)===1&&in_array($args[0],['0','1','2'],true)){
+        if(!preg_match('/^PPid:\s+([1-9][0-9]*)\s*$/m',$status,$parent))exit(2);
+        exit($b->ownerProbe($id,(int)$parent[1],(int)$args[0]));
+    }
     if(in_array($operation,['tick','exit'],true)&&$args===[])exit($b->ownerTick($id,$operation==='exit'));
     exit(2);
 }catch(Throwable $e){if($e->getMessage()==='busy')exit(3);file_put_contents('php://stderr',"Native SmartDNS: ".$e->getMessage()."\n");exit(2);}

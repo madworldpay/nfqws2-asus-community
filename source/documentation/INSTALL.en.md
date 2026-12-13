@@ -84,11 +84,22 @@ If a required configuration file is missing, the package restores the current te
 and only the missing default lists needed by that template. Existing files are retained.
 If stopping fails, save diagnostics and investigate the cause; do not use force.
 
+If the web panel is unavailable, restore the previous DNS over SSH:
+
+```sh
+/opt/bin/nfqws2-smartdns-control status
+/opt/bin/nfqws2-smartdns-control rollback
+```
+
+After DNS restoration is confirmed, use the standard removal command above. The router retains settings for reinstallation. If restoration returns an error, keep the command output for diagnosis. To update the existing installation, use the [standalone SSH installer](QUICKSTART.en.md), which verifies the release signature.
+
 <a id="keenetic"></a>
 
 ## Keenetic and Netcraze
 
-Enable the OPKG component in the router settings and select a drive for Entware. Once Entware is installed, connect to its SSH shell as `root`. For manual installation, run `opkg print-architecture` to identify the package you need. [Quick start](QUICKSTART.en.md#install-command) · [Packages for manual installation](DOWNLOADS.en.md#keenetic).
+Use an external USB drive formatted as ext4 for Entware. Enable the OPKG component and select this drive in the router settings. Once Entware is installed, connect to its SSH shell as `root`. For manual installation, run `opkg print-architecture` to identify the package you need. [Prepare a USB drive for Netcraze](https://support.netcraze.ru/ultra/nc-1812/en/20980-installing-the-entware-repository-on-a-usb-drive.html) · [Quick start](QUICKSTART.en.md#install-command) · [Packages for manual installation](DOWNLOADS.en.md#keenetic).
+
+Use your current Entware USB drive for routine updates. If the panel or installer reports incompatible permissions on Entware system directories, keep the current drive and note the drive and startup script selected in OPKG. Set up Entware and the panel on a separate ext4 USB drive. Back up the settings and lists you need before transferring them, then check your services on the new drive. To return to the original setup, select the previous drive and startup script in OPKG.
 
 Open `http://<router-address>:90/nfqws-community/` on your home network. To remove the community panel, run `opkg remove nfqws2-keenetic-community` in Entware. The `nfqws2-keenetic` package manages the stock NFQWS2 service.
 

@@ -21,6 +21,9 @@ final class AsusSmartDnsStore
         'overlaps','checks','expires_uptime','scope','service_success_tested'];
     private const BACKUP_LIMIT = 524288;
     private const PERMISSION_BACKUP_LIMIT = 1572864;
+    private const UPGRADE_PERMISSION_BACKUPS = 'upgrade-permission-backups.json';
+    private const UPGRADE_PERMISSION_BACKUP_COUNT = 3;
+    private const RESUME_BACKUP = 'resume-backup.json';
     public const LAYOUT_LIMIT = 16384;
     public function __construct(?string $root=null, private int $owner=0, private array $deps=[])
     { $this->root = $root ?? AsusDpiStore::optPath('/etc/nfqws-asus-web/smartdns'); }
@@ -925,14 +928,73 @@ final class AsusSmartDnsStore
     {
         return $this->saveBackup($snapshot,false);
     }
+    /** Keep the latest automatic rollback image beside the ordinary backup history. */
+    public function backupForResume(string $requestId, array $snapshot): string
+    {
+        return $this->locked(function() use ($requestId,$snapshot) {
+            $journal=$this->journal(); $job=$journal['job'];
+            if (($job['request_id']??null)!==$requestId || $job['state']!=='applying' ||
+                ($job['profile_source']??null)!=='confirmed' || $job['backup_id']!==null || $journal['active']!==null) {
+                throw new RuntimeException('stale_state');
+            }
+            $slot=$this->read(self::RESUME_BACKUP,1024);
+            if ($slot!==null) {
+                if (array_keys($slot)!==['id'] || !self::id($slot['id'])) throw new RuntimeException('invalid_state');
+                if (!in_array($slot['id'],$journal['backups'],true)) {
+                    $previous=$this->root.'/backup-'.$slot['id'].'.json';
+                    if ($this->regular($previous,self::BACKUP_LIMIT)!==null && !unlink($previous)) {
+                        throw new RuntimeException('storage_unavailable');
+                    }
+                }
+            }
+            $id=bin2hex(random_bytes(16)); $name='backup-'.$id.'.json';
+            if (in_array($id,$journal['backups'],true) || $this->regular($this->root.'/'.$name,self::BACKUP_LIMIT)!==null) {
+                throw new RuntimeException('invalid_state');
+            }
+            // Reserve the ID before writing, so interrupted runs can retire their own file.
+            $this->write(self::RESUME_BACKUP,['id'=>$id],1024);
+            $this->syncDirectory();
+            $this->write($name,$snapshot,self::BACKUP_LIMIT);
+            $this->syncDirectory();
+            $journal['job']['backup_id']=$id;
+            $this->write('state.json',$journal);
+            $this->syncDirectory();
+            return $id;
+        });
+    }
     /** Save every source before mode changes, without binding it as the DNS rollback image. */
     public function backupPermissions(array $files): string
+    {
+        return $this->saveBackup(self::permissionSnapshot($files),true);
+    }
+
+    /** Keep automatic upgrade repairs separate from user and connection backups. */
+    public function backupUpgradePermissions(array $files): void
+    {
+        $snapshot=self::permissionSnapshot($files);
+        $limit=self::PERMISSION_BACKUP_LIMIT;
+        if (strlen(json_encode($snapshot,JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))>$limit) {
+            throw new RuntimeException('output_limit');
+        }
+        $historyLimit=self::UPGRADE_PERMISSION_BACKUP_COUNT*$limit+self::UPGRADE_PERMISSION_BACKUP_COUNT+1;
+        $this->locked(function() use ($snapshot,$historyLimit): void {
+            $history=$this->read(self::UPGRADE_PERMISSION_BACKUPS,$historyLimit)??[];
+            if (!array_is_list($history) || count($history)>self::UPGRADE_PERMISSION_BACKUP_COUNT) {
+                throw new RuntimeException('invalid_state');
+            }
+            array_unshift($history,$snapshot);
+            $this->write(self::UPGRADE_PERMISSION_BACKUPS,array_slice($history,0,self::UPGRADE_PERMISSION_BACKUP_COUNT),$historyLimit);
+            $this->syncDirectory();
+        });
+    }
+
+    private static function permissionSnapshot(array $files): array
     {
         $snapshot=['schema_version'=>1,'purpose'=>'dns_include_permissions','files'=>[]];
         foreach ($files as $path=>$entry) {
             $snapshot['files'][$path]=['base64'=>base64_encode($entry['value']),'fingerprint'=>$entry['fingerprint']];
         }
-        return $this->saveBackup($snapshot,true);
+        return $snapshot;
     }
     private function saveBackup(array $snapshot,bool $permissions): string
     {
@@ -1032,13 +1094,14 @@ final class AsusSmartDnsStore
     { return $this->locked(fn()=>($v=$this->read('resume-intent.json',131072))===null?null:self::checkedIntent($v),false); }
 
     /** Settle only the old job named in a verified native cold-stock receipt. */
-    public function settleColdStock(array $proof): bool
+    public function settleColdStock(array $proof,?array $expectedIntent=null): bool
     {
-        return $this->locked(function()use($proof){
+        return $this->locked(function()use($proof,$expectedIntent){
             if ($proof['current_boot']!==$this->boot() || $proof['old_boot']===$this->boot()) throw new RuntimeException('stale_state');
             $journal=$this->journal();$job=$journal['job'];$active=$journal['active'];$live=$this->liveEdit();
             $intent=$this->read('resume-intent.json',131072);
             if ($intent!==null) $intent=self::checkedIntent($intent);
+            if ($expectedIntent!==null && $intent!==self::checkedIntent($expectedIntent)) throw new RuntimeException('stale_state');
             if ($job!==null && ($job['request_id']!==$proof['guard_id'] || ($job['boot']??null)!==$proof['old_boot'])) {
                 throw new RuntimeException('stale_state');
             }
@@ -1069,6 +1132,22 @@ final class AsusSmartDnsStore
                 $this->write('state.json',$journal);
             }
             return $resume;
+        });
+    }
+
+    /** Compare the saved consent before an engine transaction rebinds it. */
+    public function compareIntent(?array $expected,array $replacement): void
+    {
+        if ($expected!==null) $expected=self::checkedIntent($expected);
+        $replacement=self::checkedIntent($replacement);
+        if ($expected!==null && ($expected['profile_hash']!==$replacement['profile_hash'] || $expected['profile']!==$replacement['profile'])) {
+            throw new RuntimeException('stale_state');
+        }
+        $this->locked(function()use($expected,$replacement){
+            $stored=$this->read('resume-intent.json',131072);
+            if (($stored===null?null:self::checkedIntent($stored))!==$expected) throw new RuntimeException('stale_state');
+            $this->write('resume-intent.json',$replacement,131072);
+            $this->syncDirectory();
         });
     }
 

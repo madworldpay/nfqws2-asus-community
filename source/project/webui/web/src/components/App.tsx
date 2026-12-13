@@ -1,10 +1,12 @@
 import { useId, useState, type ReactNode } from 'react';
+import CloseIcon from '@mui/icons-material/Close';
 import MenuIcon from '@mui/icons-material/Menu';
 import {
   Alert,
   Backdrop,
   Box,
   CircularProgress,
+  Drawer,
   IconButton,
   Tooltip,
   useMediaQuery,
@@ -40,16 +42,21 @@ export function App({
 
   const { t, langcode } = useTranslation();
   const desktop = useMediaQuery('(min-width:1000px) and (min-height:601px)');
+  const compactScreen = useMediaQuery('(max-width:600px), (max-height:600px) and (pointer:coarse)');
+  const phone = !desktop && compactScreen;
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const sidebarVisible = desktop && sidebarOpen;
+  const closeMobileMenu = () => setMobileMenuOpen(false);
   const navigationId = useId();
-  const sidebarLabel = langcode === 'ru'
-    ? (sidebarOpen ? 'Свернуть меню' : 'Развернуть меню')
-    : (sidebarOpen ? 'Collapse menu' : 'Expand menu');
+  const navigationLabel = langcode === 'ru' ? 'Разделы панели' : 'Panel sections';
+  const expandLabel = langcode === 'ru' ? 'Развернуть меню' : 'Expand menu';
+  const collapseLabel = langcode === 'ru' ? 'Свернуть меню' : 'Collapse menu';
+  const sidebarLabel = sidebarOpen ? collapseLabel : expandLabel;
 
   const { isPending, status, authUnavailable, isReady, csrfToken, authenticated, anonym } = useStatus();
   const nfqwsInstalled = isPending || status;
-  const showDpiInSidebar = sidebarVisible && auth && isReady && csrfToken && (authenticated || anonym);
+  const showDpiInNavigation = (sidebarVisible || phone) && auth && isReady && csrfToken && (authenticated || anonym);
 
   const {
     proceed,
@@ -69,33 +76,42 @@ export function App({
         minHeight: '100svh',
         gridTemplateAreas: desktop
           ? '"nav header" "nav files" "nav content" "nav footer"'
-          : '"header" "nav" "files" "content" "footer"',
+          : phone
+            ? '"header" "files" "content" "footer"'
+            : '"header" "nav" "files" "content" "footer"',
         gridTemplateColumns: desktop ? `${sidebarOpen ? 248 : 52}px minmax(0, 1fr)` : 'minmax(0, 1fr)',
-        gridTemplateRows: desktop ? 'auto auto minmax(0, 1fr) auto' : 'auto auto auto minmax(0, 1fr) auto',
+        gridTemplateRows: desktop || phone ? 'auto auto minmax(0, 1fr) auto' : 'auto auto auto minmax(0, 1fr) auto',
         '& > header': { gridArea: 'header', minWidth: 0 },
       }}
     >
       <Header
         rabbitSlot={sidebarVisible ? rabbitSlot : null}
-        sidebarVersionSlot={sidebarVisible ? sidebarVersionSlot : null}
-        sidebarHelpSlot={sidebarVisible ? sidebarHelpSlot : null}
+        sidebarVersionSlot={sidebarVisible || phone ? sidebarVersionSlot : null}
+        sidebarHelpSlot={sidebarVisible || phone ? sidebarHelpSlot : null}
+        compactMenu={phone ? (
+          <IconButton
+            aria-label={expandLabel}
+            aria-controls={navigationId}
+            aria-expanded={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen(true)}
+          >
+            <MenuIcon />
+          </IconButton>
+        ) : undefined}
+        onCloseCompactMenu={closeMobileMenu}
         dpiTerminalOpen={dpiTerminalOpen}
         setDpiTerminalOpen={setDpiTerminalOpen}
       />
-      <Box
+      {desktop ? <Box
         component="nav"
-        aria-label={langcode === 'ru' ? 'Разделы панели' : 'Panel sections'}
+        aria-label={navigationLabel}
         sx={{
           gridArea: 'nav', minWidth: 0,
-          borderRight: desktop ? '1px solid' : 0,
-          borderBottom: desktop ? 0 : '1px solid', borderColor: 'divider',
-          ...(desktop && {
-            position: 'sticky', top: 0, height: '100svh', overflowY: 'auto',
-            display: 'flex', flexDirection: 'column', bgcolor: 'background.paper',
-          }),
+          borderRight: '1px solid', borderColor: 'divider',
+          position: 'sticky', top: 0, height: '100svh', overflowY: 'auto',
+          display: 'flex', flexDirection: 'column', bgcolor: 'background.paper',
         }}
       >
-        {desktop && (
           <Tooltip title={sidebarLabel} placement="right">
             <IconButton
               aria-label={sidebarLabel} aria-controls={navigationId} aria-expanded={sidebarOpen}
@@ -105,7 +121,6 @@ export function App({
               <MenuIcon />
             </IconButton>
           </Tooltip>
-        )}
         {sidebarVisible && (
           <Box data-testid="sidebar-frank" sx={{
             position: 'relative', display: 'flex', justifyContent: 'center',
@@ -126,18 +141,60 @@ export function App({
             <Box ref={setSidebarHelpSlot} />
           </Box>
         )}
-        <Box id={navigationId} hidden={desktop && !sidebarOpen}>
+        <Box id={navigationId} hidden={!sidebarOpen}>
           <MainTabs
             inPanelNavigation
-            vertical={desktop}
+            vertical
             dpiTerminalOpen={dpiTerminalOpen}
-            onOpenDpiTerminal={showDpiInSidebar ? () => setDpiTerminalOpen(true) : undefined}
+            onOpenDpiTerminal={showDpiInNavigation ? () => setDpiTerminalOpen(true) : undefined}
           />
         </Box>
         {sidebarVisible && (
           <Box ref={setSidebarFooterSlot} sx={{ mt: 'auto', p: 1, borderTop: '1px solid', borderColor: 'divider' }} />
         )}
-      </Box>
+      </Box> : phone ? (
+        <Drawer
+          anchor="left"
+          open={mobileMenuOpen}
+          onClose={closeMobileMenu}
+          ModalProps={{ keepMounted: true }}
+          slotProps={{ paper: { sx: { width: 'min(320px, 85vw)' } } }}
+        >
+          <Box
+            component="nav"
+            id={navigationId}
+            aria-label={navigationLabel}
+            sx={{ display: 'flex', flexDirection: 'column', flex: 1 }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 1.5, py: 0.5 }}>
+              <Box ref={setSidebarVersionSlot} />
+              <IconButton aria-label={collapseLabel} onClick={closeMobileMenu}>
+                <CloseIcon />
+              </IconButton>
+            </Box>
+            <MainTabs
+              inPanelNavigation
+              vertical
+              dpiTerminalOpen={dpiTerminalOpen}
+              onNavigate={closeMobileMenu}
+              onOpenDpiTerminal={showDpiInNavigation ? () => {
+                closeMobileMenu();
+                setDpiTerminalOpen(true);
+              } : undefined}
+            />
+            <Box ref={setSidebarHelpSlot} sx={{ px: 1, py: 0.75 }} />
+            <Box ref={setSidebarFooterSlot} sx={{ mt: 'auto', p: 1, borderTop: '1px solid', borderColor: 'divider' }} />
+          </Box>
+        </Drawer>
+      ) : (
+        <Box
+          component="nav"
+          aria-label={navigationLabel}
+          sx={{ gridArea: 'nav', minWidth: 0, borderBottom: '1px solid', borderColor: 'divider' }}
+        >
+          <MainTabs inPanelNavigation />
+        </Box>
+      )}
       {showFilesTabs && nfqwsInstalled && auth ? (
         <Box sx={{ gridArea: 'files', minWidth: 0 }}><FilesTabs /></Box>
       ) : <Box sx={{ gridArea: 'files' }} />}
@@ -172,7 +229,7 @@ export function App({
       />
 
       <Box sx={{ gridArea: 'footer', minWidth: 0 }}>
-        <Footer sidebarSlot={sidebarVisible ? sidebarFooterSlot : null} />
+        <Footer sidebarSlot={sidebarVisible || phone ? sidebarFooterSlot : null} />
       </Box>
     </Box>
   );

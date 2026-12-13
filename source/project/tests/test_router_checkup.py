@@ -54,6 +54,16 @@ class RouterCheckupTests(unittest.TestCase):
                 self.assertEqual(facts['number'],number)
                 self.assertEqual(facts['bound'],bound)
 
+    def test_load_average_exposes_aggregates_without_process_counts(self):
+        report = self.collect({'proc/loadavg':'0.29 0.17 0.11 1/35 123\n'})
+        self.assertEqual(self.item(report,'system_load')['facts'],
+                         {'one_minute':0.29, 'five_minutes':0.17, 'fifteen_minutes':0.11})
+        for value in (None, '0.29 0.17 unavailable 1/35 123\n'):
+            with self.subTest(value=value):
+                report = self.collect({'proc/loadavg':value})
+                self.assertEqual(self.item(report,'system_load')['facts'],
+                                 {'one_minute':None, 'five_minutes':None, 'fifteen_minutes':None})
+
     def test_legacy_missing_memavailable_is_estimate(self):
         v = self.collect({'proc/meminfo':'MemTotal: 262144 kB\nMemFree: 70000 kB\nBuffers: 1000 kB\nCached: 10000 kB\n'})
         m = self.item(v,'memory')['facts']

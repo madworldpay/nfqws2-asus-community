@@ -69,6 +69,28 @@ class SmartDnsInstallTests(unittest.TestCase):
         self.assertEqual(value,{'empty':missing,'installed':old,'dir':'a'*64,'idempotent':old,
                                 'tampered':missing,'foreign':missing})
 
+    def test_pinned_engine_without_owner_execute_permission_is_not_ready(self):
+        code = r'''require $argv[1].'/smartdns-install.php';umask(0077);
+        $root=$argv[2].'/engine';$digest=str_repeat('a',64);
+        $artifact=['version'=>'1.2026.11.20-0147','sha256'=>$digest,
+                   'files'=>['smartdns'=>['size'=>6,'sha256'=>hash('sha256','engine')]],'links'=>[]];
+        mkdir($root.'/'.$digest.'/lib',0700,true);
+        $binary=$root.'/'.$digest.'/smartdns';file_put_contents($binary,'engine');chmod($binary,0600);
+        symlink($digest,$root.'/current');
+        $installer=new AsusSmartDnsInstaller($root,(int)$argv[3],$artifact);
+        $installed=$installer->installed();
+        try{$installer->binaryDirectory();$lookup=null;}catch(RuntimeException $e){$lookup=$e->getMessage();}
+        try{$installer->install(str_repeat('b',32));$install=null;}catch(RuntimeException $e){$install=$e->getMessage();}
+        echo json_encode([$installed,$lookup,$install,readlink($root.'/current'),fileperms($binary)&0777]);'''
+        with tempfile.TemporaryDirectory() as root:
+            result = subprocess.run([PHP,'-n','-r',code,str(PUBLIC),root,str(os.getuid())],
+                                    text=True,capture_output=True,timeout=5)
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        self.assertEqual(result.stderr,'')
+        self.assertEqual(json.loads(result.stdout),[
+            {'installed':False,'version':None},'not_installed','invalid_state','a'*64,0o600,
+        ])
+
     def probe(self, variant='ok'):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -93,8 +115,31 @@ class SmartDnsInstallTests(unittest.TestCase):
                         'elf_class': 1, 'elf_machine': 40, 'url': 'https://github.com/fixture',
                         'files': {n: {'size': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()} for n, raw in files.items()},
                         'links': {'lib/ld-musl-arm.so.1': 'libc.so', 'lib/ld-linux.so': 'ld-musl-arm.so.1'}}
-            if variant == 'hash':
+            if variant in ('hash', 'stage-hash'):
                 artifact['sha256'] = '0'*64
+            staging = variant in ('stage', 'stage-hash')
+            if staging:
+                previous = b'previous verified engine'
+                previous_digest = 'f' * 64
+                artifact['previous'] = {
+                    'version': '1.2026.08.05-0921', 'sha256': previous_digest,
+                    'files': {'smartdns': {'size': len(previous), 'sha256': hashlib.sha256(previous).hexdigest()}},
+                    'links': {},
+                }
+                managed = root / 'managed'
+                managed.mkdir(mode=0o700)
+                current = managed / previous_digest
+                current.mkdir(mode=0o700)
+                (current / 'lib').mkdir(mode=0o700)
+                (current / 'smartdns').write_bytes(previous)
+                (current / 'smartdns').chmod(0o700)
+                (managed / 'current').symlink_to(previous_digest)
+                active = root / 'running-smartdns.json'
+                active.write_text(json.dumps({'running': True, 'engine': previous_digest, 'profile': 'fixture'}))
+                active_before = (active.stat().st_ino, active.read_bytes())
+                pointer_before = (managed / 'current').lstat().st_ino
+                artifact['version'] = '1.2026.11.20-0147'
+                artifact['version_output'] = 'smartdns 1.2026.11.20-0147 (Release48.5)'
             (root/'artifact.json').write_text(json.dumps(artifact))
             if variant == 'orphan':
                 managed=root/'managed';managed.mkdir(mode=0o700)
@@ -105,8 +150,17 @@ class SmartDnsInstallTests(unittest.TestCase):
                     (bundle/name).symlink_to(target)
             code = '''require $argv[1].'/smartdns-install.php';umask(0077);$p=$argv[2];$a=json_decode(file_get_contents($p.'/artifact.json'),true);$calls=0;
             $fetch=function($a,$dest,$deadline)use($p,&$calls){$calls++;copy($p.'/asset',$dest);};
-            $probe=function($args,$cwd,$seconds)use($argv){if($cwd==='/'||$args!==['./smartdns','-v']||$seconds>5)throw new Exception('bad_probe');return ['exit'=>0,'stdout'=>$argv[3]==='version'?'wrong':"smartdns 1.2026.08.05-0921 (Release48.4)\\n"];};
+            $probe=function($args,$cwd,$seconds)use($argv,$a){if($cwd==='/'||$args!==['./smartdns','-v']||$seconds>5)throw new Exception('bad_probe');return ['exit'=>0,'stdout'=>$argv[3]==='version'?'wrong':$a['version_output']."\\n"];};
             $i=new AsusSmartDnsInstaller($p.'/managed',fileowner($p),$a,$fetch,$probe);
+            if (in_array($argv[3],['stage','stage-hash'],true)) {
+                $result=['before'=>$i->installed()];
+                try {
+                    $result['first']=$i->stageCatalogBundle(str_repeat('a',32));
+                    $result['second']=$i->stageCatalogBundle(str_repeat('b',32));
+                } catch (Throwable $e) { $result['error']=$e->getMessage(); }
+                echo json_encode($result+['after'=>$i->installed(),'calls'=>$calls]);
+                exit;
+            }
             try{$first=$i->install(str_repeat('a',32));$second=$i->install(str_repeat('b',32));echo json_encode(['first'=>$first,'second'=>$second,'calls'=>$calls,'path'=>$i->binaryDirectory()]);}
             catch(Throwable $e){echo json_encode(['error'=>$e->getMessage()]);}'''
             result = subprocess.run([PHP, '-n', '-r', code, str(PUBLIC), str(root), variant], text=True, capture_output=True)
@@ -117,7 +171,20 @@ class SmartDnsInstallTests(unittest.TestCase):
             self.assertFalse((root/'etc').exists())
             self.assertFalse(list(root.rglob('smartdns.conf')))
             self.assertFalse(list(root.rglob('draft.json')))
-            if 'error' not in value:
+            if staging:
+                self.assertEqual(value['before'], {'installed': True, 'version': artifact['previous']['version']})
+                self.assertEqual(value['after'], value['before'])
+                self.assertEqual((active.stat().st_ino, active.read_bytes()), active_before)
+                self.assertEqual((managed / 'current').lstat().st_ino, pointer_before)
+                self.assertEqual((managed / 'current').readlink().as_posix(), previous_digest)
+                self.assertEqual((current / 'smartdns').read_bytes(), previous)
+                self.assertFalse(list(managed.glob('.stage-*')))
+                cached = managed / artifact['sha256']
+                if variant == 'stage':
+                    self.assertEqual((cached / 'smartdns').read_bytes(), bytes(binary))
+                else:
+                    self.assertFalse(cached.exists())
+            elif 'error' not in value:
                 bundle = Path(value['path'])
                 self.assertEqual((bundle/'smartdns').read_bytes(), bytes(binary))
                 self.assertEqual((bundle/'lib/ld-musl-arm.so.1').readlink().as_posix(), 'libc.so')
@@ -135,6 +202,17 @@ class SmartDnsInstallTests(unittest.TestCase):
 
     def test_bad_download_hash_cannot_activate(self):
         self.assertEqual(self.probe('hash')['error'], 'download_hash')
+
+    def test_stage_new_bundle_preserves_installed_engine_and_service_state(self):
+        value = self.probe('stage')
+        self.assertEqual(value['first']['version'], '1.2026.11.20-0147')
+        self.assertEqual(value['first'], value['second'])
+        self.assertEqual(value['calls'], 1)
+
+    def test_corrupted_stage_keeps_previous_engine_and_service_state(self):
+        value = self.probe('stage-hash')
+        self.assertEqual(value['error'], 'download_hash')
+        self.assertEqual(value['calls'], 1)
 
     def test_interruption_after_bundle_publish_can_recover_without_redownloading(self):
         value=self.probe('orphan')

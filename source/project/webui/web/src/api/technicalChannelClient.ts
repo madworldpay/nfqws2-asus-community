@@ -129,7 +129,7 @@ export async function technicalRequest(
 /** Mutation replies can be lost after the router has already opened access. */
 export class TechnicalChannelSession {
   private revision = 0;
-  private readSequence = 0;
+  private reading?: { revision: number; work: Promise<void> };
   private listeners = new Set<() => void>();
   private value = {
     state: {
@@ -160,21 +160,29 @@ export class TechnicalChannelSession {
     this.value = { ...this.value, ...value };
     this.listeners.forEach((listener) => listener());
   }
-  refresh = async () => {
-    if (this.value.busy) return;
-    const revision = this.revision,
-      sequence = ++this.readSequence;
+  refresh = (): Promise<void> => {
+    if (this.value.busy) return Promise.resolve();
+    const revision = this.revision;
+    if (this.reading?.revision === revision) return this.reading.work;
+    const work: Promise<void> = this.readStatus(revision).finally(() => {
+      if (this.reading?.work === work) this.reading = undefined;
+    });
+    this.reading = { revision, work };
+    return work;
+  };
+
+  private async readStatus(revision: number) {
     try {
       const state = await this.request('technicalstatus');
-      if (revision === this.revision && sequence === this.readSequence)
+      if (revision === this.revision)
         this.patch({ state, error: null, unresolved: false });
     } catch (e) {
-      if (revision === this.revision && sequence === this.readSequence)
+      if (revision === this.revision)
         this.patch({
           error: e instanceof ShareError ? e.code : 'connection_failed',
         });
     }
-  };
+  }
   action = async (
     cmd: 'technicalstart' | 'technicalstop',
     invitation?: string,

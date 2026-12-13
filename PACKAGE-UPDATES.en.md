@@ -120,7 +120,9 @@ full automatic package rollback in this section applies to ASUS / Entware.
 
 ## Through the panel
 
-On ASUS and OpenWrt, select **Check for updates** to find the latest compatible release on GitHub. On Keenetic and Netcraze, the panel uses the signed package set staged for the installed version. For Build 112, [update directly to Build 114](#keenetic-112-to-114). For the migration from Build 110, see [the steps below](#keenetic-110-to-111). You can also use [manual installation](#manual-install).
+On ASUS and OpenWrt, select **Check for updates** to find the latest compatible release on GitHub. On Keenetic and Netcraze, the panel uses the signed package set staged for the installed version. For the specific migration from Build 110, see [the steps below](#keenetic-110-to-111). You can also use [manual installation](#manual-install).
+
+Before updating, you can save a copy of your strategy to your computer. Open **Export**, choose **Strategies**, then open **Preview** and save the file. You can import the copy if you need the same strategy later.
 
 **Changes since your version** shows the descriptions of all published
 intermediate builds, including the target build, from oldest to newest.
@@ -162,25 +164,6 @@ Settings identity is recorded before stopping services and refreshed for the fin
 
 A partially replaced package is not started without verification: the log is retained and package recovery is required. For a saved `pending_packages` state, use the supported recovery path rather than editing the OPKG/APK database manually.
 
-<a id="keenetic-112-to-114"></a>
-
-### Update Keenetic and Netcraze from Build 112 to Build 114 in the panel
-
-Download the [Build 114 archive](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build114/nfqws2-keenetic-netcraze-build114-offline.tar.gz) and verify its SHA‑256 against the `SHA256SUMS` file from the same release. [Transfer the archive](#scp) to `/opt/tmp` on the router. Run these commands over Entware SSH as root.
-
-```sh
-(
-  set -e
-  umask 077
-  work=$(mktemp -d /opt/tmp/nfqws-keenetic-114.XXXXXXXX)
-  tar -xzf /opt/tmp/nfqws2-keenetic-netcraze-build114-offline.tar.gz -C "$work"
-  bundle="$work/nfqws2-keenetic-netcraze-build114-offline"
-  PATH=/opt/bin:$PATH sh "$bundle/install.sh" --stage-panel-update "$bundle"
-)
-```
-
-Once the installer confirms the signed packages are ready, select **Update** in the panel. The published Build 112 pair updates in a single installation. Confirm panel version `1.5.2+b114-5` and service version `1.5.2+community112-1`. If the panel is unavailable, [install manually from the same archive](#manual-install).
-
 <a id="keenetic-110-to-111"></a>
 
 ### Update Keenetic and Netcraze from Build 110 to Build 111 in the panel
@@ -212,13 +195,34 @@ This only stages verified input files; complete both Update steps in the panel. 
 
 For a direct manual update, use the [manual installation instructions](#manual-install).
 
+<a id="keenetic-114-to-128"></a>
+
+### Keenetic and Netcraze panel update from Build 114 to Build 128
+
+The router needs the published Build 114 pair with the matching NFQWS2 core for its architecture. Run the command below over Entware SSH to stage the latest release from GitHub and the exact Build 114 pair for rollback. The command stages Build 128 while it is the latest release. Then open the panel and select **Check for updates**.
+
+```sh
+(
+  umask 077
+  nfqws_dir=$(mktemp -d /tmp/nfqws2-stage.XXXXXX) || exit 1
+  trap 'rm -rf "$nfqws_dir"' 0
+  PATH=/opt/bin:$PATH
+  curl -fL --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 60 \
+    https://raw.githubusercontent.com/madworldpay/nfqws2-asus-community/build128/install.sh \
+    -o "$nfqws_dir/install.sh" &&
+    sh "$nfqws_dir/install.sh" --stage-panel-update
+)
+```
+
+To install exactly Build 128 or update when the router cannot reach GitHub, [download one Build 128 archive for your architecture](DOWNLOADS.en.md#keenetic), verify it against `SHA256SUMS`, and extract it on the router. Run `sh ./install.sh --stage-panel-update "$PWD"` inside the extracted folder, then update in the panel.
+
 <a id="manual-install"></a>
 
 If the previous installation was interrupted and its release is unavailable, transfer the verified latest package via SCP or WinSCP and use the manual installation commands below. Install over the existing package to preserve settings.
 
 ## Manually
 
-Use the package manager for ASUS and OpenWrt. On Keenetic and Netcraze, use the universal installer to install the matching signed pair. Open the release page, download the package for your firmware and architecture, and compare its SHA‑256 with the matching line in `SHA256SUMS`. Back up your settings and lists first. Wait for any update or recovery already running in the panel to finish.
+Use the package manager for ASUS and OpenWrt. On Keenetic and Netcraze, use the universal installer or the offline archive for your architecture. Open the release page, download the package for your firmware and architecture, and compare its SHA‑256 with the matching line in `SHA256SUMS`. Back up your settings and lists first. Wait for any update or recovery already running in the panel to finish.
 
 <a id="scp"></a>
 
@@ -276,7 +280,7 @@ After installing the IPK or APK, check the panel version, settings and prior ser
 
 ### Keenetic and Netcraze
 
-For an offline update from the published Build 112 pair (`1.5.2+b112-5` and `1.5.2+community112-1`) to Build 114, download [`nfqws2-keenetic-netcraze-build114-offline.tar.gz`](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build114/nfqws2-keenetic-netcraze-build114-offline.tar.gz). It contains packages for all three Entware architectures and the signed rollback pair. Verify the archive against the release's `SHA256SUMS` and transfer it to the router. Over Entware SSH as root, extract it into a new private directory, enter the `nfqws2-keenetic-netcraze-build114-offline` directory created by the archive, and run:
+For an offline update from Build 114 to Build 128, [download one archive for your Entware architecture](DOWNLOADS.en.md#keenetic). The archive contains the files needed for this router and for a rollback. Verify it against the release's `SHA256SUMS`, transfer it to the router, and extract it into a new private directory over Entware SSH. Enter the extracted folder and run:
 
 ```sh
 sh ./keenetic-offline-install.sh
@@ -284,7 +288,7 @@ sh ./keenetic-offline-install.sh
 
 Use the archive with the previous published pair and working Entware dependencies. Packages are read from the archive and verified before the update starts. The included `README.md` gives the exact starting version.
 
-For a first installation on Entware, download the [current universal installer](https://raw.githubusercontent.com/madworldpay/nfqws2-asus-community/main/install.sh) as `install.sh` and run it over Entware SSH as root. This installer requires Internet access:
+To install or update with Internet access, download the [current universal installer](https://raw.githubusercontent.com/madworldpay/nfqws2-asus-community/main/install.sh) as `install.sh` and run it over Entware SSH as root. This installer requires Internet access:
 
 ```sh
 PATH=/opt/bin:$PATH sh install.sh

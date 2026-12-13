@@ -21,14 +21,14 @@ try{
         if(!$ready)$runtime->inactive('socket_unavailable',time());exit($ready?0:1);
     }
     if($mode==='owned-pids'){
-        if($args!==[])exit(1);foreach($runtime->ownedPids(__FILE__,PHP_BINARY) as $pid)echo $pid,"\n";exit(0);
+        if($args!==[])exit(1);foreach($runtime->ownedPids(__FILE__,PHP_BINARY,true) as $pid)echo $pid,"\n";exit(0);
     }
     if($mode==='prepare'){
         if(count($args)!==6)exit(1);[$core,$observer,$queue,$interface,$ipv6,$generation]=$args;
         foreach([$core,$observer,$queue] as $number)if(!preg_match('/^[1-9][0-9]{0,9}$/D',$number))exit(1);
         if(!in_array($ipv6,['0','1'],true)||!preg_match('/^[A-Za-z0-9_.:-]{1,15}$/D',$interface)||!preg_match('/^[a-f0-9]{64}$/D',$generation))exit(1);
         $status=(string)@file_get_contents('/proc/'.$core.'/status');if(!preg_match('/^Uid:\s+\d+\s+(\d+)/m',$status,$m))exit(1);
-        $facts=['schema_version'=>1,'boot_id'=>trim((string)@file_get_contents('/proc/sys/kernel/random/boot_id')),
+        $facts=$runtime->engineEvidence()+['boot_id'=>trim((string)@file_get_contents('/proc/sys/kernel/random/boot_id')),
             'core_pid'=>(int)$core,'core_start_ticks'=>NfqwsIpHealthRuntime::startTicks((string)@file_get_contents('/proc/'.$core.'/stat')),
             'observer_pid'=>(int)$observer,'observer_start_ticks'=>NfqwsIpHealthRuntime::startTicks((string)@file_get_contents('/proc/'.$observer.'/stat')),
             'queue'=>(int)$queue,'interface'=>$interface,'generation'=>$generation,'ipv6'=>$ipv6==='1','engine_uid'=>(int)$m[1]];

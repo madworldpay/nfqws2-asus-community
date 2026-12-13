@@ -3,6 +3,24 @@ import hashlib,json,os,unittest
 from pathlib import Path
 from test_openwrt_builder import builder
 CACHE=os.environ.get('NFQWS_TEST_SMARTDNS_CACHE')
+
+
+class NativeSmartDnsDependencies(unittest.TestCase):
+    def test_native_48_5_runtime_dependencies_by_abi(self):
+        targets = json.loads((builder.HERE/'release-targets.json').read_text())
+        atomic_arches = {'i386_pentium4', 'mips_24kc', 'mipsel_24kc', 'mipsel_74kc'}
+        for arch in targets['architectures']:
+            with self.subTest(arch=arch):
+                stable = builder.native_metadata('25.12', arch)['dependencies']
+                self.assertIn('zlib', stable)
+                self.assertIn('libopenssl3>=3.3.0', stable)
+                self.assertEqual('libatomic1' in stable, arch in atomic_arches)
+                legacy = builder.native_metadata('24.10', arch)['dependencies']
+                self.assertIn('libopenssl3', legacy)
+                self.assertNotIn('zlib', legacy)
+                self.assertNotIn('libatomic1', legacy)
+
+
 @unittest.skipUnless(CACHE,'Requires verified OpenWrt SmartDNS cache')
 class NativeSmartDnsPayload(unittest.TestCase):
     def test_engine_is_pinned_for_each_series_and_architecture(self):

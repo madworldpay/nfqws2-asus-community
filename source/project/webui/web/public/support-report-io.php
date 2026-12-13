@@ -15,7 +15,7 @@ class AsusReportIO
         'opkg'=>['opt','etc/opkg.conf'], 'modules'=>['proc','modules'],
         'kernel'=>['proc','sys/kernel/osrelease'], 'machine'=>['proc','sys/kernel/arch'],
         'boot'=>['proc','sys/kernel/random/boot_id'], 'uptime'=>['proc','uptime'],
-        'memory'=>['proc','meminfo'], 'queue'=>['proc','net/netfilter/nfnetlink_queue'],
+        'memory'=>['proc','meminfo'], 'loadavg'=>['proc','loadavg'], 'queue'=>['proc','net/netfilter/nfnetlink_queue'],
         'netlink'=>['proc','net/netlink'],
         'tables4'=>['proc','net/ip_tables_names'], 'tables6'=>['proc','net/ip6_tables_names'],
         'conntrack'=>['proc','sys/net/netfilter/nf_conntrack_count'],
@@ -137,7 +137,12 @@ class AsusReportIO
     }
     public function engine(): array
     {
-        $path = $this->safePath($this->roots['opt'], 'usr/bin/nfqws2');
+        try { $expected = $this->enginePath(); }
+        catch (RuntimeException) { return ['state'=>'denied']; }
+        $root = rtrim(realpath($this->roots['opt']) ?: $this->roots['opt'], '/');
+        $prefix = $root.'/';
+        if (!str_starts_with($expected, $prefix)) return ['state'=>'denied'];
+        $path = $this->safePath($this->roots['opt'], substr($expected, strlen($prefix)));
         if (!$path || !is_file($path)) return ['state'=>'missing'];
         $f = @fopen($path, 'rb'); if (!$f) return ['state'=>'denied'];
         $header = fread($f, 20); $ctx = hash_init('sha256'); hash_update($ctx, $header); $size = strlen($header);
@@ -147,7 +152,30 @@ class AsusReportIO
         return ['state'=>'available','executable'=>is_executable($path),'sha256'=>hash_final($ctx),'elf_class'=>str_starts_with($header,"\x7fELF") ? ord($header[4]) : null,
             'elf_machine'=>strlen($header) >= 20 ? (ord($header[5]) === 1 ? unpack('v',substr($header,18,2))[1] : unpack('n',substr($header,18,2))[1]) : null];
     }
-    public function enginePath(): string { return (realpath($this->roots['opt']) ?: $this->roots['opt']) . '/usr/bin/nfqws2'; }
+    private function factoryEnginePath(): string
+    {
+        return rtrim(realpath($this->roots['opt']) ?: $this->roots['opt'], '/').'/usr/bin/nfqws2';
+    }
+
+    public function enginePath(): string
+    {
+        if ($this->roots['opt'] === '/opt' && PHP_INT_SIZE === 8 && php_uname('m') === 'aarch64') {
+            require_once __DIR__.'/platform.php';
+            if (NfqwsPlatform::current() === 'asus-entware') {
+                require_once __DIR__.'/core-runtime.php';
+                $selected = AsusCoreRuntime::binary();
+                if ($selected !== '/opt/usr/bin/nfqws2') return $selected;
+            }
+        }
+        return $this->factoryEnginePath();
+    }
+
+    public function engineMatchesProcess(string $exe): bool
+    {
+        $selected = $this->enginePath();
+        return $exe === $selected ||
+            ($selected === $this->factoryEnginePath() && $exe === $selected.' (deleted)');
+    }
     public function dnsProcesses(bool $withMemory = false): array
     {
         $allowed=['stubby','dnscrypt-proxy','dnscrypt-proxy2','https-dns-proxy','AdGuardHome','smartdns','nextdns','cloudflared'];

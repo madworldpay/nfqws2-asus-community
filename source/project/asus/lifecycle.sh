@@ -3,6 +3,10 @@
 
 asus_running() {
     local pid exe binary
+    if command -v asus_core_has_record >/dev/null 2>&1 && asus_core_has_record; then
+        asus_core_recorded_pid >/dev/null
+        return $?
+    fi
     pid=$(cat "$PIDFILE" 2>/dev/null)
     case "$pid" in ''|*[!0-9]*) return 1;; esac
     [ "$pid" -gt 1 ] || return 1
@@ -20,8 +24,9 @@ asus_lock() {
     # The pinned BusyBox stat supports terse output, but not custom formats.
     [ "$(stat -t "$RUN_DIR" | awk '{print $5}')" = 0 ] || return 1
     chmod 700 "$RUN_DIR" || return 1
-    [ ! -L "$RUN_DIR/control.lock" ] || return 1
-    exec 9>"$RUN_DIR/control.lock" || return 1
+    local lock=${1:-$RUN_DIR/control.lock}
+    [ ! -L "$lock" ] || return 1
+    exec 9>>"$lock" || return 1
     # The picker supervises this same process tree for the entire service
     # action. Let it wait for a concurrent scheduler within that existing
     # budget; ordinary callers retain the nonblocking conflict response.
@@ -169,6 +174,10 @@ asus_check() {
 
 asus_kill() {
     local tries=0 pid
+    if command -v asus_core_has_record >/dev/null 2>&1 && asus_core_has_record; then
+        asus_core_retire
+        return $?
+    fi
     if asus_running; then
         pid=$(cat "$PIDFILE")
         kill -TERM "$pid" || return 1
@@ -211,6 +220,9 @@ asus_start() {
         fi
         echo 'Service NFQWS2 is already running'; return 0
     fi
+    if command -v asus_core_has_record >/dev/null 2>&1 && asus_core_has_record; then
+        asus_core_retire || return 1
+    fi
     asus_check || return 1
     # Runtime settings are an explicit snapshot; saving the form does not
     # silently apply only the firewall half of a new configuration.
@@ -242,6 +254,13 @@ asus_start() {
     fi
     while ! asus_running && [ "$tries" -lt 3 ]; do sleep 1; tries=$((tries + 1)); done
     if ! asus_running; then asus_error 'Daemon failed to start'; asus_failed_start; return 1; fi
+    if command -v asus_core_component_path >/dev/null 2>&1 && asus_core_component_path "$NFQWS_BIN"; then
+        if ! asus_core_remember; then
+            asus_error 'Could not record the selected core process'
+            asus_failed_start
+            return 1
+        fi
+    fi
     if ! asus_firewall_apply; then asus_error 'Firewall setup failed'; asus_failed_start; return 1; fi
     if command -v asus_ip_health_start >/dev/null 2>&1; then asus_ip_health_start || :; fi
     if [ "${ASUS_RECONCILING:-0}" != 1 ]; then rm -f "$RUN_DIR/watchdog-state"; fi

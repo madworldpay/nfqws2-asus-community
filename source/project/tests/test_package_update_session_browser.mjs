@@ -86,6 +86,9 @@ try {
       const errors=[];page.on('pageerror',e=>errors.push(e.message));
       await page.route('https://api.github.com/**',r=>r.fulfill({status:200,contentType:'application/json',body:'[]'}));
       try{
+        if(f.updateReceipt)await page.addInitScript(receipt=>{
+          sessionStorage.setItem('nfqws-update-result-v1',JSON.stringify({...receipt,expires:Date.now()+60_000}));
+        },f.updateReceipt);
         await page.clock.install();await page.goto(`http://127.0.0.1:${server.address().port}/?${lang}`);
         await page.locator('.MuiChip-root').waitFor();await settle(page);
         await test(page,f);assert.deepEqual(errors,[]);console.log(`PASS ${id}`);
@@ -94,6 +97,25 @@ try {
     };
     const open=p=>p.locator('.MuiChip-root').click();
     const login=async p=>{const dialog=p.getByRole('dialog').filter({has:p.getByLabel(locale.auth.password,{exact:true})});await dialog.waitFor();await dialog.getByLabel(locale.auth.username,{exact:true}).fill('fixture');await dialog.getByLabel(locale.auth.password,{exact:true}).fill('fixture-secret');await dialog.getByRole('button',{name:locale.auth.login,exact:true}).click();};
+    const finished={...prepared,state:'succeeded',phase:'finished',installed_version:target,settings_verified:true,smartdns_resume:'pending'};
+    const updateReceipt={id:finished.id,revision:finished.revision,version:target,username:'fixture'};
+    await run('reload-receipt-feed-busy',{
+      version:target,updateReceipt,overview:{check:{...current,state:'failed',code:'busy',installed_version:null},operation:finished},
+    },async(p,f)=>{
+      const dialog=p.getByRole('dialog',{name:pack.title,exact:true});
+      await dialog.getByText(pack.smartdns_pending,{exact:true}).waitFor();
+      f.overview={...f.overview,operation:{...finished,smartdns_resume:'failed'}};
+      await p.evaluate(()=>window.fixture.overview());
+      await dialog.getByText(pack.smartdns_failed,{exact:true}).waitFor();
+      assert.equal(count(f,'packageupdateprepare')+count(f,'packageupdateapply'),0);
+    });
+    await run('reload-receipt-conflicting-installed-version',{
+      version:target,updateReceipt,overview:{check:current,operation:finished},
+    },async(p,f)=>{
+      await settle(p);assert.ok(count(f,'packageupdatestatus')>=1);
+      assert.equal(await p.getByRole('dialog',{name:pack.title,exact:true}).count(),0);
+      assert.equal(await p.evaluate(()=>sessionStorage.getItem('nfqws-update-result-v1')),null);
+    });
     await run('manual-check-refreshes-installed-version',{},async(p,f)=>{
       f.version=target;f.overview={check:{...current,installed_version:target},operation:null};
       await open(p);await p.getByRole('button',{name:pack.check,exact:true}).click();

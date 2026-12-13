@@ -91,6 +91,25 @@ class SmartDnsStoreTests(unittest.TestCase):
             backups=list(root.glob('backup-*.json'));self.assertEqual(len(backups),4)
             self.assertEqual(sorted(json.loads(f.read_text())['marker'] for f in backups),[0,3,4,5])
 
+    def test_upgrade_permission_repairs_keep_user_backups_out_of_rotation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)/'state'
+            self.call(root, [['backup', {'original':i}] for i in range(3)])
+            original = {p.name:p.read_bytes() for p in root.glob('backup-*.json')}
+            journal = (root/'state.json').read_bytes()
+            repairs = [['backupUpgradePermissions', {
+                '/test.conf':{'value':'change '+str(i),'fingerprint':{'file':{'mode':0o666}}}
+            }] for i in range(4)]
+            self.assertEqual(self.call(root, repairs), [{'value':None}]*4)
+            self.assertEqual({p.name:p.read_bytes() for p in root.glob('backup-*.json')}, original)
+            self.assertEqual((root/'state.json').read_bytes(), journal)
+            history = root/'upgrade-permission-backups.json'
+            self.assertEqual(history.stat().st_mode&0o777, 0o600)
+            self.assertEqual(
+                [record['files']['/test.conf']['base64'] for record in json.loads(history.read_bytes())],
+                ['Y2hhbmdlIDM=', 'Y2hhbmdlIDI=', 'Y2hhbmdlIDE='],
+            )
+
     def test_symlink_hardlink_and_wrong_mode_are_denied(self):
         for mode in ['symlink','hardlink','mode']:
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as d:

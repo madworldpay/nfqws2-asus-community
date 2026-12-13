@@ -67,7 +67,8 @@ final class AsusDpiSiteCheck
     private function network(?string $ip,float $deadline):array
     {
         $out=[];$busybox=NfqwsPlatform::busybox();
-        $commands=['ping'=>[$busybox,'ping','-n','-c','3','-W','1','-i','0.2',$ip],
+        // The default interval also works with BusyBox builds that require whole seconds.
+        $commands=['ping'=>[$busybox,'ping','-n','-c','3','-W','1',$ip],
             'route'=>[$busybox,'ip','-4','route','get',$ip],
             'trace'=>[$busybox,'traceroute','-n','-m','12','-q','1','-w','1',$ip]];
         foreach($commands as $kind=>$argv){

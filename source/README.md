@@ -1,18 +1,14 @@
-# Build 114 source distribution
+# Build 128 source distribution
 
-This tree contains the Build 114 community project, installer, upstream source archives, build recipes and license notices for ASUS/Entware, native OpenWrt, Keenetic and Netcraze. Current user instructions are in the root of the exact [build114 tag](https://github.com/madworldpay/nfqws2-asus-community/tree/build114).
+This distribution includes the community project, universal installer, upstream source archives, build recipes and license notices for ASUS/Entware, native OpenWrt, Keenetic and Netcraze. See the [localized installation guide](documentation/INSTALL.md) and [release notes](documentation/release-notes.md) for this candidate.
 
-- `project/`: community code, static resources, tests, exact input manifests and licenses; no local caches or installed dependencies.
-- `installer/`: the Build 114 universal installer, Keenetic staging action and offline installer.
-- `sources/`: upstream source distributions and the exact verified engine input archive. Historical sources are retained for legacy targets and attribution; current engine selection is `project/core/engine-release.json`.
-- `recipes/`: engine/module/DPI recipes and the Build 111 Entware source/config snapshot.
-- `metadata/`: provenance and file hashes. `engine-provenance-provider133-historical.json` records historical provider binaries, not the current engine.
-- `documentation/`: localized release documentation snapshot.
+- `project/` contains the build source, tests, static resources, exact input manifests and licenses.
+- `installer/` contains the universal installer and the Keenetic staging and offline installation tools.
+- `sources/` contains upstream source archives and verified engine inputs. Historical sources are retained for attribution and legacy targets.
+- `recipes/` contains build recipes and historical vendor source and configuration snapshots. `metadata/build128-source.json` identifies the current inputs and frontend outputs.
 
-Run `sha256sum -c SHA256SUMS` from this directory. The deterministic release source archive preserves modes and contents, normalizes ownership and timestamps, sorts members and omits the gzip filename/time header. It excludes Git state, node_modules, caches, private signing keys, router configuration and operational receipts.
+Run `sha256sum -c SHA256SUMS` from this directory. The archive uses deterministic file order, permissions, ownership and timestamps. Seven engine targets remain pinned by `project/core/engine-release.json`. The separate [Keenetic build instructions](BUILD-KEENETIC.md) describe the v1.5.3 provider inputs and signed offline pair format.
 
-For Keenetic builds see [BUILD-KEENETIC.md](BUILD-KEENETIC.md). For Entware dependencies see [recipes/entware-build111/README.md](recipes/entware-build111/README.md). Each component retains its license; the project MIT license does not replace third-party terms.
+Package assembly consumes six hash-pinned prebuilt ASUS helper inputs identified in `metadata/build128-source.json` and `project/asus/release-features.json`. Corresponding native helper sources were unavailable in this source snapshot. The assembly instructions therefore cover package reproduction from the supplied inputs.
 
-For the legacy kernel module, join `sources/linux-merlin-26e1f3f1-kernel-sdk.tar.gz.part-*` in filename order before running the recipe in `recipes/legacy-module/`. The expected complete archive hash is in `metadata/kernel-archive-parts.json`.
-
-The embedded `project/UPSTREAM.md` and `project/THIRD-PARTY-NOTICES.txt` are kept byte-identical to the package build inputs for reproduction. Build 114 uses the pinned Build 112 dependencies listed in `metadata/build112-selection.json`. Build 114 source provenance and frontend output hashes are recorded in `metadata/build114-source.json`, the current root UPSTREAM documents and the documentation snapshot; historical statements inside retained build inputs do not override these manifests.
+Join `sources/linux-merlin-26e1f3f1-kernel-sdk.tar.gz.part-*` in filename order before running the [legacy kernel module recipe](recipes/legacy-module/README.md). The complete archive hash is in `metadata/kernel-archive-parts.json`.

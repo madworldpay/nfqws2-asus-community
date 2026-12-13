@@ -54,6 +54,7 @@ final class AsusSmartDnsNativeBackend implements NfqwsSmartDnsBackend
     private const FIELDS=['schema','request_id','boot_id','phase','deadline','guard_pid','guard_ticks','runtime_pid','runtime_ticks','runtime_exe','hook_created','profile_hash'];
     private const LIVE_FIELDS=['runtime_port','runtime_request_id','runtime_pointer'];
     private const RECOVERY_FILE_LIMIT=262144;
+    private const LIVE_GUARD_START_SECONDS=20;
     private const RECOVERY_HELPER_LIMITS=['dns-probe'=>131072,'stat-proof'=>131072,'live-process-owner'=>1048576];
     private const CODE=['native-state.sh','native-common.sh','primary-dns.sh','recovery.sh','lifecycle.sh','forwarding.awk','hook-edit.awk'];
     private const LIVE_CODE=[
@@ -256,14 +257,7 @@ final class AsusSmartDnsNativeBackend implements NfqwsSmartDnsBackend
         $root=$this->paths['native'];$prior=$this->state();
         if ($prior!==null && ($prior['phase']!=='rolled_back' || $this->liveBusy())) throw new RuntimeException('busy');
         if ($prior!==null) {
-            // A completed restore can precede the old guardian's final tick.
-            // Do not replace its state/scripts while it still owns that state.
-            $end=self::clock()+3;
-            while ($this->identity($prior,'guard')!==null) {
-                if (self::clock()>=$end) throw new RuntimeException('busy');
-                usleep(20000);
-            }
-            if ($this->identity($prior,'runtime')!==null) throw new RuntimeException('invalid_state');
+            $this->awaitStockRelease($prior['request_id']);
         }
         $live=isset($this->deps['live_bootstrap']) && ($this->deps['live_bootstrap'])()===true;
         $files=$this->files($live);
@@ -279,7 +273,7 @@ final class AsusSmartDnsNativeBackend implements NfqwsSmartDnsBackend
         if (!is_numeric($space) || $space<array_sum(array_map('strlen',$files))+262144) throw new RuntimeException('insufficient_space');
         // The caller explicitly requested Connect. Test the original DNS
         // before creating any recovery state, launching an engine or hook.
-        $baselineReady=isset($this->deps['baseline_dns'])?($this->deps['baseline_dns'])()===true:$this->stockAnswer('udp');
+        $baselineReady=isset($this->deps['baseline_dns'])?($this->deps['baseline_dns'])()===true:$this->loopbackAnswer(53,'udp');
         if (!$baselineReady) throw new RuntimeException('native_fallback_unavailable');
         if (isset($this->deps['primary_dns'])) $primaryReady=($this->deps['primary_dns'])()===true;
         else {
@@ -338,9 +332,9 @@ final class AsusSmartDnsNativeBackend implements NfqwsSmartDnsBackend
             return $this->identity($state,'runtime');
         }]))->collect();
     }
-    private function stockAnswer(string $transport): bool
+    private function loopbackAnswer(int $port,string $transport): bool
     {
-        $reply=$this->run([$this->paths['library'].'/dns-probe','127.0.0.1','53','example.com','A',$transport,'2500'],3);
+        $reply=$this->run([$this->paths['library'].'/dns-probe','127.0.0.1',(string)$port,'example.com','A',$transport,'2500'],3);
         try {$dns=json_decode($reply['out'],true,12,JSON_THROW_ON_ERROR);}catch (Throwable $e) {return false;}
         $answers=$dns['answers']??null;
         if ($reply['exit']!==0 || ($dns['ok']??null)!==true || ($dns['rcode']??null)!==0 ||
@@ -432,6 +426,19 @@ final class AsusSmartDnsNativeBackend implements NfqwsSmartDnsBackend
         return is_array($held) && $named['dev']===$held['dev'] && $named['ino']===$held['ino'];
     }
 
+    /** A restored route can precede the exact guardian's final tick. */
+    public function awaitStockRelease(string $request): void
+    {
+        $state=$this->state();
+        if (($state['phase']??null)!=='rolled_back' || $state['request_id']!==$request) throw new RuntimeException('stale_state');
+        $end=self::clock()+3;
+        while ($this->identity($state,'guard')!==null) {
+            if (self::clock()>=$end) throw new RuntimeException('busy');
+            usleep(20000);
+        }
+        if ($this->state()!==$state || $this->identity($state,'runtime')!==null) throw new RuntimeException('stale_state');
+    }
+
     /** Read-only fallback proof before retrying a rejected boot preview. */
     public function resumeStockHealthy(string $baselineHash): bool
     {
@@ -444,7 +451,7 @@ final class AsusSmartDnsNativeBackend implements NfqwsSmartDnsBackend
             if ($baseline['hash']!==$baselineHash || $baseline['conflicts'] || ($baseline['includes_need_repair']??false) ||
                 str_contains($baseline['snapshot']['hook']['value'],'NFQWS2 SMARTDNS MANAGED')) return false;
             $tools=$this->packagedTools();$probe=$this->verifiedProbe($tools);
-            return $this->stockAnswer('udp') && $this->stockAnswer('tcp') && $this->verifiedProbe($tools)===$probe &&
+            return $this->loopbackAnswer(53,'udp') && $this->loopbackAnswer(53,'tcp') && $this->verifiedProbe($tools)===$probe &&
                 $this->primaryIdentity()===$primary && $this->baseline()===$baseline && $this->state()===$state && !$this->liveBusy();
         } catch (Throwable $e) {return false;}
     }
@@ -493,7 +500,7 @@ final class AsusSmartDnsNativeBackend implements NfqwsSmartDnsBackend
         };
         $backup=function(array $files)use($verify):void{
             $verify();
-            $this->store->backupPermissions($files);
+            $this->store->backupUpgradePermissions($files);
             $verify();
         };
         AsusSmartDnsConfig::repair($config,$backup,$this->owner);
@@ -526,14 +533,72 @@ final class AsusSmartDnsNativeBackend implements NfqwsSmartDnsBackend
     {
         $s=$this->state();
         if ($s===null || !in_array($s['phase'],['awaiting_confirmation','confirmed'],true) || !is_executable($s['runtime_exe'])) return false;
-        $runtime=$this->identity($s,'runtime');$guard=$this->identity($s,'guard');
+        $runtime=$this->identity($s,'runtime');
         $port=(int)($s['runtime_port']??6054);
-        if ($runtime===null || $guard===null || !AsusSmartDnsCandidate::ownsPorts($runtime['pid'],$port)) return false;
-        $cmd=explode("\0",rtrim((string)@file_get_contents('/proc/'.$guard['pid'].'/cmdline'),"\0"));
-        return $cmd===['/bin/sh',$this->paths['native'].'/recovery.sh','guard',$s['request_id']];
+        return $runtime!==null && $this->guardianIdentity($s)!==null && AsusSmartDnsCandidate::ownsPorts($runtime['pid'],$port);
     }
+    private function guardianIdentity(array $state): ?array
+    {
+        $guard=$this->identity($state,'guard');
+        if ($guard===null) return null;
+        $cmd=explode("\0",rtrim((string)@file_get_contents('/proc/'.$guard['pid'].'/cmdline'),"\0"));
+        return $cmd===['/bin/sh',$this->paths['native'].'/recovery.sh','guard',$state['request_id']]?$guard:null;
+    }
+    /** Require the same confirmed runtime, executable and DNS route before and after real probes. */
+    public function engineResponseHealthy(string $engine,string $profileHash,string $requestId): bool
+    {
+        try {
+            $installed=$this->installer->installedArtifact();
+            $state=$this->state();
+            if ($installed===null || !hash_equals($installed['sha256'],$engine) || $state===null ||
+                $state['phase']!=='confirmed' || $state['profile_hash']!==$profileHash || $state['request_id']!==$requestId ||
+                $state['runtime_exe']!==$this->installer->binaryDirectory().'/smartdns' || !$this->healthy() ||
+                $this->liveBusy() || $this->forwarding()!=='managed') return false;
+            $runtime=$this->identity($state,'runtime');
+            if ($runtime===null || $runtime['exe']!==$state['runtime_exe']) return false;
+            $exe='/proc/'.$runtime['pid'].'/exe';
+            $binary=$installed['files']['smartdns'];
+            $stat=@stat($exe);
+            if (!$stat || $stat['size']!==$binary['size'] || @hash_file('sha256',$exe)!==$binary['sha256']) return false;
+            $primary=$this->primaryIdentity();
+            $probe=$this->verifiedProbe($this->packagedTools());
+            $port=(int)($state['runtime_port']??6054);
+            foreach ([$port,53] as $listener) {
+                foreach (['udp','tcp'] as $transport) {
+                    if (!$this->loopbackAnswer($listener,$transport)) return false;
+                }
+            }
+            clearstatcache(true,$exe);$after=@stat($exe);
+            $keys=array_flip(['dev','ino','mode','nlink','uid','gid','size','mtime','ctime']);
+            if (!$after || array_intersect_key($after,$keys)!==array_intersect_key($stat,$keys)) return false;
+            return $this->state()===$state && $this->identity($state,'runtime')===$runtime &&
+                $this->primaryIdentity()===$primary && $this->forwarding()==='managed' &&
+                $this->verifiedProbe($this->packagedTools())===$probe &&
+                @hash_file('sha256',$exe)===$binary['sha256'] && !$this->liveBusy();
+        } catch (Throwable $e) {return false;}
+    }
+
+    public function syncConfirmedEngineState(string $request,string $profileHash): void
+    {
+        $state=$this->state();
+        if (($state['phase']??null)!=='confirmed' || $state['request_id']!==$request || $state['profile_hash']!==$profileHash ||
+            !$this->healthy() || $this->forwarding()!=='managed' || !function_exists('fsync')) throw new RuntimeException('stale_state');
+        $root=$this->paths['native'];
+        foreach ([$root.'/state',$root] as $path) {
+            $this->safePath($path);$named=@lstat($path);$file=@fopen($path,'rbe');
+            if (!$named || !$file) throw new RuntimeException('storage_unavailable');
+            try {
+                $held=fstat($file);
+                if (!$held || $held['dev']!==$named['dev'] || $held['ino']!==$named['ino'] || !@fsync($file)) {
+                    throw new RuntimeException('storage_unavailable');
+                }
+            } finally {fclose($file);}
+        }
+        if ($this->state()!==$state || !$this->healthy() || $this->forwarding()!=='managed') throw new RuntimeException('stale_state');
+    }
+
     /** Block another mutation until the native guardian has finished its handoff. */
-    public function liveBusy(): bool
+    public function liveBusy(?string $restoreRequestId=null): bool
     {
         $root=$this->paths['native'];
         $this->safePath($root);
@@ -541,9 +606,98 @@ final class AsusSmartDnsNativeBackend implements NfqwsSmartDnsBackend
         $this->directory($root);
         foreach (['live-request','live-request.claimed','live-context','live-handoff','live-result','live-ack','live-cleanup','live-restore'] as $name) {
             clearstatcache(true,$root.'/'.$name);
-            if (@lstat($root.'/'.$name)!==false) return true;
+            if (@lstat($root.'/'.$name)===false) continue;
+            if ($restoreRequestId===null) return true;
+            try {
+                $state=$this->state();
+                if (($state['schema']??null)!=='2' || $state['request_id']!==$restoreRequestId ||
+                    $state['boot_id']!==AsusUpdateStore::boot()) return true;
+                if ($this->guardianIdentity($state)===null)
+                    return !$this->orphanStockMatchesJournal($state) ||
+                        !$this->orphanStockCommand($state,'orphan-check') || $this->state()!==$state;
+                // With a live guardian, allow only its exact failed restore.
+                return $name!=='live-restore' || $state['phase']!=='conflict' ||
+                    $this->restoreStamp($state)===null || $this->state()!==$state;
+            } catch (RuntimeException $error) {
+                return true;
+            }
         }
         return false;
+    }
+
+    private function orphanStockMatchesJournal(array $state): bool
+    {
+        if (!in_array($state['phase'],['confirmed','rolling_back','conflict'],true)) return false;
+        $job=$this->store->transaction();
+        return ($job['request_id']??null)===$state['request_id'] &&
+            ($job['boot']??null)===$state['boot_id'] && $job['profile_hash']===$state['profile_hash'];
+    }
+
+    private function orphanStockCommand(array $state,string $command): bool
+    {
+        // Use the packaged command with the existing protected JFFS data and
+        // primitives. An interrupted runtime can still have an older JFFS dispatcher.
+        $script=$this->paths['library'].'/recovery.sh';
+        $this->regular($script,self::RECOVERY_FILE_LIMIT);
+        return $this->run(['/bin/sh',$script,$command,$state['request_id'],$state['boot_id'],$state['profile_hash']],
+            $command==='orphan-check'?3:35)['exit']===0;
+    }
+
+    public function needsRestoreBeforeNewConfiguration(string $requestId): bool
+    {
+        $state=$this->state();
+        if (($state['phase']??null)!=='conflict' || $this->liveBusy($state['request_id'])) return false;
+        $job=$this->store->transaction();
+        return ($job['request_id']??null)===$state['request_id'] && $job['boot']===$state['boot_id'] &&
+            $job['profile_hash']===$state['profile_hash'] &&
+            in_array($job['state'],['applying','awaiting_confirmation','confirmed','rolling_back','conflict'],true) &&
+            $this->store->receipt($requestId)===null && $this->state()===$state;
+    }
+
+    /** Package operations can recover only their exact owned DNS request. */
+    public function packageRecoveryMode(array $job): ?string
+    {
+        $state=$this->ownedPackageState($job);
+        if ($state===null) return null;
+        $live=$this->store->liveOperation();
+        if (in_array($live['state']??null,['validating','applying','conflict'],true)) return null;
+        if ($state['boot_id']!==AsusUpdateStore::boot()) {
+            return $state['schema']==='2' && in_array($state['phase'],['confirmed','conflict'],true)
+                && $this->ownedPackageState($job)===$state?'previous_boot':null;
+        }
+        if ($state['phase']==='rolled_back') return 'restored';
+
+        // A dead runtime can put the web journal into conflict before its
+        // native guardian starts or finishes restoring the firmware resolver.
+        if ($state['phase']==='rolling_back' ||
+            ($state['phase']==='confirmed' && $this->identity($state,'runtime')===null)) {
+            if ($this->guardianIdentity($state)!==null) return 'observe';
+        }
+        if (!in_array($state['phase'],['confirmed','conflict'],true)) return null;
+        $busy=$this->liveBusy($state['request_id']);
+        $current=$this->ownedPackageState($job);
+        if ($current===null) return null;
+        if ($current!==$state) return 'observe';
+        return $busy?null:'current_boot';
+    }
+
+    private function ownedPackageState(array $job): ?array
+    {
+        $state=$this->state();
+        return $state!==null && $job['request_id']===$state['request_id'] && $job['boot']===$state['boot_id'] &&
+            $job['profile_hash']===$state['profile_hash'] && $this->store->transaction()===$job?$state:null;
+    }
+
+    /** A terminal journal entry alone cannot authorize package removal. */
+    public function verifyPackageStock(array $job): void
+    {
+        $state=$this->ownedPackageState($job);
+        if (($state['phase']??null)!=='rolled_back' || $state['boot_id']!==AsusUpdateStore::boot())
+            throw new RuntimeException('stale_state');
+        $this->awaitStockRelease($state['request_id']);
+        $baseline=$this->baseline();
+        if (!$this->resumeStockHealthy($baseline['hash']) || $this->ownedPackageState($job)!==$state)
+            throw new RuntimeException('dns_restore_failed');
     }
 
     /** Restore verified firmware DNS before interpreting a previous live edit. */
@@ -620,9 +774,9 @@ final class AsusSmartDnsNativeBackend implements NfqwsSmartDnsBackend
         if ($s===null || $s['request_id']!==($job['request_id']??null) || $s['profile_hash']!==($job['profile_hash']??null)) throw new RuntimeException('invalid_state');
         return $s;
     }
-    private function run(array $arguments,float $seconds=35): array
+    private function run(array $arguments,float $seconds=35,array $environment=[]): array
     {
-        $p=@proc_open($arguments,[0=>['file','/dev/null','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,'/',['PATH'=>'/usr/bin:/bin','LANG'=>'C']);
+        $p=@proc_open($arguments,[0=>['file','/dev/null','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,'/',['PATH'=>'/usr/bin:/bin','LANG'=>'C']+$environment);
         if (!is_resource($p)) throw new RuntimeException('guard_unavailable');
         foreach ($pipes as $pipe) stream_set_blocking($pipe,false);
         $end=self::clock()+$seconds;$out='';$err='';$done=false;$exit=null;
@@ -645,13 +799,17 @@ final class AsusSmartDnsNativeBackend implements NfqwsSmartDnsBackend
         }
     }
     private static function clock(): float { $time=hrtime();return $time[0]+$time[1]/1e9; }
-    private function control(string $operation,array $job): array
+    private function control(string $operation,array $job,?float $restoreUntil=null): array
     {
         if (!in_array($operation,['forward','confirm','rollback','dns'],true)) throw new RuntimeException('invalid_request');
         $this->checkedJob($job);
         $end=self::clock()+($operation==='rollback'?15:2);
+        $command=['/bin/sh',$this->paths['native'].'/recovery.sh',$operation,$job['request_id']];
+        $environment=$restoreUntil===null?[]:['NFQWS_SMARTDNS_RESTORE_UNTIL'=>sprintf('%.3F',$restoreUntil)];
         do {
-            $r=$this->run(['/bin/sh',$this->paths['native'].'/recovery.sh',$operation,$job['request_id']]);
+            $seconds=$restoreUntil===null?35:$restoreUntil-AsusUpdateStore::uptime();
+            if ($seconds<=0) throw new RuntimeException('timed_out');
+            $r=$this->run($command,$seconds,$environment);
             // Exit3 means the native state lock was not acquired; no state,
             // hook or service action has run. Never replay another exit code.
             if ($r['exit']!==3 || self::clock()>=$end) return $r;
@@ -682,27 +840,36 @@ final class AsusSmartDnsNativeBackend implements NfqwsSmartDnsBackend
                 $r=$this->run([AsusDpiRuntime::BUSYBOX,'start-stop-daemon','-S','-b','-p',$run.'/guardian-launch.pid','-x','/bin/sh','--',$this->paths['native'].'/recovery.sh','guard',$job['request_id']],3);
                 if ($r['exit']!==0) throw new RuntimeException('guard_unavailable');
             }
-            $end=self::clock()+8;
-            do {
-                $state=$this->checkedJob($job);$guard=$this->identity($state,'guard');$runtime=$this->identity($state,'runtime');
-                if ($guard!==null && $runtime!==null && $runtime['exe']===$bundle.'/smartdns') {
-                    $ready=$this->paths['native'].'/ready';
-                    if (is_file($ready)) {
-                        $this->regular($ready,512,true,atomic:true);$proof=explode(' ',trim(file_get_contents($ready)));
-                        $cmd=explode("\0",rtrim((string)@file_get_contents('/proc/'.$guard['pid'].'/cmdline'),"\0"));
-                        if ($proof===[$job['request_id'],(string)$guard['pid'],$guard['starttime'],$guard['boot_id']] && $cmd===['/bin/sh',$this->paths['native'].'/recovery.sh','guard',$job['request_id']] && AsusSmartDnsCandidate::ownsPorts($runtime['pid'],$port))
-                            return ['guard_identity'=>$guard,'identity'=>$runtime];
-                    }
-                }
-                if (in_array($state['phase'],['conflict','rolled_back'],true)) throw new RuntimeException('guard_unavailable');
-                usleep(20000);
-            } while (self::clock()<$end);
-            throw new RuntimeException('guard_unavailable');
+            // The live owner handshake can already use three seconds and the
+            // runtime five polls before the guardian publishes its proof.
+            // Leave room for protected filesystem operations on this backend.
+            $seconds=$state['schema']==='2' && PHP_INT_SIZE===8 && php_uname('m')==='aarch64'
+                && NfqwsPlatform::current()==='asus-entware'?self::LIVE_GUARD_START_SECONDS:8;
+            return $this->waitForGuardian($job,$bundle.'/smartdns',$port,$seconds);
         } catch (Throwable $error) {
             try {$cleanup=$this->control('rollback',$job);if ($cleanup['exit']!==0 || $this->checkedJob($job)['phase']!=='rolled_back') throw new RuntimeException('guard_unavailable');}
             catch (Throwable $cleanupError) {throw new AsusSmartDnsUnresolvedGuard('guard_unavailable');}
             throw $error;
         }
+    }
+    private function waitForGuardian(array $job,string $executable,int $port,float $seconds): array
+    {
+        $end=self::clock()+$seconds;
+        do {
+            $state=$this->checkedJob($job);$guard=$this->guardianIdentity($state);$runtime=$this->identity($state,'runtime');
+            if ($state['phase']!=='prepared') break;
+            if ($guard!==null && $runtime!==null && $runtime['exe']===$executable) {
+                $ready=$this->paths['native'].'/ready';
+                if (is_file($ready)) {
+                    $this->regular($ready,512,true,atomic:true);$proof=explode(' ',trim(file_get_contents($ready)));
+                    if ($proof===[$job['request_id'],(string)$guard['pid'],$guard['starttime'],$guard['boot_id']]
+                        && AsusSmartDnsCandidate::ownsPorts($runtime['pid'],$port) && self::clock()<$end)
+                        return ['guard_identity'=>$guard,'identity'=>$runtime];
+                }
+            }
+            usleep(20000);
+        } while (self::clock()<$end);
+        throw new RuntimeException('guard_unavailable');
     }
     public function forward(array $job): array
     {
@@ -737,26 +904,98 @@ final class AsusSmartDnsNativeBackend implements NfqwsSmartDnsBackend
             return $raw==='' || str_ends_with($raw,"\n")?['raw'=>$raw,'identity'=>[$after['dev'],$after['ino']]]:null;
         } catch (Throwable $e) {return null;}
     }
-    /** Only a fresh append from this restore, never historical shutdown state.
-     * Rotation, truncation or an unreadable log cannot authorize a boot retry. */
-    public function restoreFailure(): ?string { return $this->restoreFailure; }
-    public function restore(array $job,array $snapshot): bool
+    /** A fresh append can identify this attempt even if its marker is gone. */
+    private function freshRecoveryCode(?array $before,string $request): ?string
     {
-        $this->restoreFailure=null;$before=$this->recoveryLog();
-        $ok=$this->control('rollback',$job)['exit']===0 && $this->checkedJob($job)['phase']==='rolled_back';
-        if (!$ok && $before!==null) {
-            $after=$this->recoveryLog();$size=strlen($before['raw']);
-            if ($after!==null && ($before['identity']===null || $before['identity']===$after['identity'])
-                && strlen($after['raw'])>$size && hash_equals(hash('sha256',$before['raw']),hash('sha256',substr($after['raw'],0,$size)))) {
-                $fresh=null;
-                foreach (explode("\n",substr($after['raw'],$size)) as $line) {
-                    if ($line==='') continue;
-                    if (!preg_match('/^[0-9]+\.[0-9]{3} ([a-f0-9]{32}) ([a-z_]{1,64})$/D',$line,$m) || $m[1]!==$job['request_id']) {$fresh=null;break;}
-                    $fresh=$m[2];
-                }
-                if ($fresh==='dns_restart_failed') $this->restoreFailure=$fresh;
-            }
+        if ($before===null) return null;
+        $after=$this->recoveryLog();$size=strlen($before['raw']);
+        if ($after===null || ($before['identity']!==null && $before['identity']!==$after['identity'])
+            || strlen($after['raw'])<=$size || !str_starts_with($after['raw'],$before['raw'])) return null;
+        $fresh=null;
+        foreach (explode("\n",substr($after['raw'],$size)) as $line) {
+            if ($line==='') continue;
+            if (!preg_match('/^[0-9]+\.[0-9]{3} ([a-f0-9]{32}) ([a-z_]{1,64})$/D',$line,$m) || $m[1]!==$request) return null;
+            $fresh=$m[2];
         }
+        return $fresh;
+    }
+    private function restoreStamp(array $state): ?array
+    {
+        $path=$this->paths['native'].'/live-restore';
+        clearstatcache(true,$path);
+        if (@lstat($path)===false) return null;
+        try {
+            $before=$this->regular($path,256,true);
+            $raw=$this->readExact($path,256);
+            $after=$this->regular($path,256,true);
+        } catch (RuntimeException $error) {
+            // The guardian may remove its own marker after publishing completion.
+            clearstatcache(true,$path);
+            if (@lstat($path)===false) return null;
+            throw $error;
+        }
+        $fields=array_flip(['dev','ino','mode','uid','gid','size','mtime','ctime','nlink']);
+        $stamp=array_intersect_key($after,$fields);
+        if ($stamp!==array_intersect_key($before,$fields) || $raw!=="1\t{$state['request_id']}\t{$state['boot_id']}\n")
+            throw new RuntimeException('invalid_state');
+        return $stamp;
+    }
+    /** An old on-device guardian may outlive its short shell waiter. From
+     * that point observe the one published request without issuing rollback again. */
+    private function waitForUpdateRestore(array $before,?array $log,float $until,int $exit,array $guard): bool
+    {
+        if (!in_array($exit,[0,1],true)) return false;
+        $seen=null;
+        while (AsusUpdateStore::uptime()<$until) {
+            $stamp=$this->restoreStamp($before);
+            $state=$this->checkedJob($before);
+            $phase=$state['phase'];
+            if ($state!==array_replace($before,['phase'=>$phase]) || AsusUpdateStore::boot()!==$before['boot_id'])
+                return false;
+            if ($phase==='conflict') return false;
+            if ($stamp!==null) {
+                if ($seen!==null && $stamp!==$seen) return false;
+                $seen=$stamp;
+            }
+            if ($phase==='rolled_back' && $stamp===null) {
+                return ($exit===0 || $seen!==null || $this->freshRecoveryCode($log,$before['request_id'])==='rolled_back')
+                    && $this->identity($state,'runtime')===null && !$this->liveBusy()
+                    && $this->checkedJob($before)===$state && AsusUpdateStore::uptime()<$until;
+            }
+            if (!in_array($phase,['confirmed','rolling_back','rolled_back'],true) || $stamp===null) return false;
+            if ($phase!=='rolled_back' && $this->guardianIdentity($state)!==$guard) {
+                // A finished guardian may exit between the journal and /proc reads.
+                if ($this->checkedJob($before)['phase']!=='rolled_back') return false;
+                continue;
+            }
+            usleep(100000);
+        }
+        return false;
+    }
+    /** Only a fresh append from this restore can authorize a boot retry. */
+    public function restoreFailure(): ?string { return $this->restoreFailure; }
+    public function restore(array $job,array $snapshot,?float $applyDeadline=null): bool
+    {
+        $this->restoreFailure=null;$log=$this->recoveryLog();
+        $before=$this->checkedJob($job);
+        if ($applyDeadline===null && $before['schema']==='2' && $before['boot_id']===AsusUpdateStore::boot() &&
+            $this->liveBusy() && $this->guardianIdentity($before)===null) {
+            $ok=$this->orphanStockMatchesJournal($before) &&
+                $this->orphanStockCommand($before,'orphan-stock') && $this->checkedJob($job)['phase']==='rolled_back';
+        } elseif ($applyDeadline!==null && $before['schema']==='2') {
+            require_once __DIR__.'/update-deadline.php';
+            $remaining=$applyDeadline-AsusUpdateStore::uptime();
+            if (!is_finite($remaining) || $remaining<=0 || $remaining>AsusUpdateApplyBudget::MAX_SECONDS
+                || $before['phase']!=='confirmed' || $before['boot_id']!==AsusUpdateStore::boot() || $this->liveBusy()) return false;
+            $guard=$this->guardianIdentity($before);
+            if ($guard===null) return false;
+            $exit=$this->control('rollback',$job,$applyDeadline)['exit'];
+            $ok=$this->waitForUpdateRestore($before,$log,$applyDeadline,$exit,$guard);
+        } else {
+            $ok=$this->control('rollback',$job)['exit']===0 && $this->checkedJob($job)['phase']==='rolled_back';
+        }
+        if (!$ok && $this->freshRecoveryCode($log,$job['request_id'])==='dns_restart_failed')
+            $this->restoreFailure='dns_restart_failed';
         return $ok;
     }
     public function stop(array $job): bool

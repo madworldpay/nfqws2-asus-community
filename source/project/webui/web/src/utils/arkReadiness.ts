@@ -12,7 +12,7 @@ const FLAG_KEYS = [
   'ark_ids_enable',
 ] as const;
 
-type FlagState = 'enabled' | 'disabled' | 'unknown';
+type FlagState = 'enabled' | 'disabled' | 'absent' | 'unknown';
 export type ArkReadiness = {
   result:
     | 'absent'
@@ -35,6 +35,9 @@ const record = (value: unknown): Record<string, unknown> | undefined =>
     : undefined;
 
 const flagState = (flag?: Record<string, unknown>): FlagState => {
+  if (flag?.present === false && flag.value === '' && flag.enabled === false) {
+    return 'absent';
+  }
   if (
     flag?.present !== true ||
     typeof flag.value !== 'string' ||
@@ -145,7 +148,7 @@ export const classifyArkReadiness = (data: unknown): ArkReadiness => {
         ? 'absent'
         : enabled
           ? 'flags_enabled'
-          : unknown
+          : unknown || !disabled
             ? 'flags_unknown'
             : runtime === 'unloaded'
               ? 'ready'

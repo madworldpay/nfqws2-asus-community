@@ -139,6 +139,9 @@ class NativeBuilderTests(unittest.TestCase):
             self.assertIn('usr/lib/nfqws2-web/nfqws2-native-web',files.keys())
             self.assertIn('usr/lib/nfqws2-web/php-cgi.sh',files.keys())
             self.assertTrue('usr/share/licenses/nfqws2-native/frontend-notices.txt'in files,'Native panel must preserve bundled frontend copyright and license notices')
+            self.assertEqual(files['usr/share/nfqws2-web/community/rabbit-respect-once.gif'][0],
+                             (dist/'community/rabbit-respect-once.gif').read_bytes())
+            self.assertNotIn('usr/share/nfqws2-web/community/rabbit-respect-once.webp', files)
             self.assertNotIn('etc/config/uhttpd',files)
             self.assertNotIn('etc/init.d/uhttpd',files)
 
@@ -161,8 +164,9 @@ class NativeBuilderTests(unittest.TestCase):
             (share/'update-guard.php').write_text('''<?php
 class AsusUpdateStore {} class AsusUpdateGuard {function __construct($s){} function authorize($a){return false;} function mutationLease(){file_put_contents(__DIR__.'/lease','held');return null;}}
 ''')
-            (share/'smartdns-lifecycle.php').write_text('''<?php
+            (share/'smartdns-engine-transition-runtime.php').write_text('''<?php
 if(!is_file(__DIR__.'/lease'))throw new RuntimeException('lease_missing');
+class AsusSmartDnsEngineTransitionRuntime {static function pending():bool{return false;}}
 class AsusSmartDnsStore {function intent(){return ['saved'=>true];} function directory($c){return dirname(__DIR__).'/state';}}
 class AsusSmartDnsInstaller {} class AsusSmartDnsNativeBackend {static function create($s,$i){return new self;}}
 class AsusSmartDnsConfigJobs {function __construct($s,$b){}}
@@ -170,9 +174,23 @@ class AsusSmartDnsLifecycle {function __construct($s,$b){} function resume(){fil
 ''')
             code=files['usr/lib/nfqws2/smartdns/control.php'][0].decode().replace('/proc/self/status',str(root/'status')).replace('/usr/share/nfqws2-web/',str(share)+'/').replace('/etc/nfqws2-web/smartdns/',str(state)+'/')
             entry=root/'control.php';entry.write_text(code)
+            denied=subprocess.run([php,'-n',str(entry),'recover-engine'],capture_output=True,text=True,timeout=3)
+            self.assertEqual((denied.returncode,denied.stdout,denied.stderr),(2,'',''))
+            self.assertFalse((share/'lease').exists())
             result=subprocess.run([php,'-n',str(entry),'resume'],capture_output=True,text=True,timeout=3)
             self.assertEqual(result.returncode,0,result.stdout+result.stderr);self.assertEqual(result.stderr,'')
             self.assertEqual(json.loads(result.stdout),{'state':'idle'});self.assertTrue((share/'resumed').exists())
+
+    def test_native_dns_controller_and_installer_use_native_paths(self):
+        files=builder.smartdns_runtime_files()
+        control=files['usr/lib/nfqws2/smartdns/control.php'][0]
+        worker=files['usr/lib/nfqws2/smartdns/worker.sh'][0]
+        self.assertIn(b'/usr/share/nfqws2-web/smartdns-engine-transition-runtime.php',control)
+        self.assertIn(b'/usr/lib/nfqws2/smartdns-engine/engine-transition.json',control)
+        self.assertIn(b'case "$mode" in install) budget=150;; *) exit 2;; esac',worker)
+        self.assertNotIn(b'active-engine',worker)
+        self.assertNotIn(b'/opt/',control)
+        self.assertNotIn(b'/opt/',worker)
 
     def test_staging_never_inherits_group_writable_developer_directories(self):
         with tempfile.TemporaryDirectory()as td:

@@ -1,5 +1,8 @@
 # Изменения
 
+Сведения по Build 128 находятся в [инструкции установки](INSTALL.md) и [описании выпуска](release-notes.md). Прежние снимки экрана и ссылки ниже относятся к Build 114.
+
+
 [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat)
 
 <a id="build114"></a>

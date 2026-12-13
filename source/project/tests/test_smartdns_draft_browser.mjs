@@ -66,7 +66,8 @@ async function fixture(t, delayInitial = false, draft = profile()) {
   page.setDefaultTimeout(5000);
   t.after(() => page.close());
   const model = { draft, polls: 0, saves: [], checks: 0, state: status(), normalize: null, preview: null,
-    activeProfile: null, routing: 'inactive', dns: undefined };
+    activeProfile: null, routing: 'inactive', dns: undefined, failStatus: false, resumeCode: null,
+    liveOperation: undefined, restores: [] };
   let release;
   const initial = new Promise(resolve => { release = resolve; });
   await page.route('**/index.php', async route => {
@@ -76,10 +77,15 @@ async function fixture(t, delayInitial = false, draft = profile()) {
     switch (body.get('cmd')) {
       case 'smartdnsconfigstatus': {
         model.polls++;
+        if (model.failStatus) {
+          await route.abort('failed');
+          return;
+        }
         const draft = structuredClone(model.draft);
         if (delayInitial && model.polls === 1) await initial;
         data = { status: model.state, draft, active_profile: model.activeProfile, confirmed_profile: null,
-          routing: model.routing, dns: model.dns, resume_code: null };
+          routing: model.routing, dns: model.dns, resume_code: model.resumeCode,
+          live_operation: model.liveOperation };
         break;
       }
       case 'smartdnsdraft':
@@ -93,6 +99,12 @@ async function fixture(t, delayInitial = false, draft = profile()) {
         model.state = model.preview
           ? { ...status('preview_ready'), request_id: 'b'.repeat(32), preview_id: 'c'.repeat(32) }
           : status('failed');
+        data = model.state;
+        break;
+      case 'smartdnsrollback':
+        model.restores.push(body.get('request_id'));
+        model.liveOperation = undefined;
+        model.state = status('rolled_back');
         data = model.state;
         break;
       case 'smartdnspreview':
@@ -112,6 +124,7 @@ const card = (page, label) => page.getByRole('button', { name: new RegExp(label 
 test('a fresh installation shows an empty profile and keeps the current DNS', async t => {
   const { page, model } = await fixture(t, false, null);
   await page.getByText(en.smartdns.first_profile, { exact: true }).waitFor();
+  await page.getByText(en.smartdns.profile_state.no_draft, { exact: true }).waitFor();
   assert.equal(await page.getByRole('button', { name: en.smartdns.connect, exact: true }).count(), 0);
   assert.deepEqual(model.saves, []);
   assert.equal(model.checks, 0);
@@ -222,6 +235,7 @@ test('connected DNS stays visible and only differing servers appear in DNS detai
   model.dns = { state: 'available', default_servers: ['127.0.0.1#6054'], conditional_servers: [],
     dhcp_dns: [], client_overrides_observed: false, connectivity_tested: false };
   await page.getByText(en.smartdns.confirmed, { exact: true }).waitFor();
+  await page.getByText(en.smartdns.profile_state.draft_saved, { exact: true }).waitFor();
   const details = page.locator('details').filter({ hasText: en.smartdns.current_dns });
   assert.equal(await details.evaluate(el => el.open), false);
   await details.locator('summary').click();
@@ -229,8 +243,80 @@ test('connected DNS stays visible and only differing servers appear in DNS detai
   assert.equal(await details.getByText(/Original DNS/).count(), 0);
   model.draft = profile('Different draft');
   await card(page, 'Different draft').waitFor();
+  await page.getByText(en.smartdns.profile_state.draft_differs, { exact: true }).waitFor();
   await details.getByText(/Original DNS/).waitFor();
   assert.equal(model.saves.length, 0);
+});
+
+test('loading a saved draft clears unsaved edits without writing or starting DNS', async t => {
+  const { page, model } = await fixture(t);
+  await card(page, 'Original DNS').click();
+  await page.getByRole('textbox', { name: en.smartdns.form.label, exact: true }).fill('Only in the editor');
+  await page.getByText(en.smartdns.profile_state.unsaved, { exact: true }).waitFor();
+  await page.getByRole('button', { name: en.smartdns.reload_draft, exact: true }).click();
+  await card(page, 'Original DNS').waitFor();
+  await page.getByText(en.smartdns.profile_state.unsaved, { exact: true }).waitFor({ state: 'hidden' });
+  assert.deepEqual(model.saves, []);
+  assert.equal(model.checks, 0);
+});
+
+test('a failed DNS restore exposes a retry for the same operation', async t => {
+  const { page, model, release } = await fixture(t, true);
+  const requestId = 'b'.repeat(32);
+  model.state = { ...status('conflict'), request_id: requestId, code: 'dns_restore_failed' };
+  model.liveOperation = {
+    schema_version: 1, state: 'conflict', request_id: 'a'.repeat(32), preview_id: null,
+    profile_hash: 'c'.repeat(64), active_profile_hash: 'd'.repeat(64), code: 'runtime_stop_failed',
+  };
+  release();
+
+  await card(page, 'Original DNS').waitFor();
+  const restore = page.getByRole('button', { name: en.smartdns.restore, exact: true });
+  assert.equal(await restore.isEnabled(), true);
+  await page.getByText('The router did not confirm that its previous DNS was restored.', { exact: true }).waitFor();
+  assert.deepEqual(model.restores, []);
+  await restore.click();
+  await restore.waitFor({ state: 'hidden' });
+  assert.deepEqual(model.restores, [requestId]);
+  assert.deepEqual(model.saves, []);
+});
+
+test('an active profile without a draft never looks like an empty installation', async t => {
+  const { page, model, release } = await fixture(t, true, null);
+  model.state = { ...status('confirmed'), request_id: 'b'.repeat(32), active_profile_hash: 'f'.repeat(64) };
+  model.activeProfile = profile('Current DNS');
+  model.routing = 'managed';
+  release();
+  await card(page, 'Current DNS').waitFor();
+  await page.getByText(en.smartdns.confirmed, { exact: true }).waitFor();
+  await page.getByText(en.smartdns.profile_state.no_draft, { exact: true }).waitFor();
+  assert.equal(await page.getByText(en.smartdns.first_profile, { exact: true }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: en.smartdns.reload_draft, exact: true }).isDisabled(), true);
+  assert.deepEqual(model.saves, []);
+});
+
+test('a failed status poll or a resume warning cannot leave a green connection badge', async t => {
+  const { page, model } = await fixture(t);
+  model.state = { ...status('confirmed'), request_id: 'b'.repeat(32), active_profile_hash: 'f'.repeat(64) };
+  model.activeProfile = profile();
+  model.routing = 'managed';
+  const connected = page.getByText(en.smartdns.confirmed, { exact: true });
+  await connected.waitFor();
+  await card(page, 'Original DNS').click();
+  await page.getByRole('textbox', { name: en.smartdns.form.label, exact: true }).fill('My unsaved draft');
+  model.failStatus = true;
+  await page.getByText(en.smartdns.request_error, { exact: true }).waitFor();
+  assert.equal(await connected.count(), 0);
+  await page.getByText(en.smartdns.profile_state.unsaved, { exact: true }).waitFor();
+  await card(page, 'My unsaved draft').waitFor();
+  model.failStatus = false;
+  model.resumeCode = 'routing_unknown';
+  await page.getByText(en.smartdns.routing_unknown, { exact: true }).waitFor();
+  assert.equal(await connected.count(), 0);
+  model.resumeCode = null;
+  await connected.waitFor();
+  await page.getByText(en.smartdns.profile_state.unsaved, { exact: true }).waitFor();
+  assert.deepEqual(model.saves, []);
 });
 
 test('a known saved hash rejects a mismatched preview at the same revision', async t => {

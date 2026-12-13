@@ -118,7 +118,6 @@ export const Footer = ({ sidebarSlot }: { sidebarSlot?: HTMLDivElement | null } 
             },
           }}
         >
-          {platform !== 'keenetic-entware' && <TechnicalChannel />}
           <Box
             sx={{
               display: 'flex',
@@ -329,30 +328,38 @@ export const Footer = ({ sidebarSlot }: { sidebarSlot?: HTMLDivElement | null } 
             </Stack>
           </Box>
         </Collapse>
-        <Button
-          type="button"
-          onClick={toggleFooter}
-          aria-expanded={!collapsed}
-          aria-controls={footerId}
-          startIcon={
-            collapsed ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />
-          }
+        <Box
           sx={{
             display: 'flex',
-            width: '100%',
-            minHeight: { xs: 36, sm: 28 },
-            py: 0.25,
-            borderRadius: 0,
+            alignItems: 'center',
+            flexWrap: 'wrap',
             borderTop: '1px solid',
             borderColor: 'divider',
             backgroundColor: 'background.paper',
-            color: 'text.secondary',
-            fontSize: 12,
-            '@media (pointer:coarse)': { minHeight: 36 },
           }}
         >
-          {t(collapsed ? 'system.footer_expand' : 'system.footer_collapse')}
-        </Button>
+          <Button
+            type="button"
+            onClick={toggleFooter}
+            aria-expanded={!collapsed}
+            aria-controls={footerId}
+            startIcon={
+              collapsed ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />
+            }
+            sx={{
+              flex: '1 0 auto',
+              minHeight: { xs: 36, sm: 28 },
+              py: 0.25,
+              borderRadius: 0,
+              color: 'text.secondary',
+              fontSize: 12,
+              '@media (pointer:coarse)': { minHeight: 36 },
+            }}
+          >
+            {t(collapsed ? 'system.footer_expand' : 'system.footer_collapse')}
+          </Button>
+          {platform !== 'keenetic-entware' && <TechnicalChannel />}
+        </Box>
       </Box>
     </>
   );

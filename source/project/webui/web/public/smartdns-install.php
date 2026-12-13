@@ -52,7 +52,13 @@ final class AsusSmartDnsInstaller
     public function __construct(?string $root=null,private int $owner=0,private ?array $artifact=null,private mixed $fetcher=null,private mixed $prober=null)
     {$this->root=$root??AsusDpiStore::optPath('/lib/nfqws2-asus/smartdns-engine');}
     public static function code(string $code): string
-    {return in_array($code,['ready','busy','invalid_request','consent_required','invalid_state','invalid_package','unsupported_runtime','unsupported_abi','unsupported_binary','not_installed','invalid_clock','insufficient_memory','insufficient_space','https_unavailable','download_failed','download_hash','download_size','download_redirect','untrusted_download','timed_out','launch_failed','interrupted'],true)?$code:'failed';}
+    {
+        return in_array($code,['ready','busy','invalid_request','consent_required','invalid_state','invalid_package',
+            'unsupported_runtime','unsupported_abi','unsupported_binary','not_installed','invalid_clock','insufficient_memory',
+            'insufficient_space','https_unavailable','download_failed','download_hash','download_size','download_redirect',
+            'untrusted_download','timed_out','launch_failed','interrupted','request_conflict','engine_requires_stopped',
+            'engine_changed','engine_rollback_unavailable','dns_unconfirmed','engine_previous_restored','engine_restore_required'],true)?$code:'failed';
+    }
     public static function catalog(): array
     {
         $path='/opt/share/nfqws2-asus/smartdns-catalog.json';if(!is_file($path))$path=dirname(__DIR__,3).'/support/smartdns-catalog.json';
@@ -89,7 +95,11 @@ final class AsusSmartDnsInstaller
     {
         $s=@lstat($dir);if(!$s||($s['mode']&0170000)!==0040000||$s['uid']!==$this->owner||($s['mode']&0777)!==0700)throw new RuntimeException('invalid_state');
         $lib=@lstat($dir.'/lib');if(!$lib||($lib['mode']&0170000)!==0040000||$lib['uid']!==$this->owner||($lib['mode']&0777)!==0700)throw new RuntimeException('invalid_state');
-        foreach($a['files'] as $name=>$want){$s=self::regular($dir.'/'.$name,$this->owner);if($s['size']!==$want['size']||!hash_equals($want['sha256'],hash_file('sha256',$dir.'/'.$name)))return false;}
+        foreach($a['files'] as $name=>$want){
+            $s=self::regular($dir.'/'.$name,$this->owner);
+            if($name==='smartdns'&&($s['mode']&0100)===0)return false;
+            if($s['size']!==$want['size']||!hash_equals($want['sha256'],hash_file('sha256',$dir.'/'.$name)))return false;
+        }
         foreach($a['links'] as $name=>$target)if(!is_link($dir.'/'.$name)||readlink($dir.'/'.$name)!==$target)return false;return true;
     }
     private function activate(string $id,array $a): void
@@ -157,21 +167,84 @@ final class AsusSmartDnsInstaller
             if(strlen($text)>1024||microtime(true)>=$end){proc_terminate($p,9);throw new RuntimeException('unsupported_binary');}usleep(20000);
         }while(true);$text.=stream_get_contents($pipes[1],1025-strlen($text));}finally{fclose($pipes[1]);proc_close($p);}return ['exit'=>$exit,'stdout'=>$text];
     }
+    private static function validateRequestId(string $id): void
+    {
+        if (!preg_match('/^[a-f0-9]{32}$/D',$id)) throw new RuntimeException('invalid_request');
+    }
+
     public function install(string $id): array
     {
-        if(!preg_match('/^[a-f0-9]{32}$/D',$id))throw new RuntimeException('invalid_request');$this->directory();$this->cleanupStages($id);
-        if($this->installed()['installed'])return $this->installed();
+        self::validateRequestId($id);
+        $this->cleanupStages($id);
+        $installed=$this->installed();
+        if ($installed['installed']) return $installed;
+
+        $next=$this->root.'/.current-'.$id;
+        if (file_exists($next) || is_link($next)) throw new RuntimeException('invalid_state');
+        $this->activate($id,$this->stageCatalogBundle($id));
+        return $this->installed();
+    }
+
+    public static function supportsEngineChange(): bool
+    {
+        return NfqwsPlatform::current()==='asus-entware' && php_uname('m')==='aarch64' && PHP_INT_SIZE===8;
+    }
+
+    private function enginePair(string $action): array
+    {
+        if (!self::supportsEngineChange()) throw new RuntimeException('unsupported_runtime');
+        if (!in_array($action,['upgrade','rollback'],true)) throw new RuntimeException('invalid_request');
+        $latest=$this->artifact();$previous=$latest['previous']??null;
+        if ($previous===null) throw new RuntimeException('engine_rollback_unavailable');
+        return $action==='upgrade'?[$previous,$latest]:[$latest,$previous];
+    }
+
+    /** Persist only these catalog identities in the job, never caller supplied paths. */
+    public function engineChangePlan(string $action): array
+    {
+        [$source,$target]=$this->enginePair($action);
+        $this->directory();
+        clearstatcache(true,$this->root.'/current');
+        if (($this->installedArtifact()['sha256']??null)!==$source['sha256']) throw new RuntimeException('engine_changed');
+        if ($action==='rollback') {
+            $path=$this->root.'/'.$target['sha256'];
+            if (!is_dir($path) || !$this->verifiedBundle($path,$target)) throw new RuntimeException('engine_rollback_unavailable');
+        }
+        return ['source'=>$source['sha256'],'target'=>$target['sha256']];
+    }
+
+    /** The caller holds the stock-DNS and writer admission through this change. */
+    public function selectStoppedEngine(string $id,string $action,array $expected,callable $checkStockDns): void
+    {
+        self::validateRequestId($id);
+        if ($this->engineChangePlan($action)!==$expected) throw new RuntimeException('engine_changed');
+        [, $target]=$this->enginePair($action);
+        $path=$this->root.'/'.$target['sha256'];
+        if (!$this->verifiedBundle($path,$target)) throw new RuntimeException('invalid_state');
+        $probe=$this->probe($path);
+        if (($probe['exit']??-1)!==0 || trim($probe['stdout']??'')!==$target['version_output']) throw new RuntimeException('unsupported_binary');
+        $checkStockDns();
+        if ($this->engineChangePlan($action)!==$expected || !$this->verifiedBundle($path,$target)) throw new RuntimeException('engine_changed');
+        $this->activate($id,$target);
+    }
+
+    /** Verify and cache the pinned catalog bundle without changing the installed engine. */
+    public function stageCatalogBundle(string $id): array
+    {
+        self::validateRequestId($id);
+        $this->directory();
         $a=$this->artifact();$target=$this->root.'/'.$a['sha256'];
         if(file_exists($target)||is_link($target)){
             if(!$this->verifiedBundle($target,$a))throw new RuntimeException('invalid_state');$r=$this->probe($target);
             if(($r['exit']??-1)!==0||trim($r['stdout']??'')!==$a['version_output'])throw new RuntimeException('unsupported_binary');
-            $this->activate($id,$a);return $this->installed();
+            return $a;
         }
         if($this->artifact===null){$cap=$this->availability();if(!$cap['available'])throw new RuntimeException($cap['code']);}
-        $stage=$this->root.'/.stage-'.$id;$next=$this->root.'/.current-'.$id;
-        if(file_exists($stage)||is_link($stage)||file_exists($next)||is_link($next))throw new RuntimeException('invalid_state');
-        if(!mkdir($stage,0700)||!mkdir($stage.'/lib',0700))throw new RuntimeException('invalid_state');
-        try{$ipk=$stage.'/download.ipk';$deadline=microtime(true)+115;
+        $stage=$this->root.'/.stage-'.$id;
+        if (file_exists($stage) || is_link($stage) || !mkdir($stage,0700)) throw new RuntimeException('invalid_state');
+        try {
+            if (!mkdir($stage.'/lib',0700)) throw new RuntimeException('invalid_state');
+            $ipk=$stage.'/download.ipk';$deadline=microtime(true)+115;
             if(($a['source']??null)==='bundled-native'){
                 require_once __DIR__.'/openwrt-smartdns-install.php';
                 NfqwsOpenWrtSmartDnsInstall::stage($a,NfqwsPlatform::settings()['share'].'/optional/smartdns',$stage,$this->owner);
@@ -184,8 +257,10 @@ final class AsusSmartDnsInstaller
             if(strlen($h)<20||substr($h,0,4)!=="\x7fELF"||ord($h[4])!==$a['elf_class']||ord($h[5])!==($a['elf_data']??1)||unpack(($a['elf_data']??1)===1?'v':'n',substr($h,18,2))[1]!==$a['elf_machine'])throw new RuntimeException('unsupported_binary');
             $r=$this->probe($stage);if(($r['exit']??-1)!==0||trim($r['stdout']??'')!==$a['version_output'])throw new RuntimeException('unsupported_binary');
             if(file_exists($target)||is_link($target))throw new RuntimeException('invalid_state');
-            if(!rename($stage,$target))throw new RuntimeException('invalid_state');$this->activate($id,$a);
-            return $this->installed();
-        }finally{self::removeStage($stage);if(is_link($next))unlink($next);}
+            if(!rename($stage,$target))throw new RuntimeException('invalid_state');
+            return $a;
+        } finally {
+            self::removeStage($stage);
+        }
     }
 }

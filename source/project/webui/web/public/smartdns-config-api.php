@@ -237,8 +237,17 @@ final class AsusSmartDnsConfigApi
           if ($cmd==='smartdnslayout') return ['layout'=>$store->saveLayout(self::layout($post['layout']))];
           $writer=$deps['writer']??function($fn){$tx=new AsusImportTransaction();return $tx->writer(function()use($tx,$fn){$tx->recover();return $fn();});};
           return $writer(function()use($jobs,$cmd,$store,$post,$backend,$live){
-            if (in_array($cmd,['smartdnsvalidate','smartdnsapply','smartdnsconfirm','smartdnsrollback','smartdnsrepairhook'],true) &&
-                $backend instanceof AsusSmartDnsNativeBackend && $backend->liveBusy()) throw new RuntimeException('busy');
+            if ($cmd!=='smartdnsdraft') {
+                require_once __DIR__.'/smartdns-engine-transition-runtime.php';
+                if (AsusSmartDnsEngineTransitionRuntime::pending()) throw new RuntimeException('busy');
+            }
+            if ($backend instanceof AsusSmartDnsNativeBackend &&
+                in_array($cmd,['smartdnsvalidate','smartdnsapply','smartdnsconfirm','smartdnsrollback','smartdnsrepairhook'],true)) {
+                if (in_array($cmd,['smartdnsvalidate','smartdnsapply'],true) &&
+                    $backend->needsRestoreBeforeNewConfiguration($post['request_id'])) throw new RuntimeException('restore_required');
+                $restoreRequestId=$cmd==='smartdnsrollback'?$post['request_id']:null;
+                if ($backend->liveBusy($restoreRequestId)) throw new RuntimeException('busy');
+            }
             $jobs->reconcile();
             if ($cmd==='smartdnsrepairhook') {
                 if (!$backend instanceof AsusSmartDnsNativeBackend) throw new RuntimeException('hook_permissions');

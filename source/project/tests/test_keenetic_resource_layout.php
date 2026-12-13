@@ -39,7 +39,7 @@ try {
         $before[$name] = lstat($file);
     }
     $pins = [];
-    foreach (['zapret-lib','zapret-antidpi','zapret-auto','local-tls13-stun','local-guarded-ts'] as $name) {
+    foreach (['zapret-lib','zapret-antidpi','zapret-auto','local-tls13-stun','local-guarded-ts','local-flowseal-compat'] as $name) {
         $bytes = "-- packaged $name\n";
         file_put_contents("$source/factory/lua/$name.lua", $bytes);
         $pins["lua/$name.lua"] = ['sha256'=>hash('sha256',$bytes),'bytes'=>strlen($bytes)];
@@ -55,6 +55,11 @@ try {
     symlink('user.original',"$base/lists/user.list");
     expect($run(true)!==0 && fileowner("$base/lua")===1001, 'Linked input changed the install tree');
     unlink("$base/lists/user.list"); rename("$base/lists/user.original","$base/lists/user.list");
+    $compat = "$source/factory/lua/local-flowseal-compat.lua";
+    $originalCompat = file_get_contents($compat);
+    file_put_contents($compat, "-- tampered package copy\n");
+    expect($run(true)!==0 && fileowner("$base/lua")===1001, 'Mismatched compatibility pin changed the install tree');
+    file_put_contents($compat, $originalCompat);
     expect($run()===0 && $run()===0, 'First install or repeated upgrade failed');
     clearstatcache();
     foreach (['user','exclude','auto'] as $name) {
@@ -74,7 +79,17 @@ try {
         $row=$files['imported/'.$pin['sha256'].'.lua']??[];
         expect(($row['bundled_name']??'')===basename($key) && $row['bundled_lua']===true,'Missing verified package copy');
     }
+    foreach (['zapret-lib.lua', 'zapret-antidpi.lua', 'zapret-auto.lua', 'local-flowseal-compat.lua'] as $name) {
+        $row = $files[$name] ?? [];
+        expect(($row['bundled_lua'] ?? false) && $row['sha256'] === $pins["lua/$name"]['sha256'], "Missing canonical package copy $name");
+        expect(file_get_contents("$base/lua/$name") === file_get_contents("$source/factory/lua/$name"), "Canonical Lua bytes changed for $name");
+    }
     expect($files['local-guarded-ts.lua']['bundled_lua']===false,'Writable Lua trusted');
+    expect($files['local-tls13-stun.lua']['bundled_lua']===false,'Foreign Lua trusted');
+    unlink("$base/lua/zapret-auto.lua");
+    symlink('local-tls13-stun.lua', "$base/lua/zapret-auto.lua");
+    expect($run()===0 && readlink("$base/lua/zapret-auto.lua")==='local-tls13-stun.lua'
+        && file_get_contents("$base/lua/local-tls13-stun.lua")==="-- operator copy\n", 'Existing Lua symlink replaced');
     chown("$base/lists/auto.list",1001);
     $fresh = new AsusShareRead(0,$opt,$opt,true,true);
     expect($fresh->bytes("$base/lists/auto.list",262144)==="auto.example.org\n" && $reader->stat("$base/lists/auto.list")===null,'Fresh vendor auto.list');
@@ -93,7 +108,7 @@ try {
     catch (RuntimeException $e) { expect($e->getMessage()==='restore_required','Unexpected journal selection'); }
     rmdir($legacy);chown("$opt/var",0);
     expect(AsusImportStore::keeneticRoot($opt)===$private,'Previously selected journal changed');
-    echo "Legacy stock import layout, backup, retry and five package identities verified\n";
+    echo "Legacy stock import layout, backup, retry, six package identities and canonical Lua verified\n";
 } finally {
     $entries = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
     foreach ($entries as $entry) { if ($entry->isDir()&&!$entry->isLink()) rmdir($entry->getPathname()); else unlink($entry->getPathname()); }

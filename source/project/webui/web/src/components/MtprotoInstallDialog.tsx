@@ -119,7 +119,7 @@ export function MtprotoInstallDialog({
   );
   const [native, setNative] = useState<'entware' | 'linux'>('entware');
   const method: MtprotoMethod = withDocker ? 'docker' : native;
-  const direct = action === 'install' && method === 'entware' && !!routerMode;
+  const direct = action !== 'remove' && method === 'entware' && !!routerMode;
   const [addresses, setAddresses] = useState<MtprotoAddresses>({
     router: null,
     docker: null,
@@ -267,6 +267,13 @@ export function MtprotoInstallDialog({
               `mtproto.${portainer ? 'portainer_update_help' : 'update_help'}`,
             )}
           </Typography>
+          {direct && action === 'update' && (
+            <MtprotoRouterInstall
+              csrf={routerMode === 'install' ? csrfToken : undefined}
+              mode="update"
+              values={values}
+            />
+          )}
           {portainer && (
             <CopyField
               label={t('mtproto.image_for_update')}
@@ -340,16 +347,21 @@ export function MtprotoInstallDialog({
                   <Typography variant="subtitle2">
                     {t('mtproto.step_install')}
                   </Typography>
-                  {direct && (
+                  {direct && action === 'install' && (
                     <MtprotoRouterInstall
                       csrf={routerMode === 'install' ? csrfToken : undefined}
+                      mode="install"
                       values={values}
                     />
                   )}
                   <Box component={direct ? 'details' : 'div'}>
                     {direct && (
                       <Box component="summary" sx={{ cursor: 'pointer' }}>
-                        {t('mtproto.router_manual')}
+                        {t(
+                          action === 'update'
+                            ? 'mtproto.router_manual_update'
+                            : 'mtproto.router_manual',
+                        )}
                       </Box>
                     )}
                     <Stack spacing={1.5} sx={{ pt: direct ? 1.5 : 0 }}>

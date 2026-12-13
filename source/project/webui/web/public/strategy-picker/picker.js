@@ -265,6 +265,7 @@ if(typeof document!=='undefined'){
   let poolLoaded=false,roundsLoaded=false,draftPlan=null,timingJob=null,timingReceived=0;$('pool-value').value='100';$('rounds-value').value='2';
   let resultJob=null,resultRound=null;
   const savedCards=new Map(),selectedCards=new Map();
+  const resultControlKeys=new WeakMap();
   let ownedWindow=null,windowTimer=null;
   const randomId=()=>crypto.getRandomValues(new Uint32Array(4)).reduce((id,value)=>id+value.toString(16).padStart(8,'0'),'');
   function forgetWindow(){
@@ -383,7 +384,7 @@ if(typeof document!=='undefined'){
     try{localStorage.setItem(columnPreferenceKey,columnPicker.value);}catch{}
   });
   if(typeof ResizeObserver==='function')new ResizeObserver(showResultColumnCount).observe($('results-section'));
-  function renderProfile(card,job,selection){
+  function renderProfile(card,job,selection,rememberControl){
     const profile=card.profile;
     const row=document.createElement('article');
     row.className='result'+(profile.name==='Собранная стратегия · повторная проверка'?' assembled-final':'');
@@ -463,6 +464,7 @@ if(typeof document!=='undefined'){
       input.type='checkbox';input.checked=selectedCards.has(selection.key);
       input.disabled=!canChangeCard(job)||Boolean(pending)||!input.checked&&selectedCards.size>=refinementLimit;
       input.setAttribute('aria-label',(ru?'Выбрать вариант ':'Select variant ')+selection.label);
+      rememberControl(input,'card:'+selection.key);
       input.addEventListener('change',()=>toggleCard(job,card,selection,input.checked));
       caption.textContent=ru?'Выбрать':'Select';
       choice.append(input);choice.append(caption);actions.append(choice);row.append(actions);
@@ -529,6 +531,13 @@ if(typeof document!=='undefined'){
     return selection.id?{id:job.id,result:selection.id}:{id:job.id,torrent_sites:'0'};
   }
   function renderResultCards(job,profiles,terminal,retry){
+    const focusedKey=resultControlKeys.get(document.activeElement);
+    let focusReplacement=null;
+    function rememberControl(control,key){
+      const identity=job.id+':'+key;
+      resultControlKeys.set(control,identity);
+      if(identity===focusedKey&&!control.disabled)focusReplacement=control;
+    }
     const defaultRound=job.series?.selected||job.series?.current||1;
     const measured=terminal&&Array.isArray(job.measured_results)?job.measured_results:[];
     const rounds=[...new Set(measured.map(item=>item?.round))]
@@ -540,6 +549,7 @@ if(typeof document!=='undefined'){
       const button=document.createElement('button');
       button.type='button';button.textContent=(ru?'Прогон ':'Run ')+round;
       button.setAttribute('aria-pressed',String(round===resultRound));button.disabled=busy;
+      rememberControl(button,'run:'+round);
       button.addEventListener('click',()=>{resultRound=round;render();});
       nav.append(button);
     }
@@ -552,8 +562,9 @@ if(typeof document!=='undefined'){
       const selection=terminal?cardSelection(job,card,report):null;
       if(selection&&selectedCards.has(selection.key))selectedCards.set(selection.key,selection);
       else if(card.id&&!selection)selectedCards.delete(card.id);
-      result.append(renderProfile(card,job,selection));
+      result.append(renderProfile(card,job,selection,rememberControl));
     }
+    focusReplacement?.focus({preventScroll:true});
     $('result-actions').hidden=!terminal||!cards.length&&!retry;
     $('apply-result').disabled=selectedApply(job)===null;
     text('apply-result',ru?'Применить':'Apply');

@@ -127,7 +127,7 @@ class SmartDnsConnectionTests(unittest.TestCase):
           'dns'=>function()use(&$events,$in){$events[]='dns';return $in['mode']!=='dns_fails';},
           'confirm'=>function($job)use(&$events){$events[]='confirm';return true;},
           'restore'=>function($job,$snapshot)use(&$events,$in){$events[]='restore';return $in['mode']!=='restore_conflict';},
-          'stop'=>function($job)use(&$events){$events[]='stop';return true;},
+          'stop'=>function($job)use(&$events,$in){$events[]='stop';return $in['mode']!=='stop_failed';},
           'release'=>function($job)use(&$events){$events[]='release';}];
         if($in['mode']==='no_guard')unset($deps['guard']);
         $connection=new AsusSmartDnsConnection($store,$deps);$out=[];
@@ -239,6 +239,12 @@ class SmartDnsConnectionTests(unittest.TestCase):
         self.assertNotIn('error',value)
         self.assertEqual(value['status']['state'],'conflict')
         self.assertNotIn('stop',value['events']);self.assertNotIn('release',value['events'])
+
+    def test_runtime_stop_failure_keeps_the_specific_public_error(self):
+        value=self.scenario('stop_failed','rollback')
+        self.assertEqual(value['status']['state'],'conflict')
+        self.assertEqual(value['status']['code'],'runtime_stop_failed')
+        self.assertNotIn('release',value['events'])
 
     def test_expired_confirmation_rolls_back_instead_of_confirming(self):
         value=self.scenario('stale_confirm')

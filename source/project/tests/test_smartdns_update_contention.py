@@ -18,8 +18,8 @@ class SmartDnsUpdateContentionTests(unittest.TestCase):
             state = root / 'updates'
             state.mkdir(mode=0o700)
             source = (PUBLIC / 'smartdns-api.php').read_text()
-            source = source.replace("__DIR__.'/smartdns-install.php'", json.dumps(str(PUBLIC / 'smartdns-install.php'), ensure_ascii=False))
-            source = source.replace("__DIR__.'/update-guard.php'", json.dumps(str(PUBLIC / 'update-guard.php'), ensure_ascii=False))
+            for dependency in ('smartdns-install.php', 'update-guard.php', 'smartdns-engine-transition-runtime.php'):
+                source = source.replace(f"__DIR__.'/{dependency}'", json.dumps(str(PUBLIC / dependency)))
             source = source.replace('new AsusUpdateStore()', f'new AsusUpdateStore({json.dumps(str(state))},{os.getuid()})')
             (root / 'api.php').write_text(source)
             code = '''require $argv[1].'/api.php';

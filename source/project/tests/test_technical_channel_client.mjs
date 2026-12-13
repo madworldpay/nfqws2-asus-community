@@ -44,5 +44,22 @@ try {
  const unreachable=new api.TechnicalChannelSession(async()=>{throw Error('offline');});
  await unreachable.action('technicalstart','signed-link');
  assert.equal(unreachable.snapshot().unresolved,true,'polling and Disconnect must remain available until status is known');
+ const slow=deferred();
+ let reads=0;
+ const duringSlowRead=new api.TechnicalChannelSession(async()=>{
+   if(++reads===1)return slow.promise;
+   return {...state,state:'connected'};
+ });
+ const first=duringSlowRead.refresh();
+ for(let poll=0;poll<5;poll++){
+   assert.equal(duringSlowRead.refresh(),first,'a slow status request must not be superseded');
+ }
+ assert.equal(reads,1);
+ slow.resolve(state);
+ await first;
+ assert.equal(duringSlowRead.snapshot().state.state,'connecting');
+ await duringSlowRead.refresh();
+ assert.equal(reads,2);
+ assert.equal(duringSlowRead.snapshot().state.state,'connected');
  console.log('PASS temporary channel exact commands, consent, bounded state, no secrets in status');
 } finally {await rm(dir,{recursive:true,force:true});}

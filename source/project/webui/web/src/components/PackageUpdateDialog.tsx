@@ -13,6 +13,8 @@ import {
   Typography,
 } from '@mui/material';
 
+import { panelBase } from '@/api/panelPaths';
+
 import { CommunityChatLink } from '@/components/CommunityChatLink';
 import { PackageRollback } from '@/components/PackageRollback';
 
@@ -130,6 +132,29 @@ export function PackageUpdateDialog({
   const stageLabel = t(`package_update.stage_${progress?.stage ?? 'unknown'}`);
   const needsSession =
     errorCode === 'auth_required' || errorCode === 'csrf_failed';
+  const terminal = failed || operation?.state === 'succeeded';
+  const settingsVerified = terminal ? operation?.settings_verified : undefined;
+  const settingsText =
+    settingsVerified === undefined
+      ? undefined
+      : t(
+          settingsVerified
+            ? 'package_update.settings_verified'
+            : 'package_update.settings_unverified',
+        );
+  const dnsOutcome = terminal ? operation?.smartdns_resume : undefined;
+  const dnsText = dnsOutcome
+    ? t(`package_update.smartdns_${dnsOutcome}`)
+    : undefined;
+  const dnsNeedsAttention =
+    dnsOutcome === 'failed' || dnsOutcome === 'unconfirmed';
+  const dnsBlocked =
+    errorCode === 'dns_restore_required' || errorCode === 'dns_restore_failed';
+  const smartDnsAction = !working && !recovering && !needsSession && (
+    <Button size="small" href={`${panelBase}smartdns`}>
+      {t('smartdns.checkup.open')}
+    </Button>
+  );
   const knownErrors = [
     'timed_out',
     'download_hash',
@@ -183,7 +208,7 @@ export function PackageUpdateDialog({
           }),
         )
       : '';
-  const errorText = packageUpdateErrorText({
+  const errorReport = packageUpdateErrorText({
     installed: installed ?? check?.installed_version ?? undefined,
     target: operation?.package_version ?? candidate?.package_version,
     operation,
@@ -197,7 +222,11 @@ export function PackageUpdateDialog({
       ? `${primaryFailureText}\n${t('package_update.error_report')}`
       : t('package_update.error_report'),
   });
-  const showErrorDetails = !!errorCode || failed;
+  const errorText = [errorReport, settingsText, dnsText]
+    .filter(Boolean)
+    .join('\n');
+  const showErrorDetails =
+    !!errorCode || failed || settingsVerified === false || dnsNeedsAttention;
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
       <DialogTitle>{t('package_update.title')}</DialogTitle>
@@ -254,7 +283,12 @@ export function PackageUpdateDialog({
             </Typography>
           </Stack>
           {errorCode && (
-            <Alert severity="warning">
+            <Alert
+              severity="warning"
+              action={
+                dnsBlocked && !dnsNeedsAttention ? smartDnsAction : undefined
+              }
+            >
               {previousFailure && `${t('package_update.previous_attempt')} `}
               {t(errorKey)}
             </Alert>
@@ -301,7 +335,9 @@ export function PackageUpdateDialog({
             <Alert severity="info">{t('package_update.unconfigured')}</Alert>
           )}
           {check?.state === 'current' && !working && (
-            <Alert severity="success">{t('package_update.current')}</Alert>
+            <Alert severity={showErrorDetails ? 'info' : 'success'}>
+              {t('package_update.current')}
+            </Alert>
           )}
           {candidate && (
             <>
@@ -400,16 +436,17 @@ export function PackageUpdateDialog({
           {operation?.core_state === 'waiting_for_wan' && (
             <Alert severity="info">{t('package_update.waiting')}</Alert>
           )}
-          {operation?.smartdns_resume && (
+          {settingsText && (
+            <Alert severity={settingsVerified ? 'info' : 'warning'}>
+              {settingsText}
+            </Alert>
+          )}
+          {dnsText && (
             <Alert
-              severity={
-                operation.smartdns_resume === 'failed' ||
-                operation.smartdns_resume === 'unconfirmed'
-                  ? 'warning'
-                  : 'info'
-              }
+              severity={dnsNeedsAttention ? 'warning' : 'info'}
+              action={dnsNeedsAttention ? smartDnsAction : undefined}
             >
-              {t(`package_update.smartdns_${operation.smartdns_resume}`)}
+              {dnsText}
             </Alert>
           )}
           {rollback && (

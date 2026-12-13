@@ -82,8 +82,19 @@ final class AsusUpdateLifecycle
     public function intent(): array
     {
         $raw=$this->stateFile('pid');$enabled=$this->stateFile('enabled')!==null;$identity=null;
-        if($raw!==null&&preg_match('/^[1-9][0-9]{0,9}$/D',trim($raw))){$candidate=self::identity((int)trim($raw));$engine=realpath($this->options['engine']??'/opt/usr/bin/nfqws2');
-            if($candidate!==null&&$engine!==false&&in_array($candidate['exe'],[$engine,$engine.' (deleted)'],true))$identity=$candidate;
+        $enginePath=$this->options['engine']??NfqwsPlatform::translate('/opt/usr/bin/nfqws2');
+        $component=false;
+        if(!isset($this->options['engine'])&&NfqwsPlatform::current()==='asus-entware'&&PHP_INT_SIZE===8&&php_uname('m')==='aarch64'){
+            require_once __DIR__.'/core-runtime.php';
+            if(AsusCoreRuntime::hasPendingTransition())throw new RuntimeException('busy');
+            $enginePath=AsusCoreRuntime::binary();
+            $component=$enginePath!=='/opt/usr/bin/nfqws2';
+        }
+        if($raw!==null&&preg_match('/^[1-9][0-9]{0,9}$/D',trim($raw))){
+            $candidate=self::identity((int)trim($raw));
+            $engine=$component?$enginePath:realpath($enginePath);
+            if($candidate!==null&&$engine!==false&&
+                ($candidate['exe']===$engine||(!$component&&$candidate['exe']===$engine.' (deleted)')))$identity=$candidate;
         }
         $latched=false;
         if($identity===null&&$this->stateFile('watchdog-state')!==null){

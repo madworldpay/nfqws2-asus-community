@@ -61,14 +61,16 @@ class SmartDnsLifecycleTests(unittest.TestCase):
             chmod($live,0666);$life->verifyUpgradeDns();$lateMode=$mode($live);
             $record=$store->transaction();
             $backups=glob($root.'/dns/backup-*.json');$permissions=[];
-            foreach($backups as $file){$v=json_decode(file_get_contents($file),true);$row=($v['files'][$hidden]??$v['files'][$live]??null);if($row)$permissions[]=base64_decode($row['base64'])===$bytes&&($row['fingerprint']['file']['mode']&0777)===0666;}
+            $upgradeFile=$root.'/dns/upgrade-permission-backups.json';
+            $upgradeBackups=file_get_contents($upgradeFile);
+            foreach(json_decode($upgradeBackups,true) as $v){$row=($v['files'][$hidden]??$v['files'][$live]??null);if($row)$permissions[]=base64_decode($row['base64'])===$bytes&&($row['fingerprint']['file']['mode']&0777)===0666;}
             $preserved=file_get_contents($live)===$bytes&&file_get_contents($hidden)===$bytes;
             $unsafe="dhcp-script=/opt/untrusted\n";file_put_contents($live,$unsafe);chmod($live,0666);
             $failure=null;try{$life->verifyUpgradeDns();}catch(RuntimeException $e){$failure=$e->getMessage();}
             $out=['state'=>$status['state'],'before_restore'=>$firstMode,'after_restore'=>$afterRestore,'before_opkg'=>$lateMode,
-                  'restores'=>$restores,'rollback_backup_intact'=>$record['backup_id']===$backup,
+                  'restores'=>$restores,'rollback_backup_intact'=>$record['backup_id']===$backup&&$backups===[$root.'/dns/backup-'.$backup.'.json'],
                   'bytes_preserved'=>$preserved,'permission_backups'=>$permissions,'unsafe_code'=>$failure,
-                  'unsafe_preserved'=>$mode($live)===0666&&file_get_contents($live)===$unsafe&&glob($root.'/dns/backup-*.json')===$backups];
+                  'unsafe_preserved'=>$mode($live)===0666&&file_get_contents($live)===$unsafe&&glob($root.'/dns/backup-*.json')===$backups&&file_get_contents($upgradeFile)===$upgradeBackups];
         } catch(Throwable $e){$out=['error'=>$e->getMessage(),'origin'=>$e->getLine()];}
         echo json_encode($out);'''
         with tempfile.TemporaryDirectory() as d:
@@ -95,6 +97,39 @@ class SmartDnsLifecycleTests(unittest.TestCase):
             self.assertEqual(out['error'],'dns_restore_required');self.assertEqual(out['public_code'],'dns_restore_required');self.assertEqual(out['state'],'conflict')
 
 class SmartDnsMaintainerBoundaryTests(unittest.TestCase):
+    def test_asus_cli_resumes_only_saved_profiles_through_boot_recovery(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            calls = root / 'calls'
+            helper = root / 'control.sh'
+            helper.write_text(r"""#!/bin/sh
+printf '%s\n' "$1" >> "$CALLS"
+[ "$#" = 1 ] || exit 6
+case "$MODE" in
+    saved) printf '%s\n' '{"state":"confirmed","code":null}' ;;
+    failed) printf '%s\n' '{"error":"dns_restore_failed"}'; exit 1 ;;
+esac
+""")
+            entry = root / 'nfqws2-smartdns-control'
+            entry.write_text((PUBLIC.parents[2] / 'asus/smartdns/control-cli.sh').read_text().replace(
+                '/opt/lib/nfqws2-asus/smartdns/control.sh', str(helper)
+            ))
+            for mode, returncode, output in (
+                ('saved', 0, {'state': 'confirmed', 'code': None}),
+                ('missing', 0, {'state': 'idle', 'code': 'no_saved_profile'}),
+                ('failed', 1, {'error': 'dns_restore_failed'}),
+            ):
+                with self.subTest(mode=mode):
+                    result = subprocess.run(['/bin/sh', str(entry), 'resume'], text=True, capture_output=True,
+                                            env={**os.environ, 'CALLS': str(calls), 'MODE': mode}, timeout=3)
+                    self.assertEqual(result.returncode, returncode, result.stdout + result.stderr)
+                    self.assertEqual(json.loads(result.stdout), output)
+            self.assertEqual(calls.read_text().splitlines(), ['boot-resume'] * 3)
+            result = subprocess.run(['/bin/sh', str(entry), 'resume', '/other/profile.json'],
+                                    text=True, capture_output=True, timeout=3)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(calls.read_text().splitlines(), ['boot-resume'] * 3)
+
     def test_restore_failure_aborts_before_core_or_web_stop(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);calls=root/'calls';opt=root/'opt'

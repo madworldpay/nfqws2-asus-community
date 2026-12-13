@@ -13,6 +13,9 @@ while read -r key real effective rest; do
     if [ "$key" = 'Uid:' ]; then uid=$effective; break; fi
 done < /proc/self/status
 [ "$uid" = 0 ] || exit 1
+if [ -f /opt/lib/nfqws2-asus/core-service.php ]; then
+    /opt/bin/php-cgi -n -d register_argc_argv=1 -q -f /opt/lib/nfqws2-asus/core-service.php -- guard-package || exit $?
+fi
 ASUS_PACKAGE_ARCH='aarch64-3.10'
 case "$ASUS_PACKAGE_ARCH:$(uname -m)" in
     aarch64-3.10:aarch64|armv7:armv7*|armv7:aarch64) ;;

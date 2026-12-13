@@ -40,8 +40,10 @@ final class AsusReportPlatform
         $exe=$this->io->readProcess($p,'exe'); $stat=$this->io->readProcess($p,'stat'); $status=$this->io->readProcess($p,'status');
         if($exe['state']==='missing' && $stat['state']==='missing') { $out['running']=false; return $out; }
         if($exe['state']!=='available' || $stat['state']!=='available' || $status['state']!=='available') return $out;
-        $out['exe']=$exe['value']; $expected=$this->io->enginePath();
-        if(!in_array($exe['value'],[$expected,$expected.' (deleted)'],true)) { $out['running']=false; return $out; }
+        $out['exe']=$exe['value'];
+        try { $matches=$this->io->engineMatchesProcess($exe['value']); }
+        catch (RuntimeException) { return $out; }
+        if(!$matches) { $out['running']=false; return $out; }
         if(!preg_match('/^\d+ \(.*\) ([A-Z]) (.*)$/sD',trim($stat['value']),$m)) return $out;
         $tail=preg_split('/\s+/',$m[2]); $start=AsusReportValues::decimal($tail[18]??'','18446744073709551615');
         if($start===null || !preg_match('/^Uid:\s+([0-9]+)/m',$status['value'],$uid)) return $out;

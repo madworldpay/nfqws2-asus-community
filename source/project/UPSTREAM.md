@@ -2,7 +2,7 @@
 
 Версии компонентов и их происхождение зафиксированы ниже.
 Полные уведомления: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
-[Состояние выпуска](DOWNLOADS.md).
+[Состояние выпуска](../documentation/DOWNLOADS.md).
 
 Это самостоятельная экспериментальная адаптация для ASUS, не официальный
 пакет ASUS, Entware или авторов исходных проектов.
@@ -21,14 +21,19 @@
   `afd9f6a8a1be6b7ca28afc722a1be81946c41c6b`, пакет v1.3.3; MIT, исходное авторство сохранено.
 - `webui/`: https://github.com/nfqws/nfqws-keenetic-web — импорт коммита
   `c225df3`; MIT, исходное авторство сохранено. Интерфейс адаптирован для ASUS.
-- Пакет Keenetic/Netcraze использует установочные скрипты и настройки из
-  `nfqws2-keenetic 1.3.3` и движок сообщества на основе zapret2 1.0.8.
-  Контрольные суммы движка и Lua закреплены в `core/engine-release.json`.
+- Современная пара Keenetic/Netcraze использует штатный сервис, шаблоны
+  и ресурсы из [`nfqws2-keenetic 1.5.3`](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.5.3)
+  (`869f1927db2f9029437571e4b067934c2c07e046`) и движок сообщества
+  на основе zapret2 1.0.8. Переходная пара сохранена на исходном 1.3.3.
+  Точные IPK и контрольные суммы закреплены в `keenetic/build.py`,
+  движок и Lua — в `core/engine-release.json`.
   [Исходный код zapret2 1.0.8](https://github.com/bol-van/zapret2/tree/93fbe9af8110107f44b70dba1ee956a0902f65b6).
-- Из Entware armv7sf-k3.2/aarch64-k3.10 взяты lighttpd 1.4.82-2 и mod_cgi той же версии
-  (BSD-3-Clause). Устанавливаются по частным путям, без стандартного S80lighttpd.
-  Исходники: https://github.com/lighttpd/lighttpd1.4/tree/lighttpd-1.4.82
-  Рецепт Entware: https://github.com/Entware/entware-packages/tree/master/net/lighttpd
+  Community использует отдельную панель. Для современной пары штатная веб-панель
+  Keenetic устанавливается отдельно. Чистая установка получает штатную версию 3.1.3, существующие установки поддерживаются с версии 3.0.24.
+- Из Entware armv7sf-k3.2/aarch64-k3.10 взяты lighttpd 1.4.85-1 и mod_cgi той же версии
+  (BSD-3-Clause). Устанавливаются по частным путям без стандартного S80lighttpd.
+  [Исходники lighttpd](https://download.lighttpd.net/lighttpd/releases-1.4.x/lighttpd-1.4.85.tar.xz).
+  [Рецепт Entware](https://github.com/Entware/entware-packages/tree/ba369d808393304d947df07b4c8d193b19de1513/net/lighttpd).
   mod_rewrite и mod_setenv встроены в этот бинарник.
 - Для Entware `armv7sf-k2.6` в ARMv7-пакет добавлены частные BusyBox
   1.36.1-1b и lighttpd/mod_cgi 1.4.71-1. Исходники:
@@ -43,12 +48,12 @@
   в архив исходников выпуска.
 - Точные URL и SHA256 бинарных входов зафиксированы в `asus/assets.json`.
   Сборка отказывается использовать файл с несовпадающей контрольной суммой.
-- BusyBox 1.37.0-6 из Entware (GPL-2.0) используется как частная оболочка
+- BusyBox 1.38.0-5 из Entware armv7sf-k3.2/aarch64-k3.10 (GPL-2.0) используется как частная оболочка
   и набор утилит только этой службы. Глобальные symlink Entware не меняются.
   Это устраняет зависимость от урезанной оболочки ASUS и ошибку первой установки
   стандартного BusyBox, чей preinst уже требует `/opt/bin/busybox`.
-  Исходники BusyBox: https://busybox.net/downloads/busybox-1.37.0.tar.bz2
-  Сборка Entware: https://github.com/Entware/Entware/tree/36db8558ac7840d993cb11df1e47e0326d681077/package/utils/busybox
+  [Исходники BusyBox](https://www.busybox.net/downloads/busybox-1.38.0.tar.bz2).
+  [Рецепт Entware](https://github.com/Entware/Entware/tree/e5da3bb34ba6df7426aeccc82ba68555a913fe36/package/utils/busybox).
 - Уведомления о лицензиях frontend-зависимостей добавляются в объединённый пакет
   из установленных по `yarn.lock` модулей.
 
@@ -104,7 +109,7 @@ Exception. Версии сверены по официальному журна�
 
 Архив исходников выпуска содержит код ASUS, исходники компонентов, конфигурации,
 патчи и рецепты. Для модуля 87U повторена точная сборка; полная пересборка всех
-внешних библиотек не заявляется. [Скачать исходники](DOWNLOADS.md).
+внешних библиотек не заявляется. [Скачать исходники](../documentation/DOWNLOADS.md).
 
 ## Нативный OpenWrt
 

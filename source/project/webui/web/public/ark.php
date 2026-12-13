@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/platform.php';
+
 // Scoped ASUS settings backup. No firmware files, modules or foreign hooks are changed.
 const ASUS_ARK_BACKUP = '/opt/etc/nfqws-asus-web/ark-backup.json';
 const ASUS_ARK_KEYS = [
@@ -54,10 +56,9 @@ class AsusArkPlatform
 
     public function diagnostics(): array
     {
-        $lines = []; $exit = 0;
-        exec('/opt/etc/init.d/S51nfqws2 diagnostics 2>/dev/null', $lines, $exit);
-        $raw = implode("\n", $lines);
-        return self::validateDiagnostics($exit === 0 && strlen($raw) < 8192 ? json_decode($raw, true) : null);
+        $result = NfqwsPlatform::run(['/opt/etc/init.d/S51nfqws2', 'diagnostics'], 8, [], 8192);
+        $raw = implode("\n", $result['output']);
+        return self::validateDiagnostics($result['status'] === 0 && strlen($raw) < 8192 ? json_decode($raw, true) : null);
     }
 
     public function snapshot(): array

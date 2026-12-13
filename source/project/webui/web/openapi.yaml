@@ -406,6 +406,9 @@ components:
         platform:
           type: string
           enum: [asus-entware, keenetic-entware, openwrt]
+        strategy_picker:
+          type: boolean
+          description: The installed package allows local strategy picker testing
         status:
           type: integer
           enum: [0]

@@ -71,6 +71,7 @@ export const selectImportFiles = (
 export const selectAllImport = (
   doc: ImportDocument,
   current: ImportSelection,
+  { includeDns = true }: { includeDns?: boolean } = {},
 ): ImportSelection => {
   const picks = (
     keys: readonly string[],
@@ -90,7 +91,7 @@ export const selectAllImport = (
     files: doc.resources.map(
       (f) => current.files.find((v) => v.id === f.id) ?? { id: f.id },
     ),
-    dns: selectAllDns(doc.dns_sources, current.dns),
+    dns: includeDns ? selectAllDns(doc.dns_sources, current.dns) : current.dns,
   };
 };
 export async function readBulkResources(

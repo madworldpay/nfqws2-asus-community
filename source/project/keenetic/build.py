@@ -14,16 +14,16 @@ HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parent
 PACKAGE = 'nfqws2-keenetic-community'
 CORE_PACKAGE = 'nfqws2-keenetic'
-STOCK_VERSION = '1.5.2'
-STOCK_COMMIT = '648e65a77e1cb593312048ae07fd5e8c43889838'
+STOCK_VERSION = '1.5.3'
+STOCK_COMMIT = '869f1927db2f9029437571e4b067934c2c07e046'
 PACKAGE_REVISION = 5
 # A panel-only rebuild must not relabel the same core at a new version.
-CORE_GENERATION = 112
+CORE_GENERATION = 128
 CORE_VERSION = f'{STOCK_VERSION}+community{CORE_GENERATION}-1'
 CORE_SHA256 = {
-    'aarch64-3.10': '5909d3e13c737c2e58f17127b85e5a84cd5195a1dcdc7a870bcb3372912d89c4',
-    'mips-3.4': '5bbe30407e171a12ea2b64168a5f43145a3d5752feebb74510d3500824b97be1',
-    'mipsel-3.4': '099af808a5faa0d04bc0d08c8bf0042f42d17241ea8c93431d42864e812aaff5',
+    'aarch64-3.10': '6d8bc5ae6a3973311cfdc2edd91b33d0a051fd0a27fbcd2bb8fd10cb14ebd884',
+    'mips-3.4': '4723c33fb854c39733a937589316f6b465f7a68d5d47475495af723df84f482d',
+    'mipsel-3.4': '7920f07481f81d4c2080bb1b6120ce989bae7bd82e1ea1277bfd2c5bc8233244',
 }
 BRIDGE_STOCK_VERSION = '1.3.3'
 BRIDGE_REVISION = 3
@@ -33,12 +33,12 @@ BRIDGE_CORE_SHA256 = {
     'mips-3.4': '1439875f2fcfc8231c5741f880402e6205053f7a80f1b82de9645590d2cffd11',
     'mipsel-3.4': '1e09b97229d3de0394fed08b9be48d77c3466a5ef4e4a15069ed340207b35af7',
 }
-WEB_STOCK = 'nfqws-keenetic-web_3.0.24_all_entware.ipk'
-WEB_SHA = '767b7003db0057d1d46513dcdd6c8c87dc666732a2f7b8c6d756b15cd7900565'
+WEB_STOCK = 'nfqws-keenetic-web_3.1.3_all_entware.ipk'
+WEB_SHA = 'b4436dc11c17e40f688b1d1ea038d8df8e3cd80e00037d665fb6441420411aac'
 TARGETS = {
-    'aarch64-3.10': ('arm64', '7d8713cddb77a9ceee753b07b392bcdc9c3e8f55c29dc3fe7d49e27a3f78c7ce'),
-    'mips-3.4': ('mips', 'd5957e565273c52b68f8218f2de3cbbdaa64913033fb72f8a7ff71a46c54e431'),
-    'mipsel-3.4': ('mipsel', '74bb24e3ce9c47e327fb1d243aa770d0a89788aea3f9f44de19829c5d3c49812'),
+    'aarch64-3.10': ('arm64', 'fcea5379ed2a159765b7a4cc0dce152c073285eb7ab7a81fcbc3ada7dc95c02b'),
+    'mips-3.4': ('mips', '567a512aa7432cb8eaccad9136b1d1bcdca29c4638687e6a041a48c5c6fd4979'),
+    'mipsel-3.4': ('mipsel', '627b3c04ec36e5e17e6c5587aaf19c06ce2a32547fa26bff82e2d215d1cd9ffd'),
 }
 WEB = 'opt/share/nfqws-asus-web'
 PUBLIC = 'opt/share/www/nfqws/nfqws-community'
@@ -174,26 +174,20 @@ def panel(dist):
     for path, value in files.items():
         name = path.removeprefix(WEB+'/')
         # Internal PHP and trust records live outside the stock document root.
-        if name.endswith('.php') or name.startswith(('vendor-idna/', 'zapret2-pack/')):
+        if (name.endswith('.php') or name == entware.public_payload.STRATEGY_PICKER_BUILD
+                or name.startswith(('vendor-idna/', 'zapret2-pack/'))):
             result[path] = value
         elif not name.startswith('vendor-'):
             result[PUBLIC+'/'+name] = value
-        if name in ('strategy-picker/index.html','strategy-picker/picker.css','strategy-picker/picker.js'):
-            result[path] = value
     # Keep a neutral title before loading the name reported by the firmware.
-    for name in ('index.html', 'strategy-picker/index.html'):
-        path = PUBLIC+'/'+name
-        page, mode = result[path]
-        if b'NFQWS2 ASUS' not in page or page.count(b'</head>') != 1:
-            raise ValueError('Missing panel title: '+name)
-        page = page.replace(b'NFQWS2 ASUS', 'NFQWS2 · Keenetic / Netcraze'.encode())
-        page = page.replace(b'<html ', b'<html data-router-brand="Keenetic / Netcraze" ', 1)
-        # The picker is served both as a file and through index.php?strategy-picker=1.
-        page = page.replace(b'</head>', b'<script src="/nfqws-community/brand.php"></script></head>')
-        if name.startswith('strategy-picker/'):
-            page = page.replace(b'<a href="../">', b'<a href="../" data-panel-home>', 1)
-            result[WEB+'/'+name] = page, mode
-        result[path] = page, mode
+    index = PUBLIC+'/index.html'
+    page, mode = result[index]
+    if b'NFQWS2 ASUS' not in page or page.count(b'</head>') != 1:
+        raise ValueError('Missing panel title')
+    page = page.replace(b'NFQWS2 ASUS', 'NFQWS2 · Keenetic / Netcraze'.encode())
+    page = page.replace(b'<html ', b'<html data-router-brand="Keenetic / Netcraze" ', 1)
+    page = page.replace(b'</head>', b'<script src="/nfqws-community/brand.php"></script></head>')
+    result[index] = page, mode
     result[PUBLIC+'/index.php'] = (HERE/'web-entry.php').read_bytes(), 0o644
     result[PUBLIC+'/brand.php'] = (HERE/'brand.php').read_bytes(), 0o644
     result[WEB+'/keenetic-stock.php'] = (HERE/'stock.php').read_bytes(), 0o644
@@ -317,7 +311,7 @@ def build(args):
         files[SHARE+'/keenetic-dpi-artifact.json']=document({'schema_version':1,'arch':arch,'engine':family,
             'version':detector['version'],'artifact':artifact})
         files.update(entware.dpi_terminal_payload(family))
-        entware.public_payload.add_synthesis_seeds(files, WEB, SHARE, SHARE+'/factory/lua', number)
+        entware.public_payload.add_strategy_package_inputs(files, WEB, SHARE, SHARE+'/factory/lua', number)
         if not args.bridge:
             files[LIB+'/keenetic-pair-bootstrap.php'] = entware.local('keenetic/pair-bootstrap.php')
         if set(files)&(stock.keys()|vendor_web.keys()):

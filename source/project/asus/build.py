@@ -13,6 +13,7 @@ import json
 from pathlib import Path, PurePosixPath
 import re
 import os
+import runpy
 import shutil
 import shlex
 import subprocess
@@ -160,7 +161,7 @@ def local(path, executable=False):
 def mtproto_router_installer():
     sources = ROOT/'webui/web/src/utils'
     script = (sources/'mtproto-install.sh').read_bytes()
-    # This entry only installs a fresh Entware service. Web requests never supply shell text.
+    # Web requests choose a fixed Entware action and never supply shell text.
     parts = {
         b'READINESS': (sources/'mtproto-readiness.py').read_bytes().rstrip(b'\n'),
         b'LOG_REDACTION': (sources/'mtproto-log-redaction.py').read_bytes(),
@@ -173,9 +174,33 @@ def mtproto_router_installer():
         if script.count(marker) != 1:
             raise ValueError('MTProto installer template changed')
         script = script.replace(marker, body)
-    header = (b'#!/bin/sh\nset -eu\nNFQWS_MT_METHOD=entware\nNFQWS_MT_ACTION=install\n'
-              b'NFQWS_MT_FRESH_ONLY=yes\nNFQWS_MT_LANG=en\nNFQWS_MT_LINK=""\n'
-              b'IFS= read -r NFQWS_MT_PORT\nIFS= read -r NFQWS_MT_KEY\n')
+    header = b'''#!/bin/sh
+set -eu
+NFQWS_MT_METHOD=entware
+NFQWS_MT_LANG=en
+NFQWS_MT_LINK=""
+NFQWS_MT_CONTROLLER=/opt/lib/nfqws2-asus/mtproto/control.py
+case "${1:-install}" in
+    install)
+        [ "$#" -le 1 ] || exit 2
+        NFQWS_MT_ACTION=install
+        NFQWS_MT_FRESH_ONLY=yes
+        IFS= read -r NFQWS_MT_PORT
+        IFS= read -r NFQWS_MT_KEY
+        ;;
+    update)
+        [ "$#" -eq 1 ] || exit 2
+        if /opt/bin/python3 -B "$NFQWS_MT_CONTROLLER" recover; then :
+        else exit "$?"; fi
+        NFQWS_MT_ACTION=update
+        ;;
+    rollback)
+        [ "$#" -eq 2 ] || exit 2
+        exec /opt/bin/python3 -B "$NFQWS_MT_CONTROLLER" rollback "$2"
+        ;;
+    *) exit 2 ;;
+esac
+'''
     return header + script, 0o755
 
 
@@ -218,6 +243,26 @@ def update_launcher(target, base=None, stem='opkg-launch', manifest='launchers.j
         if kind in [2, 3] or kind == 0x6474e551 and flags & 1:
             raise RuntimeError('Update launcher must not depend on a loader or executable stack')
     return data, 0o755
+
+
+
+def release_feature_payload(target):
+    """Include the SmartDNS and rollback files required by installed APIs."""
+    asus = ROOT / 'asus'
+    manifest = json.loads((asus / 'release-features.json').read_text())
+    files = {
+        dest: ((asus / record['source']).read_bytes(), record['mode'])
+        for dest, record in manifest['files'].items()
+    }
+    family = target.get('family', target['opkg_arch'])
+    for dest, variants in manifest['native'].items():
+        record = variants[family]
+        payload = (asus / record['source']).read_bytes()
+        validate_elf(payload, target, dest)
+        if hashlib.sha256(payload).hexdigest() != record['sha256']:
+            raise RuntimeError(f'Native feature helper hash mismatch: {dest}')
+        files[dest] = payload, 0o755
+    return files
 
 
 def licenses(data, package):
@@ -319,14 +364,133 @@ def ip_health_sockets_payload(cache, offline, family):
     return files
 
 
-def web_payload(dist=None):
+def web_payload(dist=None, *, local_strategy_picker=False):
     dist = Path(dist) if dist is not None else ROOT/'webui/web/dist'
     if not (dist/'index.html').is_file():
         raise RuntimeError('Build frontend before ASUS packaging')
     public = ROOT/'webui/web/public'
-    verified = public_payload.payload(public, dist, idna_payload.payload(public))
+    verified = public_payload.payload(public, dist, idna_payload.payload(public),
+                                      local_strategy_picker=local_strategy_picker)
+    for name in ('keenetic-pair-apply.php', 'keenetic-pair-snapshot.php', 'keenetic-update.php',
+                 'openwrt-update-manager.php', 'openwrt-update-package.php', 'openwrt-update-prepare.php'):
+        verified[name] = local('asus/release-features/web-compat/' + name)
+    verified.pop('openwrt-update-staged.php', None)
+    verified.pop('community/rabbit-respect-once.webp', None)
+    connect, mode = verified['smartdns-connect.php']
+    old = b"LIVE_SERVERS_FILE='/tmp/nfqws2-smartdns-forward/servers.conf'"
+    new = b"LIVE_SERVERS_FILE='/jffs/nfqws2-smartdns-runtime/forward/servers.conf'"
+    if connect.count(old) != 1:
+        raise RuntimeError('Unknown SmartDNS forwarding path in web assets')
+    verified['smartdns-connect.php'] = connect.replace(old, new), mode
     files = {'opt/share/nfqws-asus-web/'+name: value for name, value in verified.items()}
     return files
+
+
+def panel_backend_fingerprint(payload, arch):
+    """Hash the final regular-file backend contract, independent of static assets."""
+    web_root = 'opt/share/nfqws-asus-web/'
+    library = 'opt/lib/nfqws-asus-web/'
+    resources = 'opt/share/nfqws2-asus/'
+    excluded = {web_root+'_nfqws_panel_entry.php', library+'panel-static.conf'}
+    metadata = {web_root+'device-profiles-build.json', web_root+public_payload.STRATEGY_PICKER_BUILD,
+                'opt/etc/init.d/S81nfqws-asus-web'}
+    metadata.update(resources+name for name in (
+        'dpi-catalog.json', 'dpi-native-defaults.json', 'dpi-profile.json',
+        'profile-catalog-public.pem', 'smartdns-catalog.json', 'technical-channel-public.pem',
+        'update-release-key.pem',
+    ))
+    runtime_roots = (library, 'opt/libexec/nfqws-asus-web/', 'opt/lib/nfqws2-asus/')
+    entries = []
+    for path, (content, mode) in sorted(payload.items()):
+        if path in excluded or path.startswith(web_root+'assets/'):
+            continue
+        if (path in metadata or path.startswith(runtime_roots)
+                or (path.startswith(web_root) and path.endswith('.php'))
+                or (path.startswith(resources) and path.endswith('.schema.json'))):
+            name = PurePosixPath(path)
+            if path != name.as_posix() or '..' in name.parts:
+                raise ValueError(f'Unsafe panel backend path: {path}')
+            entries.append([path, mode, len(content), hashlib.sha256(content).hexdigest()])
+    identity = {'schema': 1, 'architecture': arch, 'uid': 0, 'gid': 0, 'files': entries}
+    return hashlib.sha256(json.dumps(identity, separators=(',', ':')).encode('ascii')).hexdigest()
+
+
+def add_panel_static_payload(payload, arch):
+    source = ROOT/'asus/panel-static'
+    library = 'opt/lib/nfqws-asus-web/'
+    web_root = 'opt/share/nfqws-asus-web/'
+    files = {
+        web_root+'_nfqws_panel_entry.php': 'entry.php',
+        library+'panel-static.php': 'panel-static.php',
+        library+'component-admission.php': 'component-admission.php',
+        library+'panel-static-worker.php': 'panel-static-worker.php',
+    }
+    if source.is_symlink():
+        raise ValueError('Linked panel module source directory')
+    for name in (*files.values(), 'route.py'):
+        path = source/name
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f'Missing or linked panel module source: {name}')
+
+    assets = web_root+'assets/'
+    render_route = runpy.run_path(str(source/'route.py'))['render_route']
+    route = render_route(sorted(path.removeprefix(assets) for path in payload if path.startswith(assets)))
+    additions = {dest: ((source/name).read_bytes(), 0o644) for dest, name in files.items()}
+    additions[library+'panel-static.conf'] = route, 0o644
+    marker = 'opt/share/nfqws2-asus/panel-backend.sha256'
+    overlap = payload.keys() & (additions.keys() | {marker})
+    if overlap:
+        raise ValueError(f'Existing panel module files: {sorted(overlap)}')
+
+    payload.update(additions)
+    payload[marker] = (panel_backend_fingerprint(payload, arch)+'\n').encode('ascii'), 0o644
+
+
+def add_core_component_payload(payload):
+    family = 'aarch64-3.10'
+    library = 'opt/lib/nfqws2-asus/'
+    shared = 'opt/share/nfqws2-asus/'
+    web = 'opt/share/nfqws-asus-web/'
+    factory = 'opt/usr/bin/nfqws2'
+    baseline = shared+'report-baseline.json'
+    component_files = ('core-runtime.sh','core-binary.php','core-selection.php','core-service.php',
+                       'core-service-lease.php','core-activation.php','core-queue-proof.php',
+                       'core-transition-journal.php')
+    for leaf in component_files:
+        destination = library+leaf
+        if destination in payload:
+            raise ValueError(f'Existing core component file: {destination}')
+        payload[destination] = local('asus/core-component/'+leaf)
+    paths = (
+        factory, baseline, shared+'update-release-key.pem',
+        'opt/etc/init.d/S51nfqws2', 'opt/etc/nfqws2/nfqws2.conf.notactive',
+        library+'args.sh', library+'platform.sh', library+'lifecycle.sh',
+        library+'device-profiles-entware.sh', library+'ip-health/runtime.sh',
+        library+'ip-health/worker.php', library+'ip-health-sockets/control.sh',
+        *(library+leaf for leaf in component_files),
+        web+'core-runtime.php', web+'device-profiles-runtime.php',
+        web+'ip-health-runtime.php', web+'ip-health-sockets.php', web+'update-lifecycle.php',
+        web+'support-report-io.php', web+'support-report-platform.php',
+    )
+    resource_roots = (
+        'opt/etc/nfqws2/lua/', 'opt/etc/nfqws2/lists/',
+        shared+'factory/lua/', shared+'factory/lists/', shared+'defaults/blobs/',
+    )
+    compatibility_inputs = {path: payload[path] for path in paths}
+    compatibility_inputs.update((path, value) for path, value in payload.items() if path.startswith(resource_roots))
+    report_bytes, report_mode = compatibility_inputs[baseline]
+    report = json.loads(report_bytes)
+    # Keep factory ABI and resource pins, without changing the shipped report.
+    del report['package_version']
+    compatibility_inputs[baseline] = (
+        json.dumps(report, sort_keys=True, separators=(',', ':')).encode('ascii'), report_mode)
+    files = [[path, mode, hashlib.sha256(data).hexdigest()]
+             for path, (data, mode) in sorted(compatibility_inputs.items())]
+    raw = json.dumps({'schema': 1, 'family': family, 'files': files}, separators=(',', ':')).encode('ascii')
+    marker = {'schema': 1, 'family': family, 'compatibility': hashlib.sha256(raw).hexdigest(),
+              'factory_sha256': hashlib.sha256(payload[factory][0]).hexdigest()}
+    payload[shared+'core-compatibility.json'] = (
+        (json.dumps(marker, sort_keys=True, separators=(',', ':'))+'\n').encode('ascii'), 0o644)
 
 
 def add_lua_factory_resources(payload):
@@ -340,7 +504,9 @@ def add_lua_factory_resources(payload):
     return ''.join(sorted(conffiles))
 
 
-def build_one(cache, output, offline, arch, build_number=None, web_dist=None):
+def build_one(cache, output, offline, arch, build_number=None, web_dist=None, *, local_strategy_picker=False):
+    if local_strategy_picker and arch != 'aarch64-3.10':
+        raise ValueError('The local strategy picker is only available for ASUS AArch64')
     target = TARGETS[arch]
     nfq = asset(target['engine_asset'], cache, offline)
     core = {}
@@ -405,6 +571,10 @@ def build_one(cache, output, offline, arch, build_number=None, web_dist=None):
     core['opt/bin/nfqws2-dpi'] = local('asus/dpi/cli.sh', True)
     core['opt/lib/nfqws2-asus/mtproto/install.sh'] = mtproto_router_installer()
     core['opt/lib/nfqws2-asus/mtproto/worker.php'] = local('asus/mtproto/worker.php')
+    core['opt/lib/nfqws2-asus/mtproto/command.php'] = local('asus/mtproto/command.php')
+    for name in ('checkpoint.py', 'control.py', 'readiness.py', 'transition.py'):
+        core['opt/lib/nfqws2-asus/mtproto/'+name] = local('asus/mtproto/'+name)
+    core['opt/lib/nfqws2-asus/mtproto/probe.py'] = local('webui/web/src/utils/mtproto-readiness.py')
     core.update(dpi_terminal_payload(arch))
     if family == 'armv7':
         legacy_dpi = (ROOT/'asus/dpi/legacy/dpi-detector-armv5te').read_bytes()
@@ -425,9 +595,14 @@ def build_one(cache, output, offline, arch, build_number=None, web_dist=None):
             core['opt/libexec/nfqws2-asus/optional/dpi-detector-arm64-sni'] = sni_dpi, 0o755
     for name in ['worker.sh', 'worker.php', 'cli.php', 'config-worker.sh', 'config-worker.php',
                  'native-state.sh', 'native-common.sh', 'primary-dns.sh', 'recovery.sh',
-                 'lifecycle.sh', 'runtime.sh', 'control.sh', 'control.php', 'forwarding.awk', 'hook-edit.awk']:
+                 'lifecycle.sh', 'control.sh', 'control.php', 'forwarding.awk', 'hook-edit.awk']:
         core['opt/lib/nfqws2-asus/smartdns/'+name] = local('asus/smartdns/'+name, name.endswith('.sh'))
+    core['opt/lib/nfqws2-asus/smartdns/runtime.sh'] = (ROOT / 'asus/smartdns/runtime.sh').read_bytes(), 0o700
+    core.update(release_feature_payload(target))
     tools = {'schema_version': 1}
+    for stem in ('live-process-owner', 'stat-proof'):
+        helper = core['opt/lib/nfqws2-asus/smartdns/' + stem][0]
+        tools[stem.replace('-', '_') + '_sha256'] = hashlib.sha256(helper).hexdigest()
     for stem, manifest in [('dns-probe', 'probes.json'), ('session-owner', 'owners.json')]:
         helper = update_launcher(target, ROOT/'asus/smartdns', stem, manifest)
         core['opt/lib/nfqws2-asus/smartdns/'+stem] = helper
@@ -494,7 +669,7 @@ def build_one(cache, output, offline, arch, build_number=None, web_dist=None):
             f'#!{shell_path} sh\nexec {shell_path} {applet} "$@"\n'.encode(), 0o755)
     licenses(core, 'nfqws2-asus')
 
-    web = web_payload(web_dist)
+    web = web_payload(web_dist, local_strategy_picker=local_strategy_picker)
     light = asset(target['lighttpd_asset'], cache, offline)
     cgi = asset(target['mod_cgi_asset'], cache, offline)
     validate_elf(light['opt/sbin/lighttpd'], target, 'lighttpd')
@@ -534,11 +709,15 @@ def build_one(cache, output, offline, arch, build_number=None, web_dist=None):
     if overlap:
         raise RuntimeError(f'Overlapping core/web payload: {sorted(overlap)}')
     payload = {**core, **web}
-    public_payload.add_synthesis_seeds(
+    public_payload.add_strategy_package_inputs(
         payload, 'opt/share/nfqws-asus-web', 'opt/share/nfqws2-asus',
         'opt/share/nfqws2-asus/factory/lua', build_number if build_number is not None else (ROOT/'BUILD_NUMBER').read_text(),
+        local_strategy_picker=local_strategy_picker,
     )
-    payload = device_profiles.integrate(payload, 'asus-entware')
+    payload = device_profiles.integrate(payload, 'asus-entware', ROOT / 'asus/device-profiles')
+    if arch == 'aarch64-3.10':
+        add_core_component_payload(payload)
+        add_panel_static_payload(payload, arch)
     package(output, 'nfqws2-asus', package_version(build_number),
             'iptables, flock, php8-cgi, php8-mod-session, php8-mod-openssl, ca-bundle, libc, libssp, librt, libpthread, libpcre2, libnettle',
             'nfqws2-keenetic, nfqws-keenetic, tpws-keenetic, nfqws-keenetic-web, nfqws-asus-web',
@@ -547,10 +726,14 @@ def build_one(cache, output, offline, arch, build_number=None, web_dist=None):
 
 
 
-def build(cache, output, offline, architectures=None, build_number=None, web_dist=None):
+def build(cache, output, offline, architectures=None, build_number=None, web_dist=None, *, local_strategy_picker=False):
     package_version(build_number)  # Reject invalid identity before producing either IPK.
-    for arch in architectures or TARGETS:
-        build_one(cache, output, offline, arch, build_number, web_dist)
+    targets = list(architectures or TARGETS)
+    if local_strategy_picker and targets != ['aarch64-3.10']:
+        raise ValueError('Select --arch aarch64-3.10 for the local strategy picker')
+    for arch in targets:
+        build_one(cache, output, offline, arch, build_number, web_dist,
+                  local_strategy_picker=local_strategy_picker)
     (output/'SHA256SUMS').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n'
                                           for p in sorted(output.glob('*.ipk'))))
 
@@ -563,5 +746,8 @@ if __name__ == '__main__':
     parser.add_argument('--arch', action='append', choices=sorted(TARGETS))
     parser.add_argument('--build-number', help='Explicit release build number; defaults to BUILD_NUMBER')
     parser.add_argument('--web-dist', type=Path, help='Production frontend directory for this package')
+    parser.add_argument('--local-strategy-picker', action='store_true',
+                        help='Include the experimental strategy picker for local MAIN testing only')
     cli = parser.parse_args()
-    build(cli.cache.resolve(), cli.output.resolve(), cli.offline, cli.arch, cli.build_number, cli.web_dist)
+    build(cli.cache.resolve(), cli.output.resolve(), cli.offline, cli.arch, cli.build_number, cli.web_dist,
+          local_strategy_picker=cli.local_strategy_picker)

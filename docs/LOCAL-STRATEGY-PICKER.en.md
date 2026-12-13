@@ -1,5 +1,7 @@
 # Local strategy generation and selection (beta)
 
+This guide applies to the earlier Build 114 release. [Build 114 changelog](../CHANGELOG.md#build114).
+
 Choose 2–10 consecutive runs. The default is two. Enter the number of concurrent requests in the field. Usually 10–100 is enough. Larger values do not guarantee faster selection.
 
 ## Start from the panel

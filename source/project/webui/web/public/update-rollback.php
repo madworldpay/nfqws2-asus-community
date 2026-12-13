@@ -343,10 +343,12 @@ final class AsusUpdateRollback
             if(!isset($settings['files'][$name]))$out[$name]=$meta;
         }ksort($out);return $out;
     }
-    private static function installed(array $env):array
+    private static function installed(array $env, bool $allowRemovalIntent = false):array
     {
         $opt=$env['opt'];$owner=$env['owner'];[$own,$foreign]=self::database($env['status']);
-        if($env['pending']||!preg_match('/^install (?:ok|user) installed$/D',$own['Status']??'')||($own['Version']??null)!==$env['installed'])throw new RuntimeException('rollback_unavailable');
+        // A failed prerm can leave a complete installation marked for removal.
+        $status = $allowRemovalIntent ? '/^(?:install|deinstall) (?:ok|user) installed$/D' : '/^install (?:ok|user) installed$/D';
+        if($env['pending']||!preg_match($status,$own['Status']??'')||($own['Version']??null)!==$env['installed'])throw new RuntimeException('rollback_unavailable');
         $metadata=[];
         foreach(self::META as $name){$p=$opt.'/lib/opkg/info/nfqws2-asus.'.$name;if(file_exists($p)||is_link($p))$metadata[$name]=self::file($p,$owner,str_starts_with($name,'busybox-migration-')?1048576:131072);}
         foreach(glob($opt.'/lib/opkg/info/nfqws2-asus.*')?:[] as $path)if(!in_array(substr(basename($path),12),array_merge(self::META,['list']),true))throw new RuntimeException('rollback_unavailable');
@@ -358,7 +360,7 @@ final class AsusUpdateRollback
     /** Same closed installed collectors as rollback; no alternate status parser. */
     public static function attest(array $env):array
     {
-        [$own,$foreign,$metadata,$conffiles,$files,$indexes]=self::installed($env);
+        [$own,$foreign,$metadata,$conffiles,$files,$indexes]=self::installed($env, allowRemovalIntent: true);
         $aux=self::captureAux($env['opt'],'',$env['owner'],false);
         // stop('upgrade') may create this consent-bound runtime intent. Its
         // private file is validated above; owner draft/migration stay bound.
@@ -370,14 +372,14 @@ final class AsusUpdateRollback
     public static function durableFileCount(array $env):int
     {
         if($env['pending'])return 16;
-        [,,$metadata,,$files]=self::installed($env);
+        [,,$metadata,,$files]=self::installed($env, allowRemovalIntent: true);
         $aux=self::captureAux($env['opt'],'',$env['owner'],false);
         return count($files)+count($metadata)+count($aux['migration']['files'])+count(array_filter($aux['owners'],fn($v)=>$v!==null))+16;
     }
     public static function capture(array $env,string $destination,string $settings,string $postinst): array
     {
         if(!str_starts_with($postinst,"#!/bin/sh\nexec "))throw new RuntimeException('rollback_unavailable');
-        $opt=$env['opt'];$owner=$env['owner'];[$own,$foreign,$metadata,$conffiles,$files,$indexes]=self::installed($env);$total=0;
+        $opt=$env['opt'];$owner=$env['owner'];[$own,$foreign,$metadata,$conffiles,$files,$indexes]=self::installed($env, allowRemovalIntent: true);$total=0;
         $aux=self::captureAux($opt,$destination,$owner,false);$auxBytes=0;foreach($aux['migration']['files'] as $meta)$auxBytes+=$meta['size'];foreach($aux['owners'] as $meta)if($meta!==null)$auxBytes+=$meta['size'];foreach($metadata as $meta)$auxBytes+=$meta['size'];
         foreach($files as $meta)$total+=$meta['size'];if($total+$auxBytes>self::CAP||disk_free_space(dirname($destination))<$total*2+$auxBytes+16777216)throw new RuntimeException('insufficient_space');
         $settingsSeal=self::settingsSeal($settings,$owner);AsusUpdateSnapshot::verify($opt,$settings,$owner);

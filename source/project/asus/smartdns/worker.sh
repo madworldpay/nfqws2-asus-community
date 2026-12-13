@@ -5,6 +5,8 @@ umask 077
 bb=/opt/libexec/nfqws2-asus/busybox
 root=$("$bb" readlink -f /opt/lib/nfqws2-asus/smartdns-engine) || exit 1
 job=${1:-}
+mode=${2:-install}
+case "$mode" in install) budget=150;; active-engine) budget=720;; *) exit 2;; esac
 case "$job" in ''|*[!a-f0-9]*) exit 1;; esac
 [ "${#job}" = 32 ] && [ -d "$root" ] && [ ! -L "$root" ] || exit 1
 boot=$("$bb" cat /proc/sys/kernel/random/boot_id) || exit 1
@@ -22,7 +24,7 @@ same() {
 }
 printf '%s %s %s\n' "$$" "$(startof "$$")" "$boot" > "$root/.guard-$job"
 "$bb" mv "$root/.guard-$job" "$root/guard-$job" || exit 1
-deadline=$("$bb" awk '{print $1+150}' /proc/uptime) || exit 1
+deadline=$("$bb" awk -v budget="$budget" '{print $1+budget}' /proc/uptime) || exit 1
 reason=''
 trap 'reason=interrupted' HUP INT TERM
 unset REQUEST_METHOD QUERY_STRING CONTENT_TYPE CONTENT_LENGTH SCRIPT_FILENAME
@@ -61,4 +63,5 @@ if [ -n "$reason" ] && same "$worker" "$worker_start"; then
 fi
 wait "$worker" 2>/dev/null || :
 if [ -n "$reason" ]; then printf '%s\n' "$reason" > "$root/outcome-$job"; fi
+if [ "$mode" = active-engine ]; then /bin/sh /opt/lib/nfqws2-asus/smartdns/control.sh recover-engine; fi
 exit 0

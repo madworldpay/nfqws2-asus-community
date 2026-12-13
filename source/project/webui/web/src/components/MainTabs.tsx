@@ -31,17 +31,19 @@ export const MainTabs = ({
   vertical = false,
   dpiTerminalOpen = false,
   onOpenDpiTerminal,
+  onNavigate,
 }: {
   inPanelNavigation?: boolean;
   vertical?: boolean;
   dpiTerminalOpen?: boolean;
   onOpenDpiTerminal?: VoidFunction;
+  onNavigate?: VoidFunction;
 } = {}) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
   const { t } = useTranslation();
-  const { platform, isPending, csrfToken } = useStatus();
+  const { platform, strategyPicker, isPending, csrfToken } = useStatus();
 
   const { tab } = useParams({ strict: false }) as {
     tab?: MainTabsValues;
@@ -80,6 +82,7 @@ export const MainTabs = ({
           onChange={(_, value) => {
             if ([deviceProfilesHref, strategyPickerHref, dpiTerminalValue].includes(value))
               return;
+            onNavigate?.();
             void navigate({ to: value === 'settings' ? '/' : `/${value}` });
           }}
           orientation={vertical ? 'vertical' : 'horizontal'}
@@ -104,6 +107,7 @@ export const MainTabs = ({
           <Tab
             key="settings"
             value="settings"
+            onClick={currentTab === 'settings' ? onNavigate : undefined}
             icon={<DisplaySettingsIcon fontSize="small" />}
             iconPosition="start"
             label={t('tabs.settings')}
@@ -123,6 +127,7 @@ export const MainTabs = ({
           <Tab
             key="lists"
             value="lists"
+            onClick={currentTab === 'lists' ? onNavigate : undefined}
             icon={<DescriptionOutlinedIcon fontSize="small" />}
             iconPosition="start"
             label={t('tabs.lists')}
@@ -141,6 +146,7 @@ export const MainTabs = ({
 
           <Tab
             value="smartdns"
+            onClick={currentTab === 'smartdns' ? onNavigate : undefined}
             icon={
               <DnsOutlinedIcon
                 fontSize="small"
@@ -174,6 +180,7 @@ export const MainTabs = ({
               component="a"
               href={deviceProfilesHref}
               value={deviceProfilesHref}
+              onClick={onNavigate}
               icon={<DevicesOtherOutlinedIcon fontSize="small" />}
               iconPosition="start"
               label={t('tabs.devices_beta')}
@@ -184,6 +191,7 @@ export const MainTabs = ({
           <Tab
             key="logs"
             value="logs"
+            onClick={currentTab === 'logs' ? onNavigate : undefined}
             icon={<ArticleOutlinedIcon fontSize="small" />}
             iconPosition="start"
             label={t('tabs.logs')}
@@ -203,6 +211,7 @@ export const MainTabs = ({
           {platform === 'asus-entware' && !isPending && (
             <Tab
               value="ip-health"
+              onClick={currentTab === 'ip-health' ? onNavigate : undefined}
               icon={<ShieldOutlinedIcon fontSize="small" />}
               iconPosition="start"
               label={t('tabs.ip_health')}
@@ -210,15 +219,18 @@ export const MainTabs = ({
             />
           )}
 
-          <Tab
-            component="a"
-            href={strategyPickerHref}
-            value={strategyPickerHref}
-            icon={<TuneOutlinedIcon fontSize="small" />}
-            iconPosition="start"
-            label={t('tabs.strategy_picker_beta')}
-            sx={{ minHeight: 50, fontSize: 14 }}
-          />
+          {strategyPicker && (
+            <Tab
+              component="a"
+              href={strategyPickerHref}
+              value={strategyPickerHref}
+              onClick={onNavigate}
+              icon={<TuneOutlinedIcon fontSize="small" />}
+              iconPosition="start"
+              label={t('tabs.strategy_picker_beta')}
+              sx={{ minHeight: 50, fontSize: 14 }}
+            />
+          )}
         </Tabs>
       </Box>
     </>

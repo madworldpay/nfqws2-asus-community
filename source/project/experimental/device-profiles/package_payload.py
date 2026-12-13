@@ -20,7 +20,14 @@ def _overlay(name):
     return module
 
 
-def integrate(payload, platform):
+def integrate(payload, platform, source_overlay=None):
+    def source_file(name):
+        asus_overrides = {'dispatcher-hook.php.inc', 'device-profiles-runtime.php',
+                          'device-profiles-lab.html', 'device-profiles-lab.js'}
+        if source_overlay is not None and name in asus_overrides:
+            return source_overlay / name
+        return HERE / name
+
     if platform == 'asus-entware':
         web = 'opt/share/nfqws-asus-web'
         library = 'opt/lib/nfqws2-asus'
@@ -59,18 +66,18 @@ def integrate(payload, platform):
     patched = (_overlay('entware_overlay').patch_entware(source) if platform == 'asus-entware'
                else native.patch_native(source))
     patched_index = native.patch_index(payload[index][0].decode('utf-8'),
-                                       (HERE / 'dispatcher-hook.php.inc').read_text())
+                                       source_file('dispatcher-hook.php.inc').read_text())
     result = dict(payload)
     for key, path in hooks.items():
         result[path] = patched[key].encode(), payload[path][1]
     result[index] = patched_index.encode(), payload[index][1]
 
-    additions = {web + '/' + path.name: (path.read_bytes(), 0o644)
+    additions = {web + '/' + path.name: (source_file(path.name).read_bytes(), 0o644)
                  for path in php_sources}
     for source, destination in [('device-profiles-lab.html', 'device-profiles-lab.html'),
                                 ('device-profiles-lab.css', 'device-profiles-lab.css'),
                                 ('device-profiles-lab.js', 'device-profiles-lab.js')]:
-        additions[web + '/device-profiles-lab/' + destination] = (HERE / source).read_bytes(), 0o644
+        additions[web + '/device-profiles-lab/' + destination] = source_file(source).read_bytes(), 0o644
     additions[library + '/' + helper] = (HERE / helper).read_bytes(), 0o755
     if platform == 'asus-entware':
         additions[library + '/config.php'] = (ROOT / 'openwrt/config.php').read_bytes(), 0o644
@@ -79,6 +86,8 @@ def integrate(payload, platform):
             payload['opt/etc/nfqws2/nfqws2.conf.notactive'][0], 0o600)
     manifest = {'schema_version': 1, 'files': {
         '/' + path: hashlib.sha256(result[path][0]).hexdigest() for path in [*hooks.values(), index]}}
+    if platform == 'asus-entware' and source_overlay is not None:
+        manifest['vpn_discovery'] = hashlib.sha256(payload[library + '/smartdns/vpn-discovery.php'][0]).hexdigest()
     additions[web + '/device-profiles-build.json'] = (
         (json.dumps(manifest, sort_keys=True, separators=(',', ':')) + '\n').encode(), 0o644)
     for path, value in additions.items():

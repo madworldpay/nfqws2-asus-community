@@ -33,8 +33,87 @@ slg_work() {
 slg_tick() {
     local slg_monitor_guard=${1:-}
     [ "$#" = 2 ] || return 1
-    slg_pending || return 0
-    slg_with_leases slg_work "$@"
+    if slg_pending; then
+        slg_health_reset
+        slg_with_leases slg_work "$@"
+    else
+        slg_health_tick "$@"
+    fi
+}
+
+slg_health_reset() { slg_health_failures=0;slg_health_binding=; }
+
+slg_health_uptime() {
+    local uptime idle
+    IFS=' ' read -r uptime idle < /proc/uptime || return 1
+    uptime=${uptime%%.*}
+    case "$uptime" in ''|*[!0-9]*) return 1;; esac
+    printf '%s\n' "$uptime"
+}
+
+slg_health_engine() (
+    local address sockets
+    address=$(sle_loopback_address "$sd_runtime_port") || exit 1
+    if sockets=$(sle_socket_pair "$address"); then
+        exec 4<"/proc/$sd_runtime_pid" && sd_runtime_alive &&
+            sle_owns_pair /proc/self/fd/4 "${sockets%% *}" "${sockets#* }" || exit 1
+        printf '%s\n' listening
+    elif slv_port_empty "$sd_runtime_port"; then
+        printf '%s\n' empty
+    else
+        exit 1
+    fi
+)
+
+slg_health_fingerprint() {
+    local frontend hook
+    local runtime="$sd_runtime_request_id:$sd_runtime_port:$sd_runtime_pid:$sd_runtime_ticks:$sd_runtime_exe:$sd_profile_hash:$sd_runtime_pointer"
+    slg_guard_current "$@" && ! slg_pending && ! slg_has live-restore &&
+        [ "$runtime" = "$sd_runtime_request_id:$sd_runtime_port:$sd_runtime_pid:$sd_runtime_ticks:$sd_runtime_exe:$sd_profile_hash:$sd_runtime_pointer" ] &&
+        sd_runtime_alive && [ "$(sd_live_forward_port)" = "$sd_runtime_port" ] &&
+        [ "$(slr_pointer "$slr_directory/servers.conf")" = "$sd_runtime_pointer" ] &&
+        frontend=$(slr_frontend) && sd_protected "$sd_hook" - &&
+        hook=$(slj_stat -c '%u %a %h %s %d %i %Y %Z' "$sd_hook") || return 1
+    printf '%s\n' "$runtime" "$frontend" "$hook"
+}
+
+slg_health_check() {
+    local now=$3 finished binding engine direct=0 forwarded=0
+    binding=$(slg_health_fingerprint "$1" "$2") && engine=$(slg_health_engine) &&
+        sd_protected "$sd_root/dns-probe" - -rwx------ || return 1
+    if [ "$engine" = listening ] &&
+        slc_check_dns "$sd_runtime_request_id" "$sd_runtime_port" "$sd_runtime_port"; then direct=1;fi
+    if slc_check_dns "$sd_runtime_request_id" "$sd_runtime_port" 53; then forwarded=1;fi
+    if [ "$direct:$forwarded" = 1:1 ]; then slg_health_reset;return 0;fi
+    [ "$(slg_health_fingerprint "$1" "$2")" = "$binding" ] &&
+        [ "$(slg_health_engine)" = "$engine" ] || return 1
+    finished=$(slg_health_uptime) && [ "$finished" -ge "$now" ] || return 1
+    # Age only the idle gap. The previous socket and ownership proofs can
+    # take longer than the idle cutoff on a busy router.
+    if [ "${slg_health_binding:-}" != "$binding" ] || [ "$((now-slg_health_last))" -gt 10 ]; then
+        slg_health_reset
+        slg_health_binding=$binding;slg_health_first=$finished
+    fi
+    slg_health_last=$finished
+    slg_health_failures=$((slg_health_failures+1))
+    slg_health_next=$((finished+6))
+    # Space three completed misses across at least 12 uptime ticks.
+    if [ "$slg_health_failures" -ge 3 ] && [ "$((finished-slg_health_first))" -ge 12 ]; then
+        slg_health_reset
+        sd_log dns_validation_failed || :
+        # Verified retirement takes its own lock on the forwarding pointer.
+        # Keep the native, update and configuration leases during recovery.
+        exec 6>&-
+        slb_complete_restore owned-hook || sd_stalled=1
+    fi
+}
+
+slg_health_tick() {
+    local now
+    [ "$#" = 2 ] && now=$(slg_health_uptime) || { slg_health_reset;return 1; }
+    [ "$now" -ge "${slg_health_next:-0}" ] || return 0
+    slg_health_next=$((now+10))
+    slg_with_leases slg_health_check "$@" "$now" || slg_health_reset
 }
 
 slk_prove_active() (

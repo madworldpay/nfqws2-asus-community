@@ -77,26 +77,60 @@ class SupplementalPackTests(unittest.TestCase):
         self.assertEqual(len({r['id'] for r in catalog['entries']}),len(catalog['entries']))
 
     def test_flowseal_presets_resolve_their_exact_bundled_resources(self):
-        expected = {
+        retained = {
             'alt14': 'ALT14', 'fake_tls_auto_alt4': 'FAKE TLS AUTO ALT4',
             'youtube_ws': 'YouTube WS', 'youtube_ws2': 'YouTube WS2',
         }
         data = self.additions()
         rows = [row for row in data['entries'] if row.get('collection') == 'flowseal']
+        self.assertEqual(data['collections']['flowseal']['commit'], '7c8937de28e0cf6534e565f2ee3820450018e7f0')
+        expected = {}
+        launchers = {}
+        for row in rows:
+            ident = row['source_id']
+            source = data['sources'][ident]
+            raw = base64.b64decode(source['data_base64'], validate=True)
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), source['sha256'])
+            self.assertEqual(row['sha256'], source['sha256'])
+            git_sha = hashlib.sha1(f'blob {len(raw)}'.encode()+b'\0'+raw).hexdigest()
+            self.assertEqual(git_sha, source['git_blob_sha1'])
+            match = re.fullmatch(r'general(?: \(([^/]+)\))?\.bat', source['path'])
+            self.assertIsNotNone(match, source['path'])
+            if source['path'] in launchers:
+                self.assertEqual(launchers[source['path']], git_sha)
+            launchers[source['path']] = git_sha
+            if match[1]:
+                self.assertEqual(ident, match[1].lower().replace(' ', '_'))
+                expected[ident] = match[1]
+        verified_tree = ''.join(f'{path}\0{sha}\n' for path, sha in sorted(launchers.items()))
+        # All general*.bat paths and Git blob IDs in the official 2.0.0 tree.
+        self.assertEqual(len(launchers), 24)
+        self.assertEqual(hashlib.sha256(verified_tree.encode()).hexdigest(),
+                         'aeb10c48b047626bf8092570c2e5bec6efb05d0f0033fbde259b81fe8ae642ab')
+        expected.update({'youtube_ws': 'YouTube WS', 'youtube_ws2': 'YouTube WS2', 'youtube_ws3': 'YouTube WS3'})
+        for ident in ('youtube_ws', 'youtube_ws2', 'youtube_ws3'):
+            self.assertEqual(data['sources'][ident]['path'], 'general.bat')
+        self.assertEqual(len(rows), len(expected))
+        self.assertEqual({key: expected[key] for key in retained}, retained)
         self.assertEqual({row['source_id']: row['title'] for row in rows}, expected)
         ids = {row['source_id']: row['id'] for row in rows}
         self.assertEqual(ids['alt14'], '52fea63dc33eb5448f74a479')
         self.assertEqual(ids['fake_tls_auto_alt4'], '656ae72a5e2a3c9711aa02cd')
         alt14 = data['templates'][ids['alt14']]['config']
-        self.assertIn('--lua-desync=multidisorder:pos=1,midsld:ip_id=zero', alt14)
-        self.assertEqual(alt14.count('--lua-desync=multidisorder:pos=1,midsld:ip_id=zero'), 1)
-        for ident in ('youtube_ws', 'youtube_ws2'):
+        self.assertEqual(alt14.count('--lua-desync=multidisorder:pos=1,midsld-1:ip_id=zero'), 1)
+        for ident in ('youtube_ws', 'youtube_ws2', 'youtube_ws3'):
             template = data['templates'][ids[ident]]
-            helper = next(data['resources'][resource] for resource in template['resources']
-                          if data['resources'].get(resource, {}).get('name') == 'flowseal-wssize-compensate.lua')
-            self.assertEqual(helper['sha256'], '5b71c51f5b2931cc83e08f03b26ee61a3aabd1163bff3a38ba893cc79c98ae61')
+            by_name = {asset['name']: asset for resource in template['resources']
+                       if (asset := data['resources'].get(resource))}
+            for name in ('wssize-compensate.lua', 'wssize-retry.lua'):
+                helper = by_name['flowseal-200-'+name]
+                proof = data['collections']['flowseal']['dependency_proofs']['lua/'+name]
+                raw = base64.b64decode(helper['data_base64'], validate=True)
+                self.assertEqual(hashlib.sha256(raw).hexdigest(), proof['sha256'])
+                self.assertEqual(helper['sha256'], proof['sha256'])
             self.assertIn('--ipcache-hostname=1', template['config'])
-            self.assertIn('--in-range=-s1 --lua-desync=wssize_compensate --in-range=x', template['config'])
+            self.assertIn('--in-range=-s1 --lua-desync=wssize_first_retry --lua-desync=wssize_compensate --in-range=x',
+                          template['config'])
         baseline_pool = json.loads((PUBLIC / 'zapret2-pack/resources.json').read_bytes())
         self.assertFalse(baseline_pool.keys() & data['resources'].keys())
         pool = baseline_pool | data['resources']
@@ -120,7 +154,7 @@ class SupplementalPackTests(unittest.TestCase):
             foreach($doc['package_files'] as $file)$local[]=$file+['state'=>'available','bundled_resource'=>true,
                 'bundled_name'=>$file['name'],'bundled_lua'=>$file['kind']==='lua'];
             $plan=AsusImportPlan::prepare($doc,$selection,$owner,['files'=>$local,'scan_truncated'=>false],null,'asus-entware');
-            $removed=array_values(array_filter($doc['resources'],fn($file)=>$file['name']==='flowseal-rc-list-google.list'))[0];
+            $removed=array_values(array_filter($doc['resources'],fn($file)=>$file['name']==='flowseal-200-list-google.list'))[0];
             $incomplete=$doc;
             $incomplete['resources']=array_values(array_filter($doc['resources'],fn($file)=>$file['id']!==$removed['id']));
             $selection['files']=array_values(array_filter($selection['files'],fn($file)=>$file['id']!==$removed['id']));
@@ -171,8 +205,8 @@ class SupplementalPackTests(unittest.TestCase):
     def test_zemidala_catalog_lists_only_eligible_unique_provider_rules(self):
         catalog = self.php("echo json_encode(AsusZapret2Pack::catalog());")
         rows = [r for r in catalog['entries'] if r.get('collection') == 'zemidala']
-        self.assertEqual(len(rows), 83)
-        self.assertEqual(len({row['id'] for row in rows}), 83)
+        self.assertEqual(len(rows), 95)
+        self.assertEqual(len({row['id'] for row in rows}), len(rows))
         self.assertTrue(all(row['group'] == 'presets' and row['attribution'] == 'Zemidala' for row in rows))
         self.assertFalse(any('source_page' in row or 'steps' in row for row in rows))
 
@@ -195,7 +229,7 @@ class SupplementalPackTests(unittest.TestCase):
         self.assertEqual(result[0], '{}')
         self.assertEqual([url.split('/data/')[-1] for url, _ in result[1]], ['AS123.json', 'pending/AS123.json'])
         self.assertTrue(all(url.startswith('https://raw.githubusercontent.com/zemidala/nfqws2-strategies/'
-                                           'df247323d97d806af7842fb4968586720e83a1ce/')
+                                           '8f96c2a5b94bed236c33b1bf79fc2514820825c1/')
                             and cap == 2 for url, cap in result[1]))
         self.assertEqual(result[2], ['resource_unavailable', 'resource_unavailable'])
 
@@ -326,7 +360,8 @@ class SupplementalPackTests(unittest.TestCase):
 class PinnedMarkerParserTests(unittest.TestCase):
     def test_pinned_single_marker_parser_keeps_the_numeric_effective_position(self):
         if not shutil.which('gcc'):self.skipTest('requires compiler for pure pinned parser characterization')
-        archive=ROOT.parent/'sources/zapret2-038c97e5.tar.gz'
+        archive=Path(os.environ.get('NFQWS_TEST_ZAPRET107_PARSER_ARCHIVE',
+                                    ROOT.parent/'sources/zapret2-038c97e5.tar.gz'))
         if not archive.is_file():self.skipTest('requires pinned source archive')
         def function(source,name):
             found=re.search(r'(?m)^[\w *]+\b'+name+r'\([^;]*?\)\s*\{',source);self.assertIsNotNone(found,name)
@@ -334,9 +369,21 @@ class PinnedMarkerParserTests(unittest.TestCase):
             while depth:
                 depth+=int(source[at]=='{')-int(source[at]=='}');at+=1
             return source[start:at]
-        with tarfile.open(archive)as tar:
-            read=lambda suffix:tar.extractfile(next(n for n in tar.getnames()if n.endswith('/'+suffix))).read().decode()
-            helpers=read('nfq2/helpers.c');protocol=read('nfq2/protocol.c');header=read('nfq2/protocol.h')
+        # Blobs from the exact zapret2 v1.0.7 commit 038c97e5819df10f8e8c22a2f1fffe57f2f7379b.
+        parser_blobs = {
+            'nfq2/helpers.c': '3c27805dac13671d127f89de6681af963b522ae3',
+            'nfq2/protocol.c': 'fd3eb0c29a7207a3e0e1de6c0b5d8cea252e84d4',
+            'nfq2/protocol.h': '9c3792db163ec7a94f5d6d2cd6cf934b8ae027db',
+        }
+        sources = {}
+        with tarfile.open(archive) as tar:
+            for path, digest in parser_blobs.items():
+                matches = [entry for entry in tar.getmembers() if entry.isfile() and entry.name.endswith('/'+path)]
+                self.assertEqual(len(matches), 1, path)
+                raw = tar.extractfile(matches[0]).read()
+                self.assertEqual(hashlib.sha1(f'blob {len(raw)}'.encode()+b'\0'+raw).hexdigest(), digest, path)
+                sources[path] = raw.decode()
+            helpers, protocol, header = (sources[path] for path in parser_blobs)
             enum=re.search(r'typedef enum \{\s*PM_ABS.*?} t_marker;',header,re.S).group()
             struct=re.search(r'struct proto_pos\s*\{.*?};',header,re.S).group()
             names=re.search(r'static const char \*posmarker_names\[\].*?;',protocol,re.S).group()

@@ -8,6 +8,12 @@ CONFFILE=/opt/etc/nfqws2/nfqws2.conf
 # Runtime state stays in RAM even if Entware resides on a USB flash drive.
 RUN_DIR=/tmp/nfqws2-asus
 PIDFILE=$RUN_DIR/pid
+if [ -f /opt/lib/nfqws2-asus/core-runtime.sh ]; then
+    . /opt/lib/nfqws2-asus/core-runtime.sh || exit 1
+elif [ -e /opt/share/nfqws2-asus/core-compatibility.json ] || [ -L /opt/share/nfqws2-asus/core-compatibility.json ]; then
+    echo 'Missing NFQWS2 core verifier.' >&2
+    exit 1
+fi
 . /opt/lib/nfqws2-asus/platform.sh
 . /opt/lib/nfqws2-asus/lifecycle.sh
 [ ! -f /opt/lib/nfqws2-asus/ip-health/runtime.sh ] || . /opt/lib/nfqws2-asus/ip-health/runtime.sh
@@ -15,6 +21,7 @@ PIDFILE=$RUN_DIR/pid
 . /opt/lib/nfqws2-asus/diagnostics.sh
 if [ "$1" = diagnostics ]; then
     [ "$#" = 1 ] || exit 2
+    if command -v asus_core_prepare >/dev/null 2>&1; then asus_core_prepare diagnostics || exit 1; fi
     ASUS_DIAGNOSTIC_PROCESS=$(asus_diagnostic_process)
     config=$CONFFILE
     [ "$ASUS_DIAGNOSTIC_PROCESS" != true ] || config=$RUN_DIR/runtime.conf
@@ -27,19 +34,128 @@ fi
 asus_read_compatibility || :
 . /opt/lib/nfqws2-asus/args.sh
 
-# Restore an interrupted local comparison before loading its temporary config.
-if [ -f /opt/share/nfqws-asus-web/strategy-picker-runtime.php ]; then
-    case "$1" in start|restart|check|reconcile)
-        /opt/bin/php-cgi -n -d register_argc_argv=1 -q -f /opt/share/nfqws-asus-web/strategy-picker-runtime.php -- boot || exit $?;;
-    esac
-fi
+CORE_SERVICE=/opt/lib/nfqws2-asus/core-service.php
+CORE_TRANSITION=/opt/var/lib/nfqws2-asus/core/transition.json
+
+asus_core_digest_argument() {
+    case "$1" in ''|*[!0-9a-f]*) return 1 ;; esac
+    [ "${#1}" = 64 ]
+}
+
+asus_core_service() {
+    [ -f "$CORE_SERVICE" ] && [ ! -L "$CORE_SERVICE" ] || return 2
+    /opt/bin/php-cgi -n -d extension=/opt/lib/php8/openssl.so -d register_argc_argv=1 -q -f "$CORE_SERVICE" -- "$@"
+}
+
+asus_core_pending() {
+    if [ -e "$CORE_SERVICE" ] || [ -L "$CORE_SERVICE" ]; then
+        asus_core_service pending >/dev/null 2>&1
+        return $?
+    fi
+    if [ -e "$CORE_TRANSITION" ] || [ -L "$CORE_TRANSITION" ]; then return 2; fi
+    return 1
+}
+
+asus_core_recover_pending() {
+    # A previous-boot queue can only be checked after nfnetlink_queue is loaded.
+    asus_core_service prove-lease >/dev/null || return $?
+    asus_load_modules || return 1
+    asus_core_service recover || return $?
+    asus_core_pending
+    [ "$?" = 1 ] || asus_error 'Could not verify completed NFQWS2 core recovery.'
+}
+
+asus_core_runtime_safe() {
+    [ ! -L "$RUN_DIR" ] && [ ! -L "$RUN_DIR/runtime.conf" ] && [ -f "$RUN_DIR/runtime.conf" ] || return 1
+    stat -t "$RUN_DIR" | awk 'NR==1 && $4=="41c0" && $5==0 && $6==0 {ok=1} END{exit !ok}' || return 1
+    stat -t "$RUN_DIR/runtime.conf" |
+        awk 'NR==1 && $2~/^[0-9]+$/ && $2<=8388608 && $4=="8180" && $5==0 && $6==0 && $9==1 {ok=1} END{exit !ok}'
+}
+
+asus_picker_boot() {
+    [ -f /opt/share/nfqws-asus-web/strategy-picker-runtime.php ] || return 0
+    /opt/bin/php-cgi -n -d register_argc_argv=1 -q -f /opt/share/nfqws-asus-web/strategy-picker-runtime.php -- boot
+}
 
 case "$1" in
     start|restart|check) config=$CONFFILE ;;
     status|reconcile) config=$RUN_DIR/runtime.conf ;;
     stop) config='' ;;
-    *) echo "Usage: $0 {start|stop|restart|status|check|reconcile|diagnostics}"; exit 2 ;;
+    core-switch)
+        [ "$#" = 2 ] && { [ "$2" = factory ] || asus_core_digest_argument "$2"; } || exit 2
+        [ -f "$CORE_SERVICE" ] && [ ! -L "$CORE_SERVICE" ] || exit 2
+        config=''
+        ;;
+    core-recover)
+        [ "$#" = 1 ] && [ -f "$CORE_SERVICE" ] && [ ! -L "$CORE_SERVICE" ] || exit 2
+        config=''
+        ;;
+    core-stop-process|core-start-process)
+        if [ "$1" = core-stop-process ]; then
+            [ "$#" = 2 ] && asus_core_digest_argument "$2" || exit 2
+        else
+            [ "$#" = 1 ] || exit 2
+        fi
+        asus_core_service prove-lease >/dev/null || exit $?
+        asus_core_runtime_safe || { asus_error 'Unsafe NFQWS2 runtime configuration.'; exit 1; }
+        readonly CORE_SERVICE RUN_DIR PIDFILE
+        config=$RUN_DIR/runtime.conf
+        ;;
+    *) echo "Usage: $0 {start|stop|restart|status|check|reconcile|diagnostics|core-switch ID|core-switch factory|core-recover}"; exit 2 ;;
 esac
+
+case "$1" in
+    status|core-stop-process|core-start-process) ;;
+    *)
+        deferred_picker_boot=0
+        case "$1" in
+            start|restart|check|reconcile)
+                # Restore a comparison's temporary config before sourcing it.
+                # Defer that recovery while the core has a pending transition.
+                if [ -e "$CORE_TRANSITION" ] || [ -L "$CORE_TRANSITION" ]; then
+                    deferred_picker_boot=1
+                else
+                    asus_picker_boot || exit $?
+                fi
+                ;;
+        esac
+        package_action=$1
+        case "$1" in core-switch|core-recover) package_action=check ;; esac
+        if [ -f /opt/lib/nfqws2-asus/update/lifecycle.sh ]; then
+            . /opt/lib/nfqws2-asus/update/lifecycle.sh || exit $?
+            asus_update_enter core "$package_action" || exit $?
+        elif [ "$1" = core-switch ] || [ "$1" = core-recover ]; then
+            asus_error 'NFQWS2 package lease unavailable.'; exit 1
+        fi
+        if [ -f "$CORE_SERVICE" ]; then
+            core_lock=$(asus_core_service lock-path) || exit $?
+            asus_lock "$core_lock" || exit $?
+        else
+            asus_lock || exit $?
+        fi
+        asus_core_pending
+        pending=$?
+        case "$pending" in
+            0)
+                case "$1" in
+                    check|core-switch) asus_error 'An NFQWS2 core transition needs recovery.'; exit 1 ;;
+                esac
+                asus_core_recover_pending || exit $?
+                ;;
+            1) ;;
+            *) asus_error 'Could not verify the NFQWS2 core transition state.'; exit 1 ;;
+        esac
+        case "$1" in
+            core-switch)
+                asus_core_runtime_safe || { asus_error 'Unsafe NFQWS2 runtime configuration.'; exit 1; }
+                asus_core_service activate "$2"; exit $?
+                ;;
+            core-recover) exit 0 ;;
+        esac
+        if [ "$deferred_picker_boot" = 1 ]; then asus_picker_boot || exit $?; fi
+        ;;
+esac
+
 ASUS_CLIENT_MODE=all
 ASUS_CLIENTS4=''
 ASUS_CLIENTS6=''
@@ -56,16 +172,30 @@ elif [ "$1" != stop ] && [ "$1" != status ] && [ "$1" != reconcile ]; then
     asus_error "Configuration missing: $config"; exit 1
 fi
 
-if [ "$1" = status ]; then asus_status; exit $?; fi
-if [ -f /opt/lib/nfqws2-asus/update/lifecycle.sh ]; then
-    . /opt/lib/nfqws2-asus/update/lifecycle.sh || exit $?
-    asus_update_enter core "$1" || exit $?
+if [ "$1" = status ]; then
+    if command -v asus_core_prepare >/dev/null 2>&1; then asus_core_prepare status || exit 1; fi
+    asus_status
+    exit $?
 fi
-asus_lock || exit $?
+prepare_action=$1
+case "$1" in core-stop-process) prepare_action=stop ;; core-start-process) prepare_action=start ;; esac
+if command -v asus_core_prepare >/dev/null 2>&1; then
+    asus_core_prepare "$prepare_action" || { asus_error 'Could not verify the selected NFQWS2 core or its running process.'; exit 1; }
+fi
 case "$1" in
     check) asus_check ;;
     start) asus_start ;;
     stop) asus_stop ;;
     restart) asus_validate && asus_stop && asus_start ;;
     reconcile) asus_reconcile ;;
+    core-stop-process)
+        asus_core_service prove-process "$2" >/dev/null &&
+            asus_firewall_stop &&
+            asus_core_service prove-process "$2" >/dev/null &&
+            asus_kill
+        ;;
+    core-start-process)
+        ASUS_RECONCILING=1
+        asus_start && asus_status
+        ;;
 esac

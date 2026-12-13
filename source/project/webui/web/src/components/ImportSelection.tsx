@@ -41,6 +41,7 @@ export const ImportSelectionView = ({
   value,
   disabled,
   csrfToken,
+  includeDnsInBulkSelection = true,
   onChange,
   onError,
 }: {
@@ -48,6 +49,7 @@ export const ImportSelectionView = ({
   value: ImportSelection;
   disabled: boolean;
   csrfToken: string;
+  includeDnsInBulkSelection?: boolean;
   onChange: (value: ImportSelection) => void;
   onError: (e: unknown) => void;
 }) => {
@@ -145,7 +147,13 @@ export const ImportSelectionView = ({
       <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
         <Button
           disabled={disabled}
-          onClick={() => onChange(selectAllImport(document, value))}
+          onClick={() =>
+            onChange(
+              selectAllImport(document, value, {
+                includeDns: includeDnsInBulkSelection,
+              }),
+            )
+          }
         >
           {t('share.select_all')}
         </Button>

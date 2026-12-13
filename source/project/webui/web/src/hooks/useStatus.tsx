@@ -30,6 +30,7 @@ export const useVersionCheck = (url: string, enabled = true) => {
 
 type UseStatusResult = {
   platform: NonNullable<StatusResponse['platform']>;
+  strategyPicker: boolean;
   authUnavailable?: boolean;
   status: boolean;
   nfqws2: boolean;
@@ -73,6 +74,7 @@ export const useStatus = (): UseStatusResult => {
           status.platform === 'openwrt' || status.platform === 'keenetic-entware'
             ? status.platform
             : 'asus-entware',
+        strategyPicker: status.strategy_picker === true,
         status: true,
         nfqws2: status.nfqws2,
         service: status.service,
@@ -95,6 +97,7 @@ export const useStatus = (): UseStatusResult => {
 
     return {
       platform: 'asus-entware',
+      strategyPicker: false,
       authUnavailable: isError && isAuthUnconfigured(error),
       status: isError || isPending,
       nfqws2: true,

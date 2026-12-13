@@ -1,0 +1,2536 @@
+{
+  "build": 128,
+  "source_date_epoch": 1797120000,
+  "previous_published_source_archive_sha256": "59b1dac305574b3db014b8c327058ae89c503c9d02f50fe2a8c34fad9c402cd6",
+  "source_catalog": {
+    "signed_files": 31,
+    "signed_index_sha256": "336b62da26ca91310aa0f8a6b16808211329bff883016f3883e62f4fdccb2f73"
+  },
+  "source_archive_provider": {
+    "version": "1.5.3",
+    "commit": "869f1927db2f9029437571e4b067934c2c07e046",
+    "url": "https://codeload.github.com/nfqws/nfqws2-keenetic/tar.gz/869f1927db2f9029437571e4b067934c2c07e046",
+    "sha256": "33969651895d184014948260527329568d9b11fcb7a5e661e28cea4b6fc5462c"
+  },
+  "runtime_engine": "1.0.8",
+  "universal_installer_sha256": "8022b9f2d98e91232e6e303488ce32ba069bc2b362a0b1fa443c16690557d698",
+  "release_package_sha256": {
+    "install.sh": "8022b9f2d98e91232e6e303488ce32ba069bc2b362a0b1fa443c16690557d698",
+    "nfqws2-asus_1.3.2-asus6+b128_aarch64-3.10.ipk": "a98d09c20a255588d41e4f515b0520dbff5d043443d72a035a9471d457ba26ec",
+    "nfqws2-asus_1.3.2-asus6+b128_armv7.ipk": "8f4175e3a5d6d0b9a319055af9aa39505eacca9a578619ac2b7f628ffb024702",
+    "nfqws2-keenetic-community_1.5.3+b128-5_aarch64-3.10.ipk": "2855bc611f6d32eb05a5930a238c7fb797cd08b0e8ca092b0fd3532db59d5485",
+    "nfqws2-keenetic-community_1.5.3+b128-5_mips-3.4.ipk": "f5a68aac773e1c9ee46d5c7c76ef9ea2f8557adb57b7a0c00e7f4427bd276521",
+    "nfqws2-keenetic-community_1.5.3+b128-5_mipsel-3.4.ipk": "5974002409710c678550a338504d5059aae65746157dd5bdfa52103f3dd3e14f",
+    "nfqws2-keenetic-netcraze-build128-offline_aarch64-3.10.tar.gz": "0759fbda7ff449e3873c7a2db585111e63eb4180457d8580fc5d963683952c43",
+    "nfqws2-keenetic-netcraze-build128-offline_mips-3.4.tar.gz": "f2bd78d7df88db7570822c5cdaf285e5f25d608183382b9e91bdff9512b46a60",
+    "nfqws2-keenetic-netcraze-build128-offline_mipsel-3.4.tar.gz": "845e5f37b943ec18e75b0e5dda7e3fd13756f5df1e5fb4b3af6b1fa44779fb59",
+    "nfqws2-keenetic_1.5.3+community128-1_aarch64-3.10.ipk": "6d8bc5ae6a3973311cfdc2edd91b33d0a051fd0a27fbcd2bb8fd10cb14ebd884",
+    "nfqws2-keenetic_1.5.3+community128-1_mips-3.4.ipk": "4723c33fb854c39733a937589316f6b465f7a68d5d47475495af723df84f482d",
+    "nfqws2-keenetic_1.5.3+community128-1_mipsel-3.4.ipk": "7920f07481f81d4c2080bb1b6120ce989bae7bd82e1ea1277bfd2c5bc8233244",
+    "nfqws2-native_1.3.2-128_aarch64_cortex-a53.ipk": "3ba4cc3ecc7ad7a8022a01718741ce922a0f6c12a1c98b25edcd7d3d501336f3",
+    "nfqws2-native_1.3.2-128_arm_cortex-a15_neon-vfpv4.ipk": "820b9100b125f86d40a29e3548a9a89136377a437ba18013b4f0cd49efea5ac6",
+    "nfqws2-native_1.3.2-128_arm_cortex-a7_neon-vfpv4.ipk": "cbecc584427643cca0c9007bd0e1da90a185cdefe941963d900e0bf137b5467a",
+    "nfqws2-native_1.3.2-128_arm_cortex-a9.ipk": "ce269125743158fe4ccec3578fec8688099a12a402a2cc8afd651b95ed540fdb",
+    "nfqws2-native_1.3.2-128_i386_pentium4.ipk": "f45d41dc2dd963a7240f98a4c3dae704d3ee90de7976b3966230c1ff09244f3c",
+    "nfqws2-native_1.3.2-128_mips64_octeonplus.ipk": "35e4ffffc50ffbc48a450de71b0eb19885e5b9ec17f0559faa185b2c664b7ece",
+    "nfqws2-native_1.3.2-128_mips_24kc.ipk": "e9236d95a8c1fdf881a9097799b6cc95a3b8fc05d35f049da0259fed77d154b9",
+    "nfqws2-native_1.3.2-128_mipsel_24kc.ipk": "ce28c2b0115fc316436eb3cfcde6f7521a7f718a1317971e306515f394947a1b",
+    "nfqws2-native_1.3.2-128_mipsel_74kc.ipk": "2789204ebdd11c5c8acbca043c25877ca86ecb0fac9615f8f316664b3931324c",
+    "nfqws2-native_1.3.2-128_x86_64.ipk": "42a614a01c2310fec9ee9a8dd6d5a5a85686b9cf7dfe2b5150f6e010dbfef729",
+    "nfqws2-native_1.3.2-r128_aarch64_cortex-a53.apk": "9d61e3c319a24dc66638101afb28e7cca8b6c4435df5fe204f76977e2b862d59",
+    "nfqws2-native_1.3.2-r128_arm_cortex-a15_neon-vfpv4.apk": "bd9ac0177342c051ebc18d834a67c6d56c84df9d64a1dbc84b355278e3b54622",
+    "nfqws2-native_1.3.2-r128_arm_cortex-a7_neon-vfpv4.apk": "7e07ca9bafb6fcb29793831eaf897f0b34ea9da16984984ca9b18740b97f3d58",
+    "nfqws2-native_1.3.2-r128_arm_cortex-a9.apk": "17fe489c2ea2051b75275407fadb7e4efe4187de03d4d04b8c3745a8e29e9dd0",
+    "nfqws2-native_1.3.2-r128_i386_pentium4.apk": "e1cedc41f47df3b1206e22c430f0e89158e9bed79e60569845bb1d06a8e87382",
+    "nfqws2-native_1.3.2-r128_mips64_octeonplus.apk": "b027678eb674c411c0cf547bdcf085eeee3d5740b7e7c49c3f1feaf991ee7586",
+    "nfqws2-native_1.3.2-r128_mips_24kc.apk": "928b7853a0d6388c414d442138cfc9a8efba39928b46cb8bdb14ff5dcc6cbb08",
+    "nfqws2-native_1.3.2-r128_mipsel_24kc.apk": "e97c185eff87b440ef4c24fe705ce19413da0f04d4cb734dcdb2533c084379c0",
+    "nfqws2-native_1.3.2-r128_mipsel_74kc.apk": "19103b2fc0fe3a323172f855091848731b267a8232aedb4b924ec9412650784d",
+    "nfqws2-native_1.3.2-r128_x86_64.apk": "a3b060e8b8510100646b5127fe06987d5c0649937b08edd499130698d0606668"
+  },
+  "frontend": {
+    "asus_and_openwrt": [
+      {
+        "path": "ark.php",
+        "bytes": 13981,
+        "sha256": "11c522cd076b8ae3e7d1cbdec7e6a4e9d37ca2e2190cc7bd2942f39c58d79d43"
+      },
+      {
+        "path": "assets/App.BdkGb8eO.js",
+        "bytes": 21695,
+        "sha256": "7cbdef703a7c77396d66a166e296dc58fee94d41a3ad50b9e14982f66b497064"
+      },
+      {
+        "path": "assets/DpiTerminalDialog.BcgtHH6s.js",
+        "bytes": 364660,
+        "sha256": "76e4e15289c276dd54c38288191263b0fc0acbd40113c094e215a3d83fe0592e"
+      },
+      {
+        "path": "assets/DpiTerminalDialog.DDGTF8rc.css",
+        "bytes": 3621,
+        "sha256": "98e9ef834903856257639ba3cc8cfe64401a8f6af89f9a6335280654fdfa22cb"
+      },
+      {
+        "path": "assets/_tab._-_filename_.BKHI3MWV.js",
+        "bytes": 83,
+        "sha256": "e4158e397a2caf8ff24a7f5036e8929cdd1d5182834456115586e30e30a3c18e"
+      },
+      {
+        "path": "assets/_tab._-_filename_.DYhgpBnV.js",
+        "bytes": 898,
+        "sha256": "958e895dd75b7ad0cc589388cda89ca9fbf05cd2af1d9da5ffab777af6d4c3af"
+      },
+      {
+        "path": "assets/index.ACCxqAfl.js",
+        "bytes": 1668085,
+        "sha256": "a7ce0c5cc6c3e032bf97217ca87871d667150dcf9c421eead5844bfe3cb3b8d7"
+      },
+      {
+        "path": "assets/index.BFwTX6_n.js",
+        "bytes": 18097,
+        "sha256": "a7b30fe9c1aa28688c02dcc0b6a920c6a63c210f7f6987a0f210ea2e9965e691"
+      },
+      {
+        "path": "assets/index.Bd_PdaBZ.css",
+        "bytes": 1761,
+        "sha256": "60eb7f4d8780dfa9ce162298b89dfc28e940cca17d8866cf84a03295b2b3ad16"
+      },
+      {
+        "path": "assets/index.DMBuqwZz.js",
+        "bytes": 83,
+        "sha256": "e4158e397a2caf8ff24a7f5036e8929cdd1d5182834456115586e30e30a3c18e"
+      },
+      {
+        "path": "assets/ip-health.BpzdNM8j.js",
+        "bytes": 16142,
+        "sha256": "dc6e8cbf13633bf9b52b18f1e1dca26004b77c86818269a6d7850e4afa209dc8"
+      },
+      {
+        "path": "assets/smartdns.DZQi1h7e.js",
+        "bytes": 67692,
+        "sha256": "e371a9b6da95032f2fec6f1aaf5949c0d046027fa62dd1b7399c7c8d8e220313"
+      },
+      {
+        "path": "asus-favicon.png",
+        "bytes": 5458,
+        "sha256": "5b6a6fe201f8f83109ebf040dd5182a2000f01b0fed65316ac63da58e5d5d7fe"
+      },
+      {
+        "path": "asus.php",
+        "bytes": 5188,
+        "sha256": "d66eed64f2e74696a016c2ae7556816b66db1fd0aad13b4a56bfa8c5c1ce31fc"
+      },
+      {
+        "path": "blob-api.php",
+        "bytes": 2264,
+        "sha256": "47d24b34834bc3ba0d2b9b8f7c63e6c5194c51894c2fafb5ea9ab58c8fcb91c5"
+      },
+      {
+        "path": "blob-store.php",
+        "bytes": 12606,
+        "sha256": "09390b53582886eb75465dd34f8737155adf05940bcbb085cf17477f3442b4d6"
+      },
+      {
+        "path": "community/export-e9a226cd.png",
+        "bytes": 2140746,
+        "sha256": "57fe7e7696ee3638b487a11168a88ea05b0d4c2596ca0afce551a41014e9d9a4"
+      },
+      {
+        "path": "community/import-937c2946.png",
+        "bytes": 1999811,
+        "sha256": "892eeb1e98e6764ef69c52af1eef585c7059e9533e945109b02e46d90fe33224"
+      },
+      {
+        "path": "community/rabbit-build-idle.webp",
+        "bytes": 94008,
+        "sha256": "412543724a4d09abb8f48bfb1bc14201deb6ff277299abfdb7b1c0108d07b8b0"
+      },
+      {
+        "path": "community/rabbit-build-off.webp",
+        "bytes": 55088,
+        "sha256": "1d32970f1c891a6c8ebb9c8654c0285c1982e5fa2cb8bdae8f71997a93a25d98"
+      },
+      {
+        "path": "community/rabbit-build-update.webp",
+        "bytes": 79664,
+        "sha256": "62df16b9e7c3d12246e31716ed817a75d974b81931174fa5c3804be56c878c63"
+      },
+      {
+        "path": "community/rabbit-respect-once.gif",
+        "bytes": 4123299,
+        "sha256": "72835fe9b34e1ccf1da5b81d00262c8666638f9656380d12953081aa2efd839e"
+      },
+      {
+        "path": "community/rabbit-respect-once.webp",
+        "bytes": 1792222,
+        "sha256": "c6081c0450119150a103f5f92c67915099a32c05d887f333693f9a5719b616c5"
+      },
+      {
+        "path": "compact-viewport.css",
+        "bytes": 883,
+        "sha256": "5bb0db0058fb37b85c1da60a163147be94e6959f157489b3c7aacee3f4a02952"
+      },
+      {
+        "path": "core-runtime.php",
+        "bytes": 4119,
+        "sha256": "078b83594a51a9f4facca535b050c7ff9d6933ad77a48c52cbfb5dbfdd92cf37"
+      },
+      {
+        "path": "dpi-analysis.php",
+        "bytes": 7607,
+        "sha256": "17bc0eaec236970c22c70da9e60213cf7e35bbffb2458fe04699a179ce310a3f"
+      },
+      {
+        "path": "dpi-api.php",
+        "bytes": 3811,
+        "sha256": "f6641a3c561760aa07e37ef315685b3870be298bbc97f6886d07ab428f117697"
+      },
+      {
+        "path": "dpi-catalog.php",
+        "bytes": 663,
+        "sha256": "3c69f56c56590383ae055534dbd72a3d7dcc507dd33352fb6706a65b8348e733"
+      },
+      {
+        "path": "dpi-dns-context.php",
+        "bytes": 29321,
+        "sha256": "8e8c1aa365a64a1a10e190a28cf835593cd66582a73155ff9c25f6e6c85bd2dc"
+      },
+      {
+        "path": "dpi-install.php",
+        "bytes": 18276,
+        "sha256": "284ac73d949ea9b7ed96394c59c2c7539a038d1c0418e10cf28e01f02b7d51bd"
+      },
+      {
+        "path": "dpi-jobs.php",
+        "bytes": 16556,
+        "sha256": "74db2c82d88e1dd3c164bac77e930ae871e06921bef62aea812ed9e53296ee8d"
+      },
+      {
+        "path": "dpi-load-policy.php",
+        "bytes": 3574,
+        "sha256": "173e7000a6d358978cf4f5488b6ae0c63527143a91f50cd522de5f7660ad2655"
+      },
+      {
+        "path": "dpi-native.php",
+        "bytes": 1774,
+        "sha256": "ddd3c8e0afdfe6a8e9512d48723b759969b25d121cf01a94a346356b6fea3c22"
+      },
+      {
+        "path": "dpi-normalize.php",
+        "bytes": 7604,
+        "sha256": "3c6996edbe79d43ad0a5dc5d1694ad212133317509997474e96e66b0973aaa83"
+      },
+      {
+        "path": "dpi-options.php",
+        "bytes": 13148,
+        "sha256": "10f63d15355cd55a83c304928c4192d9b6cc4ecb2b6d4086a23b451da1246ffc"
+      },
+      {
+        "path": "dpi-remove.php",
+        "bytes": 2232,
+        "sha256": "974e600fd76545c78757cdcc13245e3b03033f76b87bdbedba4ef228cfe2bc3b"
+      },
+      {
+        "path": "dpi-runtime.php",
+        "bytes": 9999,
+        "sha256": "7c7e7a63f34b8551c32ad4e13fb946008e33596fc093af20ebd3d253a6f53c5e"
+      },
+      {
+        "path": "dpi-saved-projector.php",
+        "bytes": 8468,
+        "sha256": "19aff68ad2ef8ca1c918fda930b7b8da854e80899bb6d446b061911af4c0718c"
+      },
+      {
+        "path": "dpi-saved-store.php",
+        "bytes": 13748,
+        "sha256": "4d19304d8258f5c389f3ffa08570e1801f1b4bf48ac2bbf279e74e9c8cb0c550"
+      },
+      {
+        "path": "dpi-site-check.php",
+        "bytes": 34419,
+        "sha256": "4462fc4a7eed28645c5b5e793383fc21b631c16c1503eedb3516f8b718bf6a5d"
+      },
+      {
+        "path": "dpi-store.php",
+        "bytes": 24506,
+        "sha256": "e7bc08470707af7ca86f660889c34aaabe2f87cc50db5fa772c321d53bb60a12"
+      },
+      {
+        "path": "dpi-terminal-lifecycle.php",
+        "bytes": 4111,
+        "sha256": "d74444353fc4f5a3f753b6fa7644e97d476b5165c7f667477ffb1ab9c2a06018"
+      },
+      {
+        "path": "dpi-terminal.php",
+        "bytes": 14326,
+        "sha256": "b860499906cb227c51db162ddc4604a6b41e504c2e5cd71786cdbd738eaa5725"
+      },
+      {
+        "path": "entware-package.php",
+        "bytes": 1535,
+        "sha256": "ff4f60d74deec32425b2b5f1ee12c704fcc8a1a0824b5b7ad744cc67ed56132c"
+      },
+      {
+        "path": "idna.php",
+        "bytes": 2716,
+        "sha256": "48aa1a28ca895f2841dea70cc7b38bccff15ca151f6358022c88b642c7660553"
+      },
+      {
+        "path": "import-addon-catalog-transport.php",
+        "bytes": 11830,
+        "sha256": "b5ba41856447e02fcd1328a4180b7155a494a34f5b15eed0da1203da677b1cdd"
+      },
+      {
+        "path": "import-addon-catalog.php",
+        "bytes": 3870,
+        "sha256": "ef639036c68a8a9e99ca6395b7e246ce825f406adfb44ecee38a4aa788fa19e1"
+      },
+      {
+        "path": "import-addons.php",
+        "bytes": 14636,
+        "sha256": "3750beebe8d31b50230d50d5aa7eac14dfd588e653f2697d40584a854a9eeaf8"
+      },
+      {
+        "path": "import-api.php",
+        "bytes": 12127,
+        "sha256": "db600a973fccbe8c0bb7157f5ec7c2b5589a3bb93a419494397a63fd617f013e"
+      },
+      {
+        "path": "import-config.php",
+        "bytes": 5250,
+        "sha256": "ec523ee5e82944ed91d41e9faef2ddbbe25944eca34adadef4fac586cf99205f"
+      },
+      {
+        "path": "import-document.php",
+        "bytes": 4079,
+        "sha256": "f68e249264473621ed1f38099027cec0b26908f181b684d5d144356bd17c7017"
+      },
+      {
+        "path": "import-keenetic.php",
+        "bytes": 9800,
+        "sha256": "294b16adf14c0df63bb1cc117e6a62f539073a1655bf0cf7e72c234fdcce89f8"
+      },
+      {
+        "path": "import-plan.php",
+        "bytes": 24620,
+        "sha256": "2b65931d3be69ab79b4a0052e2de99c33a7e14d8e92fb017ff6b2d73b804e0cd"
+      },
+      {
+        "path": "import-store.php",
+        "bytes": 17009,
+        "sha256": "ee340169b2bcef7a28e06b3d16889673c09d4defdee549a11eef37695cac72cf"
+      },
+      {
+        "path": "import-torrent-sites.php",
+        "bytes": 8058,
+        "sha256": "30b7b72cdd628c48cdd41f7d6735783ca44d7f8498b9ec3cde53a9efa26f6e45"
+      },
+      {
+        "path": "import-transaction.php",
+        "bytes": 46080,
+        "sha256": "6434b42f005f80d8b15346ba941a636bec3c77788dd54ba8eb2e69a256189225"
+      },
+      {
+        "path": "index.html",
+        "bytes": 1053,
+        "sha256": "272417010ab99cbe8f02a63cfa340c161b7604ce722651e19a5aa3c60d63beae"
+      },
+      {
+        "path": "index.php",
+        "bytes": 46567,
+        "sha256": "af8b189e58c18a7c022c34d19cd400493b6703c184f776bf667f8d4c7aae1f47"
+      },
+      {
+        "path": "ip-health-api.php",
+        "bytes": 4386,
+        "sha256": "39841e054e79f004d59ca47ba78e7af5715b8b61270c1f3b913e241140cfc801"
+      },
+      {
+        "path": "ip-health-controller.php",
+        "bytes": 6582,
+        "sha256": "dd4b6d619973eedceb31d6561e3aebbef7ac677c7acec44f1a0438658fd23c62"
+      },
+      {
+        "path": "ip-health-probe.php",
+        "bytes": 4168,
+        "sha256": "0de4f3e096ade378297dee11d9d05ccc29219dcd9bee99b197dca1641168f5f0"
+      },
+      {
+        "path": "ip-health-runtime.php",
+        "bytes": 17060,
+        "sha256": "4fa1a8a349b98196af4232236ff1285862a7788fa59b1248af1ffa790ca466ad"
+      },
+      {
+        "path": "ip-health-sockets.php",
+        "bytes": 28655,
+        "sha256": "734708db081a4c26cc15f545753cda8ef55cf1df58b3ddac4243855877be241d"
+      },
+      {
+        "path": "ip-health-store.php",
+        "bytes": 19865,
+        "sha256": "ed27056760dc896fb1bb3f5ffa2a1e1077bc495b999f7076bb34f900cded0ea4"
+      },
+      {
+        "path": "keenetic-pair-apply.php",
+        "bytes": 37036,
+        "sha256": "52f99c50633631a33d1c1b8fa0142a1872b77c263e7df7d4866a8e18ed356f39"
+      },
+      {
+        "path": "keenetic-pair-fs.php",
+        "bytes": 1517,
+        "sha256": "283874f064a356f991c97352754f32f12bd18af5b06bf6298e645a842e0a0fd7"
+      },
+      {
+        "path": "keenetic-pair-guard.php",
+        "bytes": 1020,
+        "sha256": "3ecc90df3112a5f4e6ca1e36b9c0af4945a981867763462d294dc08c7cc4b2ca"
+      },
+      {
+        "path": "keenetic-pair-package.php",
+        "bytes": 8000,
+        "sha256": "2a978c64b40f10003be6ec73d9925f28f4fdc6e18a4bc06327d15484a517962f"
+      },
+      {
+        "path": "keenetic-pair-snapshot.php",
+        "bytes": 12665,
+        "sha256": "83736b36e9e4fd0e2a8e951194629d8b001a94b6583cdf9c8442bb7c6dc99d24"
+      },
+      {
+        "path": "keenetic-update-release.php",
+        "bytes": 10343,
+        "sha256": "3650b2871aa1d52ba6155f64e6ce8ff1091edca91b8945b1fb2ed2ee3b996ce1"
+      },
+      {
+        "path": "keenetic-update.php",
+        "bytes": 25474,
+        "sha256": "7884d7348b29a692fdc7a8a154d9c19123ac3cc9a23526e34755ff7f31dac069"
+      },
+      {
+        "path": "logo.woff2",
+        "bytes": 1068,
+        "sha256": "658b42daa71bd3d63696b9ab9072e2eb25b601de1923f1cef30108374db6b7ec"
+      },
+      {
+        "path": "manifest.json",
+        "bytes": 347,
+        "sha256": "f21707c32da8dc3b0749d100fccd3fa4fb97d250e6965781b95fab7a81331331"
+      },
+      {
+        "path": "models.woff2",
+        "bytes": 9476,
+        "sha256": "ee9eda0bff22892ec88c596d25e483c2e4e6fd0a88d8a56679569f0f13497ecc"
+      },
+      {
+        "path": "mtproto-addresses.php",
+        "bytes": 1506,
+        "sha256": "c11693bbd7b33291fac639d8844a99a62bee640e977f5f5e340ca4930e7d825f"
+      },
+      {
+        "path": "mtproto-install-api.php",
+        "bytes": 12926,
+        "sha256": "d2de2ecd79248c3057c0e4a50573a292b7594fb57c2173712a38f3021d4e934b"
+      },
+      {
+        "path": "openwrt-apk-adapter.php",
+        "bytes": 2094,
+        "sha256": "c6478ae2fc4ef4a759d166560f8e0730beaf7541aeb79492a20313c4550b78b7"
+      },
+      {
+        "path": "openwrt-apk-command.php",
+        "bytes": 5685,
+        "sha256": "128ec777cf24e481bde2cc676eabcb925bb09cf7cf60c058583899d85758e943"
+      },
+      {
+        "path": "openwrt-apk-commit.php",
+        "bytes": 3837,
+        "sha256": "5b7af57ba89891b7c963b5087d3cd36138970fdf3618a2bd856c6dffbda811a9"
+      },
+      {
+        "path": "openwrt-apk-trust.php",
+        "bytes": 3931,
+        "sha256": "fd1188686af7edde6886cdc7a12180f48ffcf99434c4bd6cb5df4a145faa156b"
+      },
+      {
+        "path": "openwrt-dns-probe.php",
+        "bytes": 5887,
+        "sha256": "15b002b48bfced2c6281c20deab7c577bc9d780760764b89618c2816ba393152"
+      },
+      {
+        "path": "openwrt-dpi.php",
+        "bytes": 3231,
+        "sha256": "b83056df468192b83fa6aec0390f2ca939dd636c5b0a1c69d3bd52d178623cb2"
+      },
+      {
+        "path": "openwrt-manual-context.php",
+        "bytes": 6622,
+        "sha256": "b3a264dfca62e404746c61d789698950bd311c7744cc293c2161aba4518ee532"
+      },
+      {
+        "path": "openwrt-package-quiesce.php",
+        "bytes": 1875,
+        "sha256": "3d78925dfd9d9f7e73189e4135ed6e75427554c3d33cb66c35d6a7d9d2f37059"
+      },
+      {
+        "path": "openwrt-report.php",
+        "bytes": 9741,
+        "sha256": "d32755b1f30ebe9f2d24a3abdc8ee1d093b6f886eea17ab27a0f32106e598857"
+      },
+      {
+        "path": "openwrt-resource-upgrade.php",
+        "bytes": 13355,
+        "sha256": "7c87cbf6807f49e8997d0338a4cbd881631fc8208ac54174c2853096e125bea7"
+      },
+      {
+        "path": "openwrt-smartdns-backend.php",
+        "bytes": 23103,
+        "sha256": "cbece30b888f5f753416e0bf1c4cf44f39f13204c02ecd535e0043f89d4755e4"
+      },
+      {
+        "path": "openwrt-smartdns-install.php",
+        "bytes": 3186,
+        "sha256": "41a207d7b2d87561eb7935dd6208fe8f87a055d03acef81d7043065cbd1c0595"
+      },
+      {
+        "path": "openwrt-smartdns-resolver.php",
+        "bytes": 18081,
+        "sha256": "3490c4cbb1bbb6bca6f73cb907379f75cd4e682c35fb04e50169b271d7ec04d9"
+      },
+      {
+        "path": "openwrt-update-environment.php",
+        "bytes": 4503,
+        "sha256": "bb7a01b3d5e635683d8e52ce0d2d911faa6ab81e132d171fb89e5adcecafb3bc"
+      },
+      {
+        "path": "openwrt-update-guard.php",
+        "bytes": 5847,
+        "sha256": "9b1683932e65a3baafccc8f19e892256f74c57dadaf848a033718670e8c2d6e2"
+      },
+      {
+        "path": "openwrt-update-hook.php",
+        "bytes": 6192,
+        "sha256": "3266a0867d15e27bdbc4113c037583b84262d060913d4e0076e052fbd58f019e"
+      },
+      {
+        "path": "openwrt-update-launch.php",
+        "bytes": 1785,
+        "sha256": "b8dee8325f5e8cb2ac9d0c11ef6fd1a70309308bfbd22bf823f5311992255030"
+      },
+      {
+        "path": "openwrt-update-manager.php",
+        "bytes": 7586,
+        "sha256": "5aab97c8fb4604ade8685170fcd66f7d53c2d387af075ab2e7fbd828ccaf78f5"
+      },
+      {
+        "path": "openwrt-update-manifest.php",
+        "bytes": 3216,
+        "sha256": "1f69c07e0c262a1a53b3c98d2aabfcac5b5a98f9ceae55a158a4b0f77bb15c83"
+      },
+      {
+        "path": "openwrt-update-package.php",
+        "bytes": 5641,
+        "sha256": "79efec0c11874334810e9da58ddad903eafbe54b2f7bf349ec4ef7ae677c815c"
+      },
+      {
+        "path": "openwrt-update-payload.php",
+        "bytes": 2924,
+        "sha256": "67825a3c17f5bf4f3f98b3a81b98d861be567958addc1974e413dd4fe2a19b60"
+      },
+      {
+        "path": "openwrt-update-prepare.php",
+        "bytes": 8777,
+        "sha256": "fd25d40dac552fbe718b07f56872cdc745373589949881404e2e9307f1654763"
+      },
+      {
+        "path": "openwrt-update-runtime.php",
+        "bytes": 6718,
+        "sha256": "d1bd616e89f7f6ed3a5d6b749fa5cb6466836c4e04731f6dff33389f6ea2f161"
+      },
+      {
+        "path": "openwrt-update-snapshot.php",
+        "bytes": 14652,
+        "sha256": "e0670e982f6d7f71c4364b82aa4042cdaeaadcfeec550a32ac8507123e7f5492"
+      },
+      {
+        "path": "openwrt-update-staged.php",
+        "bytes": 2997,
+        "sha256": "a46a3924398472a99d43441baec9ea1f437dd7189f95df0e7bd6f781a2b59cdc"
+      },
+      {
+        "path": "openwrt-update-worker.php",
+        "bytes": 15449,
+        "sha256": "02023b0f36ce5c7706d77df848b9024a2e6d7fcaf410ddfa325db506f2b73218"
+      },
+      {
+        "path": "openwrt-web.php",
+        "bytes": 7638,
+        "sha256": "d6d53e07afe8c080ab676ee512558048a9487d755e729abd091541f850562830"
+      },
+      {
+        "path": "platform.php",
+        "bytes": 9933,
+        "sha256": "9f230bfefa19d5e9b29c269fa2ebc96eb9d5bf13d14b7ad14ea5ff46156d48bb"
+      },
+      {
+        "path": "profile-catalog-api.php",
+        "bytes": 1898,
+        "sha256": "5dd51cb5a9304ad7be4f1956716e317bcdf9fd42ad0a5a80f9c61719b561de3f"
+      },
+      {
+        "path": "profile-catalog-transport.php",
+        "bytes": 12403,
+        "sha256": "62a85eb68b6df4b0e1dddadffcc4fd775190fb6f223b40c47a6c774c7578ba04"
+      },
+      {
+        "path": "profile-catalog.php",
+        "bytes": 2540,
+        "sha256": "5382b0b89bba0bbb5b931b0714bd32508f1250cc8ec1eda0a12edda64769e4de"
+      },
+      {
+        "path": "public-ipv4.php",
+        "bytes": 1033,
+        "sha256": "7877d00350050a5afaa80be8443857063cd1f1c0d9bde8c014d32b3b53413af6"
+      },
+      {
+        "path": "resource-paths.php",
+        "bytes": 4493,
+        "sha256": "631d17c34409e8267c9052828df9e7bb61fa9b715c87ad87f9a264d4f13caec9"
+      },
+      {
+        "path": "restart-schedule.php",
+        "bytes": 10663,
+        "sha256": "9fc1717b476b624bb8f6f6889d467a7d09f553eef186bf14b791bfdd9f69c996"
+      },
+      {
+        "path": "router-checkup.php",
+        "bytes": 14299,
+        "sha256": "bbacaafa163d45d655559f478e7f825bde5773e447e7d0112f88307cf1641f39"
+      },
+      {
+        "path": "router-wan.php",
+        "bytes": 2605,
+        "sha256": "6096333da81246abb72d22cf7fdbe420aa2f3b25342744717eac7837ff58eac1"
+      },
+      {
+        "path": "share-api.php",
+        "bytes": 11841,
+        "sha256": "9363d6fb59b8e16e831b7bf43a48e4c99d77decaac0844b319ca7e1c4d94b5cb"
+      },
+      {
+        "path": "share-bundle-v4.php",
+        "bytes": 5437,
+        "sha256": "1665025d30ca4ec8107e7b85a090b552114bd0e8c6a684b12c7f97a484fd5440"
+      },
+      {
+        "path": "share-bundle.php",
+        "bytes": 5456,
+        "sha256": "3d5916b39c9e79dfde1f9eeea6e896fac770c470cfea1ffdb8f34722d91fbef3"
+      },
+      {
+        "path": "share-contributions.php",
+        "bytes": 10278,
+        "sha256": "07b3874606f72f993dfb73aea143da2dfe25af4a37b8c78e781bc750b2874c5c"
+      },
+      {
+        "path": "share-dependencies.php",
+        "bytes": 14123,
+        "sha256": "959082900c573b3f9a7e3439632da9f651c58e129b9dd53fa4fd113470b445a0"
+      },
+      {
+        "path": "share-dns.php",
+        "bytes": 16105,
+        "sha256": "93af29b734244badd96b6012ef8f43f932ddf8c1fc44327ed16cbddbbe1e6c3d"
+      },
+      {
+        "path": "share-location-worker.php",
+        "bytes": 715,
+        "sha256": "81223a0449a674d4da97c475b1c1aaead39bad8c12394001f3090462a88a5f82"
+      },
+      {
+        "path": "share-read.php",
+        "bytes": 3895,
+        "sha256": "a910e295dcfef1f474f4bf7dca55e756eb437238e5bd5b53706ae66d12c7f545"
+      },
+      {
+        "path": "share-resources.php",
+        "bytes": 11689,
+        "sha256": "499fe0fad0de0b430a41649a9f640ca377c721c1182b2650783109c863dce567"
+      },
+      {
+        "path": "share-source.php",
+        "bytes": 4376,
+        "sha256": "eb773937b3fca4ff246b2f5a90968507d232835b758a3fce33c595d93d680e09"
+      },
+      {
+        "path": "share-strategy.php",
+        "bytes": 16733,
+        "sha256": "c83da38f57b9f5614aa5cc2eee31650fc7d9890b2254debf50fea49088bc7671"
+      },
+      {
+        "path": "share-v4.php",
+        "bytes": 5551,
+        "sha256": "5dcba33b7148444ad5d75215a9cd2cf381c975f407adf2fcb862adfcabf2a5a1"
+      },
+      {
+        "path": "smartdns-api.php",
+        "bytes": 17707,
+        "sha256": "8c1c3e8a17eee99ff43149986065eb5d7a179cd2841a536e6fb1f10b9809a66b"
+      },
+      {
+        "path": "smartdns-baseline.php",
+        "bytes": 9698,
+        "sha256": "4a996b507ec40986fd968db997b7cf5c24271854e4e9b308b49bdfd9368a6d0d"
+      },
+      {
+        "path": "smartdns-candidate.php",
+        "bytes": 17101,
+        "sha256": "752ff748c1e411042c7c0e76d62aa2dd2b955169ff4ce059340e756694ccbbaa"
+      },
+      {
+        "path": "smartdns-config-api.php",
+        "bytes": 20281,
+        "sha256": "3bbd2ab3c798709fdd21ee17643a2a15868f65816649e91c20ac04b94fb82032"
+      },
+      {
+        "path": "smartdns-config-jobs.php",
+        "bytes": 29224,
+        "sha256": "1ec8a6767ff8c2e4aacc8763800be5bd858c08716a2b65b8d53afade83dd0216"
+      },
+      {
+        "path": "smartdns-config.php",
+        "bytes": 13350,
+        "sha256": "b065b2ebec967f7271a4c51f07343b20e0fbe9d73198ea365b32825109960e79"
+      },
+      {
+        "path": "smartdns-connect.php",
+        "bytes": 18890,
+        "sha256": "59935c0535c4671d5a353f0fb191348699e4a6b635d5f551f278d9962adee5fb"
+      },
+      {
+        "path": "smartdns-engine-transition-runtime.php",
+        "bytes": 10477,
+        "sha256": "1d51cced76b1a1eb249d238d53100b7c92cc86e8367df8371bcd97557c51c27f"
+      },
+      {
+        "path": "smartdns-engine-transition.php",
+        "bytes": 19882,
+        "sha256": "7d5ed3c4a28d6ccc514890977763b3fcf26f9a3fb0898b41031a4cc9a2712692"
+      },
+      {
+        "path": "smartdns-install.php",
+        "bytes": 17630,
+        "sha256": "b5443911dd751180a9a6b34d8d69e97679dcfc67d37ae8ac43fc6d82a2f266c7"
+      },
+      {
+        "path": "smartdns-lifecycle.php",
+        "bytes": 24871,
+        "sha256": "9053a955dd62a867a27d2b59d9f0ec6c6cabae6f74261db07fff805acfd55421"
+      },
+      {
+        "path": "smartdns-native.php",
+        "bytes": 62345,
+        "sha256": "0fbc0497bf8b19127204ea4a698e5d85cc9a44c22e39cbdf8bd43e340e6ec787"
+      },
+      {
+        "path": "smartdns-probe.php",
+        "bytes": 11553,
+        "sha256": "6c2e0312feeef81236bbfcada9ce2900b6b550b4e86aea0d342642eaafeefc12"
+      },
+      {
+        "path": "smartdns-profile.php",
+        "bytes": 23789,
+        "sha256": "160b8b93c1556c71952fc9b848fb6d38b28389af9358aa2cf27b5b05aac09235"
+      },
+      {
+        "path": "smartdns-report.php",
+        "bytes": 2419,
+        "sha256": "6b457c0e81f6b7800b51c77a0cdff38b5e5af59c130e57dae7bdfe292a48a24f"
+      },
+      {
+        "path": "smartdns-store.php",
+        "bytes": 71693,
+        "sha256": "e0fb8b385d750b2b685d0cc956619b7f93c957f97c5401e7d3accb1114ce08b9"
+      },
+      {
+        "path": "smartdns-validation.php",
+        "bytes": 7325,
+        "sha256": "02455ae95ecc307b8084c2ea19a83f02de528d8359f648b62e8fc880a9b40622"
+      },
+      {
+        "path": "strategy-picker-admission.php",
+        "bytes": 15437,
+        "sha256": "cf35549a11321790c959ed1479555963857bf97b519ccdfc4e677d2756c6436c"
+      },
+      {
+        "path": "strategy-picker-api.php",
+        "bytes": 2219,
+        "sha256": "a64147b2ccd1297b41813fae2e40d6e8273a00b853fb9ca566600234043be177"
+      },
+      {
+        "path": "strategy-picker-core.php",
+        "bytes": 74130,
+        "sha256": "f03cdef5a900fad829170efae0087f4b38d4df3b48a888ec0c169bb4417260f7"
+      },
+      {
+        "path": "strategy-picker-custom-joint.php",
+        "bytes": 7950,
+        "sha256": "067fbacc54b5499e686b067d8f132e0c515d54fc3357f473ecf5480bdc55c96c"
+      },
+      {
+        "path": "strategy-picker-custom-runtime.php",
+        "bytes": 6422,
+        "sha256": "283494b15aa616f93b3400ddb5e8afc5869a1ab9e8e803a5905e1d0a450bd32c"
+      },
+      {
+        "path": "strategy-picker-custom-samples.php",
+        "bytes": 24414,
+        "sha256": "a4dfd9c1be5a3bc66f81267d37fbb95cfb0905ba9ab1e17b433fc55aeeafd125"
+      },
+      {
+        "path": "strategy-picker-custom-score.php",
+        "bytes": 9932,
+        "sha256": "3392f1537289a3a89cc2070b3305783ab961e601081529b0ec3b3de0ab59f4d9"
+      },
+      {
+        "path": "strategy-picker-custom-supervisor.php",
+        "bytes": 9870,
+        "sha256": "df41d6d8caa7afef3a806b94b860153aac39711570e2dd86b276be0dcadb08c2"
+      },
+      {
+        "path": "strategy-picker-custom-worker.php",
+        "bytes": 12543,
+        "sha256": "97323eb4d80940658450f50be41e59253f3e6c5864c02f12a583f2d2c8444b3f"
+      },
+      {
+        "path": "strategy-picker-feature.php",
+        "bytes": 669,
+        "sha256": "8e14221fb957e2ef10bd20e9c9351e77e1097b7c01b4f8ff634a2a1bf44134e5"
+      },
+      {
+        "path": "strategy-picker-metrics.php",
+        "bytes": 3755,
+        "sha256": "ea533ae692b771c46afaa29fb954803c0133d2be50755bb0331145497fba327a"
+      },
+      {
+        "path": "strategy-picker-native-capture.php",
+        "bytes": 17779,
+        "sha256": "758a42fd6dd8b80b9f7df4486366647e673e2cd398d6bbdbad2bcd69f74468d6"
+      },
+      {
+        "path": "strategy-picker-runtime.php",
+        "bytes": 117990,
+        "sha256": "c9ec37ad585172e5981493da3230a4564d25663e3592d52784add69787e80962"
+      },
+      {
+        "path": "strategy-picker-targets.php",
+        "bytes": 5442,
+        "sha256": "887ebcb4b32123cedb26d0444e557c4ed43a7430b13a8d343e4809566ae0b95a"
+      },
+      {
+        "path": "strategy-picker/concurrency.js",
+        "bytes": 3686,
+        "sha256": "34f6de92a61d83727626517fd2da4e389d7cc3f2fe413724ca0e2571e6f25baa"
+      },
+      {
+        "path": "strategy-picker/custom.js",
+        "bytes": 8648,
+        "sha256": "db6ebebefe89630838e0d1bdef09786f7dcb9684ecfc4dd082afa9abd4bcaf49"
+      },
+      {
+        "path": "strategy-picker/index.html",
+        "bytes": 10815,
+        "sha256": "e65b12f38229a8f2fc3c1d31fbb3981d81cc2f3f21720619e4184c48a3ebd8cd"
+      },
+      {
+        "path": "strategy-picker/metrics.js",
+        "bytes": 5293,
+        "sha256": "280a6bbc271cbb9be26a4146184a141609e0058de62027ac8540b08597c90b95"
+      },
+      {
+        "path": "strategy-picker/picker.css",
+        "bytes": 7156,
+        "sha256": "9779a9ac0aff8fd0cae815de20f6829be88f6205d674242769418766ec47bfde"
+      },
+      {
+        "path": "strategy-picker/picker.js",
+        "bytes": 90387,
+        "sha256": "ba1498b95e361aeb1892da6011c7b326a528aa1f307f06439ee9ebf00eb86ff6"
+      },
+      {
+        "path": "strategy-picker/supplement.js",
+        "bytes": 10004,
+        "sha256": "28416b25d86818051caf9c6c3708be227a6c3c65cde2ccff516656a924eabdb8"
+      },
+      {
+        "path": "strategy-supplement.php",
+        "bytes": 11043,
+        "sha256": "44e9ddd5a7b9eefc2fa6b2d67b60e234a192704a4581f432ef2316ab4cafdfb1"
+      },
+      {
+        "path": "strategy-synthesis-export.php",
+        "bytes": 7850,
+        "sha256": "7ef8f26053ed47ce75c989be01605fa2cd512114035a21979e2aaa5fc842ce0f"
+      },
+      {
+        "path": "strategy-synthesis-runtime.php",
+        "bytes": 95577,
+        "sha256": "f23f54184e2055daca3efd8b335359c966b0789d9d21d0f4d73e4ce05d220c7b"
+      },
+      {
+        "path": "strategy-synthesis.php",
+        "bytes": 92910,
+        "sha256": "3f72c42a48ce06efc6e0fe68a4adc3bb68339e33ed621a71d57b259724644c6b"
+      },
+      {
+        "path": "support-bundle.php",
+        "bytes": 4350,
+        "sha256": "7df079a22797276f58625b4a928f361ac52dfcc308d1baf4b2fdee83555ec7be"
+      },
+      {
+        "path": "support-channel-setup.php",
+        "bytes": 5527,
+        "sha256": "804a7743caa42fa3ae239c80a58c6093b5541c5a98f55656feb79728047da930"
+      },
+      {
+        "path": "support-json-schema.php",
+        "bytes": 8302,
+        "sha256": "acadaab7b9111af1ed50b5e56d8ef6cea224289cc15b1f4ea1b8b92d9953b626"
+      },
+      {
+        "path": "support-mail-proof.php",
+        "bytes": 1166,
+        "sha256": "0f6851cd60b9032d60c3c00d1cd5cfead622de976574d638c6a221d909277458"
+      },
+      {
+        "path": "support-mail.php",
+        "bytes": 13151,
+        "sha256": "48cdf4f3d45f1898a6e077eafb448826d93768f7f98a08e6dea7c77fa6b0be2f"
+      },
+      {
+        "path": "support-report-dns.php",
+        "bytes": 6934,
+        "sha256": "ba4ad25ccdab84baaeb0d237e077f0c073dc8b24bc162b95eb7bd2a24d4b21db"
+      },
+      {
+        "path": "support-report-io.php",
+        "bytes": 20974,
+        "sha256": "afac1bf11461790e4ac352b588d7176da2e7b4b8159045efcd6ea5f27e0377eb"
+      },
+      {
+        "path": "support-report-network.php",
+        "bytes": 12473,
+        "sha256": "b5e7c6f1e5ae2f0f5988578b56bddf2e95fff4c24d9557ab26c81c4f517d32a7"
+      },
+      {
+        "path": "support-report-platform.php",
+        "bytes": 16097,
+        "sha256": "9480b798c4a3f85b0fb602b0336601775c6bdd4027117b74f854416c19fbf7b4"
+      },
+      {
+        "path": "support-report-values.php",
+        "bytes": 8458,
+        "sha256": "2f248239f364087fdf03679037377e44b82498ce9715ac3c9279852e99217989"
+      },
+      {
+        "path": "support-report.php",
+        "bytes": 10203,
+        "sha256": "9e7df2c44bdc3f69911152fa9ba7a4a0da5bb12e015dc08972239218ee21f0a0"
+      },
+      {
+        "path": "technical-channel-files.php",
+        "bytes": 10054,
+        "sha256": "458bf5be3c84c78adf4b94f52af4f3d8dfc7b677f53dee39c007e5d3fa624169"
+      },
+      {
+        "path": "technical-channel-invite.php",
+        "bytes": 4132,
+        "sha256": "efdcb4df72be5432b84da72cbef12f67dd480c62646e98ccd3294da737dc1c5e"
+      },
+      {
+        "path": "technical-channel-process.php",
+        "bytes": 4659,
+        "sha256": "6f3a6c1ad19da032ef160581b89c928da4d2bf59419addea6661e48a72a88cbc"
+      },
+      {
+        "path": "technical-channel-runtime.php",
+        "bytes": 26302,
+        "sha256": "c80c1377a9736c213cf28e305cbae23f46118c9bbf66d9fdb738f5b8216cc939"
+      },
+      {
+        "path": "technical-channel.php",
+        "bytes": 1243,
+        "sha256": "34ab5df2ed0178e2af7929a59e58b797771f24585bdbe07bf774439a08c13e49"
+      },
+      {
+        "path": "update-api.php",
+        "bytes": 6782,
+        "sha256": "eabaf3bd1c7513a8e015160d0465695b2b7574a5e71efe0f85186e83f19f9bb8"
+      },
+      {
+        "path": "update-check.php",
+        "bytes": 8635,
+        "sha256": "d03811490b9e566e031d596601cd1a274c5f4845e81dc529629ba73d518817e9"
+      },
+      {
+        "path": "update-checkpoint.php",
+        "bytes": 47850,
+        "sha256": "7342b896608997953acde9f9c6590f8a790f489833aace7dc4c49d9446afd675"
+      },
+      {
+        "path": "update-deadline.php",
+        "bytes": 2804,
+        "sha256": "71b0a5f220f86a903ddeed887dbf14c3b30518a109d1563204e066072953dc22"
+      },
+      {
+        "path": "update-dispatch.php",
+        "bytes": 4912,
+        "sha256": "d2b91f3833c2335d0fe3111b612eacac205678e1e4b0928b16159edd655269ae"
+      },
+      {
+        "path": "update-github.php",
+        "bytes": 10082,
+        "sha256": "49feee0d6bd739085c6139cb957bd224e2a165663f9fbce2e745ce2f345cffcd"
+      },
+      {
+        "path": "update-guard.php",
+        "bytes": 11456,
+        "sha256": "17f4ae92db9ba194a8b549c5bb870b67cf6b316b59cd953fb8f22aba1634d543"
+      },
+      {
+        "path": "update-lifecycle.php",
+        "bytes": 19684,
+        "sha256": "e0cdd785f848c65445482e64b9392902e0291cc803d66bbfc449a9b4fe3e1994"
+      },
+      {
+        "path": "update-manifest.php",
+        "bytes": 4371,
+        "sha256": "75f7946a059d6daf0945e30a79ba8a70428bf92fb7b5da992a1852acfa2f2fc6"
+      },
+      {
+        "path": "update-manual-restore-guard.php",
+        "bytes": 24756,
+        "sha256": "5a32821d47471cc6ca8a69c76df74d3649d923cee9b5a0736ac56d51985a850e"
+      },
+      {
+        "path": "update-manual-rollback-api.php",
+        "bytes": 1588,
+        "sha256": "9ad916de71f3deb27f617d39cd17a30ed137f429dc00acee51dee794f59f5cb5"
+      },
+      {
+        "path": "update-manual-rollback-source.php",
+        "bytes": 9129,
+        "sha256": "72ad9492dae908d7cec48ed324d2b4c42876c6a2171f516e152c5dba7b1dcf7c"
+      },
+      {
+        "path": "update-manual-rollback.php",
+        "bytes": 16508,
+        "sha256": "b1a85071cbc2a427e9acf064b3fb629706c29612f48e986def69c9975f333cdb"
+      },
+      {
+        "path": "update-package.php",
+        "bytes": 25037,
+        "sha256": "38ea2f45bd68cd3a0d56639881f1919d42aa8fb8c9d21ab704da231f402ae272"
+      },
+      {
+        "path": "update-postinst-resume.php",
+        "bytes": 10433,
+        "sha256": "05b3b5513f6c14d72b936ed16e72f1996c5ac9c4b19c7817141032dc3d83227f"
+      },
+      {
+        "path": "update-prepare.php",
+        "bytes": 11731,
+        "sha256": "6ddbe0a46992d161711ff7b8beebf06870d2982c68bb9a6e94a9865f6d9393e1"
+      },
+      {
+        "path": "update-rollback.php",
+        "bytes": 63337,
+        "sha256": "bf9e9beebebd05f6089fd3da0c5d42620a0f1944e9d8df292f34f4e5e26801f5"
+      },
+      {
+        "path": "update-runtime.php",
+        "bytes": 14002,
+        "sha256": "953ad25d7fe6a1a085f634c96060b40f6b30f275066bd02225db97fcd2e18593"
+      },
+      {
+        "path": "update-settings-index.php",
+        "bytes": 14672,
+        "sha256": "876a9a1a44939216a8fd2e51ee512aaf4bbd4c9cb1315b1c00fc775868163de5"
+      },
+      {
+        "path": "update-settings-snapshot.php",
+        "bytes": 22367,
+        "sha256": "6879c9c5dc009279ebed64efc89ab70edf6ad95b3a4b54cf87e613555761a082"
+      },
+      {
+        "path": "update-smartdns-editor.php",
+        "bytes": 3739,
+        "sha256": "4e1831280cd3af523eeece535c27bb84bfb5f61523dd9f1bfee187596dd6c637"
+      },
+      {
+        "path": "update-smartdns-resume.php",
+        "bytes": 13230,
+        "sha256": "51179fd080bc0b702d2fe5c5cc44618a9c5e30095e807b7cbf2a5da70e15bfc8"
+      },
+      {
+        "path": "update-snapshot-limits.php",
+        "bytes": 498,
+        "sha256": "86f48b81a8f863df1e6745cdb6de98ee6f67dd95b97d89559141e017001ff460"
+      },
+      {
+        "path": "update-store.php",
+        "bytes": 24936,
+        "sha256": "7f8bd8eaac10d869098eda57a6e5717c9eb7b2cdb8f398ba267fc1b1399eae3b"
+      },
+      {
+        "path": "update-transport.php",
+        "bytes": 8474,
+        "sha256": "869802385e7166c48f7d9eacddf87cdb29d9b232475f1179f81824356b786dbd"
+      },
+      {
+        "path": "update-watchdog.php",
+        "bytes": 8188,
+        "sha256": "8cfd48d62776951ec96ddda792ac9cf2488cad5e396a54931e04cc5b579312e5"
+      },
+      {
+        "path": "update-worker.php",
+        "bytes": 35239,
+        "sha256": "7d1bb63c568433e1c0e5f79d78aaeb89b130d987a98402970ee540dcfc0cb6ab"
+      },
+      {
+        "path": "vendor-idna/idn/Idn.php",
+        "bytes": 34747,
+        "sha256": "b16f9ed99e1ea7bad346e03bdab6e0347ff990bb2ee677da1a69412959f9f571"
+      },
+      {
+        "path": "vendor-idna/idn/Info.php",
+        "bytes": 493,
+        "sha256": "92bb7f4240fbec226637cee39f4895184fef4f4c4e7bef7f35c1bb5c6497c095"
+      },
+      {
+        "path": "vendor-idna/idn/LICENSE.txt",
+        "bytes": 1114,
+        "sha256": "718d02a093edb2e5e3f6bd9ddf16417b27b66c4af62bee7b8aba64ebebfa6da0"
+      },
+      {
+        "path": "vendor-idna/idn/Resources/unidata/DisallowedRanges.php",
+        "bytes": 8850,
+        "sha256": "8daa5073086d50914830818697fdce19780d722b91d326b6bbfdbaf49d7cc40c"
+      },
+      {
+        "path": "vendor-idna/idn/Resources/unidata/Regex.php",
+        "bytes": 103556,
+        "sha256": "eb37395ed0d99a7ea936439fa2534a4ddd5c41ffbe745036b8ab1a2ade89d1da"
+      },
+      {
+        "path": "vendor-idna/idn/Resources/unidata/deviation.php",
+        "bytes": 83,
+        "sha256": "99a5e49efead1d6ee1780af3023d1f5fef26c7febb693e1ff9531c40c9dd63a3"
+      },
+      {
+        "path": "vendor-idna/idn/Resources/unidata/disallowed.php",
+        "bytes": 47229,
+        "sha256": "e0dd354f397924fc15a24480d6b35d4f63bfe5cf91baf2bb46be139fb64dd0f8"
+      },
+      {
+        "path": "vendor-idna/idn/Resources/unidata/disallowed_STD3_mapped.php",
+        "bytes": 5442,
+        "sha256": "4b0c8682d28c96a7c9d7543d7f2177569d66cb2a47749090ac67ad48359111d3"
+      },
+      {
+        "path": "vendor-idna/idn/Resources/unidata/disallowed_STD3_valid.php",
+        "bytes": 916,
+        "sha256": "9d404a4cf4044a11b0865493cd3a5ad793c3c771c2fecf002b09bb92d527f5c5"
+      },
+      {
+        "path": "vendor-idna/idn/Resources/unidata/ignored.php",
+        "bytes": 4848,
+        "sha256": "fff8d116a7efe00a54809e7cb59f1a74193c38e5bf100c8120c0d69612ccd487"
+      },
+      {
+        "path": "vendor-idna/idn/Resources/unidata/mapped.php",
+        "bytes": 106132,
+        "sha256": "69e6e7f6ad35e94c337888c794ffe93aaabe9c0149e8f35fadfe12ebbc401484"
+      },
+      {
+        "path": "vendor-idna/idn/Resources/unidata/virama.php",
+        "bytes": 908,
+        "sha256": "b2d2372cb04835a6e4683944a9a1db97d800ff59ff62a567480006695aa5b906"
+      },
+      {
+        "path": "vendor-idna/normalizer/LICENSE.txt",
+        "bytes": 1068,
+        "sha256": "eaa5d6e59ff1d5322ae36d3ab9124460df72d2d0c8af60a99222e8a90dcbdf31"
+      },
+      {
+        "path": "vendor-idna/normalizer/Normalizer.php",
+        "bytes": 11745,
+        "sha256": "6ac464fc24012207cd73ef50c1390c9fb7aca742c186b91efdd3992092cfcda0"
+      },
+      {
+        "path": "vendor-idna/normalizer/Resources/stubs/Normalizer.php",
+        "bytes": 404,
+        "sha256": "f98e9fe75a0e2008e4e16ca369aa132a45408d4034b668e4afea9fcddca69964"
+      },
+      {
+        "path": "vendor-idna/normalizer/Resources/unidata/canonicalComposition.php",
+        "bytes": 17635,
+        "sha256": "d05e3b74aebcb4331dfed345c77d096a7036a6d7360f0ff8da288890fa7397f5"
+      },
+      {
+        "path": "vendor-idna/normalizer/Resources/unidata/canonicalDecomposition.php",
+        "bytes": 39035,
+        "sha256": "1bc87057e04a900531aed8819fb59e7aa8321a9ac62a38b1672759f6464ecc62"
+      },
+      {
+        "path": "vendor-idna/normalizer/Resources/unidata/combiningClass.php",
+        "bytes": 13636,
+        "sha256": "f98aaf043ea59c470359e1fef1792f95ed34a2111fd7781744df926ceea8f2d7"
+      },
+      {
+        "path": "vendor-idna/normalizer/Resources/unidata/compatibilityDecomposition.php",
+        "bytes": 66927,
+        "sha256": "8fdf5cb56ec0a8021db5b090b981fff9250ced89dc2c8bfbaee0fe80b5b644a8"
+      },
+      {
+        "path": "vendor-idna/normalizer/Resources/unidata/rawCanonicalDecomposition.php",
+        "bytes": 38635,
+        "sha256": "99dba12f02b63f20049aac915c50799c3e6c9f434a9548ef354d96c0857b5969"
+      },
+      {
+        "path": "vendor-idna/normalizer/Resources/unidata/rawCompatibilityDecomposition.php",
+        "bytes": 68567,
+        "sha256": "42db8ebeda91d49cc757a1d0d562c8462f1ab08b4711cf837e1595679f988e3c"
+      },
+      {
+        "path": "vendor-idna/provenance.json",
+        "bytes": 8168,
+        "sha256": "0afac6f8baae6d55fe700ffd5159e9ee9206b2dd770e2911758868ffba08937c"
+      },
+      {
+        "path": "zapret2-pack.php",
+        "bytes": 10304,
+        "sha256": "b6197de400e238e66781d470839a36bb29e78d1ddd02ca72b8321af7312cc222"
+      },
+      {
+        "path": "zapret2-pack/COLLECTIONS-NOTES.md",
+        "bytes": 6815,
+        "sha256": "9d7c75aa67713336fbf835cca4068cfa2fed4e3d43f42d1cf5885989cb208b7e"
+      },
+      {
+        "path": "zapret2-pack/catalog.json",
+        "bytes": 411553,
+        "sha256": "ab0c78e7cb1b78c7a4ef7cb61ad3e288ace59a81645f7abf53e30c15ab8e3727"
+      },
+      {
+        "path": "zapret2-pack/collections.json",
+        "bytes": 557053,
+        "sha256": "10bcac5062e882fdf1130081f7872721f72f0946418e7835ea0b3e7c81055d64"
+      },
+      {
+        "path": "zapret2-pack/http80.json",
+        "bytes": 75342,
+        "sha256": "9d4bd22b5936d063f3b3c018d139a108c4e1d4c00e4816620b914c27dece0b28"
+      },
+      {
+        "path": "zapret2-pack/presets.json",
+        "bytes": 873781,
+        "sha256": "66af49d57519af93cb64975a2674a394522232674802a25b7ae05e9bf6c000a3"
+      },
+      {
+        "path": "zapret2-pack/priors.json",
+        "bytes": 45775,
+        "sha256": "d21f9a3ce272c0e4839e2566fd746b361f10dcca3726556a2c25189817d79906"
+      },
+      {
+        "path": "zapret2-pack/resources.json",
+        "bytes": 322783,
+        "sha256": "8b4a1baca4711a0d99dd157866b6f3be40e08fa2bd62e4fd5b0e8f4d13a61626"
+      },
+      {
+        "path": "zapret2-pack/samples.json",
+        "bytes": 3126,
+        "sha256": "2f7317fa4cd582449d647c4f1b9acf23538a966e9ea68129f7e047813e4939f8"
+      },
+      {
+        "path": "zapret2-pack/tcp.json",
+        "bytes": 232671,
+        "sha256": "2508a96708ea5973e47ea30ff43ce2aa2c3fc120571e1e8a64808f4129302a57"
+      },
+      {
+        "path": "zapret2-pack/udp.json",
+        "bytes": 34794,
+        "sha256": "73d6218504fb178180325f75c0da154f6614d765bb146c1be2611ac169083dd3"
+      },
+      {
+        "path": "zapret2-pack/voice.json",
+        "bytes": 43940,
+        "sha256": "dbe9e12fd0e1faf791b9546dcd27f754202313ec10696f05758c037d184b9149"
+      },
+      {
+        "path": "zapret2-pack/zemidala-index.json",
+        "bytes": 40037,
+        "sha256": "e66cc6dde59f4714ee631ac57b34dc67f77f70400e6970f374439258ff39e0c9"
+      }
+    ],
+    "keenetic": [
+      {
+        "path": "ark.php",
+        "bytes": 13981,
+        "sha256": "11c522cd076b8ae3e7d1cbdec7e6a4e9d37ca2e2190cc7bd2942f39c58d79d43"
+      },
+      {
+        "path": "assets/App.CQ-MDUxZ.js",
+        "bytes": 21695,
+        "sha256": "7a82d3ff05e123e608514a9fa1d4e29da227c33562a21d9aa84fd19cf8a51ab8"
+      },
+      {
+        "path": "assets/DpiTerminalDialog.DDGTF8rc.css",
+        "bytes": 3621,
+        "sha256": "98e9ef834903856257639ba3cc8cfe64401a8f6af89f9a6335280654fdfa22cb"
+      },
+      {
+        "path": "assets/DpiTerminalDialog.iKRlT7AI.js",
+        "bytes": 364660,
+        "sha256": "d5e36334bb63bda0b426de97d25a8e04987fc1f9bfe7db023588f09c15cb2b3f"
+      },
+      {
+        "path": "assets/_tab._-_filename_.BftVVB0y.js",
+        "bytes": 83,
+        "sha256": "910a9718722032c7af51104a3d5d76526a86d14cdccb918d5b7408117616e6f9"
+      },
+      {
+        "path": "assets/_tab._-_filename_.Pe5jXgdF.js",
+        "bytes": 898,
+        "sha256": "b6d8caf3a881519a0ae662f45a05aed33e12d997d61a7dd3f5721edfba952648"
+      },
+      {
+        "path": "assets/index.BDUVSu8m.js",
+        "bytes": 1668497,
+        "sha256": "e08e628a46c0ed24f3c5a9bbe7718d588574333ba96406855abcc6984edacd8a"
+      },
+      {
+        "path": "assets/index.CXMVaKgN.css",
+        "bytes": 1841,
+        "sha256": "27fa6d1f6e46c3e9e31eafc890d2ad31aeb750bf17ba63828953b1588207507a"
+      },
+      {
+        "path": "assets/index.Cqhq55Rx.js",
+        "bytes": 18097,
+        "sha256": "8ee41745634f576d098999d78414061fcfd9d61cb18d540c7e6a4435f14bdc7e"
+      },
+      {
+        "path": "assets/index.CvZcyrqI.js",
+        "bytes": 83,
+        "sha256": "910a9718722032c7af51104a3d5d76526a86d14cdccb918d5b7408117616e6f9"
+      },
+      {
+        "path": "assets/ip-health.B7T7vDiY.js",
+        "bytes": 16142,
+        "sha256": "10355c18a321de87f727c0448beb97cc09d13620fe9d1eeccf679775cb4a23e4"
+      },
+      {
+        "path": "assets/smartdns.DgWvCiaj.js",
+        "bytes": 67692,
+        "sha256": "d8e22724343056784dca051671497e64dc65035531957dc2af838e57b7b42621"
+      },
+      {
+        "path": "asus-favicon.png",
+        "bytes": 5458,
+        "sha256": "5b6a6fe201f8f83109ebf040dd5182a2000f01b0fed65316ac63da58e5d5d7fe"
+      },
+      {
+        "path": "asus.php",
+        "bytes": 5188,
+        "sha256": "d66eed64f2e74696a016c2ae7556816b66db1fd0aad13b4a56bfa8c5c1ce31fc"
+      },
+      {
+        "path": "blob-api.php",
+        "bytes": 2264,
+        "sha256": "47d24b34834bc3ba0d2b9b8f7c63e6c5194c51894c2fafb5ea9ab58c8fcb91c5"
+      },
+      {
+        "path": "blob-store.php",
+        "bytes": 12606,
+        "sha256": "09390b53582886eb75465dd34f8737155adf05940bcbb085cf17477f3442b4d6"
+      },
+      {
+        "path": "community/export-e9a226cd.png",
+        "bytes": 2140746,
+        "sha256": "57fe7e7696ee3638b487a11168a88ea05b0d4c2596ca0afce551a41014e9d9a4"
+      },
+      {
+        "path": "community/import-937c2946.png",
+        "bytes": 1999811,
+        "sha256": "892eeb1e98e6764ef69c52af1eef585c7059e9533e945109b02e46d90fe33224"
+      },
+      {
+        "path": "community/rabbit-build-idle.webp",
+        "bytes": 94008,
+        "sha256": "412543724a4d09abb8f48bfb1bc14201deb6ff277299abfdb7b1c0108d07b8b0"
+      },
+      {
+        "path": "community/rabbit-build-off.webp",
+        "bytes": 55088,
+        "sha256": "1d32970f1c891a6c8ebb9c8654c0285c1982e5fa2cb8bdae8f71997a93a25d98"
+      },
+      {
+        "path": "community/rabbit-build-update.webp",
+        "bytes": 79664,
+        "sha256": "62df16b9e7c3d12246e31716ed817a75d974b81931174fa5c3804be56c878c63"
+      },
+      {
+        "path": "community/rabbit-respect-once.gif",
+        "bytes": 4123299,
+        "sha256": "72835fe9b34e1ccf1da5b81d00262c8666638f9656380d12953081aa2efd839e"
+      },
+      {
+        "path": "community/rabbit-respect-once.webp",
+        "bytes": 1792222,
+        "sha256": "c6081c0450119150a103f5f92c67915099a32c05d887f333693f9a5719b616c5"
+      },
+      {
+        "path": "compact-viewport.css",
+        "bytes": 883,
+        "sha256": "5bb0db0058fb37b85c1da60a163147be94e6959f157489b3c7aacee3f4a02952"
+      },
+      {
+        "path": "core-runtime.php",
+        "bytes": 4119,
+        "sha256": "078b83594a51a9f4facca535b050c7ff9d6933ad77a48c52cbfb5dbfdd92cf37"
+      },
+      {
+        "path": "dpi-analysis.php",
+        "bytes": 7607,
+        "sha256": "17bc0eaec236970c22c70da9e60213cf7e35bbffb2458fe04699a179ce310a3f"
+      },
+      {
+        "path": "dpi-api.php",
+        "bytes": 3811,
+        "sha256": "f6641a3c561760aa07e37ef315685b3870be298bbc97f6886d07ab428f117697"
+      },
+      {
+        "path": "dpi-catalog.php",
+        "bytes": 663,
+        "sha256": "3c69f56c56590383ae055534dbd72a3d7dcc507dd33352fb6706a65b8348e733"
+      },
+      {
+        "path": "dpi-dns-context.php",
+        "bytes": 29321,
+        "sha256": "8e8c1aa365a64a1a10e190a28cf835593cd66582a73155ff9c25f6e6c85bd2dc"
+      },
+      {
+        "path": "dpi-install.php",
+        "bytes": 18276,
+        "sha256": "284ac73d949ea9b7ed96394c59c2c7539a038d1c0418e10cf28e01f02b7d51bd"
+      },
+      {
+        "path": "dpi-jobs.php",
+        "bytes": 16556,
+        "sha256": "74db2c82d88e1dd3c164bac77e930ae871e06921bef62aea812ed9e53296ee8d"
+      },
+      {
+        "path": "dpi-load-policy.php",
+        "bytes": 3574,
+        "sha256": "173e7000a6d358978cf4f5488b6ae0c63527143a91f50cd522de5f7660ad2655"
+      },
+      {
+        "path": "dpi-native.php",
+        "bytes": 1774,
+        "sha256": "ddd3c8e0afdfe6a8e9512d48723b759969b25d121cf01a94a346356b6fea3c22"
+      },
+      {
+        "path": "dpi-normalize.php",
+        "bytes": 7604,
+        "sha256": "3c6996edbe79d43ad0a5dc5d1694ad212133317509997474e96e66b0973aaa83"
+      },
+      {
+        "path": "dpi-options.php",
+        "bytes": 13148,
+        "sha256": "10f63d15355cd55a83c304928c4192d9b6cc4ecb2b6d4086a23b451da1246ffc"
+      },
+      {
+        "path": "dpi-remove.php",
+        "bytes": 2232,
+        "sha256": "974e600fd76545c78757cdcc13245e3b03033f76b87bdbedba4ef228cfe2bc3b"
+      },
+      {
+        "path": "dpi-runtime.php",
+        "bytes": 9999,
+        "sha256": "7c7e7a63f34b8551c32ad4e13fb946008e33596fc093af20ebd3d253a6f53c5e"
+      },
+      {
+        "path": "dpi-saved-projector.php",
+        "bytes": 8468,
+        "sha256": "19aff68ad2ef8ca1c918fda930b7b8da854e80899bb6d446b061911af4c0718c"
+      },
+      {
+        "path": "dpi-saved-store.php",
+        "bytes": 13748,
+        "sha256": "4d19304d8258f5c389f3ffa08570e1801f1b4bf48ac2bbf279e74e9c8cb0c550"
+      },
+      {
+        "path": "dpi-site-check.php",
+        "bytes": 34419,
+        "sha256": "4462fc4a7eed28645c5b5e793383fc21b631c16c1503eedb3516f8b718bf6a5d"
+      },
+      {
+        "path": "dpi-store.php",
+        "bytes": 24506,
+        "sha256": "e7bc08470707af7ca86f660889c34aaabe2f87cc50db5fa772c321d53bb60a12"
+      },
+      {
+        "path": "dpi-terminal-lifecycle.php",
+        "bytes": 4111,
+        "sha256": "d74444353fc4f5a3f753b6fa7644e97d476b5165c7f667477ffb1ab9c2a06018"
+      },
+      {
+        "path": "dpi-terminal.php",
+        "bytes": 14326,
+        "sha256": "b860499906cb227c51db162ddc4604a6b41e504c2e5cd71786cdbd738eaa5725"
+      },
+      {
+        "path": "entware-package.php",
+        "bytes": 1535,
+        "sha256": "ff4f60d74deec32425b2b5f1ee12c704fcc8a1a0824b5b7ad744cc67ed56132c"
+      },
+      {
+        "path": "idna.php",
+        "bytes": 2716,
+        "sha256": "48aa1a28ca895f2841dea70cc7b38bccff15ca151f6358022c88b642c7660553"
+      },
+      {
+        "path": "import-addon-catalog-transport.php",
+        "bytes": 11830,
+        "sha256": "b5ba41856447e02fcd1328a4180b7155a494a34f5b15eed0da1203da677b1cdd"
+      },
+      {
+        "path": "import-addon-catalog.php",
+        "bytes": 3870,
+        "sha256": "ef639036c68a8a9e99ca6395b7e246ce825f406adfb44ecee38a4aa788fa19e1"
+      },
+      {
+        "path": "import-addons.php",
+        "bytes": 14636,
+        "sha256": "3750beebe8d31b50230d50d5aa7eac14dfd588e653f2697d40584a854a9eeaf8"
+      },
+      {
+        "path": "import-api.php",
+        "bytes": 12127,
+        "sha256": "db600a973fccbe8c0bb7157f5ec7c2b5589a3bb93a419494397a63fd617f013e"
+      },
+      {
+        "path": "import-config.php",
+        "bytes": 5250,
+        "sha256": "ec523ee5e82944ed91d41e9faef2ddbbe25944eca34adadef4fac586cf99205f"
+      },
+      {
+        "path": "import-document.php",
+        "bytes": 4079,
+        "sha256": "f68e249264473621ed1f38099027cec0b26908f181b684d5d144356bd17c7017"
+      },
+      {
+        "path": "import-keenetic.php",
+        "bytes": 9800,
+        "sha256": "294b16adf14c0df63bb1cc117e6a62f539073a1655bf0cf7e72c234fdcce89f8"
+      },
+      {
+        "path": "import-plan.php",
+        "bytes": 24620,
+        "sha256": "2b65931d3be69ab79b4a0052e2de99c33a7e14d8e92fb017ff6b2d73b804e0cd"
+      },
+      {
+        "path": "import-store.php",
+        "bytes": 17009,
+        "sha256": "ee340169b2bcef7a28e06b3d16889673c09d4defdee549a11eef37695cac72cf"
+      },
+      {
+        "path": "import-torrent-sites.php",
+        "bytes": 8058,
+        "sha256": "30b7b72cdd628c48cdd41f7d6735783ca44d7f8498b9ec3cde53a9efa26f6e45"
+      },
+      {
+        "path": "import-transaction.php",
+        "bytes": 46080,
+        "sha256": "6434b42f005f80d8b15346ba941a636bec3c77788dd54ba8eb2e69a256189225"
+      },
+      {
+        "path": "index.html",
+        "bytes": 1117,
+        "sha256": "e38cab91c3543439d851420d09afb5640f110f624b7c6ef436c50fbdc9c85f08"
+      },
+      {
+        "path": "index.php",
+        "bytes": 46567,
+        "sha256": "af8b189e58c18a7c022c34d19cd400493b6703c184f776bf667f8d4c7aae1f47"
+      },
+      {
+        "path": "ip-health-api.php",
+        "bytes": 4386,
+        "sha256": "39841e054e79f004d59ca47ba78e7af5715b8b61270c1f3b913e241140cfc801"
+      },
+      {
+        "path": "ip-health-controller.php",
+        "bytes": 6582,
+        "sha256": "dd4b6d619973eedceb31d6561e3aebbef7ac677c7acec44f1a0438658fd23c62"
+      },
+      {
+        "path": "ip-health-probe.php",
+        "bytes": 4168,
+        "sha256": "0de4f3e096ade378297dee11d9d05ccc29219dcd9bee99b197dca1641168f5f0"
+      },
+      {
+        "path": "ip-health-runtime.php",
+        "bytes": 17060,
+        "sha256": "4fa1a8a349b98196af4232236ff1285862a7788fa59b1248af1ffa790ca466ad"
+      },
+      {
+        "path": "ip-health-sockets.php",
+        "bytes": 28655,
+        "sha256": "734708db081a4c26cc15f545753cda8ef55cf1df58b3ddac4243855877be241d"
+      },
+      {
+        "path": "ip-health-store.php",
+        "bytes": 19865,
+        "sha256": "ed27056760dc896fb1bb3f5ffa2a1e1077bc495b999f7076bb34f900cded0ea4"
+      },
+      {
+        "path": "keenetic-pair-apply.php",
+        "bytes": 37036,
+        "sha256": "52f99c50633631a33d1c1b8fa0142a1872b77c263e7df7d4866a8e18ed356f39"
+      },
+      {
+        "path": "keenetic-pair-fs.php",
+        "bytes": 1517,
+        "sha256": "283874f064a356f991c97352754f32f12bd18af5b06bf6298e645a842e0a0fd7"
+      },
+      {
+        "path": "keenetic-pair-guard.php",
+        "bytes": 1020,
+        "sha256": "3ecc90df3112a5f4e6ca1e36b9c0af4945a981867763462d294dc08c7cc4b2ca"
+      },
+      {
+        "path": "keenetic-pair-package.php",
+        "bytes": 8000,
+        "sha256": "2a978c64b40f10003be6ec73d9925f28f4fdc6e18a4bc06327d15484a517962f"
+      },
+      {
+        "path": "keenetic-pair-snapshot.php",
+        "bytes": 12665,
+        "sha256": "83736b36e9e4fd0e2a8e951194629d8b001a94b6583cdf9c8442bb7c6dc99d24"
+      },
+      {
+        "path": "keenetic-update-release.php",
+        "bytes": 10343,
+        "sha256": "3650b2871aa1d52ba6155f64e6ce8ff1091edca91b8945b1fb2ed2ee3b996ce1"
+      },
+      {
+        "path": "keenetic-update.php",
+        "bytes": 25474,
+        "sha256": "7884d7348b29a692fdc7a8a154d9c19123ac3cc9a23526e34755ff7f31dac069"
+      },
+      {
+        "path": "logo.woff2",
+        "bytes": 1068,
+        "sha256": "658b42daa71bd3d63696b9ab9072e2eb25b601de1923f1cef30108374db6b7ec"
+      },
+      {
+        "path": "manifest.json",
+        "bytes": 347,
+        "sha256": "f21707c32da8dc3b0749d100fccd3fa4fb97d250e6965781b95fab7a81331331"
+      },
+      {
+        "path": "models.woff2",
+        "bytes": 9476,
+        "sha256": "ee9eda0bff22892ec88c596d25e483c2e4e6fd0a88d8a56679569f0f13497ecc"
+      },
+      {
+        "path": "mtproto-addresses.php",
+        "bytes": 1506,
+        "sha256": "c11693bbd7b33291fac639d8844a99a62bee640e977f5f5e340ca4930e7d825f"
+      },
+      {
+        "path": "mtproto-install-api.php",
+        "bytes": 12926,
+        "sha256": "d2de2ecd79248c3057c0e4a50573a292b7594fb57c2173712a38f3021d4e934b"
+      },
+      {
+        "path": "openwrt-apk-adapter.php",
+        "bytes": 2094,
+        "sha256": "c6478ae2fc4ef4a759d166560f8e0730beaf7541aeb79492a20313c4550b78b7"
+      },
+      {
+        "path": "openwrt-apk-command.php",
+        "bytes": 5685,
+        "sha256": "128ec777cf24e481bde2cc676eabcb925bb09cf7cf60c058583899d85758e943"
+      },
+      {
+        "path": "openwrt-apk-commit.php",
+        "bytes": 3837,
+        "sha256": "5b7af57ba89891b7c963b5087d3cd36138970fdf3618a2bd856c6dffbda811a9"
+      },
+      {
+        "path": "openwrt-apk-trust.php",
+        "bytes": 3931,
+        "sha256": "fd1188686af7edde6886cdc7a12180f48ffcf99434c4bd6cb5df4a145faa156b"
+      },
+      {
+        "path": "openwrt-dns-probe.php",
+        "bytes": 5887,
+        "sha256": "15b002b48bfced2c6281c20deab7c577bc9d780760764b89618c2816ba393152"
+      },
+      {
+        "path": "openwrt-dpi.php",
+        "bytes": 3231,
+        "sha256": "b83056df468192b83fa6aec0390f2ca939dd636c5b0a1c69d3bd52d178623cb2"
+      },
+      {
+        "path": "openwrt-manual-context.php",
+        "bytes": 6622,
+        "sha256": "b3a264dfca62e404746c61d789698950bd311c7744cc293c2161aba4518ee532"
+      },
+      {
+        "path": "openwrt-package-quiesce.php",
+        "bytes": 1875,
+        "sha256": "3d78925dfd9d9f7e73189e4135ed6e75427554c3d33cb66c35d6a7d9d2f37059"
+      },
+      {
+        "path": "openwrt-report.php",
+        "bytes": 9741,
+        "sha256": "d32755b1f30ebe9f2d24a3abdc8ee1d093b6f886eea17ab27a0f32106e598857"
+      },
+      {
+        "path": "openwrt-resource-upgrade.php",
+        "bytes": 13355,
+        "sha256": "7c87cbf6807f49e8997d0338a4cbd881631fc8208ac54174c2853096e125bea7"
+      },
+      {
+        "path": "openwrt-smartdns-backend.php",
+        "bytes": 23103,
+        "sha256": "cbece30b888f5f753416e0bf1c4cf44f39f13204c02ecd535e0043f89d4755e4"
+      },
+      {
+        "path": "openwrt-smartdns-install.php",
+        "bytes": 3186,
+        "sha256": "41a207d7b2d87561eb7935dd6208fe8f87a055d03acef81d7043065cbd1c0595"
+      },
+      {
+        "path": "openwrt-smartdns-resolver.php",
+        "bytes": 18081,
+        "sha256": "3490c4cbb1bbb6bca6f73cb907379f75cd4e682c35fb04e50169b271d7ec04d9"
+      },
+      {
+        "path": "openwrt-update-environment.php",
+        "bytes": 4503,
+        "sha256": "bb7a01b3d5e635683d8e52ce0d2d911faa6ab81e132d171fb89e5adcecafb3bc"
+      },
+      {
+        "path": "openwrt-update-guard.php",
+        "bytes": 5847,
+        "sha256": "9b1683932e65a3baafccc8f19e892256f74c57dadaf848a033718670e8c2d6e2"
+      },
+      {
+        "path": "openwrt-update-hook.php",
+        "bytes": 6192,
+        "sha256": "3266a0867d15e27bdbc4113c037583b84262d060913d4e0076e052fbd58f019e"
+      },
+      {
+        "path": "openwrt-update-launch.php",
+        "bytes": 1785,
+        "sha256": "b8dee8325f5e8cb2ac9d0c11ef6fd1a70309308bfbd22bf823f5311992255030"
+      },
+      {
+        "path": "openwrt-update-manager.php",
+        "bytes": 7586,
+        "sha256": "5aab97c8fb4604ade8685170fcd66f7d53c2d387af075ab2e7fbd828ccaf78f5"
+      },
+      {
+        "path": "openwrt-update-manifest.php",
+        "bytes": 3216,
+        "sha256": "1f69c07e0c262a1a53b3c98d2aabfcac5b5a98f9ceae55a158a4b0f77bb15c83"
+      },
+      {
+        "path": "openwrt-update-package.php",
+        "bytes": 5641,
+        "sha256": "79efec0c11874334810e9da58ddad903eafbe54b2f7bf349ec4ef7ae677c815c"
+      },
+      {
+        "path": "openwrt-update-payload.php",
+        "bytes": 2924,
+        "sha256": "67825a3c17f5bf4f3f98b3a81b98d861be567958addc1974e413dd4fe2a19b60"
+      },
+      {
+        "path": "openwrt-update-prepare.php",
+        "bytes": 8777,
+        "sha256": "fd25d40dac552fbe718b07f56872cdc745373589949881404e2e9307f1654763"
+      },
+      {
+        "path": "openwrt-update-runtime.php",
+        "bytes": 6718,
+        "sha256": "d1bd616e89f7f6ed3a5d6b749fa5cb6466836c4e04731f6dff33389f6ea2f161"
+      },
+      {
+        "path": "openwrt-update-snapshot.php",
+        "bytes": 14652,
+        "sha256": "e0670e982f6d7f71c4364b82aa4042cdaeaadcfeec550a32ac8507123e7f5492"
+      },
+      {
+        "path": "openwrt-update-staged.php",
+        "bytes": 2997,
+        "sha256": "a46a3924398472a99d43441baec9ea1f437dd7189f95df0e7bd6f781a2b59cdc"
+      },
+      {
+        "path": "openwrt-update-worker.php",
+        "bytes": 15449,
+        "sha256": "02023b0f36ce5c7706d77df848b9024a2e6d7fcaf410ddfa325db506f2b73218"
+      },
+      {
+        "path": "openwrt-web.php",
+        "bytes": 7638,
+        "sha256": "d6d53e07afe8c080ab676ee512558048a9487d755e729abd091541f850562830"
+      },
+      {
+        "path": "platform.php",
+        "bytes": 9933,
+        "sha256": "9f230bfefa19d5e9b29c269fa2ebc96eb9d5bf13d14b7ad14ea5ff46156d48bb"
+      },
+      {
+        "path": "profile-catalog-api.php",
+        "bytes": 1898,
+        "sha256": "5dd51cb5a9304ad7be4f1956716e317bcdf9fd42ad0a5a80f9c61719b561de3f"
+      },
+      {
+        "path": "profile-catalog-transport.php",
+        "bytes": 12403,
+        "sha256": "62a85eb68b6df4b0e1dddadffcc4fd775190fb6f223b40c47a6c774c7578ba04"
+      },
+      {
+        "path": "profile-catalog.php",
+        "bytes": 2540,
+        "sha256": "5382b0b89bba0bbb5b931b0714bd32508f1250cc8ec1eda0a12edda64769e4de"
+      },
+      {
+        "path": "public-ipv4.php",
+        "bytes": 1033,
+        "sha256": "7877d00350050a5afaa80be8443857063cd1f1c0d9bde8c014d32b3b53413af6"
+      },
+      {
+        "path": "resource-paths.php",
+        "bytes": 4493,
+        "sha256": "631d17c34409e8267c9052828df9e7bb61fa9b715c87ad87f9a264d4f13caec9"
+      },
+      {
+        "path": "restart-schedule.php",
+        "bytes": 10663,
+        "sha256": "9fc1717b476b624bb8f6f6889d467a7d09f553eef186bf14b791bfdd9f69c996"
+      },
+      {
+        "path": "router-checkup.php",
+        "bytes": 14299,
+        "sha256": "bbacaafa163d45d655559f478e7f825bde5773e447e7d0112f88307cf1641f39"
+      },
+      {
+        "path": "router-wan.php",
+        "bytes": 2605,
+        "sha256": "6096333da81246abb72d22cf7fdbe420aa2f3b25342744717eac7837ff58eac1"
+      },
+      {
+        "path": "share-api.php",
+        "bytes": 11841,
+        "sha256": "9363d6fb59b8e16e831b7bf43a48e4c99d77decaac0844b319ca7e1c4d94b5cb"
+      },
+      {
+        "path": "share-bundle-v4.php",
+        "bytes": 5437,
+        "sha256": "1665025d30ca4ec8107e7b85a090b552114bd0e8c6a684b12c7f97a484fd5440"
+      },
+      {
+        "path": "share-bundle.php",
+        "bytes": 5456,
+        "sha256": "3d5916b39c9e79dfde1f9eeea6e896fac770c470cfea1ffdb8f34722d91fbef3"
+      },
+      {
+        "path": "share-contributions.php",
+        "bytes": 10278,
+        "sha256": "07b3874606f72f993dfb73aea143da2dfe25af4a37b8c78e781bc750b2874c5c"
+      },
+      {
+        "path": "share-dependencies.php",
+        "bytes": 14123,
+        "sha256": "959082900c573b3f9a7e3439632da9f651c58e129b9dd53fa4fd113470b445a0"
+      },
+      {
+        "path": "share-dns.php",
+        "bytes": 16105,
+        "sha256": "93af29b734244badd96b6012ef8f43f932ddf8c1fc44327ed16cbddbbe1e6c3d"
+      },
+      {
+        "path": "share-location-worker.php",
+        "bytes": 715,
+        "sha256": "81223a0449a674d4da97c475b1c1aaead39bad8c12394001f3090462a88a5f82"
+      },
+      {
+        "path": "share-read.php",
+        "bytes": 3895,
+        "sha256": "a910e295dcfef1f474f4bf7dca55e756eb437238e5bd5b53706ae66d12c7f545"
+      },
+      {
+        "path": "share-resources.php",
+        "bytes": 11689,
+        "sha256": "499fe0fad0de0b430a41649a9f640ca377c721c1182b2650783109c863dce567"
+      },
+      {
+        "path": "share-source.php",
+        "bytes": 4376,
+        "sha256": "eb773937b3fca4ff246b2f5a90968507d232835b758a3fce33c595d93d680e09"
+      },
+      {
+        "path": "share-strategy.php",
+        "bytes": 16733,
+        "sha256": "c83da38f57b9f5614aa5cc2eee31650fc7d9890b2254debf50fea49088bc7671"
+      },
+      {
+        "path": "share-v4.php",
+        "bytes": 5551,
+        "sha256": "5dcba33b7148444ad5d75215a9cd2cf381c975f407adf2fcb862adfcabf2a5a1"
+      },
+      {
+        "path": "smartdns-api.php",
+        "bytes": 17707,
+        "sha256": "8c1c3e8a17eee99ff43149986065eb5d7a179cd2841a536e6fb1f10b9809a66b"
+      },
+      {
+        "path": "smartdns-baseline.php",
+        "bytes": 9698,
+        "sha256": "4a996b507ec40986fd968db997b7cf5c24271854e4e9b308b49bdfd9368a6d0d"
+      },
+      {
+        "path": "smartdns-candidate.php",
+        "bytes": 17101,
+        "sha256": "752ff748c1e411042c7c0e76d62aa2dd2b955169ff4ce059340e756694ccbbaa"
+      },
+      {
+        "path": "smartdns-config-api.php",
+        "bytes": 20281,
+        "sha256": "3bbd2ab3c798709fdd21ee17643a2a15868f65816649e91c20ac04b94fb82032"
+      },
+      {
+        "path": "smartdns-config-jobs.php",
+        "bytes": 29224,
+        "sha256": "1ec8a6767ff8c2e4aacc8763800be5bd858c08716a2b65b8d53afade83dd0216"
+      },
+      {
+        "path": "smartdns-config.php",
+        "bytes": 13350,
+        "sha256": "b065b2ebec967f7271a4c51f07343b20e0fbe9d73198ea365b32825109960e79"
+      },
+      {
+        "path": "smartdns-connect.php",
+        "bytes": 18890,
+        "sha256": "59935c0535c4671d5a353f0fb191348699e4a6b635d5f551f278d9962adee5fb"
+      },
+      {
+        "path": "smartdns-engine-transition-runtime.php",
+        "bytes": 10477,
+        "sha256": "1d51cced76b1a1eb249d238d53100b7c92cc86e8367df8371bcd97557c51c27f"
+      },
+      {
+        "path": "smartdns-engine-transition.php",
+        "bytes": 19882,
+        "sha256": "7d5ed3c4a28d6ccc514890977763b3fcf26f9a3fb0898b41031a4cc9a2712692"
+      },
+      {
+        "path": "smartdns-install.php",
+        "bytes": 17630,
+        "sha256": "b5443911dd751180a9a6b34d8d69e97679dcfc67d37ae8ac43fc6d82a2f266c7"
+      },
+      {
+        "path": "smartdns-lifecycle.php",
+        "bytes": 24871,
+        "sha256": "9053a955dd62a867a27d2b59d9f0ec6c6cabae6f74261db07fff805acfd55421"
+      },
+      {
+        "path": "smartdns-native.php",
+        "bytes": 62345,
+        "sha256": "0fbc0497bf8b19127204ea4a698e5d85cc9a44c22e39cbdf8bd43e340e6ec787"
+      },
+      {
+        "path": "smartdns-probe.php",
+        "bytes": 11553,
+        "sha256": "6c2e0312feeef81236bbfcada9ce2900b6b550b4e86aea0d342642eaafeefc12"
+      },
+      {
+        "path": "smartdns-profile.php",
+        "bytes": 23789,
+        "sha256": "160b8b93c1556c71952fc9b848fb6d38b28389af9358aa2cf27b5b05aac09235"
+      },
+      {
+        "path": "smartdns-report.php",
+        "bytes": 2419,
+        "sha256": "6b457c0e81f6b7800b51c77a0cdff38b5e5af59c130e57dae7bdfe292a48a24f"
+      },
+      {
+        "path": "smartdns-store.php",
+        "bytes": 71693,
+        "sha256": "e0fb8b385d750b2b685d0cc956619b7f93c957f97c5401e7d3accb1114ce08b9"
+      },
+      {
+        "path": "smartdns-validation.php",
+        "bytes": 7325,
+        "sha256": "02455ae95ecc307b8084c2ea19a83f02de528d8359f648b62e8fc880a9b40622"
+      },
+      {
+        "path": "strategy-picker-admission.php",
+        "bytes": 15437,
+        "sha256": "cf35549a11321790c959ed1479555963857bf97b519ccdfc4e677d2756c6436c"
+      },
+      {
+        "path": "strategy-picker-api.php",
+        "bytes": 2219,
+        "sha256": "a64147b2ccd1297b41813fae2e40d6e8273a00b853fb9ca566600234043be177"
+      },
+      {
+        "path": "strategy-picker-core.php",
+        "bytes": 74130,
+        "sha256": "f03cdef5a900fad829170efae0087f4b38d4df3b48a888ec0c169bb4417260f7"
+      },
+      {
+        "path": "strategy-picker-custom-joint.php",
+        "bytes": 7950,
+        "sha256": "067fbacc54b5499e686b067d8f132e0c515d54fc3357f473ecf5480bdc55c96c"
+      },
+      {
+        "path": "strategy-picker-custom-runtime.php",
+        "bytes": 6422,
+        "sha256": "283494b15aa616f93b3400ddb5e8afc5869a1ab9e8e803a5905e1d0a450bd32c"
+      },
+      {
+        "path": "strategy-picker-custom-samples.php",
+        "bytes": 24414,
+        "sha256": "a4dfd9c1be5a3bc66f81267d37fbb95cfb0905ba9ab1e17b433fc55aeeafd125"
+      },
+      {
+        "path": "strategy-picker-custom-score.php",
+        "bytes": 9932,
+        "sha256": "3392f1537289a3a89cc2070b3305783ab961e601081529b0ec3b3de0ab59f4d9"
+      },
+      {
+        "path": "strategy-picker-custom-supervisor.php",
+        "bytes": 9870,
+        "sha256": "df41d6d8caa7afef3a806b94b860153aac39711570e2dd86b276be0dcadb08c2"
+      },
+      {
+        "path": "strategy-picker-custom-worker.php",
+        "bytes": 12543,
+        "sha256": "97323eb4d80940658450f50be41e59253f3e6c5864c02f12a583f2d2c8444b3f"
+      },
+      {
+        "path": "strategy-picker-feature.php",
+        "bytes": 669,
+        "sha256": "8e14221fb957e2ef10bd20e9c9351e77e1097b7c01b4f8ff634a2a1bf44134e5"
+      },
+      {
+        "path": "strategy-picker-metrics.php",
+        "bytes": 3755,
+        "sha256": "ea533ae692b771c46afaa29fb954803c0133d2be50755bb0331145497fba327a"
+      },
+      {
+        "path": "strategy-picker-native-capture.php",
+        "bytes": 17779,
+        "sha256": "758a42fd6dd8b80b9f7df4486366647e673e2cd398d6bbdbad2bcd69f74468d6"
+      },
+      {
+        "path": "strategy-picker-runtime.php",
+        "bytes": 117990,
+        "sha256": "c9ec37ad585172e5981493da3230a4564d25663e3592d52784add69787e80962"
+      },
+      {
+        "path": "strategy-picker-targets.php",
+        "bytes": 5442,
+        "sha256": "887ebcb4b32123cedb26d0444e557c4ed43a7430b13a8d343e4809566ae0b95a"
+      },
+      {
+        "path": "strategy-picker/concurrency.js",
+        "bytes": 3686,
+        "sha256": "34f6de92a61d83727626517fd2da4e389d7cc3f2fe413724ca0e2571e6f25baa"
+      },
+      {
+        "path": "strategy-picker/custom.js",
+        "bytes": 8648,
+        "sha256": "db6ebebefe89630838e0d1bdef09786f7dcb9684ecfc4dd082afa9abd4bcaf49"
+      },
+      {
+        "path": "strategy-picker/index.html",
+        "bytes": 10815,
+        "sha256": "e65b12f38229a8f2fc3c1d31fbb3981d81cc2f3f21720619e4184c48a3ebd8cd"
+      },
+      {
+        "path": "strategy-picker/metrics.js",
+        "bytes": 5293,
+        "sha256": "280a6bbc271cbb9be26a4146184a141609e0058de62027ac8540b08597c90b95"
+      },
+      {
+        "path": "strategy-picker/picker.css",
+        "bytes": 7156,
+        "sha256": "9779a9ac0aff8fd0cae815de20f6829be88f6205d674242769418766ec47bfde"
+      },
+      {
+        "path": "strategy-picker/picker.js",
+        "bytes": 90387,
+        "sha256": "ba1498b95e361aeb1892da6011c7b326a528aa1f307f06439ee9ebf00eb86ff6"
+      },
+      {
+        "path": "strategy-picker/supplement.js",
+        "bytes": 10004,
+        "sha256": "28416b25d86818051caf9c6c3708be227a6c3c65cde2ccff516656a924eabdb8"
+      },
+      {
+        "path": "strategy-supplement.php",
+        "bytes": 11043,
+        "sha256": "44e9ddd5a7b9eefc2fa6b2d67b60e234a192704a4581f432ef2316ab4cafdfb1"
+      },
+      {
+        "path": "strategy-synthesis-export.php",
+        "bytes": 7850,
+        "sha256": "7ef8f26053ed47ce75c989be01605fa2cd512114035a21979e2aaa5fc842ce0f"
+      },
+      {
+        "path": "strategy-synthesis-runtime.php",
+        "bytes": 95577,
+        "sha256": "f23f54184e2055daca3efd8b335359c966b0789d9d21d0f4d73e4ce05d220c7b"
+      },
+      {
+        "path": "strategy-synthesis.php",
+        "bytes": 92910,
+        "sha256": "3f72c42a48ce06efc6e0fe68a4adc3bb68339e33ed621a71d57b259724644c6b"
+      },
+      {
+        "path": "support-bundle.php",
+        "bytes": 4350,
+        "sha256": "7df079a22797276f58625b4a928f361ac52dfcc308d1baf4b2fdee83555ec7be"
+      },
+      {
+        "path": "support-channel-setup.php",
+        "bytes": 5527,
+        "sha256": "804a7743caa42fa3ae239c80a58c6093b5541c5a98f55656feb79728047da930"
+      },
+      {
+        "path": "support-json-schema.php",
+        "bytes": 8302,
+        "sha256": "acadaab7b9111af1ed50b5e56d8ef6cea224289cc15b1f4ea1b8b92d9953b626"
+      },
+      {
+        "path": "support-mail-proof.php",
+        "bytes": 1166,
+        "sha256": "0f6851cd60b9032d60c3c00d1cd5cfead622de976574d638c6a221d909277458"
+      },
+      {
+        "path": "support-mail.php",
+        "bytes": 13151,
+        "sha256": "48cdf4f3d45f1898a6e077eafb448826d93768f7f98a08e6dea7c77fa6b0be2f"
+      },
+      {
+        "path": "support-report-dns.php",
+        "bytes": 6934,
+        "sha256": "ba4ad25ccdab84baaeb0d237e077f0c073dc8b24bc162b95eb7bd2a24d4b21db"
+      },
+      {
+        "path": "support-report-io.php",
+        "bytes": 20974,
+        "sha256": "afac1bf11461790e4ac352b588d7176da2e7b4b8159045efcd6ea5f27e0377eb"
+      },
+      {
+        "path": "support-report-network.php",
+        "bytes": 12473,
+        "sha256": "b5e7c6f1e5ae2f0f5988578b56bddf2e95fff4c24d9557ab26c81c4f517d32a7"
+      },
+      {
+        "path": "support-report-platform.php",
+        "bytes": 16097,
+        "sha256": "9480b798c4a3f85b0fb602b0336601775c6bdd4027117b74f854416c19fbf7b4"
+      },
+      {
+        "path": "support-report-values.php",
+        "bytes": 8458,
+        "sha256": "2f248239f364087fdf03679037377e44b82498ce9715ac3c9279852e99217989"
+      },
+      {
+        "path": "support-report.php",
+        "bytes": 10203,
+        "sha256": "9e7df2c44bdc3f69911152fa9ba7a4a0da5bb12e015dc08972239218ee21f0a0"
+      },
+      {
+        "path": "technical-channel-files.php",
+        "bytes": 10054,
+        "sha256": "458bf5be3c84c78adf4b94f52af4f3d8dfc7b677f53dee39c007e5d3fa624169"
+      },
+      {
+        "path": "technical-channel-invite.php",
+        "bytes": 4132,
+        "sha256": "efdcb4df72be5432b84da72cbef12f67dd480c62646e98ccd3294da737dc1c5e"
+      },
+      {
+        "path": "technical-channel-process.php",
+        "bytes": 4659,
+        "sha256": "6f3a6c1ad19da032ef160581b89c928da4d2bf59419addea6661e48a72a88cbc"
+      },
+      {
+        "path": "technical-channel-runtime.php",
+        "bytes": 26302,
+        "sha256": "c80c1377a9736c213cf28e305cbae23f46118c9bbf66d9fdb738f5b8216cc939"
+      },
+      {
+        "path": "technical-channel.php",
+        "bytes": 1243,
+        "sha256": "34ab5df2ed0178e2af7929a59e58b797771f24585bdbe07bf774439a08c13e49"
+      },
+      {
+        "path": "update-api.php",
+        "bytes": 6782,
+        "sha256": "eabaf3bd1c7513a8e015160d0465695b2b7574a5e71efe0f85186e83f19f9bb8"
+      },
+      {
+        "path": "update-check.php",
+        "bytes": 8635,
+        "sha256": "d03811490b9e566e031d596601cd1a274c5f4845e81dc529629ba73d518817e9"
+      },
+      {
+        "path": "update-checkpoint.php",
+        "bytes": 47850,
+        "sha256": "7342b896608997953acde9f9c6590f8a790f489833aace7dc4c49d9446afd675"
+      },
+      {
+        "path": "update-deadline.php",
+        "bytes": 2804,
+        "sha256": "71b0a5f220f86a903ddeed887dbf14c3b30518a109d1563204e066072953dc22"
+      },
+      {
+        "path": "update-dispatch.php",
+        "bytes": 4912,
+        "sha256": "d2b91f3833c2335d0fe3111b612eacac205678e1e4b0928b16159edd655269ae"
+      },
+      {
+        "path": "update-github.php",
+        "bytes": 10082,
+        "sha256": "49feee0d6bd739085c6139cb957bd224e2a165663f9fbce2e745ce2f345cffcd"
+      },
+      {
+        "path": "update-guard.php",
+        "bytes": 11456,
+        "sha256": "17f4ae92db9ba194a8b549c5bb870b67cf6b316b59cd953fb8f22aba1634d543"
+      },
+      {
+        "path": "update-lifecycle.php",
+        "bytes": 19684,
+        "sha256": "e0cdd785f848c65445482e64b9392902e0291cc803d66bbfc449a9b4fe3e1994"
+      },
+      {
+        "path": "update-manifest.php",
+        "bytes": 4371,
+        "sha256": "75f7946a059d6daf0945e30a79ba8a70428bf92fb7b5da992a1852acfa2f2fc6"
+      },
+      {
+        "path": "update-manual-restore-guard.php",
+        "bytes": 24756,
+        "sha256": "5a32821d47471cc6ca8a69c76df74d3649d923cee9b5a0736ac56d51985a850e"
+      },
+      {
+        "path": "update-manual-rollback-api.php",
+        "bytes": 1588,
+        "sha256": "9ad916de71f3deb27f617d39cd17a30ed137f429dc00acee51dee794f59f5cb5"
+      },
+      {
+        "path": "update-manual-rollback-source.php",
+        "bytes": 9129,
+        "sha256": "72ad9492dae908d7cec48ed324d2b4c42876c6a2171f516e152c5dba7b1dcf7c"
+      },
+      {
+        "path": "update-manual-rollback.php",
+        "bytes": 16508,
+        "sha256": "b1a85071cbc2a427e9acf064b3fb629706c29612f48e986def69c9975f333cdb"
+      },
+      {
+        "path": "update-package.php",
+        "bytes": 25037,
+        "sha256": "38ea2f45bd68cd3a0d56639881f1919d42aa8fb8c9d21ab704da231f402ae272"
+      },
+      {
+        "path": "update-postinst-resume.php",
+        "bytes": 10433,
+        "sha256": "05b3b5513f6c14d72b936ed16e72f1996c5ac9c4b19c7817141032dc3d83227f"
+      },
+      {
+        "path": "update-prepare.php",
+        "bytes": 11731,
+        "sha256": "6ddbe0a46992d161711ff7b8beebf06870d2982c68bb9a6e94a9865f6d9393e1"
+      },
+      {
+        "path": "update-rollback.php",
+        "bytes": 63337,
+        "sha256": "bf9e9beebebd05f6089fd3da0c5d42620a0f1944e9d8df292f34f4e5e26801f5"
+      },
+      {
+        "path": "update-runtime.php",
+        "bytes": 14002,
+        "sha256": "953ad25d7fe6a1a085f634c96060b40f6b30f275066bd02225db97fcd2e18593"
+      },
+      {
+        "path": "update-settings-index.php",
+        "bytes": 14672,
+        "sha256": "876a9a1a44939216a8fd2e51ee512aaf4bbd4c9cb1315b1c00fc775868163de5"
+      },
+      {
+        "path": "update-settings-snapshot.php",
+        "bytes": 22367,
+        "sha256": "6879c9c5dc009279ebed64efc89ab70edf6ad95b3a4b54cf87e613555761a082"
+      },
+      {
+        "path": "update-smartdns-editor.php",
+        "bytes": 3739,
+        "sha256": "4e1831280cd3af523eeece535c27bb84bfb5f61523dd9f1bfee187596dd6c637"
+      },
+      {
+        "path": "update-smartdns-resume.php",
+        "bytes": 13230,
+        "sha256": "51179fd080bc0b702d2fe5c5cc44618a9c5e30095e807b7cbf2a5da70e15bfc8"
+      },
+      {
+        "path": "update-snapshot-limits.php",
+        "bytes": 498,
+        "sha256": "86f48b81a8f863df1e6745cdb6de98ee6f67dd95b97d89559141e017001ff460"
+      },
+      {
+        "path": "update-store.php",
+        "bytes": 24936,
+        "sha256": "7f8bd8eaac10d869098eda57a6e5717c9eb7b2cdb8f398ba267fc1b1399eae3b"
+      },
+      {
+        "path": "update-transport.php",
+        "bytes": 8474,
+        "sha256": "869802385e7166c48f7d9eacddf87cdb29d9b232475f1179f81824356b786dbd"
+      },
+      {
+        "path": "update-watchdog.php",
+        "bytes": 8188,
+        "sha256": "8cfd48d62776951ec96ddda792ac9cf2488cad5e396a54931e04cc5b579312e5"
+      },
+      {
+        "path": "update-worker.php",
+        "bytes": 35239,
+        "sha256": "7d1bb63c568433e1c0e5f79d78aaeb89b130d987a98402970ee540dcfc0cb6ab"
+      },
+      {
+        "path": "vendor-idna/idn/Idn.php",
+        "bytes": 34747,
+        "sha256": "b16f9ed99e1ea7bad346e03bdab6e0347ff990bb2ee677da1a69412959f9f571"
+      },
+      {
+        "path": "vendor-idna/idn/Info.php",
+        "bytes": 493,
+        "sha256": "92bb7f4240fbec226637cee39f4895184fef4f4c4e7bef7f35c1bb5c6497c095"
+      },
+      {
+        "path": "vendor-idna/idn/LICENSE.txt",
+        "bytes": 1114,
+        "sha256": "718d02a093edb2e5e3f6bd9ddf16417b27b66c4af62bee7b8aba64ebebfa6da0"
+      },
+      {
+        "path": "vendor-idna/idn/Resources/unidata/DisallowedRanges.php",
+        "bytes": 8850,
+        "sha256": "8daa5073086d50914830818697fdce19780d722b91d326b6bbfdbaf49d7cc40c"
+      },
+      {
+        "path": "vendor-idna/idn/Resources/unidata/Regex.php",
+        "bytes": 103556,
+        "sha256": "eb37395ed0d99a7ea936439fa2534a4ddd5c41ffbe745036b8ab1a2ade89d1da"
+      },
+      {
+        "path": "vendor-idna/idn/Resources/unidata/deviation.php",
+        "bytes": 83,
+        "sha256": "99a5e49efead1d6ee1780af3023d1f5fef26c7febb693e1ff9531c40c9dd63a3"
+      },
+      {
+        "path": "vendor-idna/idn/Resources/unidata/disallowed.php",
+        "bytes": 47229,
+        "sha256": "e0dd354f397924fc15a24480d6b35d4f63bfe5cf91baf2bb46be139fb64dd0f8"
+      },
+      {
+        "path": "vendor-idna/idn/Resources/unidata/disallowed_STD3_mapped.php",
+        "bytes": 5442,
+        "sha256": "4b0c8682d28c96a7c9d7543d7f2177569d66cb2a47749090ac67ad48359111d3"
+      },
+      {
+        "path": "vendor-idna/idn/Resources/unidata/disallowed_STD3_valid.php",
+        "bytes": 916,
+        "sha256": "9d404a4cf4044a11b0865493cd3a5ad793c3c771c2fecf002b09bb92d527f5c5"
+      },
+      {
+        "path": "vendor-idna/idn/Resources/unidata/ignored.php",
+        "bytes": 4848,
+        "sha256": "fff8d116a7efe00a54809e7cb59f1a74193c38e5bf100c8120c0d69612ccd487"
+      },
+      {
+        "path": "vendor-idna/idn/Resources/unidata/mapped.php",
+        "bytes": 106132,
+        "sha256": "69e6e7f6ad35e94c337888c794ffe93aaabe9c0149e8f35fadfe12ebbc401484"
+      },
+      {
+        "path": "vendor-idna/idn/Resources/unidata/virama.php",
+        "bytes": 908,
+        "sha256": "b2d2372cb04835a6e4683944a9a1db97d800ff59ff62a567480006695aa5b906"
+      },
+      {
+        "path": "vendor-idna/normalizer/LICENSE.txt",
+        "bytes": 1068,
+        "sha256": "eaa5d6e59ff1d5322ae36d3ab9124460df72d2d0c8af60a99222e8a90dcbdf31"
+      },
+      {
+        "path": "vendor-idna/normalizer/Normalizer.php",
+        "bytes": 11745,
+        "sha256": "6ac464fc24012207cd73ef50c1390c9fb7aca742c186b91efdd3992092cfcda0"
+      },
+      {
+        "path": "vendor-idna/normalizer/Resources/stubs/Normalizer.php",
+        "bytes": 404,
+        "sha256": "f98e9fe75a0e2008e4e16ca369aa132a45408d4034b668e4afea9fcddca69964"
+      },
+      {
+        "path": "vendor-idna/normalizer/Resources/unidata/canonicalComposition.php",
+        "bytes": 17635,
+        "sha256": "d05e3b74aebcb4331dfed345c77d096a7036a6d7360f0ff8da288890fa7397f5"
+      },
+      {
+        "path": "vendor-idna/normalizer/Resources/unidata/canonicalDecomposition.php",
+        "bytes": 39035,
+        "sha256": "1bc87057e04a900531aed8819fb59e7aa8321a9ac62a38b1672759f6464ecc62"
+      },
+      {
+        "path": "vendor-idna/normalizer/Resources/unidata/combiningClass.php",
+        "bytes": 13636,
+        "sha256": "f98aaf043ea59c470359e1fef1792f95ed34a2111fd7781744df926ceea8f2d7"
+      },
+      {
+        "path": "vendor-idna/normalizer/Resources/unidata/compatibilityDecomposition.php",
+        "bytes": 66927,
+        "sha256": "8fdf5cb56ec0a8021db5b090b981fff9250ced89dc2c8bfbaee0fe80b5b644a8"
+      },
+      {
+        "path": "vendor-idna/normalizer/Resources/unidata/rawCanonicalDecomposition.php",
+        "bytes": 38635,
+        "sha256": "99dba12f02b63f20049aac915c50799c3e6c9f434a9548ef354d96c0857b5969"
+      },
+      {
+        "path": "vendor-idna/normalizer/Resources/unidata/rawCompatibilityDecomposition.php",
+        "bytes": 68567,
+        "sha256": "42db8ebeda91d49cc757a1d0d562c8462f1ab08b4711cf837e1595679f988e3c"
+      },
+      {
+        "path": "vendor-idna/provenance.json",
+        "bytes": 8168,
+        "sha256": "0afac6f8baae6d55fe700ffd5159e9ee9206b2dd770e2911758868ffba08937c"
+      },
+      {
+        "path": "zapret2-pack.php",
+        "bytes": 10304,
+        "sha256": "b6197de400e238e66781d470839a36bb29e78d1ddd02ca72b8321af7312cc222"
+      },
+      {
+        "path": "zapret2-pack/COLLECTIONS-NOTES.md",
+        "bytes": 6815,
+        "sha256": "9d7c75aa67713336fbf835cca4068cfa2fed4e3d43f42d1cf5885989cb208b7e"
+      },
+      {
+        "path": "zapret2-pack/catalog.json",
+        "bytes": 411553,
+        "sha256": "ab0c78e7cb1b78c7a4ef7cb61ad3e288ace59a81645f7abf53e30c15ab8e3727"
+      },
+      {
+        "path": "zapret2-pack/collections.json",
+        "bytes": 557053,
+        "sha256": "10bcac5062e882fdf1130081f7872721f72f0946418e7835ea0b3e7c81055d64"
+      },
+      {
+        "path": "zapret2-pack/http80.json",
+        "bytes": 75342,
+        "sha256": "9d4bd22b5936d063f3b3c018d139a108c4e1d4c00e4816620b914c27dece0b28"
+      },
+      {
+        "path": "zapret2-pack/presets.json",
+        "bytes": 873781,
+        "sha256": "66af49d57519af93cb64975a2674a394522232674802a25b7ae05e9bf6c000a3"
+      },
+      {
+        "path": "zapret2-pack/priors.json",
+        "bytes": 45775,
+        "sha256": "d21f9a3ce272c0e4839e2566fd746b361f10dcca3726556a2c25189817d79906"
+      },
+      {
+        "path": "zapret2-pack/resources.json",
+        "bytes": 322783,
+        "sha256": "8b4a1baca4711a0d99dd157866b6f3be40e08fa2bd62e4fd5b0e8f4d13a61626"
+      },
+      {
+        "path": "zapret2-pack/samples.json",
+        "bytes": 3126,
+        "sha256": "2f7317fa4cd582449d647c4f1b9acf23538a966e9ea68129f7e047813e4939f8"
+      },
+      {
+        "path": "zapret2-pack/tcp.json",
+        "bytes": 232671,
+        "sha256": "2508a96708ea5973e47ea30ff43ce2aa2c3fc120571e1e8a64808f4129302a57"
+      },
+      {
+        "path": "zapret2-pack/udp.json",
+        "bytes": 34794,
+        "sha256": "73d6218504fb178180325f75c0da154f6614d765bb146c1be2611ac169083dd3"
+      },
+      {
+        "path": "zapret2-pack/voice.json",
+        "bytes": 43940,
+        "sha256": "dbe9e12fd0e1faf791b9546dcd27f754202313ec10696f05758c037d184b9149"
+      },
+      {
+        "path": "zapret2-pack/zemidala-index.json",
+        "bytes": 40037,
+        "sha256": "e66cc6dde59f4714ee631ac57b34dc67f77f70400e6970f374439258ff39e0c9"
+      }
+    ]
+  },
+  "prebuilt_asus_helpers": [
+    {
+      "file": "project/asus/release-features/bin/aarch64-3.10-live-process-owner",
+      "architecture": "aarch64-3.10",
+      "installed_path": "/opt/lib/nfqws2-asus/smartdns/live-process-owner",
+      "sha256": "c5b405ec7b29259e31d6bf0b45e96eb2b68dd4187acbc79126c28fa4301802cf"
+    },
+    {
+      "file": "project/asus/release-features/bin/armv7-live-process-owner",
+      "architecture": "armv7",
+      "installed_path": "/opt/lib/nfqws2-asus/smartdns/live-process-owner",
+      "sha256": "a1c3a621b9b48c8f06648229e0ee8a3875cad77cf1d59fafffbd6d5a3ea89e7c"
+    },
+    {
+      "file": "project/asus/release-features/bin/aarch64-3.10-stat-proof",
+      "architecture": "aarch64-3.10",
+      "installed_path": "/opt/lib/nfqws2-asus/smartdns/stat-proof",
+      "sha256": "39eabe385c7c8d2056085de6159fc82e13f2de67b17d7a5b7afa3a583674f3d7"
+    },
+    {
+      "file": "project/asus/release-features/bin/armv7-stat-proof",
+      "architecture": "armv7",
+      "installed_path": "/opt/lib/nfqws2-asus/smartdns/stat-proof",
+      "sha256": "42a48b40a3ba15d878f085204bad2bf9f77d35f68c8bd086aed9fc01369db314"
+    },
+    {
+      "file": "project/asus/release-features/bin/aarch64-3.10-rollback-launch",
+      "architecture": "aarch64-3.10",
+      "installed_path": "/opt/libexec/nfqws2-asus/rollback-launch",
+      "sha256": "4d9a12fa475026e10e073a4a69db67962909c584f1f2be1bdd25b2c7e4fdbe7f"
+    },
+    {
+      "file": "project/asus/release-features/bin/armv7-rollback-launch",
+      "architecture": "armv7",
+      "installed_path": "/opt/libexec/nfqws2-asus/rollback-launch",
+      "sha256": "11beb0103180724b5286e404c519a759439789b7dc8e1223fd1a5d4788707568"
+    }
+  ],
+  "scope": "Package assembly from the source tree and pinned binary inputs. The six ASUS helper binaries are included as pinned inputs; corresponding native sources were unavailable in this snapshot."
+}

@@ -9,9 +9,15 @@ const { chromium } = await import(process.env.NFQWS_PLAYWRIGHT_MODULE || 'playwr
 const web = fileURLToPath(new URL('../webui/web/', import.meta.url));
 const compact = await readFile(new URL('../webui/web/public/compact-viewport.css', import.meta.url));
 const measuredOnly = process.env.NFQWS_HEADER_MEASURED_IMPORT === '1';
+const localPicker = measuredOnly || process.env.NFQWS_HEADER_LOCAL_PICKER === '1';
 const measured = { id: '7'.repeat(32), result: '8'.repeat(32) };
 const measuredRaw = '{"fixture":"sealed measurement from the first round"}';
 const measuredHash = createHash('sha256').update(measuredRaw).digest('hex');
+const packageVersions = {
+  'asus-entware': '1.3.2-asus6+b128',
+  openwrt: '1.3.2-128',
+  'keenetic-entware': '1.5.3+b128-5',
+};
 const calls = [];
 const bundle = await build({ stdin: { resolveDir: web, loader: 'tsx', contents: `
   import React from 'react'; import {createRoot} from 'react-dom/client';
@@ -47,8 +53,15 @@ try {
     res.setHeader('Content-Type', 'application/json');
     const cmd = params.get('cmd');
     if (measuredOnly) calls.push(Object.fromEntries(params));
-    if (cmd === 'status') res.end(JSON.stringify({ status: 0, platform: req.headers['x-platform'], nfqws2: true, anonym: true, authenticated: false, csrf_token: 'fixture', version: '1.3.2-88', service: false }));
-    else if (cmd === 'smartdnsconfigstatus') res.end(JSON.stringify({}));
+    if (cmd === 'status') res.end(JSON.stringify({
+      status: 0, platform: req.headers['x-platform'], nfqws2: true, anonym: true, authenticated: false,
+      csrf_token: 'fixture', version: packageVersions[req.headers['x-platform']], service: false,
+      strategy_picker: localPicker && req.headers['x-platform'] === 'asus-entware',
+    }));
+    else if (cmd === 'smartdnsconfigstatus') res.end(JSON.stringify({
+      routing: 'inactive',
+      status: { schema_version: 1, state: 'idle', request_id: null, preview_id: null, deadline_remaining_s: null },
+    }));
     else if (measuredOnly && cmd === 'pickerexport') res.end(JSON.stringify({
       raw: measuredRaw, sha256: req.headers['x-damaged'] ? '0'.repeat(64) : measuredHash,
       filename: `NFQWS2_MEASURED_${measured.result}.json`,
@@ -111,118 +124,208 @@ try {
   }
   const platforms = process.env.NFQWS_HEADER_PLATFORM ? [process.env.NFQWS_HEADER_PLATFORM] : ['asus-entware', 'openwrt', 'keenetic-entware'];
   assert.ok(platforms.every(value => ['asus-entware', 'openwrt', 'keenetic-entware'].includes(value)));
+  const viewports = [
+    { width: 1306, height: 900, phone: false },
+    { width: 1024, height: 768, phone: false },
+    { width: 965, height: 520, phone: false },
+    { width: 390, height: 844, phone: true },
+    { width: 844, height: 390, phone: true },
+  ];
   for (const platform of measuredOnly ? [] : platforms) for (const language of ['ru', 'en']) for (const theme of ['dark', 'light']) {
-    const page = await browser.newPage({ reducedMotion: 'reduce', extraHTTPHeaders: { 'x-platform': platform } });
-    const errors = []; page.on('pageerror', error => errors.push(error.message));
-    await page.addInitScript(({ language, theme }) => { localStorage.setItem('lang', JSON.stringify(language)); localStorage.setItem('theme', theme); }, { language, theme });
-    for (const viewport of [{ width: 1306, height: 900 }, { width: 1024, height: 768 }, { width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1024, height: 500 }]) {
-      const desktop = viewport.width >= 1000 && viewport.height >= 601;
-      await page.setViewportSize(viewport);
-      await page.goto(`http://127.0.0.1:${server.address().port}/`);
-      const navigation = page.getByRole('navigation', { name: language === 'ru' ? 'Разделы панели' : 'Panel sections' });
-      const tabRow = navigation.getByRole('tablist');
-      const dpi = page.getByRole(desktop ? 'tab' : 'button', { name: 'DPI Detector', exact: true });
-      const badge = desktop ? navigation.locator('.MuiChip-root') : page.locator('header .MuiChip-root');
-      await badge.waitFor();
-      await dpi.waitFor();
-      assert.equal(await page.locator('header h2').innerText(), 'NFQWS2 COMMUNITY');
-      await page.locator('header button img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
-      const result = await page.locator('header').evaluate(header => {
-        const controls = [...header.querySelectorAll('button:not(.rabbit-build-video-trigger),.MuiChip-root')].map(node => { const r = node.getBoundingClientRect(); return { text: node.getAttribute('aria-label') || node.textContent, chip: node.classList.contains('MuiChip-root'), x: r.x, y: r.y, width: r.width, height: r.height }; });
-        const sprites = header.querySelectorAll('.rabbit-build-sprite').length;
-        const r = header.getBoundingClientRect();
-        const transfers = [...header.querySelectorAll('button img')].map(image => {
-          const r = image.getBoundingClientRect();
-          return { src: image.getAttribute('src'), loaded: image.complete && image.naturalWidth > 0, width: r.width, height: r.height };
-        });
-        return { controls, sprites, transfers, width: document.documentElement.clientWidth, top: r.top, bottom: r.bottom };
+    const ru = language === 'ru';
+    const labels = {
+      navigation: ru ? 'Разделы панели' : 'Panel sections',
+      open: ru ? 'Развернуть меню' : 'Expand menu',
+      close: ru ? 'Свернуть меню' : 'Collapse menu',
+      settings: ru ? 'Настройки' : 'Settings',
+      lists: ru ? 'Списки' : 'Lists',
+      save: ru ? 'Сохранить' : 'Save',
+      start: ru ? 'Запустить' : 'Start',
+      help: ru ? 'С чего начать' : 'Getting started',
+      ark: ru ? 'Проверка ARK' : 'ARK check',
+      import: ru ? 'Импорт стратегий' : 'Import strategies',
+      export: ru ? 'Экспорт / поделиться' : 'Export / share',
+      support: ru ? 'Поддержать проект' : 'Support the project',
+      proxy: ru ? 'Прокси для Telegram' : 'Telegram proxy',
+    };
+    for (const { phone, ...viewport } of viewports) {
+      const page = await browser.newPage({
+        viewport, hasTouch: phone, colorScheme: theme, reducedMotion: 'reduce', extraHTTPHeaders: { 'x-platform': platform },
       });
+      page.setDefaultTimeout(8000);
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.addInitScript(({ language, theme }) => {
+        localStorage.setItem('lang', JSON.stringify(language));
+        localStorage.setItem('theme', theme);
+      }, { language, theme });
+      await page.goto(`http://127.0.0.1:${server.address().port}/`);
+
       const label = `${platform}/${language}/${theme}/${viewport.width}x${viewport.height}`;
-      assert.ok(result.controls.length >= (desktop ? 7 : 10), `${label}: real authorized header controls rendered`);
-      for (const name of ['import-937c2946.png', 'export-e9a226cd.png']) {
-        const image = result.transfers.find(value => value.src.endsWith(name));
-        const minimum = desktop ? 19 : 28;
-        assert.ok(image?.loaded && image.width >= minimum && image.height >= minimum, `${label}: visible loaded rabbit for ${name}`);
-      }
-      for (const control of result.controls) {
-        assert.ok(Math.abs(control.height - 36) <= 1, `${label}: ${control.text} height ${control.height}`);
-        assert.ok(control.x >= -1 && control.x + control.width <= result.width + 1, `${label}: ${control.text} fits the viewport`);
-      }
-      const rows = [...new Set(result.controls.map(control => Math.round(control.y)))].sort((a, b) => a - b);
-      for (let i = 1; i < rows.length; i++) assert.ok(rows[i] - rows[i - 1] <= 45, `${label}: adjacent control rows have compact gaps ${rows}`);
-      assert.equal(result.sprites, 0, `${label}: the header contains no status artwork`);
+      const header = page.locator('header');
+      const navigation = page.getByRole('navigation', { name: labels.navigation, exact: true });
+      const button = (container, name) => container.getByRole('button', { name, exact: true });
+      const tab = (container, name) => container.getByRole('tab', { name, exact: true });
+      const sidebarLayout = !phone && viewport.width >= 1000 && viewport.height >= 601;
+      const dpi = button(header, 'DPI Detector');
+      const sidebarDpi = tab(navigation, 'DPI Detector');
+      const headerBadge = header.locator('.MuiChip-root');
+      const sidebarBadge = navigation.locator('.MuiChip-root');
+      const tabRow = navigation.getByRole('tablist');
       const rabbit = navigation.locator('.rabbit-build-stage');
-      assert.equal((await tabRow.getAttribute('aria-orientation')) ?? 'horizontal', desktop ? 'vertical' : 'horizontal', `${label}: tab orientation`);
-      if (desktop) {
-        assert.equal(rows.length, 1, `${label}: actions are on one line`);
-        assert.equal(new Set(result.controls.map(control => Math.round(control.width))).size, 1, `${label}: equal action widths`);
-        assert.equal(result.controls.at(-1).text, language === 'ru' ? 'Сохранить' : 'Save');
-        assert.equal(result.controls.some(control => control.chip), false, `${label}: version is in the sidebar`);
-        await rabbit.waitFor();
-        const [row, sidebar, stage, sprite, version] = await Promise.all([
-          tabRow.boundingBox(), navigation.boundingBox(),
-          rabbit.boundingBox(), rabbit.locator('.rabbit-build-off').boundingBox(), badge.boundingBox(),
-        ]);
-        assert.ok(Math.abs(sprite.width - 100.92544) <= 0.2, `${label}: original sprite width ${sprite.width}`);
-        assert.ok(Math.abs(sprite.height - 151.38816) <= 0.2, `${label}: original sprite height ${sprite.height}`);
-        assert.ok(sprite.y + sprite.height <= row.y + 1, `${label}: Frank is above the navigation sections`);
-        assert.ok(sprite.y + sprite.height <= version.y + 1 && version.y < row.y, `${label}: version directly below Frank`);
-        const labels = await tabRow.getByRole('tab').allTextContents();
-        const dns = labels.findIndex(name => name.trim().startsWith('SmartDNS'));
-        assert.equal(labels[dns + 1].trim(), 'DPI Detector', `${label}: DPI Detector follows SmartDNS`);
-        if (platform === 'asus-entware') {
-          const ipTab = tabRow.getByRole('tab', { name: language === 'ru' ? 'Недоступные IP' : 'Unavailable IPs', exact: true });
-          const picker = tabRow.getByRole('tab').last();
-          assert.equal(await ipTab.evaluate(node => node.nextElementSibling?.getAttribute('href')), await picker.getAttribute('href'), `${label}: strategy picker follows IP health`);
+      const compactMenu = button(header, labels.open);
+      const assertTopControls = async () => {
+        for (const name of [labels.import, labels.export, labels.start, labels.save]) {
+          await button(header, name).waitFor();
         }
-        const support = navigation.getByRole('button', { name: language === 'ru' ? 'Поддержать проект' : 'Support the project', exact: true });
-        const proxy = navigation.getByRole('button', { name: language === 'ru' ? 'Прокси для Telegram' : 'Telegram proxy', exact: true });
-        const [supportPosition, proxyPosition] = await Promise.all([support.boundingBox(), proxy.boundingBox()]);
-        assert.ok(supportPosition.y >= proxyPosition.y + proxyPosition.height - 1, `${label}: Telegram proxy directly above support`);
-        assert.equal(await page.locator('footer > button[aria-expanded]').getAttribute('aria-expanded'), 'false', `${label}: footer collapsed by default`);
-        if (language === 'ru' && theme === 'dark' && viewport.width === 1306) {
-          await support.click();
+      };
+      const assertHeaderTools = async () => {
+        for (const name of [labels.help, 'DPI Detector']) await button(header, name).waitFor();
+        if (platform !== 'keenetic-entware') await button(header, labels.ark).waitFor();
+        await headerBadge.waitFor();
+      };
+
+      assert.equal(await header.locator('h2').innerText(), 'NFQWS2 COMMUNITY');
+      await button(header, labels.import).waitFor();
+      await button(header, labels.save).waitFor();
+      if (phone) {
+        await compactMenu.waitFor();
+        assert.equal(await navigation.count(), 0, `${label}: drawer starts closed`);
+        assert.equal(await header.locator('.MuiChip-root').count(), 0, `${label}: version is in the phone drawer`);
+        assert.equal(await dpi.count(), 0, `${label}: DPI is in the phone drawer`);
+        await compactMenu.click();
+        await navigation.waitFor();
+        await sidebarBadge.waitFor();
+        await button(navigation, labels.help).waitFor();
+        await button(navigation, labels.export).waitFor();
+        await button(navigation, labels.start).waitFor();
+        if (platform !== 'keenetic-entware') await button(navigation, labels.ark).waitFor();
+        await tab(navigation, 'DPI Detector').waitFor();
+        assert.equal(await rabbit.count(), 0, `${label}: artwork is absent on phones`);
+      } else {
+        await assertTopControls();
+        assert.equal(await compactMenu.count(), 0, `${label}: desktop header has no drawer trigger`);
+        const [row, nav, toolbar] = await Promise.all([
+          tabRow.boundingBox(), navigation.boundingBox(), header.boundingBox(),
+        ]);
+        if (sidebarLayout) {
+          await sidebarBadge.waitFor();
+          await button(navigation, labels.help).waitFor();
+          await sidebarDpi.waitFor();
+          if (platform !== 'keenetic-entware') await button(navigation, labels.ark).waitFor();
+          assert.equal(await dpi.count(), 0, `${label}: DPI is in the left rail`);
+          assert.equal(await headerBadge.count(), 0, `${label}: version is in the left rail`);
+          assert.ok(nav.x + nav.width <= toolbar.x + 1, `${label}: sections are to the left of the toolbar`);
+          assert.ok(row.x >= nav.x && row.x + row.width <= nav.x + nav.width + 1, `${label}: sections stay inside the left rail`);
+          await rabbit.waitFor();
+          const [stage, sprite] = await Promise.all([
+            rabbit.boundingBox(), rabbit.locator('.rabbit-build-off').boundingBox(),
+          ]);
+          assert.ok(Math.abs(sprite.width - 100.92544) <= 0.2, `${label}: original sprite width ${sprite.width}`);
+          assert.ok(Math.abs(sprite.height - 151.38816) <= 0.2, `${label}: original sprite height ${sprite.height}`);
+          assert.ok(sprite.y + sprite.height <= row.y + 1, `${label}: Frank is above the navigation sections`);
+          assert.ok(Math.abs(stage.x + stage.width / 2 - (nav.x + nav.width / 2)) <= 1,
+            `${label}: Frank is centered in the sidebar`);
+        } else {
+          await assertHeaderTools();
+          assert.ok(nav.y >= toolbar.y + toolbar.height - 1, `${label}: short-window sections are below the toolbar`);
+          assert.equal(await rabbit.count(), 0, `${label}: artwork leaves space in short windows`);
+        }
+      }
+
+      const orientation = await tabRow.getAttribute('aria-orientation');
+      if (phone || sidebarLayout) assert.equal(orientation, 'vertical', `${label}: navigation is vertical`);
+      else assert.notEqual(orientation, 'vertical', `${label}: short-window navigation is horizontal`);
+      await tab(tabRow, labels.settings).waitFor();
+      await tab(tabRow, labels.lists).waitFor();
+      await tabRow.getByRole('tab', { name: /^SmartDNS/ }).waitFor();
+      const pickerLinks = tabRow.locator('a[href*="strategy-picker=1"]');
+      assert.equal(await pickerLinks.count(), localPicker && platform === 'asus-entware' ? 1 : 0, `${label}: strategy picker availability`);
+      if (localPicker && platform === 'asus-entware') {
+        const ipTab = tab(tabRow, ru ? 'Недоступные IP' : 'Unavailable IPs');
+        const picker = tabRow.getByRole('tab').last();
+        assert.equal(await ipTab.evaluate(node => node.nextElementSibling?.getAttribute('href')), await picker.getAttribute('href'), `${label}: strategy picker follows IP health`);
+      }
+
+      if (phone) {
+        await tab(tabRow, labels.settings).click();
+        await navigation.waitFor({ state: 'hidden' });
+      } else {
+        await header.locator('button img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
+        const result = await header.evaluate(node => ({
+          controls: [...node.querySelectorAll('button,.MuiChip-root')].map(control => {
+            const { x, y, width, height } = control.getBoundingClientRect();
+            return { x, y, width, height, text: control.getAttribute('aria-label') || control.textContent };
+          }),
+          transfers: [...node.querySelectorAll('button img')].map(image => ({
+            src: image.src, loaded: image.complete && image.naturalWidth > 0, width: image.getBoundingClientRect().width,
+          })),
+          width: document.documentElement.clientWidth,
+        }));
+        for (const name of ['import-937c2946.png', 'export-e9a226cd.png']) {
+          const image = result.transfers.find(value => value.src.endsWith(name));
+          assert.ok(image?.loaded && image.width >= (sidebarLayout ? 19 : 28), `${label}: visible loaded rabbit for ${name}`);
+        }
+        for (const control of result.controls) {
+          assert.ok(Math.abs(control.height - 36) <= 1, `${label}: ${control.text} height ${control.height}`);
+          assert.ok(control.x >= -1 && control.x + control.width <= result.width + 1, `${label}: ${control.text} fits the viewport`);
+        }
+        if (sidebarLayout) {
+          assert.equal(new Set(result.controls.map(control => Math.round(control.y))).size, 1, `${label}: actions occupy one row as in Build 127`);
+          assert.equal(new Set(result.controls.map(control => Math.round(control.width))).size, 1, `${label}: actions have equal widths as in Build 127`);
+          const proxy = button(navigation, labels.proxy);
+          const support = button(navigation, labels.support);
+          const [supportPosition, proxyPosition] = await Promise.all([support.boundingBox(), proxy.boundingBox()]);
+          assert.ok(supportPosition.y >= proxyPosition.y + proxyPosition.height - 1, `${label}: Telegram proxy directly above support`);
+          const collapse = button(navigation, labels.close);
+          const expand = button(navigation, labels.open);
+          await collapse.click();
+          await tabRow.waitFor({ state: 'hidden' });
+          await rabbit.waitFor({ state: 'hidden' });
+          assert.equal(await expand.getAttribute('aria-expanded'), 'false');
+          await assertTopControls();
+          await assertHeaderTools();
+          await expand.click();
+          await tabRow.waitFor();
+          await rabbit.waitFor();
+          assert.equal(await collapse.getAttribute('aria-expanded'), 'true');
+          await assertTopControls();
+        }
+      }
+
+      if (ru && theme === 'dark' && (viewport.width === 1306 || viewport.width === 390)) {
+        if (phone) {
+          await compactMenu.click();
+          await tab(navigation, 'DPI Detector').click();
+          await navigation.waitFor({ state: 'hidden' });
+        } else {
+          await button(navigation, labels.support).click();
           const supportMenu = page.getByRole('menu');
           await supportMenu.waitFor();
           await page.keyboard.press('Escape');
           await supportMenu.waitFor({ state: 'hidden' });
-          await proxy.click();
+          await button(navigation, labels.proxy).click();
           const proxyDialog = page.getByRole('dialog', { name: 'Установка и обновление прокси Telegram' });
           await proxyDialog.waitFor();
           await page.keyboard.press('Escape');
           await proxyDialog.waitFor({ state: 'hidden' });
-          await dpi.click();
-          const dpiDialog = page.getByRole('dialog', { name: 'DPI Detector' });
-          await dpiDialog.waitFor();
-          await dpiDialog.locator('button[aria-label="Закрыть"]').click();
-          await dpiDialog.waitFor({ state: 'hidden' });
+          await sidebarDpi.click();
         }
-        assert.ok(Math.abs(stage.x + stage.width / 2 - (sidebar.x + sidebar.width / 2)) <= 1,
-          `${label}: Frank is centered in the sidebar`);
-        assert.ok(result.controls.every(control => sprite.x + sprite.width <= control.x + 1), `${label}: Frank leaves the header controls clear`);
-        const collapse = navigation.getByRole('button', { name: language === 'ru' ? 'Свернуть меню' : 'Collapse menu' });
-        const expand = navigation.getByRole('button', { name: language === 'ru' ? 'Развернуть меню' : 'Expand menu' });
-        await collapse.click();
-        await tabRow.waitFor({ state: 'hidden' });
-        await rabbit.waitFor({ state: 'hidden' });
-        assert.equal(await expand.getAttribute('aria-expanded'), 'false');
-        await expand.click();
-        await tabRow.waitFor();
-        await rabbit.waitFor();
-        assert.equal(await collapse.getAttribute('aria-expanded'), 'true');
-      } else {
-        assert.equal(await rabbit.count(), 0, `${label}: artwork is absent in compact views`);
-        const chip = result.controls.find(control => control.chip);
-        assert.ok(result.controls.some(control => !control.chip && Math.abs(control.y - chip.y) <= 1), `${label}: Build shares a compact button row`);
+        const dpiDialog = page.getByRole('dialog', { name: 'DPI Detector' });
+        await dpiDialog.waitFor();
+        await dpiDialog.locator('button[aria-label="Закрыть"]').click();
+        await dpiDialog.waitFor({ state: 'hidden' });
       }
+
+      assert.equal(await header.locator('.rabbit-build-sprite').count(), 0, `${label}: the header contains no status artwork`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), `${label}: no horizontal page overflow`);
-      if (process.env.NFQWS_HEADER_SCREENSHOT_DIR && platform === (process.env.NFQWS_HEADER_PLATFORM || 'openwrt') && language === 'ru') {
+      if (process.env.NFQWS_HEADER_SCREENSHOT_DIR && platform === (process.env.NFQWS_HEADER_PLATFORM || 'openwrt') && ru) {
         await mkdir(process.env.NFQWS_HEADER_SCREENSHOT_DIR, { recursive: true });
         await page.screenshot({ path: `${process.env.NFQWS_HEADER_SCREENSHOT_DIR}/panel-${theme}-${viewport.width}x${viewport.height}.png` });
       }
       assert.deepEqual(errors, [], label);
-      console.log(`PASS ${label}: uniform controls, Build alignment, compact rows, rabbit visibility`);
+      console.log(`PASS ${label}: ${phone ? 'phone drawer' : sidebarLayout ? 'original desktop layout' : 'original short-window layout'}`);
+      await page.close();
     }
-    await page.close();
   }
 } finally { await browser?.close(); if (server) await new Promise(resolve => server.close(resolve)); }

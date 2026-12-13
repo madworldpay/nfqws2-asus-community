@@ -75,7 +75,7 @@ to stop traffic processing, run:
 
 ## Keenetic and Netcraze
 
-On Keenetic or Netcraze, enable the OPKG component, select the Entware drive and wait for Entware to finish installing. Open the Entware SSH shell as `root`. The installer checks the firmware and Entware architecture, installs the matching panel and prints its address. The panel uses the stock NFQWS2 service. [Run the common installation command](#install-command). Open `http://<router-address>:90/nfqws-community/` on your LAN.
+On Keenetic or Netcraze, enable the OPKG component, select an external ext4 USB drive for Entware and wait for Entware to finish installing. Open the Entware SSH shell as `root`. The installer checks the firmware and Entware architecture, installs the matching panel and prints its address. The panel uses the stock NFQWS2 service. [Run the common installation command](#install-command). Open `http://<router-address>:90/nfqws-community/` on your LAN.
 
 On a fresh installation the command verifies the stock IPKs and stages them in a temporary directory to preserve ownership of existing Entware directories. If the stock engine and web interface already meet the version requirements, only the community panel is installed.
 

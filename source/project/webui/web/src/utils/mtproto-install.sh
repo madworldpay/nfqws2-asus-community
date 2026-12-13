@@ -3,6 +3,23 @@
 PATH=/opt/bin:/opt/sbin:/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 umask 077
+# On a router with the packaged module, terminal updates take the same
+# maintenance path and locks as the panel. Other targets retain their installer.
+if [ "$NFQWS_MT_METHOD" = entware ] && [ -z "${NFQWS_MT_CONTROLLER:-}" ] &&
+   [ -x /opt/bin/php-cgi ] && [ -f /opt/lib/nfqws2-asus/mtproto/command.php ]; then
+    case "${NFQWS_MT_ACTION:-install}" in
+        update)
+            exec /opt/bin/php-cgi -n -d register_argc_argv=1 -q \
+                -f /opt/lib/nfqws2-asus/mtproto/command.php -- update
+            ;;
+        install)
+            if [ -e /opt/share/nfqws-mtproto ] || [ -e /opt/etc/init.d/S98nfqws-mtproto ]; then
+                exec /opt/bin/php-cgi -n -d register_argc_argv=1 -q \
+                    -f /opt/lib/nfqws2-asus/mtproto/command.php -- update
+            fi
+            ;;
+    esac
+fi
 # Merlin omits several BusyBox applet symlinks. Use the package's full runtime.
 if [ -x /opt/libexec/nfqws2-asus/busybox ]; then
     mtbb=/opt/libexec/nfqws2-asus/busybox
@@ -329,6 +346,19 @@ else
             "$python" -m pip install --disable-pip-version-check --timeout 15 --retries 2 \
                 --target "$root/app/vendor" 'httpx[http2]==0.28.1' certifi
             chmod -R a+rX "$root/app/vendor"
+        fi
+        if [ -n "${NFQWS_MT_CONTROLLER:-}" ] && [ "$NFQWS_MT_ACTION" = update ]; then
+            # The packaged controller updates app/ only. It keeps the live
+            # runner, service and secret-bearing config in place.
+            MT_APP_ROOT="$root/app" "$python" -B - <<'PY'
+import os, sys
+root = os.environ['MT_APP_ROOT']
+sys.path[:0] = [root, root + '/vendor']
+from proxy._aes import Cipher, algorithms, modes
+import httpx, certifi, h2
+PY
+            "$python" -B "$NFQWS_MT_CONTROLLER" update "$root/app"
+            exit "$?"
         fi
     else
         python=$(findexe python3) || fail 'Install Python 3 and python3-venv first.' 'Сначала установите Python 3 и python3-venv.'

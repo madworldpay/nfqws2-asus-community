@@ -28,7 +28,8 @@ try {
     const p=await browser.newPage({viewport:{width,height:844}});p.setDefaultTimeout(2500);
     const errors=[];p.on('pageerror',e=>errors.push(e.message));
     await p.goto(`http://127.0.0.1:${server.address().port}/?${lang}`);
-    const pack=JSON.parse(await readFile(join(web,`src/translations/${lang}.json`),'utf8')).package_update;
+    const locale=JSON.parse(await readFile(join(web,`src/translations/${lang}.json`),'utf8'));
+    const pack=locale.package_update;
     const operation={id:'c'.repeat(32),revision:'a'.repeat(64),state:'applying',phase:'installing',package_version:'1.3.2-asus6+b87',code:null,service_intent:null};
     const check={state:'current',code:null,candidate:null,installed_version:'1.3.2-asus6+b86'};
     const set=async (operation,extra={})=>{await p.evaluate(({operation,check,extra})=>window.fixture.set({data:{check,operation},...extra}),{operation,check,extra});};
@@ -92,8 +93,47 @@ try {
     await p.getByText(pack.failed_stage.replace('{{stage}}',pack.stage_unknown),{exact:true}).waitFor();
     assert.notEqual(await p.getByRole('progressbar').getAttribute('aria-valuenow'),'100');
     assert.ok(!(await p.getByRole('dialog').innerText()).includes('100%'));
+
+    // A real recovery-required terminal receipt can explicitly deny settings
+    // verification. The error must never promise the opposite.
+    await set({...failed,code:'recovery_required',settings_verified:false});
+    const recoveryAlert=p.getByRole('alert').filter({hasText:pack.recovery_required});
+    await recoveryAlert.waitFor();
+    assert.doesNotMatch(await recoveryAlert.innerText(),/settings have been preserved|настройки сохранены/iu);
+    await p.getByText(pack.settings_unverified,{exact:true}).waitFor();
+    assert.equal(await p.getByText(pack.settings_verified,{exact:true}).count(),0);
+
+    // Package rollback and SmartDNS resumption are independent results.
+    const restored={...failed,settings_verified:true,installed_version:'1.3.2-asus6+b86',core_state:'stopped'};
+    const dnsLink=p.getByRole('link',{name:locale.smartdns.checkup.open,exact:true});
+    await set({...restored,smartdns_resume:'pending'});
+    await p.getByText(pack.settings_verified,{exact:true}).waitFor();
+    await p.getByText(pack.smartdns_pending,{exact:true}).waitFor();
+    assert.equal(await dnsLink.count(),0);
+    await set({...restored,smartdns_resume:'failed'});
+    await p.getByText(pack.smartdns_failed,{exact:true}).waitFor();
+    assert.equal(await dnsLink.getAttribute('href'),'/smartdns');
+    await set({...restored,smartdns_resume:'restored'});
+    await p.getByText(pack.smartdns_restored,{exact:true}).waitFor();
+    assert.equal(await dnsLink.count(),0);
+
+    // A successful installation can still need SmartDNS attention and support
+    // diagnostics. Legacy receipts do not assert settings status by omission.
+    const succeeded={...operation,state:'succeeded',phase:'finished',installed_version:operation.package_version};
+    await set({...succeeded,smartdns_resume:'unconfirmed'});
+    await p.getByText(pack.smartdns_unconfirmed,{exact:true}).waitFor();
+    assert.equal(await dnsLink.getAttribute('href'),'/smartdns');
+    assert.equal(await p.getByText(pack.settings_verified,{exact:true}).count(),0);
+    assert.equal(await p.getByText(pack.settings_unverified,{exact:true}).count(),0);
+    await p.getByRole('button',{name:pack.copy_error,exact:true}).click();
+    await p.getByRole('status').filter({hasText:pack.error_copied}).waitFor();
+    assert.ok((await p.evaluate(()=>window.copied)).includes(pack.smartdns_unconfirmed));
+
+    await set({...failed,code:'dns_restore_required'});
+    await p.getByRole('alert').filter({hasText:pack.dns_restore_required}).waitFor();
+    assert.equal(await dnsLink.getAttribute('href'),'/smartdns');
     assert.deepEqual(errors,[]);
-    console.log(`PASS ${lang}-${width} percentage/stages, retained failure, transport distinction and accessible copy fallback`);
+    console.log(`PASS ${lang}-${width} stages, recovery receipts, SmartDNS navigation and accessible copy fallback`);
     await p.close();
   }
 } finally {await browser?.close();if(server)await new Promise(resolve=>server.close(resolve));}

@@ -26,8 +26,20 @@ web_lan() {
 }
 
 web_config() {
+    local panel_route='' alias_module='' file
+    if [ "${ASUS_PACKAGE_ARCH:-}" = aarch64-3.10 ]; then
+        panel_route=/opt/lib/nfqws-asus-web/panel-static.conf
+        for file in "$panel_route" /opt/lib/nfqws-asus-web/panel-static.php \
+            /opt/share/nfqws-asus-web/_nfqws_panel_entry.php; do
+            if [ ! -f "$file" ] || [ ! -r "$file" ] || [ -L "$file" ]; then
+                panel_route=''
+                break
+            fi
+        done
+        [ -z "$panel_route" ] || alias_module='"mod_alias", '
+    fi
     cat <<EOF
-server.modules = ( "mod_cgi", "mod_setenv", "mod_rewrite" )
+server.modules = ( ${alias_module}"mod_cgi", "mod_setenv", "mod_rewrite" )
 server.document-root = "/opt/share/nfqws-asus-web"
 server.bind = "$WEB_BIND"
 server.port = 90
@@ -47,6 +59,12 @@ mimetype.assign = ( ".html" => "text/html", ".js" => "text/javascript", ".css" =
 cgi.assign = ( ".php" => "/opt/lib/nfqws-asus-web/php-cgi.sh" )
 static-file.exclude-extensions = ( ".php" )
 setenv.set-environment = ( "PATH" => "/opt/sbin:/opt/bin:/opt/usr/bin:/usr/sbin:/usr/bin:/sbin:/bin" )
+EOF
+    if [ -n "$panel_route" ]; then
+        printf 'include "%s"\n' "$panel_route"
+        return
+    fi
+    cat <<EOF
 url.rewrite-if-not-file = ( "^/(.*)$" => "/index.html" )
 # Package timestamps are normalized. Old HTML validators can otherwise survive
 # an upgrade with the same file size and keep loading the previous frontend.
@@ -103,7 +121,7 @@ web_start() {
     WEB_BIND=$(web_lan) || { echo 'Web panel waiting for a valid LAN IPv4 address.'; return 0; }
     mkdir -p "$WEB_RUN/sessions" || return 1
     chmod 700 "$WEB_RUN" "$WEB_RUN/sessions"
-    web_config > "$WEB_RUN/lighttpd.conf"
+    web_config > "$WEB_RUN/lighttpd.conf" || return 1
     "$WEB_BIN" -m "$WEB_MODULE_DIR" -tt -f "$WEB_RUN/lighttpd.conf" || return 1
     "$WEB_BIN" -m "$WEB_MODULE_DIR" -f "$WEB_RUN/lighttpd.conf" 8>&- 9>&- || return 1
     while ! web_running && [ "$tries" -lt 3 ]; do sleep 1; tries=$((tries + 1)); done
@@ -123,8 +141,8 @@ web_kill() {
 }
 
 web_stop() {
-    # Only the proven installer ancestry may preserve an existing support
-    # session. Ordinary Stop/restart still revokes it; no env flag grants this.
+    # A verified package transaction may preserve an existing support session.
+    # Explicit Stop outside that transaction revokes it.
     if ! command -v asus_update_transaction >/dev/null 2>&1 || ! asus_update_transaction web-stop; then
         web_technical_channel stop || return 1
     fi

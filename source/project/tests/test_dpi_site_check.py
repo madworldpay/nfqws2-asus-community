@@ -363,6 +363,29 @@ class DpiSiteCheckTests(unittest.TestCase):
         child = int((self.base / 'worker.pid').read_text())
         self.assertFalse(Path(f'/proc/{child}').exists())
 
+    def test_custom_route_uses_portable_ping_within_probe_budget(self):
+        self.worker()
+        value = self.php('''require $argv[1].'/dpi-site-check.php';
+        $calls=[];
+        $deps=['config_path'=>$argv[2].'/nfqws2.conf','proc_root'=>$argv[2].'/proc',
+          'worker_argv'=>fn($target,$scope)=>[$argv[3],'-n','-f',$argv[2].'/worker.php','--',$target,$scope],
+          'network_run'=>function($command,$seconds,$limit)use(&$calls){
+            $calls[]=[array_slice($command,1),$seconds,$limit];
+            return ['status'=>0,'output'=>['probe output']];
+          }];
+        $s=new AsusDpiStore($argv[2].'/state',getmyuid());
+        $g=new AsusDpiTerminalLifecycle($argv[2].'/terminal',getmyuid());
+        $report=(new AsusDpiSiteCheck($s,$g,$deps))->check('custom-route:93.184.216.34');
+        echo json_encode(['calls'=>$calls,'network'=>$report['network']]);''', PHP)
+        calls = value['calls']
+        self.assertEqual([call[0][0] for call in calls], ['ping', 'ip', 'traceroute'])
+        self.assertEqual(calls[0][0], ['ping', '-n', '-c', '3', '-W', '1', '93.184.216.34'])
+        for (_, seconds, limit), budget, output_limit in zip(calls, (3, 1, 5), (1536, 1536, 6144)):
+            self.assertGreater(seconds, 0)
+            self.assertLessEqual(seconds, budget)
+            self.assertEqual(limit, output_limit)
+        self.assertEqual(value['network']['ping'], {'state': 'done', 'output': 'probe output'})
+
     def test_bad_or_unbounded_child_output_fails_closed(self):
         for body in ["echo '{bad';", "echo str_repeat('x',100000);", "echo json_encode(['outcome'=>'response','http_status'=>999]);"]:
             (self.base / 'worker.php').write_text('<?php ' + body)

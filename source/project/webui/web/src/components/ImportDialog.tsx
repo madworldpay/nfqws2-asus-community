@@ -90,7 +90,7 @@ export const ImportDialog = ({
   >('');
   const [saved, setSaved] = useState(false);
   const [servicePending, setServicePending] = useState(false);
-  const [serviceApplied, setServiceApplied] = useState(false);
+  const [serviceApplied, setServiceApplied] = useState<'restart' | 'start'>();
   const [uncertain, setUncertain] = useState(false);
   const [showStrategies, setShowStrategies] = useState(false);
   const [showKeenetic, setShowKeenetic] = useState(false);
@@ -106,6 +106,7 @@ export const ImportDialog = ({
   const presetTitle = localPresetTitle ?? catalogChoice?.title;
   const detailed = !presetTitle || showDetails;
   const previewRef = useRef<HTMLDivElement>(null);
+  const catalogResultRef = useRef<HTMLDivElement>(null);
   const showingPreview = Boolean(plan) && !presetTitle;
   const source = useRef<'keenetic' | 'other' | null>(null);
   const mounted = useRef(false);
@@ -151,10 +152,9 @@ export const ImportDialog = ({
       value: ImportSelection | ((current: ImportSelection) => ImportSelection),
     ) => {
       revision.current++;
-      setSelection((current) => ({
-        ...(typeof value === 'function' ? value(current) : value),
-        trusted_lua: false,
-      }));
+      setSelection((current) =>
+        typeof value === 'function' ? value(current) : value,
+      );
       setPlan(undefined);
       requestId.current = '';
       setSaved(false);
@@ -205,6 +205,7 @@ export const ImportDialog = ({
     setDetailsTab('contents');
     requestId.current = '';
     setSaved(false);
+    setServiceApplied(undefined);
     setUncertain(false);
   }, []);
   const loadDocuments = useCallback(
@@ -230,11 +231,18 @@ export const ImportDialog = ({
       void run(async () => {
         const raw = await read();
         const parsed = await inspectImport(csrfToken!, raw);
-        const selected = selectAllImport(parsed, {
-          ...emptyImportSelection(),
-          allow_shared_impact: true,
-          allow_incomplete: true,
-        });
+        const selected = selectAllImport(
+          parsed,
+          {
+            ...emptyImportSelection(),
+            allow_shared_impact: true,
+            allow_incomplete: true,
+            // Saving the selected profile authorizes its Lua. Preparation only
+            // binds the selected files to the preview and does not apply them.
+            trusted_lua: true,
+          },
+          { includeDns: !catalogProfile && !presetTitle },
+        );
         if (!mounted.current || rev !== revision.current) return;
         setDocuments(raw);
         setDoc(parsed);
@@ -277,31 +285,29 @@ export const ImportDialog = ({
   };
   const load = (files: File[]) =>
     loadDocuments(() => readImportFiles(files), { files });
-  const review = (trustedLua?: boolean) =>
+  const review = () =>
     void run(async () => {
-      const next = { ...selection, trusted_lua: trustedLua ?? selection.trusted_lua };
       requestId.current = '';
-      if (trustedLua === undefined) setPlan(undefined);
-      setSelection(next);
+      setPlan(undefined);
       const rev = revision.current;
-      try {
-        const p = await prepareImport(csrfToken!, documents, next);
-        if (mounted.current && rev === revision.current) {
-          setPlan(p);
-          requestId.current = newImportRequestId();
-        }
-      } catch (e) {
-        if (mounted.current && rev === revision.current) {
-          setPlan(undefined);
-          setSelection({ ...next, trusted_lua: false });
-        }
-        throw e;
+      const prepared = await prepareImport(csrfToken!, documents, selection);
+      if (mounted.current && rev === revision.current) {
+        setPlan(prepared);
+        requestId.current = newImportRequestId();
       }
     });
   const markRestartPending = (configChanged: boolean) => {
     if (!configChanged) return;
-    setServiceApplied(false);
+    setServiceApplied(undefined);
     setImportRestartPending(true);
+  };
+  const finishApply = (result: ImportStatus) => {
+    const committed = result.state === 'committed';
+    if (committed && presetTitle) resetDocuments();
+    else setPlan(undefined);
+    setSaved(committed);
+    setUncertain(false);
+    markRestartPending(committed && result.config_saved);
   };
   const refresh = () =>
     void run(async () => {
@@ -320,10 +326,7 @@ export const ImportDialog = ({
         return;
       }
       if (s.id === requestId.current && s.state === 'committed') {
-        setSaved(true);
-        markRestartPending(s.config_saved);
-        setUncertain(false);
-        if (!presetTitle) setPlan(undefined);
+        finishApply(s);
         await reload();
       } else if (
         s.id === requestId.current &&
@@ -364,10 +367,7 @@ export const ImportDialog = ({
       }
       if (!mounted.current) return;
       setStatus(result);
-      setUncertain(false);
-      setSaved(result.state === 'committed');
-      markRestartPending(result.state === 'committed' && result.config_saved);
-      if (!presetTitle || result.state !== 'committed') setPlan(undefined);
+      finishApply(result);
       await reload();
       const fresh = await importStatus(csrfToken!);
       if (mounted.current) setStatus(fresh);
@@ -401,17 +401,28 @@ export const ImportDialog = ({
     !pendingUndo.current &&
     status &&
     ['committed', 'undone'].includes(status.state);
-  const onServiceApplied = () => {
+  const onServiceApplied = (action: 'restart' | 'start') => {
     setImportRestartPending(false);
-    setServiceApplied(true);
+    setServiceApplied(action);
   };
-  const luaTrust = localPresetTitle
-    ? undefined
-    : {
-        checked: selection.trusted_lua,
-        disabled: disabled || needSave || saved,
-        onChange: review,
-      };
+  const catalogResult = showStrategies && saved && !doc;
+  useEffect(() => {
+    if (catalogResult) {
+      catalogResultRef.current?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [catalogResult, serviceApplied]);
+  const inlineRestart = !presetTitle && restartReady && (
+    <Stack spacing={1}>
+      {!saved && (
+        <Alert severity="info">{t('import.restart_pending')}</Alert>
+      )}
+      <InlineNfqwsRestart
+        disabled={busy}
+        onPendingChange={setServicePending}
+        onApplied={onServiceApplied}
+      />
+    </Stack>
+  );
   const panelProps = (tab: typeof detailsTab) =>
     presetTitle
       ? {
@@ -520,22 +531,13 @@ export const ImportDialog = ({
               )}
             </Alert>
           )}
-          {saved && <Alert severity="success">{t('import.saved')}</Alert>}
-          {serviceApplied && (
+          {saved && !catalogResult && (
+            <Alert severity="success">{t('import.saved')}</Alert>
+          )}
+          {serviceApplied && !catalogResult && (
             <Alert severity="success">{t('import.service_done')}</Alert>
           )}
-          {!presetTitle && restartReady && (
-            <Stack spacing={1}>
-              {!saved && (
-                <Alert severity="info">{t('import.restart_pending')}</Alert>
-              )}
-              <InlineNfqwsRestart
-                disabled={busy}
-                onPendingChange={setServicePending}
-                onApplied={onServiceApplied}
-              />
-            </Stack>
-          )}
+          {!catalogResult && inlineRestart}
           {status?.state === 'undone' && (
             <Alert severity="success">{t('import.undone')}</Alert>
           )}
@@ -614,29 +616,48 @@ export const ImportDialog = ({
           )}
           {showStrategies && csrfToken && (
             <Box hidden={Boolean(presetTitle)}>
-              <ImportStrategies
-                key={csrfToken}
-                csrf={csrfToken}
-                disabled={disabled || needSave}
-                onSelectLocal={(id, presetTitle) =>
-                  loadDocuments(() => readLocalPreset(csrfToken, id), {
-                    presetTitle,
-                  })
-                }
-                onSelectProfile={(profile) =>
-                  loadDocuments(
-                    async () => [
-                      await loadCatalogDocument(
-                        csrfToken,
-                        profile.id,
-                        profile.sha256,
-                        'package',
-                      ),
-                    ],
-                    { catalogProfile: profile },
-                  )
-                }
-              />
+              <Stack spacing={1}>
+                {catalogResult && (
+                  <>
+                    <Alert ref={catalogResultRef} severity="success">
+                      {t(
+                        serviceApplied === 'restart'
+                          ? 'import.catalog_result.restarted'
+                          : serviceApplied === 'start'
+                            ? 'import.catalog_result.started'
+                            : restartReady
+                              ? 'import.catalog_result.pending'
+                              : 'import.catalog_result.saved',
+                      )}
+                    </Alert>
+                    {inlineRestart}
+                  </>
+                )}
+                <ImportStrategies
+                  key={csrfToken}
+                  csrf={csrfToken}
+                  disabled={disabled || needSave}
+                  active={!presetTitle}
+                  onSelectLocal={(id, presetTitle) =>
+                    loadDocuments(() => readLocalPreset(csrfToken, id), {
+                      presetTitle,
+                    })
+                  }
+                  onSelectProfile={(profile) =>
+                    loadDocuments(
+                      async () => [
+                        await loadCatalogDocument(
+                          csrfToken,
+                          profile.id,
+                          profile.sha256,
+                          'package',
+                        ),
+                      ],
+                      { catalogProfile: profile },
+                    )
+                  }
+                />
+              </Stack>
             </Box>
           )}
           {!presetTitle && showKeenetic && (
@@ -728,6 +749,7 @@ export const ImportDialog = ({
                 value={selection}
                 csrfToken={csrfToken ?? ''}
                 disabled={disabled || Boolean(presetTitle && saved)}
+                includeDnsInBulkSelection={!presetTitle}
                 onChange={edit}
                 onError={fail}
               />
@@ -774,7 +796,7 @@ export const ImportDialog = ({
           {presetTitle &&
             plan &&
             (!showDetails || detailsTab !== 'changes') && (
-              <ImportPreview plan={plan} compact luaTrust={luaTrust} />
+              <ImportPreview plan={plan} compact />
             )}
           {detailed && (plan || presetTitle) && (
             <Box ref={previewRef} {...panelProps('changes')}>
@@ -803,7 +825,7 @@ export const ImportDialog = ({
                     {t('import.dependencies')}
                   </Button>
                 )}
-              {plan && <ImportPreview plan={plan} luaTrust={luaTrust} />}
+              {plan && <ImportPreview plan={plan} showLuaNotice={!presetTitle} />}
             </Box>
           )}
         </Stack>

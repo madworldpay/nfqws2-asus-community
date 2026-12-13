@@ -16,9 +16,18 @@ class FrontendFreshnessTests(unittest.TestCase):
   for family,prefix in [('asus','opt/share/nfqws-asus-web/'),('openwrt','usr/share/nfqws2-web/')]:
    with self.subTest(family=family),tempfile.TemporaryDirectory()as tmp:
     d=self.frontend(Path(tmp));v=builder(family).web_payload(d)
-    for asset in ['strategy-picker/picker.js','strategy-picker/picker.css','strategy-picker/index.html','strategy-picker/metrics.js','models.woff2']:
-     self.assertEqual(v[prefix+asset],((PUBLIC/asset).read_bytes(),0o644))
+    self.assertEqual(v[prefix+'models.woff2'],((PUBLIC/'models.woff2').read_bytes(),0o644))
+    self.assertEqual(v[prefix+'strategy-picker-build'],(b'public\n',0o644))
+    self.assertFalse(any(name.startswith(prefix+'strategy-picker/') for name in v))
     self.assertEqual(v[prefix+'assets/index.compiled.js'],(b'// compiled fixture',0o644));self.assertNotIn(prefix+'assets/index.compiled.js.map',v)
+ def test_local_asus_assets_still_match_verified_sources(self):
+  with tempfile.TemporaryDirectory()as tmp:
+   d=self.frontend(Path(tmp));v=builder('asus').web_payload(d,local_strategy_picker=True)
+   prefix='opt/share/nfqws-asus-web/'
+   self.assertEqual(v[prefix+'strategy-picker-build'],(b'local\n',0o644))
+   for asset in ['picker.js','picker.css','index.html','metrics.js']:
+    name='strategy-picker/'+asset
+    self.assertEqual(v[prefix+name],((PUBLIC/name).read_bytes(),0o644))
  def test_missing_or_stale_nested_js_css_html_is_rejected_before_packaging(self):
   for family in ['asus','openwrt']:
    for asset in ['strategy-picker/picker.js','strategy-picker/picker.css','strategy-picker/index.html']:

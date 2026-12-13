@@ -52,8 +52,11 @@ final class NfqwsAsusInstallMain
         $runtime=AsusUpdateRuntime::load($store->path('operations/'.$job['id'].'/runtime'));
         if($runtime['digest']!==$job['runtime_digest'])throw new RuntimeException('runtime_changed');
         $p=proc_open(array_merge($runtime['argv'],['--','guard-apply',$job['id']]),[0=>['file','/dev/null','r'],1=>['file',__DIR__.'/coordinator.log','a'],2=>['file',__DIR__.'/coordinator.log','a']],$pipes,'/',['PATH'=>'/opt/sbin:/opt/bin:/usr/sbin:/usr/bin:/sbin:/bin','LANG'=>'C','LC_ALL'=>'C','HOME'=>'/']);
-        if(!is_resource($p)||proc_close($p)!==0)throw new RuntimeException('install_failed');
-        $job=$store->readOperation($job['id']);if($job['state']!=='succeeded')throw new RuntimeException($job['code']??'install_failed');return $job;
+        if(!is_resource($p))throw new RuntimeException('install_failed');
+        $exit=proc_close($p);
+        $job=$store->readOperation($job['id']);
+        if($exit!==0||$job['state']!=='succeeded')throw new RuntimeException($job['code']??'install_failed');
+        return $job;
     }
     public static function run(array $args):int
     {

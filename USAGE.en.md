@@ -19,16 +19,6 @@ Save your changes and restart NFQWS2 to apply the strategy.
 The saved configuration and the running process are separate states: after editing
 the strategy, use **Restart**. SmartDNS has its own connection wizard.
 
-## Strategy generation and custom sites
-
-Open **Strategy selection**. Choose the services, request pool and **Number of runs — 2 to 10**. Optionally add up to **10 public domains or IPv4 addresses**. Click **Start selection** and **Continue**: the selected runs execute sequentially without further clicks.
-
-Wait for the result and restoration of the original configuration. Use **Stop and restore** to cancel. Leaving the selection screen or closing the tab also starts restoration. Apply a recommended strategy separately, or save its JSON with required files for regular import. Repeating selection may find a better variant as network conditions change, but there is no guarantee. [Full guide](docs/LOCAL-STRATEGY-PICKER.en.md).
-
-The adjacent availability button transfers custom targets to diagnostics, where you explicitly choose DNS and start the checks. Results show HTTPS, DNS answers and the route, with preview and text download.
-
-**Share with Frank** beside a download opens a review of the same file with its original name and contents. Sending requires a separate confirmation. The generator report becomes available after completion, cancellation or failure and remains hidden while selection runs.
-
 ## Different strategies for devices
 
 Open **Devices**. Common uses the ordinary configuration. To separate devices, add them, select Per device, choose strategies and order profile cards. **Preview**, **Save draft** and **Apply saved mode** are separate actions. The first enabled matching card takes priority; remaining devices use the common strategy. DNS remains shared.
