@@ -60,7 +60,7 @@ Paste the whole block into the router’s SSH shell. Set up Entware first on ASU
 )
 ```
 
-Build 130 offers five downloads. Choose one file for your firmware and architecture. Other OpenWrt targets and big-endian MIPS Keenetic devices can use [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
+Build 130 offers five downloads. Choose one file for your firmware and architecture. OpenWrt 24.10, other OpenWrt 25.12 architectures, and big-endian MIPS Keenetic devices can use [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
 
 [Manual downloads](DOWNLOADS.en.md) · [Panel update](PACKAGE-UPDATES.en.md#panel-update) · [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp)
 
@@ -70,16 +70,16 @@ Build 130 offers five downloads. Choose one file for your firmware and architect
 
 Open the address printed by the installer. On Keenetic and Netcraze the path ends in `/nfqws-community/`. Start with the features you need. SmartDNS is optional.
 
-[![Strategies for a TV, phone and console](images/screenshots/build129-devices-choices-light.png)](SCREENSHOTS.en.md#build130)
+[![Build 130 panel with sidebar](images/screenshots/build130-overview-light-en.png)](SCREENSHOTS.en.md#build130)
 
-[Mobile screenshots](SCREENSHOTS.en.md#build130) · [Release notes](source/documentation/release-notes.en.md)
+[Mobile screenshots](SCREENSHOTS.en.md#mobile) · [Release notes](source/documentation/release-notes.en.md)
 
 <a id="panel-capabilities"></a>
 
 ### Assign a strategy to a device
 
 1. Open **Devices** on ASUS with Entware or OpenWrt. Search by name, IP or MAC and select a device.
-2. Pick a strategy. You can browse the catalog before selecting a device. Repeat for other devices or select **«Общая стратегия»** to use the shared settings again.
+2. Pick a strategy. You can browse the catalog before selecting a device. Repeat for other devices or select **«Общая стратегия»** (Shared strategy) to restore the shared settings.
 3. **«Применить»** saves your selection. To activate it immediately, choose **«Перезапустить NFQWS2»** (restart) or **«Запустить NFQWS2»** (start). Either action also saves your selection.
 
 [Device profiles and limits](docs/DEVICE-PROFILES.en.md)

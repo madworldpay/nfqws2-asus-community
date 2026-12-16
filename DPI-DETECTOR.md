@@ -4,7 +4,7 @@
 
 DPI Detector — отдельный необязательный инструмент [Runnin4ik](https://github.com/Runnin4ik/dpi-detector). Он помогает сравнивать DNS, HTTP, TLS, QUIC и соединения с сетевыми целями. Для работы NFQWS2 установка Detector не нужна. Detector не подбирает и не меняет стратегию автоматически.
 
-[Меню Detector и выбор DNS на реальных снимках Build 99](SCREENSHOTS.md#build99-detector).
+[Меню Detector и выбор DNS на реальных снимках Build 99](SCREENSHOTS-ARCHIVE.md#build99-detector).
 
 ## Запуск из панели
 

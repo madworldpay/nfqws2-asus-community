@@ -6,7 +6,7 @@
 
 Для ручного добавления адресов, настройки групп и работы с собственной библиотекой раскройте **«Дополнительно»**. DNS остаётся общим.
 
-[![Devices](../images/screenshots/build129-devices-choices-light.png)](../SCREENSHOTS.md#build129)
+[![Devices](../images/screenshots/build130-devices-choices-light.png)](../SCREENSHOTS.md#devices)
 
 ## Общая стратегия и приоритеты
 

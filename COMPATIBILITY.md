@@ -29,8 +29,8 @@ SmartDNS, ARK, IPv6 и технического канала в нём не оп
 
 Интеграция с прошивкой использует данные ASUS, а подключение SmartDNS — JFFS-скрипт
 Merlin. При проверке иной прошивки эти части тоже нужно проверить или адаптировать.
-Удачный опыт на другом устройстве полезен проекту: в **«Экспорт / поделиться»**
-укажите модель, прошивку и результат, проверьте предпросмотр и отправьте профиль.
+Если вы проверили другую модель, [расскажите о результате](CONTRIBUTING.md).
+Укажите модель роутера, прошивку и номер сборки панели.
 
 На RT-AC87U испытаны 256 МиБ ОЗУ. Это объём устройства, не общий минимум:
 расход памяти зависит от списков, стратегии и DNS. USB не увеличивает ОЗУ.
@@ -43,20 +43,24 @@ Merlin. При проверке иной прошивки эти части то
 
 ## Keenetic и Netcraze
 
-Для роутеров Keenetic и Netcraze с Entware выпускается одна и та же панель сообщества. Выберите IPK по архитектуре, которую показывает `opkg print-architecture`.
+Узнайте архитектуру Entware командой `/opt/bin/opkg print-architecture`.
+Для первой установки используйте [общую команду](QUICKSTART.md#install-command).
+Для обновления без доступа к GitHub скачайте один архив `.tar.gz` для своей архитектуры.
+В нём уже есть ядро, панель и файлы для отката.
 
-| Архитектура Entware | Семейство пакета |
-| --- | --- |
-| `aarch64-3.10` | ARM64 |
-| `mips-3.4` | MIPS (big-endian) |
-| `mipsel-3.4` | MIPSEL (little-endian) |
-
-[Скачать подходящий IPK](DOWNLOADS.md#keenetic).
+| Архитектура Entware | Семейство | Автономный архив |
+| --- | --- | --- |
+| `aarch64-3.10` | ARM64 | [Build 130](DOWNLOADS.md#keenetic) |
+| `mipsel-3.4` | MIPS (little-endian), включая Keenetic Extra KN-1711 | [Build 130](DOWNLOADS.md#keenetic) |
+| `mips-3.4` | MIPS (big-endian) | [Build 128](https://github.com/madworldpay/nfqws2-asus-community/blob/build128/DOWNLOADS.md#keenetic) |
 
 ## OpenWrt
 
-Нативный пакет проверен на RT-AC87U с OpenWrt 24.10. Для других устройств
-ориентируйтесь на серию OpenWrt и точный `DISTRIB_ARCH`, а не только на название модели.
+В Build 130 для OpenWrt есть только APK для **25.12** с `DISTRIB_ARCH=aarch64_cortex-a53`.
+Для OpenWrt 24.10 и других поддерживаемых архитектур 25.12 используйте [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
+
+На RT-AC87U с OpenWrt 24.10 ранее проверяли IPK для `arm_cortex-a9`.
+Сверьте серию OpenWrt и `DISTRIB_ARCH` в `/etc/openwrt_release`.
 [Таблица архитектур, моделей и статусов проверки](OPENWRT.md#какие-устройства-и-пакеты).
 
 [Документация проекта](README.md#документация).

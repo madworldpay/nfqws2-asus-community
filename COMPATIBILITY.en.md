@@ -29,8 +29,8 @@ delivery of packets to the queue matter.
 
 Firmware integration uses ASUS data, and SmartDNS integration uses a Merlin
 JFFS script. When testing other firmware, these parts also need to be checked or adapted.
-Successful results on another device are useful to the project: in **“Export / share”**,
-provide the model, firmware, and result, check the preview, and submit the profile.
+If you tested another device, [share your results](CONTRIBUTING.en.md).
+Include the router model, firmware version and panel build number.
 
 The RT-AC87U was tested with 256 MiB of RAM. This is the device's capacity, not a general minimum:
 memory use depends on lists, the strategy, and DNS. USB does not increase RAM.
@@ -43,20 +43,24 @@ the service reports an error; a running process alone does not prove that bypass
 
 ## Keenetic and Netcraze
 
-Keenetic and Netcraze routers with Entware use the same community panel. Choose the IPK matching the architecture listed by `opkg print-architecture`.
+Run `/opt/bin/opkg print-architecture` to check your Entware architecture.
+For a first installation, use the [shared command](QUICKSTART.en.md#install-command).
+For an offline update, download a single `.tar.gz` archive for your architecture.
+It includes the engine, panel and rollback files.
 
-| Entware architecture | Package family |
-| --- | --- |
-| `aarch64-3.10` | ARM64 |
-| `mips-3.4` | MIPS (big-endian) |
-| `mipsel-3.4` | MIPSEL (little-endian) |
-
-[Download the matching IPK](DOWNLOADS.en.md#keenetic).
+| Entware architecture | Family | Offline archive |
+| --- | --- | --- |
+| `aarch64-3.10` | ARM64 | [Build 130](DOWNLOADS.en.md#keenetic) |
+| `mipsel-3.4` | Little-endian MIPS, including Keenetic Extra KN-1711 | [Build 130](DOWNLOADS.en.md#keenetic) |
+| `mips-3.4` | Big-endian MIPS | [Build 128](https://github.com/madworldpay/nfqws2-asus-community/blob/build128/DOWNLOADS.en.md#keenetic) |
 
 ## OpenWrt
 
-The native package has been tested on the RT-AC87U with OpenWrt 24.10. For other devices,
-use the OpenWrt series and exact `DISTRIB_ARCH`, rather than just the model name.
+Build 130 only offers an APK for OpenWrt **25.12** with `DISTRIB_ARCH=aarch64_cortex-a53`.
+For OpenWrt 24.10 and other supported 25.12 architectures, use [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
+
+Earlier hardware tests on the RT-AC87U used the `arm_cortex-a9` IPK on OpenWrt 24.10.
+Check the OpenWrt series and `DISTRIB_ARCH` in `/etc/openwrt_release`.
 [Table of architectures, models, and testing status](OPENWRT.en.md#devices-and-package-compatibility).
 
 [Project documentation](README.en.md#documentation).

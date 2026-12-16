@@ -23,8 +23,8 @@ Useful details include:
 - the expected result, actual result, and exact error text;
 - any VPN, DNS, or other traffic-processing tools running alongside it.
 
-Send configurations, profiles, and full diagnostics through the panel's preview.
-For a public Issue, a description and the relevant error excerpt without secrets are enough.
+In a public issue, describe the problem and quote only the relevant error message with private details removed.
+Keep full configurations, profiles and diagnostic reports private.
 If your version is old, click **“Check for updates”** in the panel.
 You can still describe the problem if some details are missing.
 

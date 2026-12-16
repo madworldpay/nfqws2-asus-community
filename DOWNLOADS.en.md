@@ -1,6 +1,7 @@
 # Downloads · Build 130
 
-Build 130 offers five downloads. Choose one file for your firmware and architecture. Other OpenWrt targets and big-endian MIPS Keenetic devices can use [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
+Choose one of the five files for your router’s firmware and architecture.
+OpenWrt 24.10 uses IPKs and 25.12 uses APKs. The only [OpenWrt target](OPENWRT.en.md#devices-and-package-compatibility) in Build 130 is 25.12 for `aarch64_cortex-a53`. Use [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128) for all other supported OpenWrt targets and for Keenetic / Netcraze with `mips-3.4` (big-endian).
 
 [Install or update with one command](README.en.md#install-command) · [Manual install](PACKAGE-UPDATES.en.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp)
 
@@ -14,6 +15,6 @@ Build 130 offers five downloads. Choose one file for your firmware and architect
 | Keenetic / Netcraze · `aarch64-3.10` | [nfqws2-keenetic-netcraze-build130-offline_aarch64-3.10.tar.gz](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build130/nfqws2-keenetic-netcraze-build130-offline_aarch64-3.10.tar.gz) |
 | Keenetic / Netcraze · `mipsel-3.4` | [nfqws2-keenetic-netcraze-build130-offline_mipsel-3.4.tar.gz](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build130/nfqws2-keenetic-netcraze-build130-offline_mipsel-3.4.tar.gz) |
 
-On Entware run `/opt/bin/opkg print-architecture`. On OpenWrt check the release and `DISTRIB_ARCH` in `/etc/openwrt_release`. OpenWrt 24.10 requires a compatible IPK. For manual installs, compare the SHA-256 against `SHA256SUMS` from the same release.
+On Entware run `/opt/bin/opkg print-architecture`. On OpenWrt check the release and `DISTRIB_ARCH` in `/etc/openwrt_release`. For manual installs, compare the SHA-256 against `SHA256SUMS` from the same release.
 
 Keenetic Extra KN-1711 uses `mipsel-3.4`. Each archive updates the published Build 128 over Entware SSH and includes rollback files. Keep the existing ext4 USB drive. The archive contains the complete pair. Use the universal command for a new installation.

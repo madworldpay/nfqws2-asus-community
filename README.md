@@ -60,7 +60,7 @@ NFQWS2 COMMUNITY — веб-панель для ASUSWRT-Merlin, OpenWrt, Keeneti
 )
 ```
 
-Для Build 130 доступны пять вариантов. Выберите один файл под свою прошивку и архитектуру. Для других архитектур OpenWrt и Keenetic с MIPS big-endian доступна [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
+Для Build 130 доступны пять вариантов. Выберите один файл под свою прошивку и архитектуру. Для OpenWrt 24.10, других архитектур OpenWrt 25.12 и Keenetic с MIPS big-endian доступна [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
 
 [Файлы для ручной установки](DOWNLOADS.md) · [Обновить из панели](PACKAGE-UPDATES.md#panel-update) · [SCP / WinSCP](PACKAGE-UPDATES.md#scp)
 
@@ -70,9 +70,9 @@ NFQWS2 COMMUNITY — веб-панель для ASUSWRT-Merlin, OpenWrt, Keeneti
 
 Откройте адрес из вывода установщика. На Keenetic и Netcraze путь панели заканчивается на `/nfqws-community/`. В меню «С чего начать» выберите нужные функции. SmartDNS опционален.
 
-[![Стратегии для телевизора, телефона и приставки](images/screenshots/build129-devices-choices-light.png)](SCREENSHOTS.md#build130)
+[![Панель Build 130 с боковым меню](images/screenshots/build130-overview-light-ru.png)](SCREENSHOTS.md#build130)
 
-[Панель на телефоне](SCREENSHOTS.md#build130) · [Все изменения](source/documentation/release-notes.md)
+[Панель на телефоне](SCREENSHOTS.md#mobile) · [Все изменения](source/documentation/release-notes.md)
 
 <a id="что-умеет-панель"></a>
 

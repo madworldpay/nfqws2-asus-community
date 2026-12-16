@@ -14,4 +14,4 @@ To switch back, choose **Import strategies → From file**, open the original JS
 
 Keep reports private. They may include network details. You can use the notes field in the catalog to remember where you use each strategy.
 
-[DPI Detector menu](../SCREENSHOTS.en.md#build99-detector) · [Strategy catalog](../PRESETS.en.md)
+[DPI Detector menu](../SCREENSHOTS-ARCHIVE.en.md#build99-detector) · [Strategy catalog](../PRESETS.en.md)
