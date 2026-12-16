@@ -36,6 +36,7 @@ final class NfqwsDeviceProfilesRuntime
     {
         $fields=['deviceprofilesruntime'=>[],'deviceprofilesvpn'=>[],'deviceprofilescapture'=>['name'],
             'deviceprofilesimport'=>['name','document','trusted_lua'],
+            'deviceprofilespreset'=>array_key_exists('check_only',$post)?['preset','check_only']:['preset'],
             'deviceprofilesapply'=>['revision','request_id','consent','start_after']];
         $cmd=$post['cmd']??null;if(!is_string($cmd)||!isset($fields[$cmd]))throw new RuntimeException('invalid_request');
         $keys=array_keys($post);sort($keys);$expected=array_merge(['cmd','csrf_token'],$fields[$cmd]);sort($expected);
@@ -45,6 +46,8 @@ final class NfqwsDeviceProfilesRuntime
             if(!is_string($value)||strlen($value)>$limit||str_contains($value,"\0"))throw new RuntimeException('invalid_request');
         }
         if($cmd==='deviceprofilesapply'&&(!preg_match('/^[a-f0-9]{64}$/D',$post['revision'])||!preg_match('/^[a-f0-9]{32}$/D',$post['request_id'])||$post['consent']!=='apply'||!in_array($post['start_after'],['0','1'],true)))throw new RuntimeException('invalid_request');
+        if($cmd==='deviceprofilespreset'&&isset($post['check_only'])&&$post['check_only']!=='1')throw new RuntimeException('invalid_request');
+        if($cmd==='deviceprofilespreset'&&!preg_match('/^(?:pack:[a-f0-9]{24}|provider:[a-z0-9][a-z0-9-]{0,63}:[a-f0-9]{64})$/D',$post['preset']))throw new RuntimeException('invalid_request');
         if($cmd==='deviceprofilesimport'&&!in_array($post['trusted_lua'],['0','1'],true))throw new RuntimeException('invalid_request');
     }
     public static function ownedQueue(int $queue,array $instance,array $argv,array $bindings):bool
@@ -307,6 +310,7 @@ final class NfqwsDeviceProfilesRuntime
         if($post['cmd']==='deviceprofilesvpn')return $this->vpnDiscovery($authenticated);
         if(!$this->available())throw new RuntimeException('runtime_unavailable');
         if($post['cmd']==='deviceprofilescapture')return $this->library->capture($post['name']);
+        if($post['cmd']==='deviceprofilespreset')return $this->library->preset($post['preset'],isset($post['check_only']));
         if($post['cmd']==='deviceprofilesimport')return $this->library->import($post['name'],$post['document'],$post['trusted_lua']==='1');
         return $this->startJob($post);
     }

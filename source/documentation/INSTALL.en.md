@@ -1,5 +1,7 @@
 # Installation and removal
 
+If the router can reach GitHub, start with the [common installation command](QUICKSTART.en.md#install-command). It detects the firmware and architecture and chooses the matching package.
+
 <a id="asus-entware"></a>
 
 ## ASUSWRT-Merlin / Entware

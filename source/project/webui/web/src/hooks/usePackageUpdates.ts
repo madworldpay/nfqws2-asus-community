@@ -82,11 +82,11 @@ export function usePackageUpdates(
         : false,
   });
   if (settledCheck.current?.csrf !== csrf) settledCheck.current = undefined;
-  const checking =
-    query.data?.check.state === 'checking' ||
-    (query.data?.check.state === 'failed' &&
-      query.data.check.code === 'check_required');
-  if (query.data && !checking)
+  const checking = query.data?.check.state === 'checking';
+  const refreshRequired =
+    query.data?.check.state === 'failed' &&
+    query.data.check.code === 'check_required';
+  if (query.data && !checking && !refreshRequired)
     settledCheck.current = { csrf, check: query.data.check };
   // Checking is transient. Keep the last result, but never carry a candidate
   // across an observed package-version change (for example a manual IPK).

@@ -122,7 +122,7 @@ final class AsusUpdateStore
         if($this->readFile('operations/'.$id.'/service-state/staging.json')!==null)$this->pruneTree('operations/'.$id.'/service-state','staging.json',true);
         $this->pruneTree('operations/'.$id.'/service-state','cleanup-index.json');
         $rollback='operations/'.$id.'/rollback';
-        if($this->readFile($rollback.'/staging.json')!==null)$this->pruneTree($rollback,'staging.json',true,false,true,NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_INDEX_FILES);
+        if($this->readFile($rollback.'/staging.json',NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_JSON)!==null)$this->pruneTree($rollback,'staging.json',true,false,true,NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_INDEX_FILES);
         $this->pruneTree($rollback,'cleanup-index.json',false,false,true,NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_INDEX_FILES);
         if($this->owner===0&&NfqwsPlatform::current()==='keenetic-entware'&&$this->readFile('operations/'.$id.'/pair-runtime.json',1024)!==null){
             require_once __DIR__.'/keenetic-pair-apply.php';NfqwsKeeneticPairApply::pruneRuntime($this,$id);
@@ -190,7 +190,7 @@ final class AsusUpdateStore
     }
     private function pruneTree(string $name,string $index,bool $incomplete=false,bool $runtime=false,bool $rollback=false,?int $maxFiles=512): void
     {
-        $dir=$this->path($name);if(!is_dir($dir))return;$this->directory($name);$raw=$this->readFile($name.'/'.$index);if($raw===null)return;
+        $dir=$this->path($name);if(!is_dir($dir))return;$this->directory($name);$raw=$this->readFile($name.'/'.$index,$rollback?NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_JSON:null);if($raw===null)return;
         try{$v=json_decode($raw,true,32,JSON_THROW_ON_ERROR);}catch(Throwable $e){throw new RuntimeException('invalid_state');}
         if(!is_array($v['files']??null)||($maxFiles!==null&&count($v['files'])>$maxFiles))throw new RuntimeException('invalid_state');$dirs=[$dir=>true];
         foreach($v['files'] as $file=>$meta){if(!is_string($file)||!preg_match('~^[a-zA-Z0-9_@+.-]+(?:/[a-zA-Z0-9_@+.-]+)*$~D',$file)||in_array('..',explode('/',$file),true)||in_array('.',explode('/',$file),true)||!is_array($meta)||!is_int($meta['mode']??null)||!is_int($meta['size']??null)||$meta['size']<0||!preg_match('/^[a-f0-9]{64}$/D',$meta['sha256']??''))throw new RuntimeException('invalid_state');

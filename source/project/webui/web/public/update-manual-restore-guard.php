@@ -392,7 +392,7 @@ final class AsusManualRollbackStage
         $migration = $successor.'/aux/migration/';
         $index = [];
         if ($this->present($relative.'/capture/successor/quarantine')) {
-            $receipt = $this->json($relative.'/capture/successor/cleanup-index.json', 131072);
+            $receipt = $this->json($relative.'/capture/successor/cleanup-index.json', NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_JSON);
             if ($receipt === null || array_keys($receipt) !== ['files'] || !is_array($receipt['files']) ||
                 count($receipt['files']) > NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_INDEX_FILES) throw new RuntimeException('invalid_state');
             $index = $receipt['files'];

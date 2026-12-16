@@ -7,6 +7,8 @@ The signing key and real profiles belong outside the source tree.
 import argparse
 import base64
 import hashlib
+import io
+import tarfile
 import json
 import os
 from pathlib import Path
@@ -82,6 +84,46 @@ def private_fields(value):
             raise ValueError('private key refused')
 
 
+def packaged_lua_pins(source, names):
+    """Check stock Lua references against the exact engine in the source kit."""
+    if not names:
+        return {}
+    if not names <= INIT_FILES or any(name.startswith('local-') for name in names):
+        raise ValueError('unknown packaged Lua reference')
+    provenance = decode(regular(source/'metadata/engine-provenance.json', 262144))
+    if 'members' not in provenance:
+        legacy = provenance.get('lua_resources')
+        if not isinstance(legacy, dict) or not names <= legacy.keys():
+            raise ValueError('missing packaged Lua digest')
+        return {name: (legacy[name]['sha256'], legacy[name]['bytes']) for name in names}
+    asset = provenance.get('asset')
+    members = provenance['members']
+    if not isinstance(asset, str) or not re.fullmatch(r'[a-zA-Z0-9._+-]+\.tar\.gz', asset):
+        raise ValueError('invalid engine asset path')
+    if not isinstance(members, dict):
+        raise ValueError('invalid engine manifest')
+    raw = regular(source/'sources'/asset, 64 * 1024 * 1024)
+    if hashlib.sha256(raw).hexdigest() != provenance.get('sha256'):
+        raise ValueError('engine archive does not match the recorded hash')
+    paths = {'lua/' + name: name for name in names}
+    pins = {}
+    with tarfile.open(fileobj=io.BytesIO(raw), mode='r:gz') as archive:
+        for entry in archive:
+            name = paths.get(entry.name)
+            if name is None:
+                continue
+            if name in pins or not entry.isfile() or not 0 < entry.size <= 1048576:
+                raise ValueError('invalid or ambiguous packaged Lua')
+            data = archive.extractfile(entry).read()
+            digest = hashlib.sha256(data).hexdigest()
+            if members.get(entry.name) != digest:
+                raise ValueError('Lua member does not match the recorded hash')
+            pins[name] = digest, len(data)
+    if pins.keys() != names:
+        raise ValueError('missing packaged Lua file')
+    return pins
+
+
 def validate_profile(raw, php_binary):
     value = decode(raw)
     private_fields(value)
@@ -116,6 +158,9 @@ def validate_profile(raw, php_binary):
             raise ValueError('blob is an HTML page or LFS pointer')
     lua_operands = {'@/opt/etc/nfqws2/lua/' + name for name in INIT_FILES}
     pinned_lua = {}
+    requested = {ref['name'] for ref in parsed.get('package_files', [])
+                 if ref['kind'] == 'lua' and not ref['name'].startswith('local-')}
+    stock_pins = packaged_lua_pins(ROOT.parent, requested)
     for ref in parsed.get('package_files', []):
         if ref['kind'] != 'lua':
             continue
@@ -126,9 +171,7 @@ def validate_profile(raw, php_binary):
             data = regular(ROOT/'asus/lua'/name, 262144)
             sha, length = hashlib.sha256(data).hexdigest(), len(data)
         else:
-            provenance = decode(regular(ROOT.parent/'metadata/engine-provenance.json', 262144))
-            pin = provenance['lua_resources'][name]
-            sha, length = pin['sha256'], pin['bytes']
+            sha, length = stock_pins[name]
         if (sha, length) != (ref['sha256'], ref['byte_length']):
             raise ValueError('packaged Lua reference does not match the shipped file')
         pinned_lua[name] = {'sha256': sha, 'byte_length': length}

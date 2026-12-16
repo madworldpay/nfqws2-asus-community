@@ -1,21 +1,28 @@
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined';
-import { Box, Button, Stack, Tooltip } from '@mui/material';
+import { useState } from 'react';
+import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
+import { Box, Button, Checkbox, FormControlLabel, Popover, Stack, Tooltip } from '@mui/material';
 
 import { useTranslation } from '@/hooks/useTranslation';
 
 export const CommunityActions = ({
-  onShare,
+  onExport,
+  exportBusy = false,
   onImport,
   importDisabled = false,
   inToolbar = false,
 }: {
-  onShare: VoidFunction;
+  onExport: (includeDns: boolean) => void;
+  exportBusy?: boolean;
   onImport: VoidFunction;
   importDisabled?: boolean;
   inToolbar?: boolean;
 }) => {
   const { t } = useTranslation();
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [includeDns, setIncludeDns] = useState(false);
+  const dismiss = () => { setAnchor(null); setIncludeDns(false); };
   const buttonStyle = {
     minWidth: 0,
     height: 34,
@@ -40,20 +47,58 @@ export const CommunityActions = ({
   );
   return (
     <Stack direction="row" spacing={inToolbar ? 0 : 0.75} alignItems="center" sx={inToolbar ? { display: 'contents' } : undefined}>
-      <Tooltip title={t('community.export_help')} enterTouchDelay={0}>
-        <Button
-          variant="outlined"
-          size="small"
-          aria-label={t('community.export')}
-          onClick={onShare}
-          sx={buttonStyle}
-        >
-          {artwork('/community/export-e9a226cd.png')}
-          {inToolbar ? (
-            <Box component="span" className="panel-action-label">{t('community.export_short')}</Box>
-          ) : <FileUploadOutlinedIcon fontSize="small" />}
-        </Button>
-      </Tooltip>
+      <Stack direction="row" data-export-actions="" sx={{
+        minWidth: 0,
+        ...(inToolbar && {
+          containerType: 'inline-size',
+          '@container (max-width: 119px)': { '& .panel-action-label': { display: 'none' } },
+        }),
+        '&.MuiStack-root .MuiButton-root': { px: 0.5 },
+        '&.MuiStack-root .MuiButton-root:last-of-type': { width: 26, minWidth: 26, maxWidth: 26 },
+      }}>
+        <Tooltip title={t('community.export_help')} enterTouchDelay={0}>
+          <Button
+            variant="outlined"
+            size="small"
+            aria-label={t('community.export')}
+            onClick={() => onExport(false)}
+            disabled={exportBusy}
+            aria-busy={exportBusy}
+            sx={{ ...buttonStyle, flex: inToolbar ? 1 : undefined, '&&': { borderTopRightRadius: 0, borderBottomRightRadius: 0 } }}
+          >
+            {artwork('/community/export-e9a226cd.png')}
+            {inToolbar ? (
+              <Box component="span" className="panel-action-label">{t('community.export_short')}</Box>
+            ) : null}
+          </Button>
+        </Tooltip>
+        <Tooltip title={t('community.export_dns')}>
+          <Button
+            aria-label={t('community.export_options')}
+            aria-expanded={Boolean(anchor)}
+            aria-haspopup="dialog"
+            onClick={(event) => setAnchor(event.currentTarget)}
+            disabled={exportBusy}
+            variant="outlined"
+            size="small"
+            sx={{ ...buttonStyle, '&&': { borderLeft: 0,
+              borderTopLeftRadius: 0, borderBottomLeftRadius: 0 } }}
+          >
+            <ArrowDropDownIcon fontSize="small" />
+          </Button>
+        </Tooltip>
+      </Stack>
+      <Popover open={Boolean(anchor)} anchorEl={anchor} onClose={dismiss}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
+        <Stack role="dialog" aria-label={t('community.export_options')} spacing={1} sx={{ p: 1.5 }}>
+          <FormControlLabel label={t('community.export_dns')}
+            control={<Checkbox size="small" checked={includeDns}
+              onChange={(_, checked) => setIncludeDns(checked)} />} />
+          <Button variant="contained" size="small" startIcon={<FileDownloadOutlinedIcon />}
+            onClick={() => { onExport(includeDns); dismiss(); }}>{t('community.export')}</Button>
+        </Stack>
+      </Popover>
       <Tooltip
         title={t(
           importDisabled ? 'import.save_first' : 'community.import_help',
@@ -73,7 +118,7 @@ export const CommunityActions = ({
             {artwork('/community/import-937c2946.png')}
             {inToolbar ? (
               <Box component="span" className="panel-action-label">{t('community.import_short')}</Box>
-            ) : <><FileDownloadOutlinedIcon fontSize="small" />{t('community.import')}</>}
+            ) : <><FileUploadOutlinedIcon fontSize="small" />{t('community.import')}</>}
           </Button>
         </span>
       </Tooltip>

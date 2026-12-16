@@ -81,8 +81,8 @@ export const CurrentVersion = ({
       return null;
     }
   });
-  const { refetch: refreshStatus } = API.status(true);
   const { auth } = useAppStore();
+  const { refetch: refreshStatus } = API.status(auth !== false);
   const compact = useMediaQuery('(max-width: 599.95px), (max-height: 600px)');
   const [refreshingSession, setRefreshingSession] = useState(false);
   const [sessionError, setSessionError] = useState<string>();

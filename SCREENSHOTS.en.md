@@ -4,6 +4,21 @@ Expand a screenshot and click it for full size. Static images have no animation;
 
 [Русский](SCREENSHOTS.md) · [Documentation](README.en.md)
 
+<a id="build129"></a>
+<a id="build130"></a>
+
+## Devices and unavailable IPs
+
+These images show the previous panel. In Build 130 use **Export to file** to save the strategy. [Instructions](IMPORT.en.md).
+
+Screenshots show test devices. The device picker uses Russian labels.
+
+[![Strategies for a TV, phone and console](images/screenshots/build129-devices-choices-light.png)](images/screenshots/build129-devices-choices-light.png)
+
+| Mobile assignments | IP status |
+| --- | --- |
+| ![Devices](images/screenshots/build129-devices-done-dark.png) | ![IP](images/screenshots/build129-en-mobile.png) |
+
 <a id="build114"></a>
 
 ## Build 114 · Settings and lists
@@ -28,7 +43,7 @@ The ASUS / Entware panel in light and dark mode. The list editor shows example d
 
 </details>
 
-Build 101 shows how to find a complete Zapret2 preset and see what it imports. The Build 100 gallery below covers personal notes, result columns and the MTProto button.
+The Build 101 gallery shows strategy import and dependency checks. The Build 100 section shows MTProto installation.
 
 <a id="zapret2"></a>
 
@@ -46,8 +61,6 @@ The **Import strategies** button is in the header of the Keenetic and Netcraze p
 
 **Full presets** contains 98 entries. Search and personal notes appear beside the list.
 
-[![Zapret2 full preset library with 98 results and personal note fields](images/screenshots/build101-zapret2-library-en.png)](images/screenshots/build101-zapret2-library-en.png)
-
 ### See what a preset brings
 
 This preset selects five files together. They include a Lua script, a binary template and three lists.
@@ -63,14 +76,6 @@ The preview names the Lua files this preset expects when matching copies are mis
 <a id="build100"></a>
 
 ## Build 100
-
-Searching for “ATV” finds two strategies with personal notes for an Android TV box.
-
-![Searching personal notes in the import library](images/screenshots/build100-import-notes-en.png)
-
-The strategy generator (beta) is showing two columns. This example report uses sample data.
-
-![Example comparison of two strategy variants](images/screenshots/build100-results-en.png)
 
 On ASUS routers with Entware, the panel can install MTProto directly on the router.
 
@@ -134,7 +139,7 @@ The first capture shows the actual common mode. The two device cards are an **un
 
 <a id="build99-detector"></a>
 
-### Built-in DPI Detector and a worked example
+### Built-in DPI Detector
 
 **DPI Detector** opens the original menu inside the panel, offering installation when absent. Tests **1–3** are selected by default in this capture. Press **S** after a run, then download the file to your PC or phone from **TXT reports**. Compare two strategies using identical tests with NFQWS2 running and comparable conditions. [Guide](DPI-DETECTOR.en.md).
 
@@ -147,7 +152,7 @@ The first capture shows the actual common mode. The two device cards are an **un
 
 </details>
 
-**[Large real screenshots: default and personal DOM.RU strategies](docs/DETECTOR-COMPARISON.en.md).** On one connection TCP changed from **67/110 to 97/110**, and HTTP from **16/35 to 35/35**. QUIC was **19/21 and 18/21**: some improvements do not mean every protocol improved. These historical Build 89 runs were recorded on November 5 with NFQWS2 running in both. They do not establish another profile's, provider's or region's result.
+[How to compare strategies on your connection](docs/DETECTOR-COMPARISON.en.md).
 
 Service checks supplement the original menu with local-router or system DNS selection, HTTP codes, errors and a separate TXT. They cover control URLs, not an entire site, video or voice. The report records the DNS path; selecting it does not change SmartDNS settings.
 
@@ -225,31 +230,6 @@ This view is separate from the original terminal. The screenshot shows the view 
 <summary>Show removal confirmation — Russian UI</summary>
 
 [![Build 96 Detector removal retains reports by default — Russian UI](images/screenshots/build96-detector-remove-ru.png)](images/screenshots/build96-detector-remove-ru.png)
-
-</details>
-
-### Detector example: default and personal strategies
-
-**Real historical Build 89 runs, November 5, 2026. NFQWS2 was running in both; the strategy changed.** This is one DOM.RU connection in the Tula region. Results belong to the measured configurations and do not establish the result of a changed public profile copy. [All 12 large captures, conditions and limitations](docs/DETECTOR-COMPARISON.en.md).
-
-**Default strategy:** TCP 67/110, HTTP 16/35, TLS 1.2 and TLS 1.3 each 31/35, QUIC 19/21.
-
-[![Historical Build 89: default strategy, NFQWS2 running — original Russian UI](images/screenshots/detector-comparison-stock-06-bottom.png)](images/screenshots/detector-comparison-stock-06-bottom.png)
-
-**Personal strategy:** TCP 97/110, HTTP 35/35, TLS 1.2 and TLS 1.3 each 35/35, QUIC 18/21. Some failures remain; the percentage does not establish full service functionality.
-
-[![Historical Build 89: personal strategy, NFQWS2 running — original Russian UI](images/screenshots/detector-comparison-personal-06-bottom.png)](images/screenshots/detector-comparison-personal-06-bottom.png)
-
-### Catalog profiles with Detector results
-
-Published revision 6 contains 30 profiles. These are two actual cards from the Build 96 panel after the catalog update, shown in Russian UI. Descriptions record conditions and separate metrics; Beeline distinguishes the original configuration's result from the anonymized copy that has not been measured separately. The card's Updated date uses UTC; the measurement date is recorded in its description. [How to choose a profile](PRESETS.en.md#profiles-with-detector-results).
-
-<details>
-<summary>Show the DOM.RU and Beeline cards — Russian UI</summary>
-
-[![Catalog 6: DOM.RU with two runs starting with empty AUTO history — Russian UI](images/screenshots/catalog6-domru-results-ru.png)](images/screenshots/catalog6-domru-results-ru.png)
-
-[![Catalog 6: Beeline Moscow original metrics and public-copy qualifications — Russian UI](images/screenshots/catalog6-beeline-moskva-ru.png)](images/screenshots/catalog6-beeline-moskva-ru.png)
 
 </details>
 

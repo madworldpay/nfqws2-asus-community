@@ -164,8 +164,6 @@ the router's DNS. Check the actual query path when results differ.
 
 The original DPI Detector DNS test independently queries its own public UDP/DoT/DoH resolver list. Its percentage does not verify the entire SmartDNS chain or client DNS. Service checks can use the router local DNS on `127.0.0.1:53` or the system DNS. [How these checks differ](DPI-DETECTOR.en.md).
 
-If DNS is part of a successful profile, select it together with the strategy in
-**Export / share**, check the preview, and send the result to the project.
-This helps reproduce the result on another network.
+Select **Include SmartDNS settings** before exporting. On the receiving router select **Import SmartDNS as a draft**. Validate the profile and connect it separately when ready to switch DNS. [Instructions](IMPORT.en.md).
 
 [Project documentation](README.en.md#documentation).

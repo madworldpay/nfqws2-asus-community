@@ -1,5 +1,8 @@
 # Component origins
 
+The [component list](UPSTREAM.md) and [engine manifest](source/project/core/engine-release.json) document Build 130.
+
+
 Full notices: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 [Release status](DOWNLOADS.en.md).
 
@@ -22,8 +25,8 @@ package from ASUS, Entware, or the authors of the original projects.
 For new SmartDNS installations on ASUS and supported Keenetic/Netcraze targets, the installer selects official [Release48.5](https://github.com/pymumu/smartdns/releases/tag/Release48.5). An existing Release48.4 installation is preserved by a panel update. The optional downloaded binaries are pinned in `source/project/support/smartdns-catalog.json`; stock provider installation/init scripts are not executed. SmartDNS retains GPLv3 and its upstream notices.
 
 The **native OpenWrt packages** use the system PHP, uhttpd, and firewall4.
-Build 128 bundles official OpenWrt SmartDNS packages: 1.2023.43-r1 for 24.10
-and 48.5-r1 for all ten supported 25.12 architectures. Enable the component separately
+The bundled SmartDNS comes from official OpenWrt packages: 1.2023.43 for 24.10
+and 46.1 or 48.5 for 25.12, depending on the architecture. Enable the component separately
 in the panel. See the exact inputs and SHA256 checksums in [smartdns-assets.json](https://github.com/madworldpay/nfqws2-asus-community/blob/main/source/project/openwrt/smartdns-assets.json).
 The corresponding sources and recipe snapshots are included in the release archive:
 [sources](https://github.com/madworldpay/nfqws2-asus-community/blob/main/source/metadata/openwrt-smartdns-sources.json),
@@ -34,12 +37,13 @@ Native packages do not include the legacy ASUS kernel module or the private Entw
   `afd9f6a8a1be6b7ca28afc722a1be81946c41c6b`, package v1.3.3; MIT, original attribution preserved.
 - `webui/`: https://github.com/nfqws/nfqws-keenetic-web — imported commit
   `c225df3`; MIT, original attribution preserved. The interface has been adapted for ASUS.
-- Build 128 ships zapret2 **1.0.8**, commit
-  `93fbe9af8110107f44b70dba1ee956a0902f65b6`, with the two recorded fastpath patches.
-  [Build 128 component provenance](source/metadata/build128-source.json) and the [engine checksums](source/project/core/engine-release.json) identify the exact inputs.
-- Build 128 for Keenetic and Netcraze uses the scripts and resources from **nfqws2-keenetic v1.5.3**, commit
-  `869f1927db2f9029437571e4b067934c2c07e046`, with the same community engine.
-  [Provider source](https://github.com/nfqws/nfqws2-keenetic/tree/869f1927db2f9029437571e4b067934c2c07e046) · [Build and rollback packages](source/BUILD-KEENETIC.md).
+- Build 130 uses zapret2 **1.0.9** at `7ed891086e276c9b749825d4d4b4d4e23180a593`.
+  The engine manifest in `source/project/core/engine-release.json` pins the binaries,
+  the matching Lua files and one provider patch by SHA-256.
+- Keenetic and Netcraze use the scripts and resources from **nfqws2-keenetic v1.5.4**,
+  commit `c879bccdbed30c9f482dda4d625c63bd8018961c`. New installations use the vendor web panel 3.1.4.
+  The compatibility bridge retains the old exact core `1.3.3+community108-1`.
+  [Provider source](https://github.com/nfqws/nfqws2-keenetic/tree/c879bccdbed30c9f482dda4d625c63bd8018961c). The MIT notices are included.
 - lighttpd 1.4.85-1 and mod_cgi of the same version come from Entware armv7sf-k3.2/aarch64-k3.10
   (BSD-3-Clause). They are installed at private paths, without the standard S80lighttpd.
   Sources: https://github.com/lighttpd/lighttpd1.4/tree/lighttpd-1.4.85
@@ -88,7 +92,7 @@ ASUS browser favicon: https://www.asus.com/favicon.ico (PNG supplied by ASUS; AS
 
 DPI Detector: https://github.com/Runnin4ik/dpi-detector, MIT. Optional binaries are pinned to v5.0.0-alpha.21 / a09d03b58d452c71bd63a9b3d410713dd22049f6. The original notice is in support/dpi-detector-MIT.txt; the catalog of URLs, SHA256 checksums, and sizes is in support/dpi-catalog.json. For `armv7-2.6`, the ARM package contains a compatible ARMv5TE soft-float build of the same unchanged sources; the algorithms have not been changed. The file is supplied as non-executable data and activated after consent, with SHA256, ELF, and version checks. For `armv7-3.2` and AArch64, the official downloadable files are preserved; postinst does not run DPI. Recipe and tools: `asus/dpi/legacy/README.md` and `build.py`.
 
-Engine 1.0.8 and matching Lua are supplied on all supported platforms. The two fastpath patches are recorded in the engine manifest; experimental partial-SNI changes are not included. Saved configurations must still pass engine validation.
+Engine 1.0.9 and matching Lua are supplied on all supported platforms. The engine manifest records the provider patch. Saved configurations must still pass engine validation.
 
 ## Libraries and additional notices
 
@@ -108,4 +112,4 @@ external libraries is not claimed. [Download the sources](DOWNLOADS.en.md).
 
 ## Build 111 source snapshots
 
-Modern ARM Entware packages use BusyBox **1.38.0-5**, lighttpd/mod_cgi **1.4.85-1**, and PHP sockets **8.4.27-1**. Legacy armv7-2.6 pins are retained separately. The exact upstream archives, Entware recipes, configurations and hashes are described in [source/recipes/entware-build111/README.md](source/recipes/entware-build111/README.md). MTProto inputs: [dependency selection](source/project/docs/MTPROTO-DEPENDENCIES.md).
+Modern ARM Entware packages use BusyBox **1.38.0-5**, lighttpd/mod_cgi **1.4.85-1**, and PHP sockets **8.4.27-1**. Legacy armv7-2.6 pins are retained separately. The exact upstream archives, Entware recipes, configurations and hashes are described in `source/recipes/entware-build111/README.md`. MTProto inputs: [dependency selection](source/project/docs/MTPROTO-DEPENDENCIES.md).

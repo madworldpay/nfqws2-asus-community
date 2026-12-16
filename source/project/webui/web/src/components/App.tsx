@@ -203,6 +203,10 @@ export function App({
           <Alert severity="info" sx={{ m: 2 }}>
             {t('openwrt.auth_required')}
           </Alert>
+        ) : auth === false ? (
+          // A status refetch after a 401 is pending until the next response.
+          // Keep the form mounted so it does not discard the user's input.
+          <LoginDialog />
         ) : auth === undefined || isPending || !nfqwsInstalled ? (
           <Backdrop open={true}>
             {nfqwsInstalled ? (
@@ -213,10 +217,8 @@ export function App({
               </Typography>
             )}
           </Backdrop>
-        ) : auth ? (
-          children
         ) : (
-          <LoginDialog />
+          children
         )}
       </Box>
 

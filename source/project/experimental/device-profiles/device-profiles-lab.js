@@ -74,9 +74,8 @@
     $('stale-notice').hidden = !state.stale;
     $('apply').disabled = !!state.busy || pending || !state.loaded || dirty() || state.stale || !state.runtime?.available;
     $('start-after').disabled = !!state.busy || pending || !state.runtime?.available;
-    for (const id of ['capture-current', 'library-import', 'catalog-load']) $(id).disabled = !!state.busy || pending || !state.loaded || !state.runtime?.available;
-    $('catalog-add').disabled = !!state.busy || pending || !$('catalog-profile').value || !state.runtime?.available;
-    $('runtime-refresh').disabled = !!state.busy || !state.runtimeKnown;
+    for (const id of ['capture-current', 'library-import']) $(id).disabled = !!state.busy || pending || !state.loaded || !state.runtime?.available;
+    quick.sync();
     if (state.busy) {
       $('save-state').textContent = state.busy;
       $('save-hint').textContent = 'Дождитесь ответа панели.';
@@ -195,13 +194,15 @@
   }
   async function activate() {
     if (dirty() || state.stale || jobPending() || !state.runtime?.available) return;
-    await perform('Подготовка применения…', async () => {
+    await perform('Подготовка применения…', () => activateSaved($('start-after').checked));
+  }
+  async function activateSaved(start) {
       const bytes = crypto.getRandomValues(new Uint8Array(16));
       const request_id = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-      const job = await request('deviceprofilesapply', { revision: state.revision, request_id, consent: 'apply', start_after: $('start-after').checked ? '1' : '0' });
+      const job = await request('deviceprofilesapply', { revision: state.revision, request_id, consent: 'apply', start_after: start ? '1' : '0' });
       acceptRuntime({ ...state.runtime, job }); schedulePoll();
       notice('Применение запущено. Операция продолжится после закрытия вкладки.');
-    });
+
   }
   async function captureCurrent() {
     const name = $('strategy-name').value.trim();
@@ -224,25 +225,6 @@
       await importDocument(await file.text(), $('strategy-name').value.trim() || file.name.replace(/\.json$/i, ''));
     });
   }
-  async function loadCatalog() {
-    await perform('Загрузка каталога…', async () => {
-      const data = await request('importcatalog');
-      if (!Array.isArray(data.profiles) || data.profiles.length > 128 || data.profiles.some((p) => !p || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(p.id) || !/^[a-f0-9]{64}$/.test(p.sha256) || typeof p.title !== 'string' || typeof p.description !== 'string')) throw problem('invalid_response');
-      state.catalog = data.profiles;
-      $('catalog-profile').replaceChildren(element('option', '', 'Выберите профиль'));
-      $('catalog-profile').options[0].value = '';
-      state.catalog.forEach((profile) => { const option = element('option', '', profile.title); option.value = profile.id; $('catalog-profile').append(option); });
-      $('catalog-controls').hidden = false; $('catalog-description').textContent = '';
-      notice('Каталог загружен. Выберите профиль и проверьте его описание.');
-    });
-  }
-  async function addCatalog() {
-    const selected = state.catalog.find((p) => p.id === $('catalog-profile').value); if (!selected) return;
-    await perform('Загрузка выбранной стратегии…', async () => {
-      const result = await request('importcatalogload', { id: selected.id, sha256: selected.sha256 });
-      await importDocument(result.document, selected.title);
-    });
-  }
   async function copyFailure() {
     const text = failureText(); if (!text) return;
     try {
@@ -263,6 +245,7 @@
   }
   function acceptStatus(data) {
     acceptTemplates(data.templates || []); if (data.runtime) acceptRuntime(data.runtime);
+    quick.clear();
     state.draft = clone(data.draft);
     state.saved = serialized();
     state.revision = data.revision;
@@ -276,7 +259,7 @@
     schedulePoll();
   }
   async function reload() {
-    if (dirty() && !confirm('Заменить ваши несохранённые правки сохранённым черновиком?')) return;
+    if ((dirty() || quick.pending()) && !confirm('Заменить ваши несохранённые правки сохранённым черновиком?')) return;
     await perform('Загрузка черновика…', async () => {
       acceptStatus(checkedStatus(await request('deviceprofilesstatus')));
       notice('Сохранённый черновик загружен. Рабочая стратегия не изменялась.');
@@ -585,12 +568,8 @@
   $('preview').addEventListener('click', preview);
   $('save').addEventListener('click', save);
   $('apply').addEventListener('click', activate);
-  $('runtime-refresh').addEventListener('click', () => perform('Обновление состояния…', async () => { acceptRuntime(await request('deviceprofilesruntime')); sync(); schedulePoll(); }));
   $('capture-current').addEventListener('click', captureCurrent);
   $('library-import').addEventListener('click', importFile);
-  $('catalog-load').addEventListener('click', loadCatalog);
-  $('catalog-add').addEventListener('click', addCatalog);
-  $('catalog-profile').addEventListener('change', () => { $('catalog-description').textContent = state.catalog.find((p) => p.id === $('catalog-profile').value)?.description || ''; sync(); });
   $('copy-error').addEventListener('click', copyFailure);
   document.addEventListener('visibilitychange', schedulePoll);
   window.addEventListener('pagehide', () => clearTimeout(state.pollTimer));
@@ -602,7 +581,11 @@
     document.getElementById(profile.id).querySelector('input[type="text"]').focus();
   });
   window.addEventListener('beforeunload', (event) => {
-    if (dirty()) { event.preventDefault(); event.returnValue = ''; }
+    if (dirty() || quick.pending()) { event.preventDefault(); event.returnValue = ''; }
+  });
+  const quick = window.createQuickAssignments({
+    $, state, button, element, request, clone, notice, jobPending, dirty, checkedStatus,
+    acceptStatus, perform, activateSaved, randomId, userError, problem, names: () => strategyNames,
   });
   reload();
 })();

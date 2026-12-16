@@ -199,19 +199,72 @@ final class NfqwsDeviceProfilesLibrary
     }
     public function import(string $name,string $document,bool $trustedLua):array
     {
-        return $this->locked(function()use($name,$document,$trustedLua){
-            $doc=AsusImportDocument::read([$document]);
+        return $this->importDocuments($name,[$document],$trustedLua);
+    }
+    /** The browser sends an identifier only. Never trust a browser-supplied script or title as packaged content. */
+    public function preset(string $key,bool $checkOnly=false):array
+    {
+        $parts=explode(':',$key);
+        if(count($parts)===2&&$parts[0]==='pack'){
+            foreach(AsusZapret2Pack::catalog()['entries']as $row){
+                if($row['id']!==$parts[1]||$row['group']!=='presets'||!empty($row['unavailable'])||!empty($row['resident']))continue;
+                if(($row['collection']??null)==='zemidala'&&!is_file(__DIR__.'/zapret2-pack/zemidala-offline.json'))
+                    throw new RuntimeException('strategy_unavailable');
+                return $this->importDocuments($row['title'],AsusZapret2Pack::documents($row['id']),true,$key,$checkOnly);
+            }
+        }elseif(count($parts)===3&&$parts[0]==='provider'){
+            require_once __DIR__.'/profile-catalog-transport.php';
+            $source=new AsusProfileCatalogTransport();
+            foreach($source->catalog(true)['profiles']as $row){
+                if($row['id']!==$parts[1]||!hash_equals($row['sha256'],$parts[2]))continue;
+                return $this->importDocuments($row['title'],[$source->document($row['id'],$parts[2],true)],true,$key,$checkOnly);
+            }
+        }
+        throw new RuntimeException('strategy_unavailable');
+    }
+    private function importDocuments(string $name,array $documents,bool $trustedLua,?string $packageKey=null,bool $checkOnly=false):array
+    {
+        return $this->locked(function()use($name,$documents,$trustedLua,$packageKey,$checkOnly){
+            $fixed=null;
+            if($packageKey!==null){
+                if(!preg_match('/^.{1,64}/us',trim($name),$match))throw new RuntimeException('invalid_request');
+                $name=$match[0];
+                // Repeated assignment of the same packaged bytes reuses one immutable library entry.
+                $fixed='saved-'.substr(hash('sha256',json_encode([$packageKey,$name,array_map(static fn($v)=>hash('sha256',$v),$documents)],JSON_THROW_ON_ERROR)),0,16);
+                $list=$this->listing();
+                foreach($list as $saved)if($saved['id']===$fixed){
+                    if($saved['name']!==$name)throw new RuntimeException('source_changed');
+                    return $saved;
+                }
+                // A capacity check derives exactly the same ID without creating a library entry.
+                if($checkOnly)return ['id'=>$fixed,'name'=>$name];
+                if(count($list)>=8)throw new RuntimeException('library_limit');
+            }
+            $doc=AsusImportDocument::read($documents);
             if(!array_intersect(array_keys($doc['values']),AsusImportConfig::BLOCKS))throw new RuntimeException('strategy_unavailable');
             $selection=['blocks'=>[],'shared'=>[],'ports'=>[],'files'=>[],'dns'=>[],
                 'allow_shared_impact'=>true,'allow_incomplete'=>$trustedLua,'trusted_lua'=>$trustedLua];
             foreach($doc['values']as $key=>$value)$selection[in_array($key,AsusImportConfig::BLOCKS,true)?'blocks':'shared'][]=['key'=>$key,'value'=>$value];
             foreach($doc['ports']as $key=>$value)$selection['ports'][]=['key'=>$key,'value'=>$value];
             foreach($doc['resources']as $file)$selection['files'][]=['id'=>$file['id']];
-            $resources=new AsusShareResources($this->config,$this->owner,$this->bundledLua,$this->reader);$inventory=$resources->inventory();
-            $plan=AsusImportPlan::prepare($doc,$selection,$this->current(),$inventory,null,NfqwsPlatform::current());
+            // Resolve pinned package lists even on first assignment. Keep the
+            // bytes inside this device profile and leave the global lists intact.
+            $factory=$packageKey===null?null:NfqwsDeviceProfilesPaths::readPath(NfqwsPlatform::settings()['share'].'/factory/lists');
+            $resources=new AsusShareResources($this->config,$this->owner,$this->bundledLua,$this->reader,$factory);
+            $readList=static fn(array $f)=>($f['factory_list']??false)
+                ? $resources->factoryList($f)
+                : base64_decode($resources->read($f['id'],$f['sha256'])['data_base64'],true);
+            $plan=AsusImportPlan::prepare($doc,$selection,$this->current(),$resources->inventory(),null,NfqwsPlatform::current(),
+                null,[],$readList,$resources->factoryList(...),preservePersonalAutoList:true);
             foreach($plan['warnings']as $warning)if(!$trustedLua||($warning['kind']??null)!=='lua_dependencies_unchecked')throw new RuntimeException('profile_import_incomplete');
             if(!$plan['ready'])throw new RuntimeException(in_array('lua_trust',array_column($plan['problems'],'code'),true)?'lua_trust':'profile_import_incomplete');
-            return $this->create($name,$plan['config'],$plan['files'],null,$plan['fingerprints']['config'],$plan['fingerprints']['files']);
+            foreach($plan['files']as $i=>$file){
+                if(empty($file['factory_list']))continue;
+                $bytes=$resources->factoryList($file);
+                if($bytes===null)throw new RuntimeException('source_changed');
+                $plan['files'][$i]['data_base64']=base64_encode($bytes);
+            }
+            return $this->create($name,$plan['config'],$plan['files'],$fixed,$plan['fingerprints']['config'],$plan['fingerprints']['files']);
         });
     }
     private function create(string $name,string $raw,array $imported,?string $fixedId=null,?string $expectedSource=null,?array $expectedResources=null,?array $exactFiles=null):array

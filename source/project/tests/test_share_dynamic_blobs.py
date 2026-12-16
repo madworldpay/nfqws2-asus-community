@@ -15,10 +15,15 @@ FAKE = '--lua-desync=fake:blob=live'
 CONFIG = '''NFQWS_BASE_ARGS="--lua-init=@/opt/etc/nfqws2/lua/zapret-lib.lua --lua-init=@/opt/etc/nfqws2/lua/zapret-antidpi.lua --blob=base:0x00"
 NFQWS_ARGS="--filter-tcp=443"
 '''
-STOCK = [
+LEGACY = [
     ('zapret-lib.lua', 93714, '6bf528fef1f0fc3c65e189216fc8a06bb873f6e25d1c29d2bfa4695a09b73440'),
     ('zapret-antidpi.lua', 51866, '6d1fa9168e5de1682fef91fd174f68b58c50f6739ef00f42ca7db2b940b6246d'),
 ]
+
+
+MEMBERS = json.loads((PUBLIC.parents[2] / 'core/engine-release.json').read_text())['members']
+STOCK = [(name, size, MEMBERS['lua/' + name])
+         for name, size in [('zapret-lib.lua', 96738), ('zapret-antidpi.lua', 55907)]]
 
 
 class DynamicBlobTests(unittest.TestCase):
@@ -68,6 +73,14 @@ class DynamicBlobTests(unittest.TestCase):
             self.assertTrue(result['complete'], result)
             self.assertNotIn('live', result['blob_bindings'])
             self.assertEqual(result['unresolved'], [])
+
+    def test_only_a_complete_matching_stock_pair_qualifies(self):
+        for indices in [(0,), (1,), (0, 1)]:
+            files = self.inventory()
+            for i in indices:
+                files[i].update(byte_length=LEGACY[i][1], sha256=LEGACY[i][2])
+            audit = self.analyze('--filter-tcp=443 ' + CLONE + ' ' + FAKE, inventory=files)
+            self.assertEqual(audit['complete'], len(indices) == 2, audit)
 
     def test_clone_fallback_remains_a_real_input_dependency(self):
         result = self.analyze('--filter-tcp=443 ' + CLONE.replace('fallback=base', 'fallback=missing') + ' ' + FAKE)

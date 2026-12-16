@@ -70,10 +70,22 @@ final class AsusGithubUpdateSource implements AsusUpdateSource
         }
     }
 
+    /** The last complete native matrix is immutable. No caller-supplied URL or version. */
+    public function previousNativeManifest(): array
+    {
+        if ($this->platform !== 'openwrt') throw new RuntimeException('invalid_channel');
+        return $this->readManifest(self::RELEASES.'build128/openwrt-public.json', true);
+    }
+
     public function manifest(): array
     {
         $url=$this->build===null?($this->platform==='openwrt'?self::NATIVE_METADATA:self::METADATA):self::RELEASES.'build'.$this->build.'/public.json';
-        $raw=$this->request($url,self::ENVELOPE_LIMIT,microtime(true)+min(15,$this->timeouts['metadata']),$this->build!==null);
+        return $this->readManifest($url, $this->build!==null);
+    }
+
+    private function readManifest(string $url, bool $asset): array
+    {
+        $raw=$this->request($url,self::ENVELOPE_LIMIT,microtime(true)+min(15,$this->timeouts['metadata']),$asset);
         $envelope=AsusSupportSchema::decode($raw,self::ENVELOPE_LIMIT,'invalid_manifest');
         if(!is_object($envelope))throw new RuntimeException('invalid_manifest');
         $keys=array_keys(get_object_vars($envelope));sort($keys);

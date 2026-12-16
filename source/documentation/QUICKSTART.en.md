@@ -27,6 +27,8 @@ On ASUS and KeeneticOS, prepare Entware first. The steps for each family are bel
 )
 ```
 
+Build 130 offers five downloads. Choose one file for your firmware and architecture. Other OpenWrt targets and big-endian MIPS Keenetic devices can use [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
+
 ## ASUSWRT-Merlin / Entware
 
 For a router running ASUSWRT-Merlin.
@@ -57,12 +59,12 @@ Use **Change password** to set your own panel password.
 
 1. Open `http://ROUTER_IP:90`.
 2. **ARK check**: if ARK is absent, no preparation is needed — continue. If the module is loaded, follow the preparation steps with a backup and manual reboot. If the module is not loaded, skip this step.
-3. Keep automatic WAN selection or choose an interface, select devices and a strategy, or import JSON or a cloud preset. Click **Save**. The default configuration uses AUTO.
+3. Keep automatic WAN selection or choose an interface. Select the devices. Choose a strategy from the catalog or open your JSON file. Save the settings.
 4. For site → DNS rules, install the separate utility: **SmartDNS → Install → choose DNS servers and sites → Check profile → Connect → confirm**.
 5. Start or restart NFQWS2. Test the required services from a selected client.
 
 **Getting started** shows completed and unfinished setup steps. **?** explains fields.
-Share a working profile through **Export / share → Preview → Send**.
+Select **Export to file** to save the strategy. On the other router select **Import strategies → From file**, open the JSON and click **Apply**. [How to include SmartDNS](IMPORT.en.md).
 
 ### 3. If you need to roll back
 
@@ -90,7 +92,7 @@ verifies the signature and SHA256, then prints the panel address.
 For manual file selection, use the [OpenWrt procedure](OPENWRT.en.md#choose-a-package-manually).
 
 1. Open `http://ROUTER_IP:90`. The default login uses the OpenWrt `root` account; you can change the panel password separately.
-2. Keep automatic WAN selection. Select devices and a strategy, or import a cloud profile. Review the preview, save settings and start NFQWS2.
+2. Keep automatic WAN selection. Choose the devices and a strategy, save and start NFQWS2.
 3. If the profile includes DNS, open SmartDNS: **Install → Check profile → Connect → confirm the result**.
 4. Test the required services from a selected device. If the panel warns about traffic acceleration, follow its flow offloading guidance.
 

@@ -28,6 +28,11 @@ const server=createServer(async(req,res)=>{
       if(cmd==='deviceprofilescapture'){
         templates.push({id:'saved-0000000000000001',name:p.get('name')});return send(templates.at(-1));
       }
+      if(cmd==='importlocalpack')return send({entries:[{group:'presets',id:'f'.repeat(24),title:'Стратегия из пакета'},{group:'udp',id:'e'.repeat(24),title:'Отдельное правило'}]});
+      if(cmd==='deviceprofilespreset'){
+        assert.equal(p.get('preset'),'provider:example:'+('c'.repeat(64)));
+        templates.push({id:'saved-0000000000000002',name:'Профиль оператора'});return send(templates.at(-1));
+      }
       if(cmd==='importcatalog')return send({schema_version:1,revision:7,profiles:[{id:'example',title:'Профиль оператора',description:'Измерен на одной линии.',sha256:'c'.repeat(64)}]});
       if(cmd==='importcatalogload')return send({document:'{"type":"nfqws2_strategy"}'});
       if(cmd==='deviceprofilesimport'){
@@ -44,7 +49,7 @@ const server=createServer(async(req,res)=>{
       }
       throw new Error('unexpected '+cmd);
     }
-    const name=req.url.split('/').at(-1);const types={'device-profiles-lab.html':'text/html','device-profiles-lab.js':'text/javascript','device-profiles-lab.css':'text/css'};
+    const name=req.url.split('/').at(-1);const types={'device-profiles-quick.js':'text/javascript','device-profiles-lab.html':'text/html','device-profiles-lab.js':'text/javascript','device-profiles-lab.css':'text/css'};
     if(!types[name]){res.statusCode=404;res.end();return;}
     res.setHeader('Content-Type',types[name]);res.end(await readFile(directory+name));
   }catch(error){res.statusCode=500;res.end(JSON.stringify({error:String(error)}));}
@@ -55,6 +60,7 @@ try{
   const page=await browser.newPage({viewport:{width:390,height:844}});const errors=[];page.on('pageerror',e=>errors.push(String(e)));
   page.setDefaultTimeout(10000);
   await page.goto(`http://127.0.0.1:${server.address().port}/device-profiles-lab/device-profiles-lab.html`);
+  await page.locator('#advanced > summary').click();
   await page.locator('#save-state').filter({hasText:'Черновик сохранён'}).waitFor();
   assert.equal(await page.locator('#apply').count(),1,'missing explicit runtime activation');
   assert.equal(await page.locator('#start-after').isChecked(),false,'former OFF stays the default');
@@ -69,12 +75,16 @@ try{
   await page.getByLabel('Стратегия',{exact:true}).selectOption('saved-0000000000000001');
   await page.locator('#save').click();await page.locator('#save-state').filter({hasText:'Черновик сохранён'}).waitFor();
   await page.locator('#catalog-load').click();
-  await page.locator('#catalog-profile option[value="example"]').waitFor({state:'attached'});
-  await page.locator('#catalog-profile').selectOption('example');
-  assert.match(await page.locator('#catalog-description').textContent(),/одной линии/);
-  await page.locator('#catalog-add').click();
-  await page.locator('#profiles option[value="saved-0000000000000002"]').waitFor({state:'attached'});
-  assert.equal(calls.filter(v=>v.cmd==='deviceprofilesimport').length,1);
+  await page.locator('#quick-options button').filter({hasText:'Стратегия из пакета'}).waitFor();
+  assert.equal(await page.locator('#quick-options').getByText('Отдельное правило').count(),0);
+  assert.equal(calls.find(x=>x.cmd==='importcatalog').params.source,'package');
+  await page.locator('#quick-target').selectOption('manual-00000001');
+  await page.locator('#quick-options button').filter({hasText:'Профиль оператора'}).click();
+  assert.equal(calls.filter(v=>v.cmd==='deviceprofilespreset').length,0);
+  await page.locator('#quick-save').click();
+  await page.locator('#profiles option[value="saved-0000000000000002"]').first().waitFor({state:'attached'});
+  assert.equal(calls.filter(v=>v.cmd==='deviceprofilespreset').length,1);
+  assert.equal(calls.filter(v=>v.cmd==='deviceprofilesapply').length,0);
   await page.locator('#start-after').check();await page.locator('#apply').click();
   await page.locator('#runtime-info').filter({hasText:'Применено'}).waitFor();
   assert.equal(calls.filter(v=>v.cmd==='deviceprofilesapply').length,1);

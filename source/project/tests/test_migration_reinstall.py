@@ -311,9 +311,19 @@ class NormalRootReinstallMigrationTests(unittest.TestCase):
                 with tarfile.open(fileobj=io.BytesIO(outer.extractfile('data.tar.gz').read())) as payload:
                     for member in payload:
                         name = member.name.removeprefix('./')
-                        if member.isfile() and (name.startswith('opt/etc/nfqws2/') or
+                        if member.isfile() and (name.startswith(('opt/etc/nfqws2/',
+                                            'opt/share/nfqws2-asus/defaults/blobs/')) or
                            name in ['opt/lib/nfqws2-asus/args.sh', 'opt/usr/bin/nfqws2']):
                             data[name] = (payload.extractfile(member).read(), member.mode)
+            # Modern IPKs stage factory resources separately. Exercise the
+            # same additive initialization as unified-postinst before dry-run.
+            if any(name.startswith('opt/share/nfqws2-asus/defaults/blobs/') for name in data):
+                self.assertIn('asus_install_blob_defaults || exit $?',
+                              (ROOT/'asus/ipk/unified-postinst').read_text())
+                hook, mode = controls['postinst']
+                hook = hook.replace(b'asus_install_defaults || exit $?\n',
+                                    b'asus_install_defaults || exit $?\nasus_install_blob_defaults || exit $?\n', 1)
+                controls['postinst'] = hook, mode
             preflight = ('mkdir -p /opt/var/log\nset -f\n. /opt/etc/nfqws2/nfqws2.conf\n. /opt/lib/nfqws2-asus/args.sh\n'+
                          'args=$(_startup_args | sed "s/--user=[^ ]* //")\n'+
                          shlex.join([str(emulator), '-L', str(sysroot), '/opt/usr/bin/nfqws2'])+' --dry-run $args || exit $?\n')

@@ -1,4 +1,6 @@
 """Exercise the common installer at its normal entry with isolated firmware and opkg."""
+import hashlib
+import re
 import json
 import os
 from pathlib import Path
@@ -18,7 +20,12 @@ ENTRY = "opt/share/www/nfqws/nfqws-community/index.php"
 PAIR = "keenetic-pairs.tsv"
 DISCOVERY = [PAIR, PAIR + ".sig"]
 RELEASE_URL = "https://github.com/madworldpay/nfqws2-asus-community/releases"
-WEB_FILE = WEB + "_3.0.24_all_entware.ipk"
+(WEB_VERSION, WEB_HASH), = re.findall(
+    r'file="\$\{web\}_([0-9]+\.[0-9]+\.[0-9]+)_all_entware\.ipk"\s+'
+    r'keenetic_stock_asset "\$file" ([a-f0-9]{64}) ',
+    test_install.INSTALLER.read_text(),
+)
+WEB_FILE = f"{WEB}_{WEB_VERSION}_all_entware.ipk"
 SERVICE = "opt/etc/init.d/S51nfqws2"
 CONFIG = "opt/etc/nfqws2/nfqws2.conf"
 ENGINE = "opt/usr/bin/nfqws2"
@@ -131,6 +138,19 @@ class KeeneticReleasePairTests(unittest.TestCase):
                                   env={"WORK": work, "PATH": os.defpath},
                                   text=True, capture_output=True, check=False)
 
+    def test_release_channel_keeps_mipsel_separate_from_mips(self):
+        script = Path(__file__).with_name("install.sh").read_text()
+        start = script.index('keenetic_channel() {')
+        channel = script[start:script.index('keenetic_read_pair() {', start)]
+        for abi, expected in [('mips-3.4', 'build128'), ('mipsel-3.4', 'latest'), ('aarch64-3.10', 'latest')]:
+            result = subprocess.run(['sh','-c',channel+'keenetic_channel "$1"', 'test', abi],
+                                    check=True,capture_output=True,text=True)
+            self.assertEqual(result.stdout.strip(), expected)
+            selected = self.read_pair('1.5.4+b129-5',abi,core_version='1.5.4+community129-1')
+            self.assertEqual(selected.returncode == 0, expected=='latest')
+            old = self.read_pair('1.5.3+b128-5',abi,core_version='1.5.3+community128-1')
+            self.assertEqual(old.returncode,0)
+
     def test_build109_accepts_existing_core_for_each_abi(self):
         for index, (arch, digest) in enumerate(self.core_hashes.items()):
             with self.subTest(arch=arch):
@@ -186,6 +206,21 @@ class KeeneticInstallTests(unittest.TestCase):
         self.version = self.versions["mipsel-3.4"][1]
         self.build = self.version.split("+b", 1)[1].split("-", 1)[0]
 
+        # The three-row format is required by old verifiers. A retained ABI
+        # consumes both the manifest and the packages from its last release.
+        self.retained = {}
+        if int(self.build) > 128:
+            legacy = Path(os.environ.get("NFQWS_TEST_KEENETIC_RETAINED", release/"build128"))
+            previous = legacy/PAIR
+            for row in previous.read_text().splitlines():
+                abi, core_version, _, panel_version, _ = row.split("\t")
+                if abi == "mips-3.4":
+                    self.assertIn("+b128-", panel_version)
+                    self.retained[abi] = legacy
+                    self.versions[abi] = core_version, panel_version
+            self.assertIn("mips-3.4", self.retained)
+            self.assertGreater(int(self.build), 128)
+
         f = self.fixture = test_install.InstallerTests()
         f.setUp()
         self.addCleanup(f.doCleanups)
@@ -196,10 +231,16 @@ class KeeneticInstallTests(unittest.TestCase):
         files = [manifest, manifest.with_name(PAIR + ".sig"), release/"cache"/WEB_FILE]
         for abi in ABI:
             core_file, _, panel_file = self.names(abi)
-            files.extend((release/"keenetic"/core_file, release/"keenetic"/panel_file))
+            folder = self.retained.get(abi, release/"keenetic")
+            files.extend((folder/core_file, folder/panel_file))
+        self.assertEqual(hashlib.sha256((release/"cache"/WEB_FILE).read_bytes()).hexdigest(), WEB_HASH)
         for file in files:
             self.assertTrue(file.is_file(), file)
             (f.http/file.name).symlink_to(file.resolve())
+        for old in self.retained.values():
+            for asset in DISCOVERY:
+                self.assertTrue((old/asset).is_file())
+                (f.http/("build128-"+asset)).symlink_to((old/asset).resolve())
         f.tool("ndmc", 'assert sys.argv[1:] == ["-c", "show version"]; print(" hw_id:", state["model"])')
         body = test_install.INSTALLER.read_text()
         # Redirect hardware probes, as in the ASUS tests. Preserve the real dispatcher.
@@ -216,6 +257,8 @@ assert args[args.index("--proto")+1] == "=https"
 assert args[args.index("--proto-redir")+1] == "=https"
 name = url.rsplit("/", 1)[1]
 emit({"kind":"download","file":name,"url":url})
+if "/download/build128/" in url and name in ("keenetic-pairs.tsv", "keenetic-pairs.tsv.sig"):
+    name = "build128-"+name
 shutil.copyfile(work/"http"/name, args[args.index("-o")+1])
 ''')
         for folder in ("opt/lib/php8", "opt/share"):
@@ -280,10 +323,12 @@ else:
 
     def assert_downloads(self, abi):
         core, web, panel = self.names(abi)
-        prefix = f"{RELEASE_URL}/download/build{self.build}"
-        expected = [f"{RELEASE_URL}/latest/download/{name}" for name in DISCOVERY]
+        build = "128" if abi in self.retained else self.build
+        prefix = f"{RELEASE_URL}/download/build{build}"
+        channel = prefix if abi in self.retained else f"{RELEASE_URL}/latest/download"
+        expected = [f"{channel}/{name}" for name in DISCOVERY]
         expected += [f"{prefix}/{core}",
-                     f"https://github.com/nfqws/nfqws-keenetic-web/releases/download/v3.0.24/{web}",
+                     f"https://github.com/nfqws/nfqws-keenetic-web/releases/download/v{WEB_VERSION}/{web}",
                      f"{prefix}/{panel}"]
         self.assertEqual([v["url"] for v in self.fixture.events], expected)
 
@@ -303,11 +348,12 @@ else:
     def assert_factory_install(self, abi, result):
         f = self.fixture
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn(f"Пакеты Build {self.build} установлены", result.stdout)
+        expected_build = "128" if abi in self.retained else self.build
+        self.assertIn(f"Пакеты Build {expected_build} установлены", result.stdout)
         self.assertTrue((f.router/ENTRY).is_file())
         core_version, panel_version = self.versions[abi]
         state = json.loads(f.state_path.read_text())
-        self.assertEqual(state["packages"], {CORE: core_version, WEB: "3.0.24", PANEL: panel_version})
+        self.assertEqual(state["packages"], {CORE: core_version, WEB: WEB_VERSION, PANEL: panel_version})
         config = (f.router/CONFIG).read_text()
         self.assertIn('ISP_INTERFACE="eth-fixture"', config)
         self.assertIn("IPV6_ENABLED=0", config)

@@ -3,23 +3,49 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="dark light">
   <title>Профили устройств</title>
   <link rel="stylesheet" href="device-profiles-lab.css">
+  <script src="device-profiles-quick.js" defer></script>
   <script src="device-profiles-lab.js" defer></script>
 </head>
 <body>
   <main class="shell">
     <header class="page-header">
       <a class="back-link" href="/">← В панель</a>
-      <div class="title-row"><h1>Профили устройств</h1></div>
-      <p class="intro">Общая стратегия для всех или отдельные профили для выбранных устройств.</p>
+      <div class="title-row"><h1>Стратегии устройств</h1></div>
+      <p class="intro">Выберите устройство и назначьте ему стратегию. Остальные продолжат использовать свои настройки.</p>
     </header>
-
-    <aside class="draft-banner">Сначала сохраните черновик, затем примените его отдельной кнопкой. Приоритеты действуют для трафика, проходящего через этот роутер.</aside>
+    <section class="panel quick-panel" aria-label="Стратегии устройств">
+      <div class="quick-tools">
+        <input type="search" id="device-find" aria-label="Поиск устройства" placeholder="Название, IP или MAC">
+        <button id="catalog-load" type="button">Открыть каталог</button>
+      </div>
+      <ul id="quick-devices" aria-label="Выберите устройство"></ul>
+      <div class="quick-foot">
+        <p id="quick-status" class="muted" role="status"></p>
+        <div class="quick-actions">
+          <button type="button" id="quick-reset" hidden>Отменить выбор</button>
+          <button type="button" id="quick-save" disabled>Применить</button>
+          <button type="button" id="quick-start" class="primary" disabled>Перезапустить NFQWS2</button>
+        </div>
+      </div>
+    </section>
+    <dialog id="quick-picker" aria-labelledby="quick-title">
+      <div class="quick-tools">
+        <h2 id="quick-title">Выберите стратегию</h2>
+        <button id="quick-close" type="button" aria-label="Закрыть">×</button>
+      </div>
+      <select id="quick-target" aria-label="Для какого устройства"></select>
+      <input type="search" id="strategy-find" aria-label="Поиск стратегии" placeholder="Стратегия, провайдер или автор">
+      <p class="muted" id="quick-count" role="status"></p>
+      <ul id="quick-options" aria-label="Стратегии"></ul>
+    </dialog>
     <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
     <div id="stale-notice" class="notice warning" role="alert" hidden>Сохранённый черновик изменился в другой вкладке. Ваши правки сохранены на странице. Загрузите сохранённый вариант, чтобы продолжить; перед заменой появится подтверждение.</div>
 
+    <details id="advanced" class="panel">
+      <summary>Дополнительно</summary>
     <section class="toolbar" aria-label="Действия с черновиком">
       <div><strong id="save-state" aria-live="polite">Загрузка черновика…</strong><p id="save-hint">Подключаемся к панели.</p></div>
       <div class="actions">
@@ -30,7 +56,7 @@
     </section>
 
     <section class="panel runtime-panel" aria-labelledby="runtime-title">
-      <div class="section-heading"><h2 id="runtime-title">Рабочий режим</h2><button id="runtime-refresh" type="button">Обновить состояние</button></div>
+      <div class="section-heading"><h2 id="runtime-title">Рабочий режим</h2></div>
       <p id="runtime-info" role="status" aria-live="polite">Получаем состояние…</p>
       <progress id="runtime-progress" max="100" value="0" hidden aria-label="Этап применения"></progress>
       <pre id="job-details" class="job-details" hidden></pre>
@@ -44,17 +70,12 @@
 
     <details id="library-section" class="panel library-panel">
       <summary>Библиотека стратегий</summary>
-      <p class="muted">Сохраните текущую стратегию, загрузите единый JSON-экспорт или выберите профиль из нашего каталога. У каждого сохранённого варианта свои ресурсы и auto.list. DNS остаётся общим для всех устройств.</p>
+      <p class="muted">Сохраните текущую стратегию, или загрузите JSON-экспорт. У каждого сохранённого варианта свои ресурсы и auto.list. DNS остаётся общим для всех устройств.</p>
       <label class="field-label">Название стратегии<input id="strategy-name" maxlength="64" placeholder="Например, для Android-приставки"></label>
       <div class="runtime-actions"><button id="capture-current" type="button">Сохранить текущую стратегию</button></div>
       <label class="field-label">JSON-экспорт<input id="strategy-file" type="file" accept=".json,application/json"></label>
-      <label class="checkbox-label"><input id="trust-lua" type="checkbox">Доверять Lua из выбранного файла или каталога</label>
-      <div class="runtime-actions"><button id="library-import" type="button">Добавить из файла</button><button id="catalog-load" type="button">Открыть каталог</button></div>
-      <div id="catalog-controls" hidden>
-        <label class="field-label">Профиль каталога<select id="catalog-profile"><option value="">Выберите профиль</option></select></label>
-        <p id="catalog-description" class="subtle"></p>
-        <button id="catalog-add" type="button" disabled>Добавить в библиотеку</button>
-      </div>
+      <label class="checkbox-label"><input id="trust-lua" type="checkbox">Доверять скриптам Lua из этого файла</label>
+      <div class="runtime-actions"><button id="library-import" type="button">Добавить из файла</button></div>
       <p id="library-count" class="subtle">В библиотеке — до 8 стратегий. Одновременно можно использовать до 4 отличающихся стратегий помимо общей.</p>
     </details>
 
@@ -107,7 +128,7 @@
       <div class="section-heading"><div><h2 id="preview-title">Предпросмотр черновика</h2><p id="preview-caption" class="muted">Правила не применены.</p></div><button id="close-preview" type="button" aria-label="Закрыть предпросмотр">Закрыть</button></div>
       <div id="preview-content"></div>
     </section>
-    <footer>Экспериментальная страница. Применение продолжается после закрытия вкладки. Сохранение черновика само по себе службу не перезапускает.</footer>
+    </details>
   </main>
 </body>
 </html>

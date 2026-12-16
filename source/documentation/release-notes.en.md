@@ -1,8 +1,8 @@
-# NFQWS2 Community · Build 128
+# NFQWS2 Community · Build 130
 
 ## Install or update with one command
 
-Paste this entire block into the router’s SSH shell. The installer selects and verifies the package for ASUS with Entware, OpenWrt, Keenetic or Netcraze. Set up Entware first on ASUS, Keenetic and Netcraze.
+Paste the whole block into the router’s SSH shell. Set up Entware first on ASUS, Keenetic and Netcraze. Use external ext4 USB storage on Keenetic and Netcraze. OpenWrt uses its native package manager.
 
 ```sh
 (
@@ -23,26 +23,33 @@ Paste this entire block into the router’s SSH shell. The installer selects and
 )
 ```
 
-## What's new
+## What changed and why
 
-- **Panel layout.** On desktops, the panel keeps its Build 127 layout. On phones, the side menu leaves more room for settings. You can now support the project via CloudTips in the support menu.
-- **Strategy import.** Apply a ready-made strategy in one click, then resume browsing with your search and position intact. The panel shows when settings are saved and when the service restarts so you know when to check the result. Upload your own files in the same dialog. Import was fixed for 31 Community strategies on Keenetic and Netcraze so you can apply them directly from the catalog.
-- **SmartDNS.** Applying a strategy keeps your chosen DNS profile. On ASUS and OpenWrt, if the panel manages DNS, it restores the previous DNS after three failed checks so the router can resume looking up site addresses. ASUS recovery after a reboot, update or interrupted removal has also been fixed. SmartDNS backups are kept so settings can be restored.
-- **Updates and rollback.** The panel shows whether installation succeeded and whether settings were kept. On ASUS, you can restore the previous version from the panel if a rollback copy is available. On ASUS AArch64, you can switch the versions of NFQWS2 and SmartDNS independently when you only need to change one. Fixed two causes of MTProto update failures on ASUS: older Entware lacked a function the updater needed, and some firmware does not expose network namespaces. Updates keep the port, secret and settings so existing connection links stay the same.
-- **Router Check.** The NFQWS2 and SmartDNS status, router load and check time are on one screen so you can see which services are running and how recent the information is.
-- **Address checks.** Ping works on BusyBox versions that accept only whole-second intervals.
-- **Router packages.** OpenWrt 25.12 gets SmartDNS 48.5-r1 across ten architectures, and OpenWrt 24.10 uses 1.2023.43-r1. The Keenetic and Netcraze service has been updated. The installer picks a compatible package so users can install it on their router without identifying its architecture first.
-- **Entware on Keenetic and Netcraze.** Use an external USB drive formatted as ext4. Keep using your current drive for routine updates. If the installer reports incompatible permissions on Entware system directories, prepare a separate ext4 USB drive for the migration and keep the old one for rollback. [Keenetic and Netcraze installation guide](https://github.com/madworldpay/nfqws2-asus-community/blob/build128/INSTALL.en.md#keenetic).
+- Use **Export to file** to download your saved strategy, lists and required resources in one JSON file. Use **Import strategies → From file → Apply** on the other router.
+- SmartDNS is optional. Choose **Include SmartDNS settings** when exporting and **Import SmartDNS as a draft** on the receiving router. The current DNS service keeps running with its existing settings.
+- The updater distinguishes an expired check from a failed installation to prevent an unnecessary second attempt. On ASUS, larger file inventories can be verified for rollback. On Keenetic and Netcraze the updater preserves existing configuration sidecars.
+- **Sign-in.** Background status checks keep the sign-in form intact, even when entering a password takes more than 30 seconds.
+- **ASUS.** ASUS checks NFQUEUE support before starting the service. When the firmware includes a firewall target but lacks the queue backend, the check explains why the service cannot receive packets.
+- **Devices.** Pick a TV, phone or another client and assign a strategy. You can browse the catalog first. A single action saves the choice and starts or restarts NFQWS2. Available on ASUS with Entware and OpenWrt.
+- **Navigation.** The light theme has softer backgrounds and stronger hover outlines. Unavailable IPs and Event log have swapped places. On phones the side menu groups the actions.
+- **Diagnostics.** SmartDNS and other optional features are labelled accordingly. The ARK check hides the inactive internal switch. Unavailable IPs explains why an address was excluded, for how long and when it returns.
+- **ASUS updates.** The new installer waits up to 12 seconds if a SmartDNS check holds the update lock. This prevents a brief check from stopping an update before installation. The Build 128 button still runs the older updater. SmartDNS recovery now validates all 23 modules in one pass and checks the forwarding directories together. This reduces CPU load when the panel polls frequently.
+- **OpenWrt.** The package lists the tools needed to configure the network. The panel listens locally while the LAN starts and no longer tries to parse an empty response.
+- **Components.** The zapret2 1.0.9 engine ships with matching Lua libraries. Keenetic and Netcraze use the 1.5.4 components. New installations include the vendor web panel 3.1.4.
 
-## Strategy catalog
+The catalog contains **255 strategies**. Since Build 128, **nfqws2-asus-community** has added **Дом.ру v2** and updated **Ростелеком · Дальний Восток** to revision 5. That is one addition and one update. All other authors have zero additions and updates. Only the descriptions changed for 28 other strategies.
 
-The package includes 254 strategies and 683 individual rules. Compared with Build 114, 7 Zemidala strategies were added, 0 were updated and 0 were removed. The new strategies are bundled so you can select them even when GitHub is unreachable. Thanks to Zemidala for the strategies!
+The original DOM.RU profile is still available. The Far East profile includes additional SmartDNS rules for Telegram and WhatsApp. Import preserves your local AUTO list. Individual rules no longer appear in import or search.
 
-## Other ways to install or update
+When you import a strategy from Build 128, the panel checks references to built-in Lua libraries and uses compatible versions from Build 130. The original JSON and custom scripts stay unchanged.
 
-- [Update from Build 114 using the panel’s standard Update button](https://github.com/madworldpay/nfqws2-asus-community/blob/build128/PACKAGE-UPDATES.en.md#panel-update). On Keenetic and Netcraze, follow the guide to prepare the signed packages first.
-- [Install the package manually](https://github.com/madworldpay/nfqws2-asus-community/blob/build128/PACKAGE-UPDATES.en.md#manual-install).
-- [Transfer the package using SCP or WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build128/PACKAGE-UPDATES.en.md#scp).
-- [Choose the package for your router](https://github.com/madworldpay/nfqws2-asus-community/blob/build128/DOWNLOADS.en.md).
+## Update methods
+
+Build 130 offers five downloads. Choose one file for your firmware and architecture. Other OpenWrt targets and big-endian MIPS Keenetic devices can use [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
+
+- [Update in the panel](https://github.com/madworldpay/nfqws2-asus-community/blob/build130/PACKAGE-UPDATES.en.md#panel-update)
+- [Install manually](https://github.com/madworldpay/nfqws2-asus-community/blob/build130/PACKAGE-UPDATES.en.md#manual-install)
+- [Transfer with SCP or WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build130/PACKAGE-UPDATES.en.md#scp)
+- [Choose a download](https://github.com/madworldpay/nfqws2-asus-community/blob/build130/DOWNLOADS.en.md)
 
 [Telegram community chat](https://t.me/nfqws2AsusCommunityChat)

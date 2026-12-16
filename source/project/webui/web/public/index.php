@@ -612,7 +612,7 @@ function main(): void
     exit();
   }
 
-  if (in_array($_POST['cmd'], ['sharestates','sharesavedrefresh','sharesavedread','sharesaveddelete','sharestrategydraft','shareinventory','sharednssources','shareresourceread','shareanalyze','shareprepare','sharesend','sharelocation','sharechannelconnect'], true)) {
+  if (in_array($_POST['cmd'], ['sharestates','sharesavedrefresh','sharesavedread','sharesaveddelete','strategyexport','sharestrategydraft','shareinventory','sharednssources','shareresourceread','shareanalyze','shareprepare','sharesend','sharelocation','sharechannelconnect'], true)) {
     require_once __DIR__.'/support-report.php';require_once __DIR__.'/share-api.php';
     header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
     try {
@@ -777,6 +777,13 @@ function main(): void
       $status = nfqwsServiceStatus();
       $response = array('status' => $status['status'], 'service' => $status['service'], 'ark_loaded' => nfqwsArkLoaded(), 'nfqws2' => NFQWS2, 'platform'=>NfqwsPlatform::current(), 'version' => nfqwsInstalledVersion(), 'anonym' => !$authEnabled, 'authenticated' => $authEnabled && $sessionValid, 'csrf_token' => $_SESSION['csrf_token'], 'username' => $sessionValid ? $_SESSION['auth_username'] : $auth['username']);
       $response['strategy_picker'] = nfqwsStrategyPickerAvailable();
+      if ($status['service'] && (!$authEnabled || $sessionValid)) {
+        try {
+          require_once __DIR__.'/import-transaction.php';
+          $currentTitle=(new AsusImportTransaction())->strategyTitle();
+          if ($currentTitle!==null) $response['strategy_title']=$currentTitle;
+        } catch (Throwable) { /* Keep basic service status available. */ }
+      }
       break;
 
     case 'filenames':

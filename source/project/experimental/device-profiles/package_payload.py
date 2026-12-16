@@ -49,7 +49,7 @@ def integrate(payload, platform, source_overlay=None):
     required_sources = ['device-profiles-' + name + '.php' for name in
                         ['lab', 'library', 'paths', 'plan', 'queues', 'runtime', 'transaction']]
     required_sources += [helper, 'device-profiles-lab.html', 'device-profiles-lab.css',
-                         'device-profiles-lab.js', 'dispatcher-hook.php.inc', 'native_overlay.py']
+                         'device-profiles-quick.js', 'device-profiles-lab.js', 'dispatcher-hook.php.inc', 'native_overlay.py']
     if platform == 'asus-entware':
         required_sources.append('entware_overlay.py')
     for name in required_sources:
@@ -76,6 +76,7 @@ def integrate(payload, platform, source_overlay=None):
                  for path in php_sources}
     for source, destination in [('device-profiles-lab.html', 'device-profiles-lab.html'),
                                 ('device-profiles-lab.css', 'device-profiles-lab.css'),
+                                ('device-profiles-quick.js', 'device-profiles-quick.js'),
                                 ('device-profiles-lab.js', 'device-profiles-lab.js')]:
         additions[web + '/device-profiles-lab/' + destination] = source_file(source).read_bytes(), 0o644
     additions[library + '/' + helper] = (HERE / helper).read_bytes(), 0o755

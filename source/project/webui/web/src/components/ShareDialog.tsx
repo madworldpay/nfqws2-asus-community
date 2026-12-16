@@ -211,7 +211,6 @@ export const ShareDialog = ({
     [dnsSources],
   );
   const dns = dnsChoice ?? (strategySelected ? strategyDns : []);
-  const [link, setLink] = useState(false);
   const [snapshot, setSnapshot] = useState<PreparedShare>();
   const [result, setResult] = useState<SupportMailResult>();
   const [busy, setBusy] = useState(false);
@@ -494,7 +493,6 @@ export const ShareDialog = ({
       const seq = ++revision.current.value;
       const selection: ShareSelection = {
         version: 4,
-        link_installation: link,
         ...(form.context.comment.trim() && {
           comment: form.context.comment.trim(),
         }),
@@ -767,20 +765,6 @@ export const ShareDialog = ({
             </>
           )}
           <Divider />
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={link}
-                disabled={disabled}
-                onChange={(_, checked) => {
-                  invalidate();
-                  setLink(checked);
-                }}
-              />
-            }
-            label={t('share.link_installation')}
-          />
-          <Typography variant="caption">{t('share.link_help')}</Typography>
           {error && (
             <Alert severity="error">{t(`share.errors.${error}`)}</Alert>
           )}

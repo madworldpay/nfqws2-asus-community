@@ -27,7 +27,7 @@ try {
   server = createServer((req, res) => { res.setHeader('Content-Type', req.url === '/fixture.js' ? 'text/javascript' : 'text/html'); res.end(req.url === '/fixture.js' ? script : '<!doctype html><html><body><div id="root"></div><script src="/fixture.js"></script></body></html>'); });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   browser = await chromium.launch({ headless: true, ...(process.env.NFQWS_CHROMIUM_EXECUTABLE ? { executablePath: process.env.NFQWS_CHROMIUM_EXECUTABLE } : {}) });
-  const addon = { id: 'riot-web', title: 'Riot web', description: 'Riot web domains use the selected base strategy. Game UDP bypass is not promised. <img src=x onerror=alert(1)>', attribution: 'Public fixture', updated_at: '2026-11-06T00:00:00Z', revision: 1, min_build: 92, size: 320, sha256: 'd'.repeat(64) };
+  const addon = { id: 'riot-web', title: 'Riot web', description: 'Riot web domains use the selected base strategy. Game UDP bypass is not promised. <img src=x onerror=alert(1)>', attribution: 'Public fixture <img src=x onerror=alert(1)>', updated_at: '2026-11-06T00:00:00Z', revision: 1, min_build: 92, size: 320, sha256: 'd'.repeat(64) };
   const doc = { values: { NFQWS_ARGS: '--filter-tcp=443 --lua-desync=multisplit:pos=1' }, ports: {}, resources: [], dns_sources: [], context: { purpose: 'Loaded base fixture' }, source: null, ignored: [], input_sha256: 'b'.repeat(64) };
   const profiles = ['provider', 'global'].map(category => ({ id: category, title: category === 'global' ? 'General fixture' : 'Provider fixture', category, provider: '', region: '', description: 'Base fixture', attribution: '', updated_at: '2026-11-05T00:00:00Z', revision: 1, min_build: 68, size: 2, sha256: 'a'.repeat(64) }));
   const catalog = (addons = [addon]) => ({ schema_version: 1, revision: 1, build: 92, addons });
@@ -73,7 +73,7 @@ try {
     await group.waitFor();
     const choice = group.getByRole('checkbox', { name: 'Riot web', exact: true });
     await choice.waitFor(); assert.equal(await choice.isChecked(), false, 'cloud add-ons start unselected');
-    await group.getByText(addon.description, { exact: true }).first().waitFor();
+    assert.equal(await group.getByText(addon.description, { exact: true }).count(), 0); await group.getByText(addon.attribution, { exact: false }).first().waitFor();
     assert.equal(await group.locator('img').count(), 0, 'catalog prose remains escaped text');
     assert.equal(await group.getByRole('checkbox', { name: 'Future module', exact: true }).isDisabled(), true, 'new kinds/builds need a package update');
     assert.equal(await page.getByRole('checkbox', { name: /torrent|торрент/i }).count(), 0, 'specialized torrent condition stays global-only');

@@ -1,32 +1,16 @@
 # How to contribute
 
-**Share working strategies and test results.** The same strategy
+**Share working strategies.** The same strategy
 may behave differently across ISPs and regions. A profile
 with a description of the conditions helps improve settings and expand the preset catalog.
 
 ## Share a strategy
 
-1. Open **“Export / share”** in the panel and select a strategy.
-2. Include the required lists, blobs, and DNS. You can submit just an individual block
-   or a single setting; the panel will show any missing dependencies.
-3. Specify the service and ISP. In the comment, describe the result: which services
-   work, how video playback and seeking behave, whether voice works, and whether a VPN is enabled.
-4. If you want to share your region, check the field and enable **“Include location”**.
-5. Click **“Preview”**, check the file copies, and select **“Send”**.
-   If the channel is not connected yet, use **“Connect sending”**.
+Select **Export to file** to save the strategy. On the other router select **Import strategies → From file**, open the JSON and click **Apply**. [How to include SmartDNS](IMPORT.en.md).
 
-**“Download JSON”** saves the profile for you — for example, to share with another
-user. **“Send”** sends the materials to the developer. These are separate actions.
-Exporting does not change the router's active settings.
+Before sharing a file, check the lists and DNS settings for private information. The file stays on your device. The panel does not submit it to the catalog.
 
-If the strategy depends on DNS or files, include them together. An unsuccessful
-result is also useful: describe exactly what did not work. You can include
-router diagnostics and a DPI Detector result: select them in **“Export / share”**.
-First collect diagnostics using the corresponding button; select the completed DPI report after **“Refresh results”**.
-
-Submission is voluntary. Profiles are not added to the cloud catalog automatically:
-their contents are reviewed before publication. Passwords and your exact address are not needed for the report;
-check free-text fields and files in the preview.
+To help with testing, include your provider and region, panel and firmware versions, and a description of how the service behaves. Keep your DPI Detector results private. [How to save a report](DPI-DETECTOR.en.md).
 
 ## Report a bug
 

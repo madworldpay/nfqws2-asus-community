@@ -16,7 +16,9 @@ class SmartDnsGuardTests(unittest.TestCase):
             php.write_text('#!/bin/sh\nprintf "%s\\n" "$$" > "'+str(root/'worker')+'"\nsleep 60 &\nprintf "%s\\n" "$!" > "'+str(root/'child')+'"\nkill -STOP "$$"\nwait\n')
             php.chmod(0o700)
             bb=os.environ.get('BUSYBOX_TEST_BINARY',str(ROOT/'.work/packaging-audit-20261012/aarch64-busybox-wrapper'))
-            code=(ROOT/'asus/smartdns/worker.sh').read_text().replace('/opt/libexec/nfqws2-asus/busybox',bb).replace('/opt/lib/nfqws2-asus/smartdns-engine',str(root)).replace('/opt/bin/php-cgi',str(php)).replace('+150','+2')
+            code=(ROOT/'asus/smartdns/worker.sh').read_text().replace('/opt/libexec/nfqws2-asus/busybox',bb).replace('/opt/lib/nfqws2-asus/smartdns-engine',str(root)).replace('/opt/bin/php-cgi',str(php))
+            self.assertEqual(code.count('install) budget=150;;'),1)
+            code=code.replace('install) budget=150;;','install) budget=2;;',1)
             script=root/'guard.sh';script.write_text(code)
             p=subprocess.Popen(['/bin/sh',str(script),job],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
             try:

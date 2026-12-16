@@ -124,10 +124,14 @@ export function PackageUpdateDialog({
   const failed =
     operation?.state === 'failed' || operation?.state === 'interrupted';
   const localError = sessionError ?? updates.error;
-  const errorCode =
-    localError ??
-    (check?.state === 'failed' ? check.code : failed ? operation?.code : null);
-  const previousFailure = failed && check?.state !== 'failed' && !localError;
+  // The installed version changed or the cache expired. Neither invalidates
+  // a completed operation. Real session, check and operation failures remain.
+  const checkError =
+    check?.state === 'failed' && check.code !== 'check_required'
+      ? check.code
+      : null;
+  const errorCode = localError ?? checkError ?? (failed ? operation?.code : null);
+  const previousFailure = failed && !checkError && !localError;
   const progress = packageUpdateProgress(operation);
   const stageLabel = t(`package_update.stage_${progress?.stage ?? 'unknown'}`);
   const needsSession =

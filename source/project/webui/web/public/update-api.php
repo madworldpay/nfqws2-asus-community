@@ -42,6 +42,25 @@ final class AsusUpdateApi
         if(is_array($value['candidate']['package']??null))$value['candidate']['package']=array_intersect_key($value['candidate']['package'],array_flip(['family','filename','size','sha256']));
         return $value;
     }
+    /** A pre-upgrade tab treats a cache miss as a failed operation. Only
+     * acknowledge the exact verified offer within the original check TTL.
+     * This is display-only, never an authorization to prepare another job. */
+    private static function installedOffer(array $check, array $op, array $cache, string $boot, float $now): array
+    {
+        $offer=$cache['result']['candidate']??null;
+        $version=$check['installed_version']??null;
+        $stamp=$cache['uptime']??null;
+        if (($check['state']??null)!=='failed' || ($check['code']??null)!=='check_required'
+            || ($op['state']??null)!=='succeeded' || ($op['phase']??null)!=='finished'
+            || ($op['settings_verified']??null)!==true || !is_string($version) || $version===''
+            || ($op['package_version']??null)!==$version || ($op['installed_version']??null)!==$version
+            || ($cache['boot_id']??null)!==$boot || (!is_int($stamp) && !is_float($stamp))
+            || $stamp>$now || $now-$stamp>=300 || ($cache['pending']??true)!==false
+            || ($cache['result']['state']??null)!=='available'
+            || !is_string($op['revision']??null) || ($offer['revision']??null)!==$op['revision']
+            || ($offer['package_version']??null)!==$version) return $check;
+        return ['state'=>'current','code'=>null,'candidate'=>null,'installed_version'=>$version];
+    }
     public static function dispatch(array $post): array
     {
         self::validate($post);
@@ -92,6 +111,18 @@ final class AsusUpdateApi
             if ($operation['state'] !== 'applying') {
                 try {
                     $check = (new AsusUpdateCheck($store))->status();
+                    if (($check['code']??null)==='check_required' && $operation['state']==='succeeded') {
+                        $cached=json_decode($store->readFile('check.json')??'null',true,32);
+                        if (is_array($cached)) {
+                            $display=self::installedOffer(
+                                $check,$operation,$cached,AsusUpdateStore::boot(),AsusUpdateStore::uptime()
+                            );
+                            if ($display['state']==='current') {
+                                $env=(new AsusUpdatePrepare($store))->environment();
+                                if (!$env['pending'] && $env['installed']===$display['installed_version']) $check=$display;
+                            }
+                        }
+                    }
                 } catch (RuntimeException $error) {
                     $check['state'] = 'failed';
                     $check['code'] = AsusUpdatePrepare::code($error);

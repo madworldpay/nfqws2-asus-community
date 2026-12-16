@@ -57,7 +57,7 @@ const server = createServer(async (request, response) => {
       throw new Error('Unexpected command: ' + cmd);
     }
     const file = request.url?.split('/').pop();
-    const types = { 'device-profiles-lab.html': 'text/html; charset=utf-8', 'device-profiles-lab.js': 'text/javascript; charset=utf-8', 'device-profiles-lab.css': 'text/css; charset=utf-8' };
+    const types = { 'device-profiles-quick.js':'text/javascript', 'device-profiles-lab.html': 'text/html; charset=utf-8', 'device-profiles-lab.js': 'text/javascript; charset=utf-8', 'device-profiles-lab.css': 'text/css; charset=utf-8' };
     if (!Object.hasOwn(types, file)) { response.statusCode = 404; response.end(); return; }
     response.setHeader('Content-Type', types[file]);
     response.end(await readFile(directory + file));
@@ -71,6 +71,7 @@ const url = `http://127.0.0.1:${server.address().port}/device-profiles-lab/devic
 let browser;
 const pageErrors = [];
 async function ready(page, text = 'Черновик сохранён') {
+  if (!await page.locator('#advanced').evaluate(el=>el.open)) await page.locator('#advanced > summary').click();
   await page.locator('#save-state').filter({ hasText: text }).waitFor();
   await page.waitForFunction(() => !document.querySelector('#editor').disabled);
 }

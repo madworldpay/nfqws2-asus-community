@@ -741,3 +741,55 @@ footer {
 .library-panel input[type=file]{max-width:100%;min-width:0}
 .library-panel select{width:100%;max-width:100%;min-width:0}
 @media(max-width:600px){.runtime-actions{align-items:stretch;flex-direction:column}.runtime-actions button{width:100%}.runtime-panel .section-heading{align-items:stretch;flex-wrap:wrap}.runtime-panel .section-heading button{max-width:100%}}
+
+/* The first screen needs only a device and a complete strategy. */
+.quick-tools,.quick-actions,.quick-foot{display:flex;align-items:center;gap:10px}
+.quick-tools{justify-content:space-between}
+.quick-tools input{flex:1;min-width:0}
+.quick-tools button{flex:none}
+.quick-actions{flex-wrap:wrap;justify-content:flex-end}
+.quick-foot{justify-content:space-between;flex-wrap:wrap;padding-top:16px;border-top:1px solid var(--border)}
+.quick-foot p{flex:1;min-width:min(100%,230px);margin:0}
+#quick-devices,#quick-options{padding:0;list-style:none;overflow-y:auto;overscroll-behavior:contain}
+#quick-devices{margin:14px 0;max-height:min(53svh,540px)}
+#quick-options{margin:0;min-height:110px}
+#quick-devices li+li,#quick-options li+li{border-top:1px solid var(--border)}
+.quick-row,.quick-option{display:grid;align-items:center;width:100%;text-align:left;border:0;background:transparent;color:inherit;gap:10px;padding:14px}
+.quick-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 12px}
+.quick-row strong,.quick-option strong{font-weight:550;display:block;font-size:15px}
+.quick-row span,.quick-option strong,.quick-option small{min-width:0;overflow-wrap:anywhere}
+.quick-row small,.quick-option small{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+.quick-strategy,.quick-arrow{color:var(--accent);text-align:right;font-size:14px}
+.quick-arrow{font-size:23px}
+.quick-option{grid-template-columns:minmax(0,1fr) minmax(85px,34%);font-size:14px}
+.quick-option small{text-align:right}
+.quick-row[data-pending=true],.quick-option[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 15%,transparent);box-shadow:inset 3px 0 var(--accent)}
+#quick-picker{width:min(650px,95vw);max-width:95vw;max-height:88svh;padding:18px;border:1px solid var(--border);border-radius:16px;box-shadow:0 12px 40px #0005;background:var(--panel);color:inherit;box-sizing:border-box}
+#quick-picker[open]{display:flex;flex-direction:column;gap:10px}
+#quick-picker::backdrop{background:#01071099}
+#quick-picker input,#quick-picker select{width:100%;min-width:0;flex:none}
+#quick-count{margin:0;font-size:13px}
+#quick-close{font-size:22px;line-height:1}
+#advanced[open]>summary{margin-bottom:20px}
+#advanced[inert]{opacity:.55}
+@media(max-width:650px){
+ .quick-panel,#quick-picker{padding:12px}
+ .quick-actions,.quick-foot p{width:100%}
+ .quick-actions button{flex:1 1 auto;padding:9px;font-size:14px}
+ .quick-row{gap:4px;padding:10px 6px}
+ .quick-row small,.quick-option small{font-size:12px}
+ .quick-option{grid-template-columns:minmax(0,1fr);gap:0;padding:10px}
+ .quick-option small{text-align:left}
+ .quick-tools{flex-wrap:wrap}
+ .quick-tools input{flex-basis:100%}
+ .quick-tools button#catalog-load{width:100%}
+ .quick-row span{font-size:13px}
+ #advanced{padding:12px}
+}
+:root[data-theme=light]{color-scheme:light;--panel:#e6e6e6;--border:#a6b8c9;--muted:#415771;--accent:#15558c;--danger:#a42734;color:#0f172a;background:#dcdee2}
+:root[data-theme=light] :is(button,input,select,.mode-option,.toolbar,.profile-card,.device-row,.fallback,.notice,.job-details){background-color:#dde0e5;color:#142f48;border-color:var(--border)}
+:root[data-theme=light] :is(.quick-option,.quick-row){background:transparent}
+:root[data-theme=light] button.primary{background:#245b89;color:#fff}
+:root[data-theme=light] :is(button,select,input):is(:hover,:focus-visible):not(:disabled){outline:2px solid #15558c;outline-offset:-2px;background:#c7daee;color:#113c60}
+:root[data-theme=light] :is(.back-link,.quick-arrow,.quick-strategy,summary){color:var(--accent)}
+:root[data-theme=light] :is(.quick-option[aria-pressed=true],.quick-row[data-pending=true]){background:#c7daee}

@@ -209,5 +209,36 @@
     "bytes": 66997,
     "tar_members": 81,
     "commit": "869f1927db2f9029437571e4b067934c2c07e046"
+  },
+  {
+    "file": "provider154-source.tar.gz",
+    "url": "https://codeload.github.com/nfqws/nfqws2-keenetic/tar.gz/c879bccdbed30c9f482dda4d625c63bd8018961c",
+    "sha256": "e59e511a0cce68b01288d64faceb84e8bee25a02a9198767dfd8885ee30ce323",
+    "bytes": 67502,
+    "tar_members": 81,
+    "commit": "c879bccdbed30c9f482dda4d625c63bd8018961c"
+  },
+  {
+    "file": "web314-source.tar.gz",
+    "url": "https://codeload.github.com/nfqws/nfqws-keenetic-web/tar.gz/037802ca0964f3a922fb343394f4ab5ed24733fc",
+    "sha256": "5d335df376b06cc2627a58a3223db5d0a0a29cb681b21e280e069fabdf3b148d",
+    "bytes": 1475316,
+    "tar_members": 141,
+    "commit": "037802ca0964f3a922fb343394f4ab5ed24733fc"
+  },
+  {
+    "file": "zapret2-7ed89108.tar.gz",
+    "url": "https://codeload.github.com/bol-van/zapret2/tar.gz/7ed891086e276c9b749825d4d4b4d4e23180a593",
+    "sha256": "23b0670ef9227b990df8136c36bf6bf2530a668f0629830d2ff72eb28e4aef62",
+    "bytes": 675776,
+    "tar_members": 305,
+    "commit": "7ed891086e276c9b749825d4d4b4d4e23180a593"
+  },
+  {
+    "file": "zapret2-v1.0.9.tar.gz",
+    "url": "https://github.com/bol-van/zapret2/releases/download/v1.0.9/zapret2-v1.0.9.tar.gz",
+    "sha256": "00144e38f19ad1a82e5671310fcf854f0a27a7af3a17e2038b027336eb8caac6",
+    "bytes": 9554240,
+    "tar_members": 372
   }
 ]

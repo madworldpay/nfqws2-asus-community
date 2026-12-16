@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
-import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import {
   Alert,
   AlertTitle,
@@ -10,13 +9,11 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  IconButton,
   Stack,
   Table,
   TableBody,
   TableCell,
   TableRow,
-  Tooltip,
   Typography,
 } from '@mui/material';
 
@@ -74,6 +71,7 @@ export const ArkReadinessSummary = ({
           : t(`ark.readiness.${readiness.result}`, {
               disabled: readiness.disabled,
               enabled: readiness.enabled,
+              total: readiness.flags.filter((flag) => flag.state !== 'absent').length,
               runtime: t(`ark.${readiness.runtime}`),
             })}
       {!checking && unloadedWithMissingFlags && (
@@ -154,66 +152,35 @@ export const ArkDiagnosticsTable = ({
 
 export const ArkFlagsTable = ({ flags }: { flags: ArkReadiness['flags'] }) => {
   const { t } = useTranslation();
-  const [showInternalHelp, setShowInternalHelp] = useState(false);
   return (
-    <>
-      <Table size="small" aria-label={t('ark.flags')}>
-        <TableBody>
-          {flags.map((flag) => (
-            <TableRow key={flag.key}>
-              <TableCell>{t(`ark.functions.${flag.key}`)}</TableCell>
-              <TableCell align="right">
-                <Stack
-                  direction="row"
-                  spacing={0.75}
-                  alignItems="center"
-                  justifyContent="flex-end"
-                >
-                  <span>
-                    {t(
-                      flag.state === 'absent'
-                        ? 'ark.flag_absent'
-                        : `ark.${flag.state}`,
-                    )}
-                  </span>
-                  {flag.key === 'ark_ids_enable' &&
-                    flag.state === 'unknown' && (
-                      <Tooltip title={t('ark.internal_flag_help_title')}>
-                        <IconButton
-                          size="small"
-                          aria-label={t('ark.internal_flag_help_title')}
-                          onClick={() => setShowInternalHelp(true)}
-                        >
-                          <HelpOutlineIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                    )}
-                  {flag.state === 'disabled' && (
-                    <CheckCircleOutlineIcon color="success" fontSize="small" />
+    <Table size="small" aria-label={t('ark.flags')}>
+      <TableBody>
+        {flags.map((flag) => (
+          <TableRow key={flag.key}>
+            <TableCell>{t(`ark.functions.${flag.key}`)}</TableCell>
+            <TableCell align="right">
+              <Stack
+                direction="row"
+                spacing={0.75}
+                alignItems="center"
+                justifyContent="flex-end"
+              >
+                <span>
+                  {t(
+                    flag.state === 'absent'
+                      ? 'ark.flag_absent'
+                      : `ark.${flag.state}`,
                   )}
-                </Stack>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-      <Dialog
-        open={showInternalHelp}
-        onClose={() => setShowInternalHelp(false)}
-        maxWidth="sm"
-        fullWidth
-      >
-        <DialogTitle>{t('ark.internal_flag_help_title')}</DialogTitle>
-        <DialogContent>
-          <Typography>{t('ark.internal_flag_help')}</Typography>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setShowInternalHelp(false)}>
-            {t('common.close')}
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </>
+                </span>
+                {flag.state === 'disabled' && (
+                  <CheckCircleOutlineIcon color="success" fontSize="small" />
+                )}
+              </Stack>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 };
 

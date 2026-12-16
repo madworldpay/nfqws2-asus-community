@@ -18,4 +18,28 @@ $apkRelease=str_replace('24.10.8','25.12.6',$release);ok(plan(null,$apkRelease)[
 $apkOwn=['name'=>'nfqws2-native','version'=>'1.3.2-r72','arch'=>'arm_cortex-a9','format'=>'apk','state'=>'broken','build'=>72];ok(plan($apkOwn,$apkRelease)['action']==='repair_required','broken same-version APK cannot claim current');
 refused(fn()=>NfqwsOpenWrtInstallPlan::select($raw.' ',$signature,$public,$release,null),'invalid_signature');
 refused(fn()=>plan(null,str_replace('arm_cortex-a9','mips_24kc',$release)),'unsupported_package');
+// A release covering only one APK must not strand older IPK users or cross formats.
+function channel($number, $idx) {
+    global $m,$key;
+    $p=$m['packages'][$idx];
+    foreach (['version','filename'] as $field) $p[$field]=str_replace('72',(string)$number,$p[$field]);
+    $json=json_encode(array_replace($m,['build'=>$number,'packages'=>[$p]]));
+    openssl_sign($json,$signature,$key,OPENSSL_ALGO_SHA256);
+    return ['json'=>$json,'signature'=>base64_encode($signature)];
+}
+$latest=channel(129,1);
+$previous=channel(128,0);
+$fetches=0;
+$load=function()use(&$fetches,$previous){$fetches++;return $previous;};
+$p=NfqwsOpenWrtInstallPlan::resolve($latest,$public,$apkRelease,null,null,$load);
+ok($p['candidate']['build']===129 && $fetches===0,'current target must not use a previous channel');
+refused(fn()=>NfqwsOpenWrtInstallPlan::resolve(array_replace($latest,['json'=>$latest['json'].' ']),$public,$release,$own,null,$load),'invalid_signature');
+ok($fetches===0,'never fall back after invalid signature');
+$p=NfqwsOpenWrtInstallPlan::resolve($latest,$public,$release,$own,null,$load);
+ok($p['candidate']['build']===128 && $p['action']==='upgrade' && $fetches===1,'last supported IPK');
+ok($p['manifest']===$previous['json'] && $p['signature']===$previous['signature'],'bind plan to the selected signature');
+refused(fn()=>NfqwsOpenWrtInstallPlan::resolve($latest,$public,$release,$own,null,null),'unsupported_package');
+refused(fn()=>NfqwsOpenWrtInstallPlan::resolve($latest,$public,$release,$own,null,fn()=>channel(127,0)),'invalid_manifest');
+refused(fn()=>NfqwsOpenWrtInstallPlan::resolve($latest,$public,$release,$own,null,fn()=>array_replace($previous,['signature'=>$latest['signature']])),'invalid_signature');
+refused(fn()=>NfqwsOpenWrtInstallPlan::resolve($latest,$public,$release,array_replace($own,['version'=>'1.3.2-130','build'=>130]),null,$load),'unsupported_version');
 echo "PASS: signed native bootstrap target, current/upgrades and explicit unfinished-package actions\n";

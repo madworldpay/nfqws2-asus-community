@@ -154,18 +154,15 @@ final class AsusZapret2Pack
             $ctx = [
                 'purpose' => $title[0], 'operator' => 'Unknown',
                 'comment' => ($row['attribution'] ?? $catalog['attribution'])."\n"
-                    .'Zapret2 Magisk v'.$catalog['version'].".\n"
-                    .'DPI Detector: 0 runs. Date, provider, region, mode, TCP, HTTP, TLS 1.2, TLS 1.3, QUIC: unknown.'
+                    .'Zapret2 Magisk v'.$catalog['version'].'.'
                     .(empty($row['adapted']) ? '' : ' ASUS: '.implode(', ', $row['adapted']).' → multisplit (1,midsld).'),
             ];
             if (($row['collection'] ?? null) === 'zemidala') {
-                $ctx['comment'] = "Zemidala / nfqws2-strategies\n"
-                    .'DPI Detector: 0 runs. Date, provider, region, mode, TCP, HTTP, TLS 1.2, TLS 1.3, QUIC: unknown.';
+                $ctx['comment'] = 'Zemidala / nfqws2-strategies';
             } elseif (isset($row['collection'])) {
                 $collection = self::data('collections')['collections'][$row['collection']];
                 $ctx['comment'] = $row['attribution']."\n".$collection['title']
-                    .' source SHA256 '.$row['sha256'].'.'."\n"
-                    .'DPI Detector: 0 runs. Date, provider, region, mode, TCP, HTTP, TLS 1.2, TLS 1.3, QUIC: unknown.'
+                    .' source SHA256 '.$row['sha256'].'.'
                     .(empty($row['adapted']) ? '' : "\n".'Adaptation: '.implode(' ', $row['adapted']));
             }
             $pool = self::resourcePool();

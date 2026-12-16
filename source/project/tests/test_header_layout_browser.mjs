@@ -122,6 +122,104 @@ try {
     await page.close();
     console.log(damaged ? 'PASS refused a damaged measurement document' : 'PASS explicit Import preview for a sealed earlier measurement');
   }
+  if (process.env.NFQWS_HEADER_EXPORT === '1') {
+    const file = (type, data) => {
+      const buf = Buffer.from(JSON.stringify({ type: 'nfqws2_' + type, schema_version: 2, ...data }));
+      return {
+        type, filename: 'NFQWS2_' + type.toUpperCase() + '_2026-01-01_00-00-00Z.json',
+        byte_length: buf.length, sha256: createHash('sha256').update(buf).digest('hex'),
+        data_base64: buf.toString('base64'),
+      };
+    };
+    const exportData = process.env.NFQWS_HEADER_EXPORT_FILE
+      ? JSON.parse(await readFile(process.env.NFQWS_HEADER_EXPORT_FILE, 'utf8'))
+      : { version: 4, submission_id: 'abcef012-0000-4000-8000-0123456789ab', files: [
+        file('strategy', { mode: 'config' }),
+        file('resources', { files: [], package_files: [], audit: { complete: true } }),
+      ] };
+    const digest = s => createHash('sha256').update(s).digest('hex');
+    const expected = digest(JSON.stringify(exportData) + '\n');
+    for (const [platform, mode, phone] of [
+      ['asus-entware', 'download', false], ['keenetic-entware', 'download', true],
+      ['openwrt', 'save', false], ['asus-entware', 'cancel', false],
+      ['keenetic-entware', 'damaged', false], ['asus-entware', 'write-error', false],
+    ]) {
+      const page = await browser.newPage({ viewport: phone ? {width:390,height:844} : {width:1306,height:900},
+        acceptDownloads: true, extraHTTPHeaders: { 'x-platform': platform } });
+      page.setDefaultTimeout(7500);
+      const errors = [], requests = [], downloads = [];
+      page.on('pageerror', e => errors.push(e.message));
+      page.on('download', d => downloads.push(d));
+      await page.addInitScript(mode => {
+        localStorage.setItem('lang', JSON.stringify('ru'));
+        window.events = [];
+        if (mode === 'download') return;
+        window.showSaveFilePicker = async options => {
+          window.events.push('picker');
+          if (!options.suggestedName.endsWith('.json')) throw Error('name');
+          if (mode === 'cancel') throw new DOMException('cancelled','AbortError');
+          return { createWritable: async () => {
+            window.events.push('create');
+            return {
+              write: async blob => {
+                window.events.push('write');
+                if (mode === 'write-error') throw Error('disk');
+                window.saved = await blob.text();
+              },
+              close: async () => window.events.push('close'),
+              abort: async () => window.events.push('abort'),
+            };
+          } };
+        };
+      }, mode);
+      const local = 'http://127.0.0.1:' + server.address().port;
+      await page.route('**/*', async route => {
+        const req = route.request(), url = new URL(req.url());
+        if (url.hostname !== 'panel.test' && url.origin !== local) return route.abort();
+        const cmd = new URLSearchParams(req.postData() || '');
+        if (cmd.get('cmd') === 'strategyexport') {
+          requests.push(Object.fromEntries(cmd));
+          const reply = structuredClone(exportData);
+          if (mode === 'damaged') reply.files.at(-1).sha256 = 'f'.repeat(64);
+          return route.fulfill({ json: reply });
+        }
+        if (/^(share|dpi|support)/.test(cmd.get('cmd') || '')) requests.push({cmd:cmd.get('cmd')});
+        if (url.hostname === 'panel.test')
+          return route.fulfill({response: await route.fetch({url:local + url.pathname + url.search})});
+        return route.continue();
+      });
+      await page.goto(mode === 'download' ? 'http://panel.test/' : local + '/');
+      assert.equal(await page.evaluate(() => window.isSecureContext), mode !== 'download');
+      const button = name => page.getByRole('button', {name, exact:true});
+      if (phone) await button('Развернуть меню').click();
+      const action = button('Экспорт в файл');
+      await action.waitFor();
+      const waitFile = mode === 'download' ? page.waitForEvent('download') : null;
+      await action.evaluate(el => { el.click(); el.click(); });
+      if (waitFile) {
+        const dl = await waitFile;
+        assert.match(dl.suggestedFilename(), /^NFQWS2_.+\.json$/);
+        assert.equal(digest(await readFile(await dl.path())), expected);
+      } else {
+        await page.waitForFunction(() => window.events.includes('picker'));
+        await action.and(page.locator(':enabled')).waitFor();
+        const sequence = await page.evaluate(() => window.events);
+        if (mode === 'save') {
+          assert.deepEqual(sequence, ['picker','create','write','close']);
+          assert.equal(digest(await page.evaluate(() => window.saved)), expected);
+        } else if (mode === 'write-error') assert.deepEqual(sequence, ['picker','create','write','abort']);
+        else assert.deepEqual(sequence, ['picker']);
+      }
+      if (['damaged','write-error'].includes(mode)) await page.getByRole('alert').waitFor();
+      else assert.equal(await page.getByRole('alert').count(),0);
+      assert.equal(await page.getByRole('dialog').count(),0);
+      assert.equal(downloads.length, mode === 'download' ? 1 : 0);
+      assert.deepEqual(requests, mode === 'cancel' ? [] : [{cmd:'strategyexport',csrf_token:'fixture'}]);
+      assert.deepEqual(errors,[]);
+      console.log('PASS one-click',platform,mode,phone ? 'mobile':'desktop');
+      await page.close();
+    }
+  }
   const platforms = process.env.NFQWS_HEADER_PLATFORM ? [process.env.NFQWS_HEADER_PLATFORM] : ['asus-entware', 'openwrt', 'keenetic-entware'];
   assert.ok(platforms.every(value => ['asus-entware', 'openwrt', 'keenetic-entware'].includes(value)));
   const viewports = [
@@ -131,7 +229,7 @@ try {
     { width: 390, height: 844, phone: true },
     { width: 844, height: 390, phone: true },
   ];
-  for (const platform of measuredOnly ? [] : platforms) for (const language of ['ru', 'en']) for (const theme of ['dark', 'light']) {
+  for (const platform of measuredOnly || process.env.NFQWS_HEADER_EXPORT === '1' ? [] : platforms) for (const language of ['ru', 'en']) for (const theme of ['dark', 'light']) {
     const ru = language === 'ru';
     const labels = {
       navigation: ru ? 'Разделы панели' : 'Panel sections',
@@ -144,7 +242,7 @@ try {
       help: ru ? 'С чего начать' : 'Getting started',
       ark: ru ? 'Проверка ARK' : 'ARK check',
       import: ru ? 'Импорт стратегий' : 'Import strategies',
-      export: ru ? 'Экспорт / поделиться' : 'Export / share',
+      export: ru ? 'Экспорт в файл' : 'Export to file',
       support: ru ? 'Поддержать проект' : 'Support the project',
       proxy: ru ? 'Прокси для Telegram' : 'Telegram proxy',
     };
@@ -172,6 +270,36 @@ try {
       const headerBadge = header.locator('.MuiChip-root');
       const sidebarBadge = navigation.locator('.MuiChip-root');
       const tabRow = navigation.getByRole('tablist');
+      if (sidebarLayout && theme === 'light' && viewport.width === 1306) {
+        const lists = tab(navigation, labels.lists);
+        await lists.waitFor();
+        const box = await lists.boundingBox();
+        const checkRing = async el => {
+          const style = await el.evaluate(el => {
+            const css = getComputedStyle(el);
+            return [css.outlineWidth, css.outlineStyle, css.outlineColor, css.outlineOffset];
+          });
+          assert.deepEqual(style.slice(0,3),['2px','solid','rgb(21, 85, 140)']);
+          assert.ok(parseInt(style[3],10)<=-2);
+        };
+        await lists.waitFor();
+        await lists.hover();
+        await checkRing(lists);
+        assert.deepEqual(await lists.boundingBox(),box);
+        if(ru && process.env.NFQWS_HEADER_SCREENSHOT_DIR){
+          const dir=process.env.NFQWS_HEADER_SCREENSHOT_DIR;
+          await mkdir(dir,{recursive:true});
+          await page.screenshot({path:dir+'/left-hover.png',animations:'disabled'});
+        }
+        await button(navigation, labels.close).hover();
+        await checkRing(button(navigation,labels.close));
+        await button(navigation,labels.help).hover();
+        await checkRing(button(navigation,labels.help));
+        await page.mouse.move(825,500);
+        await page.keyboard.press('Tab');
+        await button(navigation, labels.close).focus();
+        await checkRing(button(navigation,labels.close));
+      }
       const rabbit = navigation.locator('.rabbit-build-stage');
       const compactMenu = button(header, labels.open);
       const assertTopControls = async () => {
@@ -253,7 +381,12 @@ try {
       } else {
         await header.locator('button img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
         const result = await header.evaluate(node => ({
-          controls: [...node.querySelectorAll('button,.MuiChip-root')].map(control => {
+          split: [...node.querySelectorAll('[data-export-actions] button')].map(button => {
+            const { x, width, right } = button.getBoundingClientRect();
+            const parent = button.closest('[data-export-actions]').getBoundingClientRect();
+            return { x, width, right, parentX: parent.x, parentRight: parent.right, overflow: button.scrollWidth - button.clientWidth };
+          }),
+          controls: [...node.querySelectorAll('button,.MuiChip-root,[data-export-actions]')].filter(el => !el.parentElement.closest('[data-export-actions]')).map(control => {
             const { x, y, width, height } = control.getBoundingClientRect();
             return { x, y, width, height, text: control.getAttribute('aria-label') || control.textContent };
           }),
@@ -266,6 +399,10 @@ try {
           const image = result.transfers.find(value => value.src.endsWith(name));
           assert.ok(image?.loaded && image.width >= (sidebarLayout ? 19 : 28), `${label}: visible loaded rabbit for ${name}`);
         }
+        assert.equal(result.split.length,2);
+        const [saveFile, options] = result.split;
+        assert.ok(saveFile.width >= 28 && options.width >= 24 && saveFile.right <= options.x + 1 &&
+          options.right <= options.parentRight + 1 && saveFile.overflow <= 1, label + ': ' + JSON.stringify(result.split));
         for (const control of result.controls) {
           assert.ok(Math.abs(control.height - 36) <= 1, `${label}: ${control.text} height ${control.height}`);
           assert.ok(control.x >= -1 && control.x + control.width <= result.width + 1, `${label}: ${control.text} fits the viewport`);

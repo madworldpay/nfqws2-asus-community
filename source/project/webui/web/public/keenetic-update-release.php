@@ -101,6 +101,7 @@ final class NfqwsKeeneticUpdateRelease
         }
         $release = self::signedModernPairs($pairs, $signature, $publicKey);
         $target = $release['panel_order'];
+        if ($arch === 'mips-3.4' && $target[0] > 128) return null;
         $versions = $release['versions'];
         if ($target < $previous['panel_order'] || $release['core_order'] < $previous['core_order']
             || version_compare($release['stock'], $previous['stock'], '<')) throw new RuntimeException('invalid_manifest');

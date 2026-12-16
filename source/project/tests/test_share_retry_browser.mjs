@@ -278,7 +278,7 @@ try {
   assert.deepEqual(errors, []);
   const artifactPage=await browser.newPage();
   await artifactPage.goto('http://127.0.0.1:'+server.address().port+'/?ru&artifact');
-  const note=artifactPage.getByRole('textbox',{name:'Комментарий для Фрэнка (необязательно)'});
+  const note=artifactPage.getByRole('textbox',{name:'Комментарий для Фрэнка (опционально)'});
   const before=sends.length;await note.fill('Проверка с телефона.');assert.equal(sends.length,before);
   await artifactPage.getByRole('button',{name:'Поделиться с Фрэнком',exact:true}).click();
   await artifactPage.waitForFunction(()=>document.querySelector('[role="alert"]')!==null);

@@ -11,7 +11,16 @@ final class AsusShareDependencies
         'zapret-lib.lua'=>'6bf528fef1f0fc3c65e189216fc8a06bb873f6e25d1c29d2bfa4695a09b73440',
         'zapret-antidpi.lua'=>'6d1fa9168e5de1682fef91fd174f68b58c50f6739ef00f42ca7db2b940b6246d',
     ];
+    // Match whole reviewed pairs in the static dependency audit. Synthesis
+    // eligibility is separate and still uses its original pinned resources.
+    private const CLONE_LUA_109=[
+        'zapret-lib.lua'=>'e5a0e83ca363f8df8ff8e7460fa1dc5e3b4a930932be1048593a9465fffbd944',
+        'zapret-antidpi.lua'=>'89f7185d50f9313fd0678ee71edfee96b1d5a88925226067824ee0396f2d9bee',
+    ];
     private const NON_OVERRIDING_LUA=[
+        'a098ed59ca27285f2e2676d78af8b9348e61a118e4629978f006d0cd1aff9e61', // zapret-auto.lua 1.0.9
+        'aeceea3b375b93a2744fa93e746a45c7637e4dd9596f50cb12e56fb3c534c19a', // zapret-obfs.lua 1.0.9
+
         '23a9b99a776d868d92f4cc0ee5110f5c1f12fe746620d9c0337022dbc2f52df0', // zapret-auto
         '75d91452eae06c672aecebe87d753fa968f939d95452a6103292aed658c533f3', // zapret-obfs
         '6866c37c92fbc62075accf94228da48af618c7f416edc682eba99b2196e05f45', // zapret-pcap
@@ -60,10 +69,17 @@ final class AsusShareDependencies
             $file=($relative['kind']??null)==='lua'?($files['lua/'.$relative['name']]??null):null;
             $hash=$file['sha256']??null;$stock=$file['bundled_name']??$file['name']??null;
             if(($file['state']??null)==='available'&&($file['bundled_lua']??false)===true&&
-                isset(self::CLONE_LUA[$stock])&&self::CLONE_LUA[$stock]===$hash)$loaded[$stock]=true;
+                isset(self::CLONE_LUA[$stock])&&is_string($hash)){
+                if(isset($loaded[$stock])&&$loaded[$stock]!==$hash)$safe=false;
+                $loaded[$stock]=$hash;
+            }
             elseif(($file['state']??null)!=='available'||!in_array($hash,self::NON_OVERRIDING_LUA,true))$safe=false;
         }
-        $supported=$safe&&count($loaded)===count(self::CLONE_LUA);$uses=[];
+        $supported=false;$uses=[];
+        if($safe)foreach([self::CLONE_LUA,self::CLONE_LUA_109] as $pair){
+            if(($loaded['zapret-lib.lua']??null)===$pair['zapret-lib.lua']&&
+               ($loaded['zapret-antidpi.lua']??null)===$pair['zapret-antidpi.lua'])$supported=true;
+        }
         foreach($sources as $source=>$tokens){
             $profile=0;$udpProfiles=[];
             foreach($tokens as $token){
@@ -109,6 +125,26 @@ final class AsusShareDependencies
                 ($resources[$canonical]??null)!==$expected[$i])return false;
         }
         return true;
+    }
+
+    /** Do not read learned domains, including a non-default list or an alias. */
+    public static function learningTargets(string $config):array
+    {
+        $targets=['lists/auto.list'=>true];$errors=[];
+        $inputs=AsusShareStrategy::referenceInputs(['mode'=>'config','config'=>$config],$config);
+        foreach($inputs as $source=>$text){
+            $tokens=self::tokens($text,$errors,$source);
+            foreach($tokens as $i=>$arg){
+                if($arg==='--hostlist-auto')$path=$tokens[$i+1]??'';
+                elseif(str_starts_with($arg,'--hostlist-auto='))$path=substr($arg,strlen('--hostlist-auto='));
+                else continue;
+                $canonical=NfqwsResourcePaths::canonical(str_starts_with($path,'@')?substr($path,1):$path);
+                if(!$canonical||!str_starts_with($canonical,'/opt/etc/nfqws2/lists/'))throw new RuntimeException('strategy_scope_incomplete');
+                $targets[substr($canonical,strlen('/opt/etc/nfqws2/'))]=true;
+            }
+        }
+        if($errors)throw new RuntimeException('strategy_scope_incomplete');
+        return $targets;
     }
 
     public static function analyze(array $selection,string $workingConfig,array $inventory,array $selected=[]): array

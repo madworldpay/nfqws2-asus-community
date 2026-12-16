@@ -61,10 +61,6 @@ Not added:
   the existing synthesis semantics. The source supplies no such target scope;
   no arbitrary targets, global phase-zero rule or inert success claim is added.
 
-Local DPI Detector measurements: **0 runs**. Date, confirmed provider, region,
-mode and separate TCP/HTTP/TLS 1.2/TLS 1.3/QUIC success ratios are unknown. Parsing
-and dependency checks are not connectivity tests. No strategy or device was run.
-
 ## Zemidala
 
 The package uses [zemidala/nfqws2-strategies](https://github.com/zemidala/nfqws2-strategies/tree/8f96c2a5b94bed236c33b1bf79fc2514820825c1),
@@ -83,9 +79,7 @@ Rules use the existing `user.list`. Thirteen rules reference `tls_clienthello`
 and use the verified stock file under a separate resource name. Four additional
 chains require original blob files that lack verified bytes.
 
-DPI Detector runs: 0. Provider labels come from submissions. Test date,
-confirmed provider, region, mode, and TCP, HTTP, TLS 1.2, TLS 1.3 and QUIC
-success ratios are unknown.
+Provider labels come from submissions.
 
 ## Flowseal
 
@@ -110,7 +104,3 @@ two WS Lua helpers and `quic-upgrade.lua` where used. The existing pinned NFQWS2
 1.0.8 libraries supply the core Lua API. The adaptation omits the Windows
 launcher, Windows user list files and the default-disabled game profiles.
 The Linux router service supplies the packet capture ports from the source.
-
-Local DPI Detector runs: **0**. Test date, provider, region, mode, and separate
-TCP, HTTP, TLS 1.2, TLS 1.3 and QUIC ratios are unknown. Offline import and
-configuration validation do not measure service access.

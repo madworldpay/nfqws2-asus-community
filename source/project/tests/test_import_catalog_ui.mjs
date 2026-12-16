@@ -132,7 +132,7 @@ try {
       assert.equal(calls.includes('importapply'),false,'diagnostics never apply a profile');
     }
   }
-  offline=false;await page.goto(base+'/?lang=en');await action(page,'Strategies').click();await page.getByText('Global strategies',{exact:true}).waitFor();await page.getByText('From computer (JSON)',{exact:true}).waitFor();
+  offline=false;await page.goto(base+'/?lang=en');await action(page,'Strategies').click();await page.getByText('Global strategies',{exact:true}).waitFor();await page.getByText('From file',{exact:true}).waitFor();
   console.log('PASS unified strategy import: package requests, source failure isolation, escaped names, complete author selection, no automatic apply and rapid-click guard');
   }
   if (process.env.NFQWS_TEST_SCOPE === 'continue-search') {
@@ -149,11 +149,11 @@ try {
     for (const [width, section, label, query] of [
       [1160, 'complete', 'Ready', 'Ready continuation'],
       [390, 'providers', 'Provider', 'Provider continuation'],
-      [390, 'rules', 'Rule', 'Rule continuation'],
+      [390, 'complete', 'Ready', 'Ready continuation'],
     ]) {
       const locale = JSON.parse(await readFile(join(web, 'src/translations/ru.json'), 'utf8'));
       await page.setViewportSize({ width, height: 820 });
-      const stopped = section === 'rules';
+      const stopped = section === 'complete' && width === 390;
       await page.goto(base + (stopped ? '?service=stopped' : ''));
       await action(page, locale.import.strategies.choose).click();
       const selector = page.getByRole('combobox');
@@ -253,6 +253,7 @@ try {
     localResponse = {
       ...localPack,
       entries: [
+        { id: '4'.repeat(24), title: 'Ready fixture', group: 'presets' },
         { id: '1'.repeat(24), title: 'Available rule fixture', group: 'tcp' },
         { id: '2'.repeat(24), title: 'Unavailable rule fixture', group: 'tcp', unavailable: ['unsupported-method'] },
       ],
@@ -278,26 +279,17 @@ try {
       assert.equal(await hint(copy.unavailable).count(), 0);
       await selector.click();
       assert.deepEqual(await page.getByRole('option').allTextContents(), [
-        locale.import.strategies.complete, locale.import.strategies.providers, locale.import.strategies.rules,
+        locale.import.strategies.complete, locale.import.strategies.providers,
       ], 'catalog selector contains only strategy sections');
-      await page.getByRole('option', { name: locale.import.strategies.rules, exact: true }).click();
-      const ruleHint = page.getByText(copy.rules, { exact: false });
-      await ruleHint.waitFor();
-      const [selectorBox, hintBox] = await Promise.all([selector.boundingBox(), ruleHint.boundingBox()]);
-      assert.ok(hintBox.y >= selectorBox.y + selectorBox.height, 'the explanation is below the section selector');
-      const unavailable = page.getByRole('button', { name: /Unavailable rule fixture/ });
-      assert.equal(await unavailable.isDisabled(), true);
-      await unavailable.getByText(/unsupported-method/).waitFor();
-      await page.getByText(copy.unavailable, { exact: false }).waitFor();
+      await page.getByRole('option', { name: locale.import.strategies.complete, exact: true }).click();
       const search = page.getByRole('searchbox');
-      await search.fill('Available rule fixture');
-      assert.equal(await page.getByText(copy.rules, { exact: false }).count(), 0);
-      await search.fill('Bundled file fixture');
-      await page.getByText(locale.import.notes.no_matches, { exact: true }).waitFor();
-      assert.equal(await page.getByRole('button', { name: /Bundled file fixture/ }).count(), 0);
-      assert.equal(await page.getByText(copy.unavailable, { exact: false }).count(), 0);
+      for (const hidden of ['rule fixture', 'Bundled file fixture']) {
+        await search.fill(hidden);
+        await page.getByText(locale.import.notes.no_matches, { exact: true }).waitFor();
+        assert.equal(await page.getByRole('button', { name: /rule fixture|Bundled file fixture/i }).count(), 0);
+      }
       await search.clear();
-      await page.getByRole('button', { name: /Available rule fixture/ }).click();
+      await page.getByRole('button', { name: /Ready fixture/ }).click();
       await action(page, locale.import.preset.apply).and(page.locator(':enabled')).waitFor();
       assert.deepEqual(selections.at(-1).files, [{ id: document.resources[0].id }], 'selected strategies keep their packaged resources');
       assert.ok(!calls.includes('importapply'));
@@ -312,11 +304,15 @@ try {
     await original.waitFor();
     assert.doesNotMatch(await original.innerText(),/адаптаци|зависит от провайдера/i);
     assert.match(await original.innerText(),/Example author/);
-    assert.equal(await original.locator('time').innerText(),'Обновлено: 23.10.2026');
+    assert.equal(await original.locator('time').count(),0);
     assert.equal(await original.locator('.MuiListItemText-secondary > .MuiTypography-body2').count(),0,'An empty description must not leave a row');
     await page.getByRole('searchbox').fill('Проверено 8/10');
     const provider=page.getByRole('button',{name:/Provider preset/});
-    assert.equal(await provider.locator('.MuiListItemText-secondary > .MuiTypography-body2').innerText(),'Проверено TCP 8/10.');
+    await provider.waitFor();
+    assert.doesNotMatch(await provider.innerText(),/Проверено|8\/10|Example region|Example ISP|Обновлено/);
+    assert.match(await provider.innerText(),/Example author/);
+    await page.getByRole('searchbox').fill('Example region');
+    await provider.waitFor();
   }
   if(process.env.NFQWS_TEST_SCOPE==='source-marks'){
     await page.setViewportSize({width:1160,height:920});
@@ -328,7 +324,7 @@ try {
     const magisk=rail.getByRole('button',{name:/zapretdiscordyoutube\/magisk-zapret2/});
     const avatar=rail.getByRole('button',{name:/avatarDD\/zapret-gui/});
     await avatar.waitFor();
-    assert.equal(await rail.getByRole('button').count(),3);
+    assert.equal(await rail.getByRole('button').count(),new Set(localPack.entries.map(entry=>entry.collection??'magisk')).size);
     await avatar.click();
     const title=localPack.entries.find(entry=>entry.collection==='avatar').title;
     const row=await list.getByRole('button').filter({hasText:title}).first().boundingBox();
@@ -374,7 +370,7 @@ try {
       await page.getByRole('dialog').screenshot({path:process.env.NFQWS_ZEMIDALA_SCREENSHOT,animations:'disabled'});
     }
     await page.getByRole('searchbox').fill('Zemidala');
-    assert.equal(await list.getByRole('button').count(),67);
+    assert.equal(await list.getByRole('button').count(),zemidala.length);
     const choice=list.getByRole('button').first();
     await choice.click();
     await action(page,'Применить').and(page.locator(':enabled')).waitFor();
@@ -383,7 +379,7 @@ try {
     await action(page,'Перезапустить NFQWS2').and(page.locator(':enabled')).waitFor();
     assert.equal(calls.filter(x=>x==='importapply').length,1);
     assert.ok(!calls.includes('restart'));
-    console.log('PASS Zemidala: 67 searchable provider cards, source marker and ordinary Apply');
+    console.log(`PASS Zemidala: ${zemidala.length} searchable provider cards, source marker and ordinary Apply`);
   }
   if(process.env.NFQWS_TEST_SCOPE==='notes'){
     const open=async(p,lang='ru')=>{
@@ -516,7 +512,7 @@ try {
   await chosen.waitFor();
   assert.equal(await local.getByRole('link').count(),0);
   assert.match(await chosen.innerText(),/zapretdiscordyoutube\/magisk-zapret2/);
-  assert.equal(await chosen.locator('time').innerText(),'Дата сборника: 01.11.2026');
+  assert.equal(await chosen.locator('time').count(),0);
   assert.doesNotMatch(await chosen.innerText(),/https?:\/\/|#L\d|адаптация (?:для|под)|зависит от провайдера/i);
   const before=calls.length;
   await chosen.click();

@@ -281,6 +281,7 @@ export interface components {
       platform?: 'asus-entware' | 'keenetic-entware' | 'openwrt';
       /** @description The installed package allows local strategy picker testing */
       strategy_picker?: boolean;
+      strategy_title?: string;
       /** @enum {integer} */
       status: 0;
       /** @description Service status (running or not) */

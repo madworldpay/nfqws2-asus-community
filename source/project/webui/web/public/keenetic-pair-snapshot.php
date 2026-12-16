@@ -87,7 +87,7 @@ final class NfqwsKeeneticPairSnapshot
     }
 
     /** Preserve signed old defaults that opkg replaced, including pre-existing -opkg sidecars. */
-    public static function preserveFactoryLists(AsusUpdateStore $store, string $id, array $reference, array $oldFiles, array $newFiles): void
+    public static function preserveFactoryLists(AsusUpdateStore $store, string $id, array $reference, array $oldFiles, array $newFiles, bool $sidecarsOnly = false): void
     {
         $saved = self::load($store, $reference);$preserved = [];
         $targets = [];
@@ -98,6 +98,7 @@ final class NfqwsKeeneticPairSnapshot
         $targets['nfqws2.conf'] = 'nfqws2.conf';
         $targets['nfqws2.conf-opkg'] = 'nfqws2.conf';
         foreach ($targets as $relative => $factory) {
+            if ($sidecarsOnly && !str_ends_with($relative, '-opkg')) continue;
             $name = 'etc/nfqws2/'.$relative;$signed = 'etc/nfqws2/'.$factory;
             $old = $oldFiles[$signed] ?? null;$new = $newFiles[$signed] ?? null;$baseline = $saved['entries'][$relative] ?? null;
             if ($old === null || $new === null || ($baseline['type'] ?? null) !== 'file') continue;

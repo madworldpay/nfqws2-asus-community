@@ -56,7 +56,11 @@ final class AsusShareResources
     private static function name(string $name): bool
     {return $name!==''&&$name!=='.'&&$name!=='..'&&strlen($name)<=128&&preg_match('//u',$name)===1&&!preg_match('~[/\\\\\x00-\x1f\x7f]~',$name);}
     private function stat(string $path): ?array { return $this->reader->stat($path); }
-    private function bytes(string $path): string { return $this->reader->bytes($path,self::FILE_LIMIT); }
+    private function bytes(string $path): string
+    {
+        if(isset($this->learningPaths[$path]))return '';
+        return $this->reader->bytes($path,self::FILE_LIMIT);
+    }
     /** Only an explicit import may create an active copy of a factory list. */
     public function factoryList(array $file): ?string
     {
@@ -77,15 +81,59 @@ final class AsusShareResources
     {
         return ['id'=>substr(hash('sha256',$kind."\0".$name),0,32),'kind'=>$kind,'name'=>$name,'byte_length'=>$size,'path'=>$path];
     }
+    private ?array $strategyPaths=null;
+    private array $learningPaths=[];
+    /** Local export has a closed set of inputs. Unrelated files must not crowd
+     * those inputs out of the directory scan or consume its byte budget. */
+    public function forStrategy(string $config):self
+    {
+        $copy=clone $this;
+        // A provider can ship an extra blob, or ship identical bytes under
+        // another name. A local file must survive re-export on that provider.
+        // Leave only the common, pinned Lua and content-addressed list sets
+        // eligible for package references. Never change the live inventory.
+        $copy->bundledLua=array_filter($this->bundledLua,
+            static fn($key)=>str_starts_with($key,'lua/')||str_starts_with($key,'lists/'),ARRAY_FILTER_USE_KEY);
+        $copy->strategyPaths=[];
+        foreach(AsusShareDependencies::learningTargets($config) as $relative=>$_)
+            $copy->learningPaths[$this->root.'/'.$relative]=true;
+        foreach(NfqwsResourcePaths::references($config)['valid'] as $ref){
+            $copy->strategyPaths[$ref['kind'].'/'.$ref['name']]=$ref;
+            if(count($copy->strategyPaths)>self::COUNT_LIMIT)throw new RuntimeException('output_limit');
+        }
+        return $copy;
+    }
+    private function strategyEntries():array
+    {
+        $files=[];
+        foreach($this->strategyPaths as $relative=>$ref){
+            $path=$this->root.'/'.$relative;
+            // Bind each learning target on the receiver, without ever
+            // reading or fingerprinting the sender's browsing history.
+            if(isset($this->learningPaths[$path])){
+                $files[]=$this->entry('lists',$ref['name'],$path,0);
+                continue;
+            }
+            if(!$this->directory(dirname($path)))continue;
+            $s=$this->stat($path);
+            if($s)$files[]=$this->entry($ref['kind'],$ref['name'],$path,$s['size']);
+        }
+        return ['files'=>$files,'skipped'=>0,'scan_truncated'=>false];
+    }
     private function entries(array $preferred=[]): array
     {
+        if($this->strategyPaths!==null)return $this->strategyEntries();
         if(!$this->directory($this->root))throw new RuntimeException('resource_unavailable');
         $priority=[];$files=[];$skipped=0;$truncated=false;
         $requested=array_unique($preferred);
         if(count($requested)>$this->scanCount)$truncated=true;
         foreach(array_slice($requested,0,$this->scanCount) as $relative) {
             $ref=NfqwsResourcePaths::relative($relative);
-            if($ref===null||!str_starts_with($ref['name'],'imported/'))continue;
+            if($ref===null)continue;
+            // Flat names may only come from the receiver's package inventory.
+            // Priority affects scanning order, never the byte or owner checks.
+            $stockLua=$ref['kind']==='lua' && isset($this->bundledLua[$relative]);
+            if(!$stockLua&&!str_starts_with($ref['name'],'imported/'))continue;
             $path=$this->root.'/'.$relative;
             if(!$this->directory(dirname($path)))continue;
             $s=$this->stat($path);
@@ -152,7 +200,8 @@ final class AsusShareResources
     {
         if(!preg_match('/^[a-f0-9]{32}$/D',$id)||!preg_match('/^[a-f0-9]{64}$/D',$sourceSha))throw new RuntimeException('invalid_request');
         foreach($this->entries()['files'] as $row)if($row['id']===$id) {
-            if(!$this->directory(dirname($row['path'])))throw new RuntimeException('source_changed');
+            $emptyLearned=isset($this->learningPaths[$row['path']]);
+            if(!$emptyLearned&&!$this->directory(dirname($row['path'])))throw new RuntimeException('source_changed');
             $raw=$this->bytes($row['path']);$hash=hash('sha256',$raw);
             if(!hash_equals($sourceSha,$hash))throw new RuntimeException('source_changed');
             unset($row['path']);$utf8=$row['kind']!=='blobs'&&preg_match('//u',$raw)===1&&!str_contains($raw,"\0");

@@ -48,7 +48,7 @@ const snapshot = (changes = {}) => ({
 
 const ready = classifyArkReadiness(snapshot());
 assert.equal(ready.result, "ready");
-assert.equal(ready.disabled, 9);
+assert.equal(ready.disabled, 8);
 assert.equal(ready.enabled, 0);
 assert.equal(ready.unknown, 0);
 assert.equal(ready.runtime, "unloaded");
@@ -78,7 +78,7 @@ active.flags[0] = { ...active.flags[0], value: "1", enabled: true };
 const activeResult = classifyArkReadiness(active);
 assert.equal(activeResult.result, "flags_enabled");
 assert.equal(activeResult.enabled, 1);
-assert.equal(activeResult.disabled, 8);
+assert.equal(activeResult.disabled, 7);
 
 const negative = snapshot();
 negative.flags[0] = { ...negative.flags[0], value: "-1", enabled: true };
@@ -93,7 +93,7 @@ const main = snapshot();
 main.flags[8] = { key: keys[8], present: false, value: "", enabled: false };
 const mainReady = classifyArkReadiness(main);
 assert.equal(mainReady.result, "ready", "MAIN is ready with its unsupported IDS flag absent");
-assert.equal(mainReady.flags[8].state, "absent");
+assert.equal(mainReady.flags.length, 8);
 assert.equal(mainReady.disabled, 8);
 assert.equal(mainReady.unknown, 0);
 
@@ -127,7 +127,7 @@ for (const flag of [
   data.flags[0] = { key: keys[0], ...flag };
   const result = classifyArkReadiness(data);
   assert.equal(result.result, "flags_unknown");
-  assert.equal(result.disabled, 8);
+  assert.equal(result.disabled, 7);
   assert.equal(result.unknown, 1);
   assert.equal(result.flags[0].state, "unknown");
 }
@@ -319,7 +319,7 @@ try {
   assert.match(readyMarkup, /MuiAlert-standardSuccess/);
   assert.match(
     visible(readyMarkup),
-    /Модуль ARK не загружен\. Все доступные функции выключены \(9 из 9\)/,
+    /Модуль ARK не загружен - отлично\. Все доступные функции выключены \(8 из 8\)/,
   );
   assert.match(
     visible(readyMarkup),
@@ -333,13 +333,13 @@ try {
   assert.match(visible(rebootMarkup), /Перезагрузите роутер через панель ASUS/);
   assert.match(visible(rebootMarkup), /ARK ещё загружен/);
   assert.match(visible(rebootMarkup), /Проверить ARK/);
-  assert.match(visible(renderReadiness(main, "ru")), /Все доступные функции выключены \(8 из 9\)/);
+  assert.match(visible(renderReadiness(main, "ru")), /Все доступные функции выключены/);
   assert.match(visible(renderReadiness(mainBeforeReboot, "ru")), /Перезагрузите роутер через панель ASUS/);
-  assert.match(visible(renderReadiness(mainUnknownRuntime, "ru")), /8 из 9/);
-  assert.match(visible(renderReadiness(mainUnknownRuntime, "en")), /8 of 9/);
+  assert.match(visible(renderReadiness(mainUnknownRuntime, "ru")), /Состояние модуля неизвестно/);
+  assert.match(visible(renderReadiness(mainUnknownRuntime, "en")), /module state is unknown/);
   assert.match(
     visible(renderReadiness(missing, "ru")),
-    /Подтверждено выключение 8 из 9/,
+    /Выключено функций — 8/,
   );
   // Missing NVRAM keys do not make a confirmed unloaded runtime alarming.
   for (const language of ["ru", "en"]) {
@@ -375,7 +375,7 @@ try {
   );
   assert.match(
     visible(renderReadiness(active, "ru")),
-    /Включено 1 из 9 функций ARK/,
+    /Активных функций ARK — 1/,
   );
   assert.match(
     visible(
@@ -395,7 +395,7 @@ try {
   );
   assert.match(
     visible(renderReadiness(negative, "ru")),
-    /Включено 1 из 9 функций ARK/,
+    /Активных функций ARK — 1/,
   );
   const malformedDiagnostics = {
     ark: { present: { toString: null }, loaded: { toString: null } },
@@ -450,14 +450,16 @@ try {
     table
       .match(/<tr\b[^>]*>[\s\S]*?<\/tr>/g)
       .find((row) => visible(row).includes(name));
-  assert.match(
-    visible(rowNamed(renderFlags(main, "ru"), "IDS (внутренний флаг)")),
-    /Параметр отсутствует/,
-  );
-  assert.match(
-    visible(rowNamed(renderFlags(main, "en"), "IDS (internal flag)")),
-    /Setting absent/,
-  );
+  for (const lang of ['ru','en']) {
+    for (const flags of [main, missing, snapshot()]) {
+      assert.doesNotMatch(visible(renderFlags(flags,lang)), /IDS|внутренний флаг|internal flag|Обнаружение вторжений|Intrusion detection|__MISSING__/);
+      assert.doesNotMatch(visible(renderReadiness(flags,lang)), /из 9|of 9/);
+    }
+  }
+  const protectedAsus=snapshot();
+  protectedAsus.flags[8]={...protectedAsus.flags[8],enabled:true,value:'1'};
+  assert.equal(classifyArkReadiness(protectedAsus).result,'flags_enabled');
+  assert.match(visible(renderFlags(protectedAsus,'ru')),/Обнаружение вторжений/);
   const activeQueue = {
     ...snapshot().diagnostics,
     nfqueue: { queue_number: 300, state: "bound", sequence: 7 },
@@ -489,7 +491,7 @@ try {
         /data-testid="CheckCircleOutlineIcon"/g,
       ) ?? []
     ).length,
-    9,
+    8,
   );
   assert.equal(
     (

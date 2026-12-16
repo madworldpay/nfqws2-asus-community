@@ -41,7 +41,7 @@ _public_spec = importlib.util.spec_from_file_location('nfqws_openwrt_public_payl
 public_payload = importlib.util.module_from_spec(_public_spec)
 _public_spec.loader.exec_module(public_payload)
 PACKAGE_LICENSE='Multiple (MIT, GPL-2.0, GPL-3.0, LGPL-2.1, BSD-3-Clause and others); see THIRD-PARTY-NOTICES.txt'
-DEPENDENCIES=['libc','firewall4','kmod-nft-queue','kmod-nfnetlink-queue','php8-cgi',
+DEPENDENCIES=['libc','uci','ubus','jsonfilter','firewall4','kmod-nft-queue','kmod-nfnetlink-queue','php8-cgi',
               'php8-mod-session','php8-mod-openssl','php8-mod-curl','ca-bundle','flock','uhttpd','libopenssl3','libgcc']
 
 

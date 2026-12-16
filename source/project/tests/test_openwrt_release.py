@@ -3,6 +3,17 @@ import importlib.util,json,os,subprocess,tempfile,unittest
 from pathlib import Path
 from test_openwrt_update_package import ROOT,builder,CACHE,APK_TOOL
 class NativeRelease(unittest.TestCase):
+ def test_explicit_matrix_keeps_format_distinct_and_fails_on_typos(self):
+  m=self.module()
+  self.assertEqual(m.selection(None),m.targets())
+  with tempfile.TemporaryDirectory() as tmp:
+   path=Path(tmp)/'targets.json'
+   target=['25.12','aarch64_cortex-a53']
+   path.write_text(json.dumps([target]))
+   self.assertEqual(m.selection(path),{tuple(target)})
+   for invalid in [[],[target,target],['25.12'],[['99','arch']],{},[target+['extra']],[['24.10',None]]]:
+    path.write_text(json.dumps(invalid))
+    with self.assertRaises(ValueError): m.selection(path)
  def module(self):
   p=ROOT/'openwrt/release.py';self.assertTrue(p.is_file(),'Native releases need a reproducible independent signed manifest pipeline')
   spec=importlib.util.spec_from_file_location('native_release',p);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m

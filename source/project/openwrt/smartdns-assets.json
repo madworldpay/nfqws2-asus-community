@@ -175,12 +175,12 @@
         "version_output": "smartdns 48.5"
       },
       "aarch64_cortex-a53": {
-        "name": "smartdns-25.12-aarch64_cortex-a53-9ba5d13e75886c19.apk",
+        "name": "smartdns-25.12-aarch64_cortex-a53-e7b95bd4fb7f6b80.apk",
         "url": "https://downloads.openwrt.org/releases/25.12.6/packages/aarch64_cortex-a53/packages/smartdns-48.5-r1.apk",
-        "size": 260286,
-        "sha256": "9ba5d13e75886c19d66a5c0a6c6ae6cec8a22f77b2ad43bb7ab072e940d35cee",
+        "size": 260293,
+        "sha256": "e7b95bd4fb7f6b80badcc7d88c5b110e0f05746d773878dd283b57ef2d54e959",
         "binary_size": 534660,
-        "binary_sha256": "9316f5615f1744010683eb730976e80cbdda5206afaae3492af9c37ac0fcd3e7",
+        "binary_sha256": "0352916c8611f254882c6af517640f5477fd63365e7820cf4facda38a3b74045",
         "elf_class": 2,
         "elf_data": 1,
         "elf_machine": 183,

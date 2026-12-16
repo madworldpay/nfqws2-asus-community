@@ -138,6 +138,18 @@ try {
                                      f'nfqws2-keenetic-community_{old_panel}_{arch}.ipk')
                     self.assertEqual(rollback['rollback_revision'], hashlib.sha256(old.encode()).hexdigest())
 
+    def test_reduced_release_keeps_legacy_manifest_shape_and_declines_retired_target(self):
+        raw = self.manifest().replace(CORE,'1.5.4+community129-1').replace(FINAL,'1.5.4+b129-5')
+        installed = dict(installed='1.5.3+b128-5', core='1.5.3+community128-1')
+        for arch in ['aarch64-3.10', 'mipsel-3.4']:
+            candidate = self.candidate(raw, arch=arch, **installed)['value']
+            self.assertEqual(candidate['build'],129)
+            self.assertEqual(candidate['package']['family'],arch)
+        self.assertIsNone(self.candidate(raw, arch='mips-3.4', **installed)['value'])
+        partial = ''.join(row for row in raw.splitlines(True) if not row.startswith('mips-3.4'))
+        self.assertEqual(self.candidate(partial, **installed)['error'],'invalid_manifest')
+        self.assertEqual(self.candidate(raw, arch='mips-3.4', signed=self.sign(partial), **installed)['error'],'invalid_signature')
+
     def test_signed_malformed_or_mixed_pairs_are_rejected(self):
         raw = self.manifest()
         malformed = [raw.replace('\t', ' ', 1), raw.rstrip('\n'), raw + '\n',

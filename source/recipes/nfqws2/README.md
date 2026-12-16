@@ -1,6 +1,6 @@
-# Current Build 111 engine: zapret2 1.0.8
+# Build 130 engine
 
-The active manifest is `project/core/engine-release.json`: commit `93fbe9af8110107f44b70dba1ee956a0902f65b6`, with both patches in `project/core/patches/`. The exact verified engine/Lua archive is `sources/zapret2-1.0.8-verified-build110.tar.gz`; Build 111 retains its bytes. Upstream source is `sources/zapret2-v1.0.8.tar.gz`. The section below is retained historical provenance for provider 1.3.3, not the current engine recipe. Do not mix the historical 1.0.7 patches/binaries with the current 1.0.8 manifest.
+The release manifest in [engine-release.json](../../project/core/engine-release.json) fixes zapret2 1.0.9 to commit 7ed891086e276c9b749825d4d4b4d4e23180a593. The sole provider patch is [001-tls-reasm-fastpath.patch](../../project/core/patches/001-tls-reasm-fastpath.patch). The verified engine archive, provider source, upstream commit archive and upstream binaries are in [sources](../../sources/). The provider workflow is in the provider154 source archive. See [the input inventory](../../metadata/source-inputs.json) and [engine hashes](../../metadata/engine-provenance.json).
 
 # Historical provider NFQWS2 1.0.7 recipe
 

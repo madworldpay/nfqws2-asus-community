@@ -9,6 +9,20 @@ from pathlib import Path,PurePosixPath
 HERE=Path(__file__).resolve().parent
 CORE='1.3.2'
 
+def selection(path):
+    if path is None:
+        return targets()
+    rows = json.loads(regular(path, 8192).read_bytes())
+    if not isinstance(rows, list) or not rows or any(
+        not isinstance(row, list) or len(row) != 2 or not all(isinstance(s, str) for s in row)
+        for row in rows
+    ):
+        raise ValueError('invalid_target_selection')
+    requested = set(map(tuple, rows))
+    if len(requested) != len(rows) or not requested.issubset(targets()):
+        raise ValueError('invalid_target_selection')
+    return requested
+
 def targets():
     value=json.loads((HERE/'release-targets.json').read_text())
     return {(series,arch)for series in value['series']for arch in value['architectures']}
@@ -97,10 +111,11 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__);sub=parser.add_subparsers(dest='mode',required=True)
     make=sub.add_parser('manifest');make.add_argument('--directory',required=True,type=Path);make.add_argument('--build',required=True,type=int);make.add_argument('--web-version',required=True);make.add_argument('--notes',required=True,type=Path);make.add_argument('--apk-tool',required=True,type=Path);make.add_argument('--public-key',required=True,type=Path)
     seal=sub.add_parser('seal');seal.add_argument('--manifest',required=True,type=Path);seal.add_argument('--signature',required=True,type=Path);seal.add_argument('--public-key',required=True,type=Path);seal.add_argument('--output',required=True,type=Path)
+    make.add_argument('--target-file',type=Path,help='Exact JSON list of [series, architecture] pairs for this release')
     args=parser.parse_args()
     if args.mode=='manifest':
         paths=list(args.directory.glob('*.ipk'))+list(args.directory.glob('*.apk'));v=manifest(paths,args.build,args.web_version,args.notes.read_text().strip(),args.apk_tool,args.public_key)
-        if {(p['series'],p['arch'])for p in v['packages']}!=targets():parser.error('The complete native release matrix is required')
+        if {(p['series'],p['arch'])for p in v['packages']}!=selection(args.target_file):parser.error('The full selected native release matrix is required')
         (args.directory/'openwrt-release.json').write_text(json.dumps(v,ensure_ascii=False,separators=(',',':'))+'\n')
     else:
         raw=regular(args.manifest,32768).read_bytes();signature=regular(args.signature,384).read_bytes();v=envelope(raw,signature,args.public_key);args.output.mkdir(parents=True,exist_ok=True)

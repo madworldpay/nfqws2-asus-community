@@ -29,6 +29,23 @@ class NativeRuntime(unittest.TestCase):
         for update in [{'consent':'yes'},{'start_after':'true'},{'extra':'x'},{'revision':'x'},{'request_id':[]},{'cmd':'deviceprofilesdeleteall'}]:
             with self.subTest(update=update):self.assertEqual(self.call('validate',valid|update),{'error':'invalid_request'})
 
+    def test_check_only_is_optional_and_accepts_only_the_string_one_for_presets(self):
+        for preset in ('pack:'+'a'*24, 'provider:example-b:'+'c'*64):
+            request={'cmd':'deviceprofilespreset','csrf_token':'test','preset':preset}
+            with self.subTest(preset=preset):
+                self.assertEqual(self.call('validate',request),{'valid':True})
+                self.assertEqual(self.call('validate',request|{'check_only':'1'}),{'valid':True})
+            for value in (1,True,'0',None,['1'],'true','1 ','',{},'01'):
+                with self.subTest(preset=preset,value=value):
+                    self.assertEqual(self.call('validate',request|{'check_only':value}),{'error':'invalid_request'})
+        for request in (
+            {'cmd':'deviceprofilesruntime','csrf_token':'test','check_only':'1'},
+            {'cmd':'deviceprofilespreset','csrf_token':'test','check_only':'1'},
+            {'cmd':'deviceprofilespreset','csrf_token':'test','check_only':'1','preset':'pack:bad'},
+        ):
+            with self.subTest(request=request):
+                self.assertEqual(self.call('validate',request),{'error':'invalid_request'})
+
     def test_queue_ownership_requires_procd_actual_argv_and_kernel_port_to_agree(self):
         command=['/usr/bin/nfqws2','--user=nobody','--qnum=41000','--filter-tcp=443']
         value={'queue':41000,'instance':{'running':True,'pid':1234,'command':command},'argv':command,'bindings':{'41000':1234}}

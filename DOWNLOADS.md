@@ -1,52 +1,19 @@
-# Загрузки
+# Загрузки · Build 130
 
-См. [инструкцию установки](INSTALL.md) и [описание Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
+Для Build 130 доступны пять вариантов. Выберите один файл под свою прошивку и архитектуру. Для других архитектур OpenWrt и Keenetic с MIPS big-endian доступна [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
 
-**[Последний выпуск](https://github.com/madworldpay/nfqws2-asus-community/releases/latest)**
-
-[Установить одной командой](QUICKSTART.md#install-command). Для ручного выбора файла используйте таблицу ниже.
-
-| Где устанавливаете | Какой пакет выбрать |
-| --- | --- |
-| ASUSWRT / Merlin с готовой Entware | `nfqws2-asus_…_armv7.ipk` или `nfqws2-asus_…_aarch64-3.10.ipk` по архитектуре Entware |
-| Keenetic или Netcraze с Entware | [Выбрать один архив](#keenetic) по архитектуре Entware |
-| OpenWrt 24.10 | `nfqws2-native_ВЕРСИЯ_АРХИТЕКТУРА.ipk` по точному `DISTRIB_ARCH` |
-| OpenWrt 25.12 | `nfqws2-native_ВЕРСИЯ_АРХИТЕКТУРА.apk` по точному `DISTRIB_ARCH`; подпись проверяется нативным установщиком OpenWrt |
-
-Расширение нативного файла определяет серию OpenWrt, имя содержит архитектуру;
-сверяйте их с `cat /etc/openwrt_release`. Модель ASUS сама по себе не определяет пакет:
-на одной модели могут использоваться разные прошивки.
+[Установка и обновление одной командой](README.md#install-command) · [Ручная установка](PACKAGE-UPDATES.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.md#scp)
 
 <a id="keenetic"></a>
 
-## Keenetic и Netcraze
-
-Для установки и обновления через интернет запустите [универсальный установщик](README.md#install-command) по SSH в Entware. Он сам выберет файлы для роутера.
-
-Для обновления с Build 114 до Build 128 без интернета скачайте один архив под свою архитектуру Entware. На роутере должна стоять опубликованная пара Build 114 с её штатным движком и работающими зависимостями Entware. Узнать её можно командой `opkg print-architecture`. Если есть строка с суффиксом `_kn`, используйте основную архитектуру.
-
-| Архитектура Entware | Архив Build 128 |
+| Платформа и архитектура | Скачать один файл |
 | --- | --- |
-| `aarch64-3.10` | [Скачать архив](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build128/nfqws2-keenetic-netcraze-build128-offline_aarch64-3.10.tar.gz) |
-| `mips-3.4` | [Скачать архив](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build128/nfqws2-keenetic-netcraze-build128-offline_mips-3.4.tar.gz) |
-| `mipsel-3.4` | [Скачать архив](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build128/nfqws2-keenetic-netcraze-build128-offline_mipsel-3.4.tar.gz) |
+| ASUS · AArch64 · Entware `aarch64-3.10` | [nfqws2-asus_1.3.2-asus6+b130_aarch64-3.10.ipk](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build130/nfqws2-asus_1.3.2-asus6%2Bb130_aarch64-3.10.ipk) |
+| ASUS · ARMv7 · Entware `armv7-2.6` / `armv7-3.2` | [nfqws2-asus_1.3.2-asus6+b130_armv7.ipk](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build130/nfqws2-asus_1.3.2-asus6%2Bb130_armv7.ipk) |
+| OpenWrt 25.12 · `aarch64_cortex-a53` | [nfqws2-native_1.3.2-r130_aarch64_cortex-a53.apk](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build130/nfqws2-native_1.3.2-r130_aarch64_cortex-a53.apk) |
+| Keenetic / Netcraze · `aarch64-3.10` | [nfqws2-keenetic-netcraze-build130-offline_aarch64-3.10.tar.gz](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build130/nfqws2-keenetic-netcraze-build130-offline_aarch64-3.10.tar.gz) |
+| Keenetic / Netcraze · `mipsel-3.4` | [nfqws2-keenetic-netcraze-build130-offline_mipsel-3.4.tar.gz](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build130/nfqws2-keenetic-netcraze-build130-offline_mipsel-3.4.tar.gz) |
 
-Для Keenetic Extra KN-1711 подходит MIPSEL. Перенесите архив на роутер и выполните [шаги ручного обновления](PACKAGE-UPDATES.md#manual-install). Панель после установки доступна по адресу `http://<адрес-роутера>:90/nfqws-community/`.
+В Entware проверьте `/opt/bin/opkg print-architecture`. В OpenWrt сверьте выпуск и `DISTRIB_ARCH` в `/etc/openwrt_release`. На OpenWrt 24.10 нужен IPK совместимой версии. Перед ручной установкой сверьте SHA-256 по файлу `SHA256SUMS` того же выпуска.
 
-## ASUS и OpenWrt
-
-Для **ASUS/Entware** выберите IPK по архитектуре Entware:
-
-| Архитектура Entware | Окончание имени файла |
-|---|---|
-| `armv7-2.6` / `armv7-3.2` | `_armv7.ipk` |
-| `aarch64-3.10` | `_aarch64-3.10.ipk` |
-
-Пакеты содержат NFQWS2 и панель на русском и английском языках. На ASUS SmartDNS устанавливается отдельно из панели. В пакетах OpenWrt SmartDNS уже есть, его можно включить в панели.
-
-Сверяйте контрольные суммы с файлом `SHA256SUMS` из того же выпуска, что и пакет. [Файлы выпуска](https://github.com/madworldpay/nfqws2-asus-community/releases/latest#assets).
-Архив исходников с окончанием `_source.tar.gz` находится рядом с IPK в каждом
-выпуске. Для установленной версии выбирайте исходники из того же выпуска.
-[Исходники в репозитории](source/README.md).
-
-[Документация проекта](README.md#project-guides).
+Для Keenetic Extra KN-1711 подходит `mipsel-3.4`. Каждый архив рассчитан на переход с опубликованной Build 128 по SSH в Entware и включает файлы возврата. Используйте тот же внешний USB-накопитель с ext4. Собирать пару вручную не требуется. Для первой установки используйте общую команду.

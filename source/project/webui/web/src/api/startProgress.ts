@@ -22,10 +22,12 @@ export function startProgress(input: {
   const loaded = facts('ark')?.loaded;
   const running = facts('process')?.running;
   const bound = facts('nfqueue')?.bound;
-  const draft = input.dns?.draft;
-  const hasDns = Boolean(
-    draft && (draft.upstreams.length || draft.records.length),
-  );
+  const dns = input.dns?.status;
+  // A bundled or saved draft does not mean the user chose to switch DNS.
+  const optionalDns =
+    dns &&
+    !dns.active_profile_hash &&
+    ['idle', 'rolled_back', 'preview_ready'].includes(dns.state);
   return [
     {
       id: 'install',
@@ -58,9 +60,9 @@ export function startProgress(input: {
             input.dns.status.active_profile_hash &&
             facts('dns_runtime')?.managed_runtime === true
           ? 'done'
-          : hasDns || input.dns.status.state !== 'idle'
-            ? 'partial'
-            : 'optional',
+          : optionalDns
+            ? 'optional'
+            : 'partial',
     },
     {
       id: 'start',
@@ -74,6 +76,6 @@ export function startProgress(input: {
               : 'unknown',
     },
     // Neither a running process nor DNS answers verify a service on a client.
-    { id: 'verify', state: 'todo' },
+    { id: 'verify', state: 'optional' },
   ];
 }

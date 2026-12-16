@@ -557,6 +557,7 @@ class PackageUpdatePrepareTests(unittest.TestCase):
     def test_existing_edit_matching_next_factory_is_still_verified_as_saved_settings(self):
         opt,config,web=self.fixture();(config/'lua').mkdir()
         (config/'lua/stock.lua').write_text('already updated by owner')
+        (config/'lua/stock.lua').chmod(0o644)  # Ensure the later chmod changes the mode even under umask 077.
         self.stock_baseline(opt,{'lua/stock.lua':'old stock'})
         self.assertIn('value',self.call('snapshot'))
         self.stock_baseline(opt,{'lua/stock.lua':'already updated by owner'})

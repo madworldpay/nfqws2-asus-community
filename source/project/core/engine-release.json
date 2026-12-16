@@ -1,27 +1,27 @@
 {
-  "asset": "zapret2-1.0.8-verified-build110.tar.gz",
-  "sha256": "8289190ab0cfd12a44eb02b1419dde06abd81adf94eb4916887ae9ed82e3a625",
-  "version": "1.0.8",
-  "commit": "93fbe9af8110107f44b70dba1ee956a0902f65b6",
-  "provider": "zapret2+fastpath",
+  "asset": "zapret2-1.0.9-verified-build129.tar.gz",
+  "sha256": "4933eee88b56357e8f20af18ac2cf4290f76441864c58a8534e586c67799e423",
+  "version": "1.0.9",
+  "commit": "7ed891086e276c9b749825d4d4b4d4e23180a593",
+  "provider": "nfqws2-keenetic 1.5.4 (zapret2+fastpath)",
   "default_resources_provider": "nfqws2-keenetic",
   "patches": {
-    "001-tls-reasm-fastpath.patch": "35ae3f6fcf52def6478b85933302a71a6b75d39c0613a49d14e285b5b4fd4633",
-    "002-zapret-1.0.8-fastpath-host-state.patch": "cec8f2570c2b3278da12b6abb91bc68c9b5f68d7c9e0a49d6bca93c9812b0579"
+    "001-tls-reasm-fastpath.patch": "30068d09a7a73b91288c56b54f9c6338db6a6fd42ab5b1225d4c58bbb76a0925"
   },
   "members": {
-    "engine/arm": "0ac72fc3753e31c719040ffd0ee32621092785b5b9f8e32302bc210c81717d8e",
-    "engine/arm64": "906ace94c4b04838ab01ccd8bb6b4c40f1ee9be8092d4cebe637f974a9acd05f",
-    "engine/mips": "6409c42263c40c66b90acc4a1ccc886a591aa28ce355a70446d5bb56d483f445",
-    "engine/mipsel": "8a64f1b2497c1d5dc8b9e11f2a8a5ba74be1ff158affc87cad16eed4403f7ff3",
-    "engine/mips64": "3e57aade6401f7e57845fb7740927154579febb2bc6ed5c5487d3dfbc2e6ae06",
-    "engine/x86": "a49d22845ae303ccdf8f685b9253a83f32a8844021c84119059147dda35d6fd9",
-    "engine/x86_64": "aa871dd732bcf3565b70df3f9fb59da1a398f90af34c2f68e266567ddef61e53",
-    "lua/zapret-antidpi.lua": "ff6165a12d37915a98caef6462fe5bdd0138e567e447d1f65e33b5bb4e398424",
-    "lua/zapret-auto.lua": "030eb5e592438f47bc22d8f425f000f193649f80078aaebeb4e2f91622e9f4c6",
-    "lua/zapret-lib.lua": "79046853613128d8fcba19921a90ec91187f877ead6b893b155c1d7f7804e74e",
-    "lua/zapret-obfs.lua": "a6a3808d1dd21977aeae34603289b46e09dd8ebc4aef31ba6544224faaa2444b",
+    "engine/arm": "0d6bdd1b1411d22420f25bddd21ad70d25aee66da6bf49722decf2bb39624452",
+    "engine/arm64": "c96e9c8aff754da102b421aa4be458722696b93e25bb448a6072e31a608ec9fe",
+    "engine/mipsel": "a8c8f949b9275ef09a5663e6482fa969bce8afd263e93575e2876a87ee3c5365",
+    "engine/mips": "d8aeb0a802d3352cb3435173d74323994edbf77f638db91071a14fdbfb8873a0",
+    "engine/mips64": "33aa082706368996de3619bc330ce1cd65b8c5fcb28518c33ea9e132a0ebf135",
+    "engine/x86": "63e7dd88bc004d1c901e5068a958d5137ff09ed3e7fc77790ef5fcbcd5e20a7e",
+    "engine/x86_64": "c9861655a53fc56ba4681df528df0b4d77a661599c6f666993bc01a63f8ed798",
+    "lua/zapret-auto.lua": "a098ed59ca27285f2e2676d78af8b9348e61a118e4629978f006d0cd1aff9e61",
+    "lua/zapret-tests.lua": "82664cb50a751a531b63dce094ac03de5045b16b489e726ff32a9a1034811459",
+    "lua/zapret-antidpi.lua": "89f7185d50f9313fd0678ee71edfee96b1d5a88925226067824ee0396f2d9bee",
+    "lua/zapret-obfs.lua": "aeceea3b375b93a2744fa93e746a45c7637e4dd9596f50cb12e56fb3c534c19a",
     "lua/zapret-pcap.lua": "6866c37c92fbc62075accf94228da48af618c7f416edc682eba99b2196e05f45",
-    "lua/zapret-tests.lua": "82664cb50a751a531b63dce094ac03de5045b16b489e726ff32a9a1034811459"
-  }
+    "lua/zapret-lib.lua": "e5a0e83ca363f8df8ff8e7460fa1dc5e3b4a930932be1048593a9465fffbd944"
+  },
+  "provider_commit": "c879bccdbed30c9f482dda4d625c63bd8018961c"
 }

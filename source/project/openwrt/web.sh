@@ -11,7 +11,7 @@ nfqws_web_address() {
 }
 
 nfqws_web_listeners() {
-    local port network address NFQWS_WEB_CUSTOM=0 NFQWS_WEB_INVALID=0 NFQWS_WEB_ADDRESSES=''
+    local port network address reply NFQWS_WEB_CUSTOM=0 NFQWS_WEB_INVALID=0 NFQWS_WEB_ADDRESSES=''
     config_get port main port 90
     case "$port" in ''|*[!0-9]*) return 1;; esac
     [ "$port" -ge 1024 ] && [ "$port" -le 65535 ] || { [ "$port" = 90 ] || return 1; }
@@ -20,9 +20,13 @@ nfqws_web_listeners() {
     if [ "$NFQWS_WEB_CUSTOM" = 0 ]; then
         config_get network main network lan
         case "$network" in ''|*[!a-zA-Z0-9_]*) return 1;; esac
-        for address in $(ubus call "network.interface.$network" status 2>/dev/null | jsonfilter -e '@["ipv4-address"][*].address'); do
-            nfqws_web_address "$address"
-        done
+        # During boot (or a LAN restart) ubus may not have an interface yet.
+        # Keep loopback available, discard partial replies and wait for the interface trigger.
+        if reply=$(ubus call "network.interface.$network" status 2>/dev/null) && [ -n "$reply" ]; then
+            for address in $(printf '%s\n' "$reply" | jsonfilter -e '@["ipv4-address"][*].address'); do
+                nfqws_web_address "$address"
+            done
+        fi
     fi
     [ "$NFQWS_WEB_INVALID" = 0 ] || return 1
     for address in 127.0.0.1 $NFQWS_WEB_ADDRESSES; do printf '%s:%s\n' "$address" "$port"; done | sort -u

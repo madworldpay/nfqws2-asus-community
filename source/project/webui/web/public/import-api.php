@@ -48,6 +48,49 @@ final class AsusImportApi
         }
         throw new RuntimeException('invalid_torrent_sites_source');
     }
+    /** A local resource bundle or a partial import must not rename the active strategy.
+     * The browser never supplies a trusted title. Only match the signed package
+     * index or the exact two generated offline documents after proof validation. */
+    private function packagedTitle(array $documents,array $selection): ?string
+    {
+        if (!$selection['blocks'] || !in_array(count($documents),[1,2],true)) return null;
+        try {
+            $doc=$this->tx->inspect($documents);
+            $selected=array_column(array_merge($selection['blocks'],$selection['shared']),'value','key');
+            $ports=array_column($selection['ports'],'value','key');
+            $expected=$doc['values'];
+            $defaults=$doc['ports'];
+            ksort($expected);ksort($selected);ksort($ports);ksort($defaults);
+            if ($selected!==$expected || $defaults!==$ports) return null;
+            $files=array_column($selection['files'],'id');
+            $required=array_column($doc['resources'],'id');
+            sort($files);sort($required);
+            if ($files!==$required) return null;
+            foreach ($selection['files'] as $file) if (array_key_exists('text',$file)) return null;
+            if (count($documents)===1) {
+                $source=$this->catalog??new AsusProfileCatalogTransport();
+                $digest=hash('sha256',$documents[0]);
+                foreach ($source->catalog(true)['profiles'] as $entry) {
+                    if ($entry['min_build']<=$source->build() && $entry['size']===strlen($documents[0]) &&
+                        hash_equals($entry['sha256'],$digest)) return $entry['title'];
+                }
+                return null;
+            }
+            $name=$doc['context']['purpose']??'';
+            if ($name==='') return null;
+            require_once __DIR__.'/zapret2-pack.php';
+            foreach (AsusZapret2Pack::catalog()['entries'] as $entry) {
+                if ($entry['group']!=='presets' || !str_starts_with($entry['title'],$name) ||
+                    !empty($entry['unavailable']) || !empty($entry['resident'])) continue;
+                if (($entry['collection']??null)==='zemidala' &&
+                    !is_file(__DIR__.'/zapret2-pack/zemidala-offline.json')) continue;
+                if (AsusZapret2Pack::documents($entry['id'],$this->catalog)===$documents) return $entry['title'];
+            }
+        } catch (Throwable) {
+            // Optional display data cannot turn a verified import into a failed update.
+        }
+        return null;
+    }
     private function addonSources(array $selection): array
     {
         $picks=AsusImportAddons::requested($selection);if(!$picks)return [];
@@ -133,7 +176,9 @@ final class AsusImportApi
         $digest=AsusImportProof::verify($post['proof'],'apply',$payload,$key,$now);if($digest===null)throw new RuntimeException('invalid_proof');
         return $this->mutation(function()use($post,$documents,$selection,$payload,$digest){
             $old=$this->tx->receipt($post['request_id'],$payload);if($old!==null)return $old;
-            $p=$this->tx->prepare($documents,$selection,$this->catalogScope($documents,$selection),$this->addonSources($selection));if(!hash_equals($p['digest'],$digest))throw new RuntimeException('stale_preview');return $this->tx->apply($p,$post['request_id'],$payload);
+            $p=$this->tx->prepare($documents,$selection,$this->catalogScope($documents,$selection),$this->addonSources($selection));if(!hash_equals($p['digest'],$digest))throw new RuntimeException('stale_preview');
+            $p['strategy_title']=$this->packagedTitle($documents,$selection);
+            return $this->tx->apply($p,$post['request_id'],$payload);
         });
     }
     public static function error(Throwable $e): string

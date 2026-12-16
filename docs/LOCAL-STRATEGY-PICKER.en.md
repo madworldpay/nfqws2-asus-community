@@ -1,6 +1,6 @@
 # Local strategy generation and selection (beta)
 
-This guide applies to the earlier Build 114 release. [Build 114 changelog](../CHANGELOG.md#build114).
+This guide covers a separate local test build. The public Build 130 packages omit this module.
 
 Choose 2–10 consecutive runs. The default is two. Enter the number of concurrent requests in the field. Usually 10–100 is enough. Larger values do not guarantee faster selection.
 
@@ -74,4 +74,3 @@ The goal is fixed at admission and recorded in the report alongside per-service 
 The winning AUTO list is frozen after stopping its daemon, before later recipes can change the private working copy. An old report without a matching winner snapshot cannot be applied; run selection again.
 
 The normal signed technical channel remains available for diagnosis and closure during selection or recovery; its existing sign-in, CSRF and invitation checks still apply. Configuration mutations remain blocked.
-

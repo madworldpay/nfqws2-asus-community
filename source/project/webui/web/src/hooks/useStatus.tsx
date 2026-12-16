@@ -36,6 +36,7 @@ type UseStatusResult = {
   nfqws2: boolean;
   service: boolean;
   arkLoaded?: boolean | null;
+  strategyTitle?: string;
   version?: Version;
   packageVersion?: string;
   buildNumber?: string;
@@ -78,6 +79,9 @@ export const useStatus = (): UseStatusResult => {
         status: true,
         nfqws2: status.nfqws2,
         service: status.service,
+        strategyTitle: typeof status.strategy_title === 'string'
+          ? status.strategy_title.trim() || undefined
+          : undefined,
         arkLoaded:
           typeof status.ark_loaded === 'boolean' ? status.ark_loaded : null,
         ...current,

@@ -42,6 +42,7 @@ export const ImportSelectionView = ({
   disabled,
   csrfToken,
   includeDnsInBulkSelection = true,
+  fromCatalog = false,
   onChange,
   onError,
 }: {
@@ -50,6 +51,7 @@ export const ImportSelectionView = ({
   disabled: boolean;
   csrfToken: string;
   includeDnsInBulkSelection?: boolean;
+  fromCatalog?: boolean;
   onChange: (value: ImportSelection) => void;
   onError: (e: unknown) => void;
 }) => {
@@ -178,7 +180,7 @@ export const ImportSelectionView = ({
           {t('import.ignored')}: {document.ignored.join(', ')}
         </Alert>
       )}
-      {document.context && (
+      {!fromCatalog && document.context && (
         <Stack spacing={0.5}>
           {(['purpose', 'operator', 'region'] as const).map((key) =>
             typeof document.context?.[key] === 'string' &&
@@ -195,7 +197,7 @@ export const ImportSelectionView = ({
           )}
         </Stack>
       )}
-      {(document.context || document.source) && (
+      {!fromCatalog && (document.context || document.source) && (
         <Accordion>
           <AccordionSummary expandIcon={<ExpandMoreIcon />}>
             {t('import.source')}

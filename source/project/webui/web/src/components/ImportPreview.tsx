@@ -35,8 +35,26 @@ export const ImportPreview = ({
         : p.key || p.name || p.field || p.alias || p.id || ''}
     </Alert>
   );
-  if (compact)
-    return <Stack spacing={1}>{plan.problems.map(problemAlert)}</Stack>;
+  const missingPackage = plan.problems.filter(
+    (p) => p.code === 'package_resource_unavailable',
+  );
+  const missingNames = [
+    ...new Set(missingPackage.map((p) => p.name).filter(Boolean)),
+  ];
+  const problems = (
+    <>
+      {missingPackage.length > 0 && (
+        <Alert severity="warning" sx={{ overflowWrap: 'anywhere' }}>
+          {t('import.problems.package_resource_unavailable')}
+          {missingNames.length > 0 && <div>{missingNames.join(', ')}</div>}
+        </Alert>
+      )}
+      {plan.problems
+        .filter((p) => p.code !== 'package_resource_unavailable')
+        .map(problemAlert)}
+    </>
+  );
+  if (compact) return <Stack spacing={1}>{problems}</Stack>;
 
   const strategyChanges = plan.changes.filter(
     ({ key, before, after }) =>
@@ -67,7 +85,7 @@ export const ImportPreview = ({
       {plan.kept_auto_list && (
         <Typography variant="body2">{t('import.kept_auto_list')}</Typography>
       )}
-      {plan.problems.map(problemAlert)}
+      {problems}
       {plan.problems.some((p) => p.code === 'unresolved_file') && (
         <Alert severity="info" sx={{ overflowWrap: 'anywhere' }}>
           {t('import.keenetic.missing_files')}
@@ -129,7 +147,9 @@ export const ImportPreview = ({
         </Alert>
       )}
       {showLuaNotice &&
-        plan.warnings.some(({ kind }) => kind === 'lua_dependencies_unchecked') && (
+        plan.warnings.some(
+          ({ kind }) => kind === 'lua_dependencies_unchecked',
+        ) && (
           <Typography variant="body2" color="text.secondary">
             {t('import.lua_notice')}
           </Typography>
@@ -141,7 +161,10 @@ export const ImportPreview = ({
             {warning.kind === 'inventory_partial' ? (
               t('import.inventory_warning')
             ) : (
-              <>{t('import.analysis_warning')} {warning.source} {warning.name ?? ''}</>
+              <>
+                {t('import.analysis_warning')} {warning.source}{' '}
+                {warning.name ?? ''}
+              </>
             )}
           </Alert>
         ))}

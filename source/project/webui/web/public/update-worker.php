@@ -290,9 +290,37 @@ final class AsusUpdateWorker
             $job=$this->store->readOperation($id);if($job['state']==='applying')$this->store->update($id,['state'=>'failed','code'=>'recovery_required','settings_verified'=>false]);return ['state'=>'failed'];
         }finally{foreach([$critical,$work,$apply] as $f)if(is_resource($f)){flock($f,LOCK_UN);fclose($f);}}
     }
+    // A confirmed SmartDNS profile periodically takes a shared lease to
+    // verify DNS. Wait only at admission, never replay the installer body.
+    private function acquireApplyLease(string $id, float $seconds=12.0)
+    {
+        $until=AsusUpdateStore::uptime()+$seconds;
+        $cancel='operations/'.$id.'/cancel.json';
+        while (true) {
+            $job=$this->store->readOperation($id);
+            if ($job['state']!=='applying') return null;
+            if ($job['boot_id']!==AsusUpdateStore::boot() || $this->store->readFile($cancel,1024)!==null) throw new RuntimeException('interrupted');
+            try {
+                $lease=$this->store->lease('apply.lock');
+            } catch (RuntimeException $error) {
+                if ($error->getMessage()!=='busy' || AsusUpdateStore::uptime()>=$until) throw $error;
+                usleep(100000);
+                continue;
+            }
+            try {
+                if ($this->store->readFile($cancel,1024)!==null) throw new RuntimeException('interrupted');
+                return $lease;
+            } catch (Throwable $error) {
+                fclose($lease);
+                throw $error;
+            }
+        }
+    }
+
     public function apply(string $id): array
     {
-        $apply=$this->store->lease('apply.lock');
+        $apply=$this->acquireApplyLease($id);
+        if ($apply===null) return $this->store->readOperation($id);
         try{return $this->store->withOperationLock($id,function()use($id,$apply){
             $job=$this->store->readOperation($id);if($job['state']!=='applying')return $job;$ticket=false;
             try{

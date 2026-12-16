@@ -1,7 +1,5 @@
 # Using the panel
 
-New strategies are assembled from scratch. Two sequential runs are selected by default; choose two to ten before starting. Enter 1 to 1,000,000 simultaneous checks. The default is 100 and 10–100 is usually enough.
-
 Panel actions are the same on ASUS/Entware and OpenWrt.
 
 Open `http://ROUTER_IP:90`. **Getting started** shows the setup sequence
@@ -21,9 +19,13 @@ the strategy, use **Restart**. SmartDNS has its own connection wizard.
 
 ## Different strategies for devices
 
-Open **Devices**. Common uses the ordinary configuration. To separate devices, add them, select Per device, choose strategies and order profile cards. **Preview**, **Save draft** and **Apply saved mode** are separate actions. The first enabled matching card takes priority; remaining devices use the common strategy. DNS remains shared.
+1. Open **Devices** on ASUS with Entware or OpenWrt. Search by name, IP or MAC and select a device.
+2. Pick a strategy. You can browse the catalog before selecting a device. Repeat for other devices or select **«Общая стратегия»** to use the shared settings again.
+3. **«Применить»** saves your selection. To activate it immediately, choose **«Перезапустить NFQWS2»** (restart) or **«Запустить NFQWS2»** (start). Either action also saves your selection.
 
-The library accepts the current strategy, JSON with resources and catalog profiles. [Steps and limits](docs/DEVICE-PROFILES.en.md) · [cards and preview screenshots](SCREENSHOTS.en.md#build99-device-profiles). Apply Common before updating from an active per-device mode. The device profiles page uses Russian labels. Swipe the main tab row horizontally on a phone.
+Open **«Дополнительно»** for manual addresses, groups and the local library. DNS stays shared.
+
+[Device profiles](docs/DEVICE-PROFILES.en.md) · [Screenshots](SCREENSHOTS.en.md#build130)
 
 ## WAN and processing arguments
 
@@ -40,7 +42,7 @@ a possible error, but does not check whether the strategy works.
 On the **nfqws2.conf** tab, the main blocks are visually separated, while
 the entire configuration can still be selected and copied at once.
 
-The **Default** button restores the default TCP, QUIC, and UDP strategies and clears
+The **Restore the stock strategy** button restores the stock TCP, QUIC, and UDP strategies and clears
 the custom block. WAN and device selection are preserved. Review the result, click
 **Save**, then **Restart**. This restores strategies; it does not reset all router settings.
 
@@ -109,8 +111,7 @@ For detailed logging, enable **Debug logging**, save and restart the service. **
 
 The **[restart timer and service recovery](README.en.md#service-restart)** settings are next to Restart. **[Unavailable IPs](README.en.md#unavailable-ips-on-asus)** is a separate ASUS tab.
 
-The project is free, and reports are voluntary. Save working profiles through
-**Export / share** so you can restore them yourself or share them with others.
+Select **Export to file** to save the strategy. On the other router select **Import strategies → From file**, open the JSON and click **Apply**. [How to include SmartDNS](IMPORT.en.md).
 
 [Project documentation](README.en.md#documentation).
 

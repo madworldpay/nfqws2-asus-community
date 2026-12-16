@@ -13,13 +13,17 @@ require_once __DIR__.'/support-channel-setup.php';
 final class AsusShareApi
 {
     private const FIELDS=['sharestates'=>[],'sharesavedrefresh'=>[],'sharesavedread'=>['id'],'sharesaveddelete'=>['id'],
-        'sharestrategydraft'=>[],'shareinventory'=>[],'sharednssources'=>[],'shareresourceread'=>['id','source_sha256'],'shareanalyze'=>['selection'],'shareprepare'=>['selection'],'sharesend'=>['envelope','proof','consent','submission_id'],'sharelocation'=>[],'sharechannelconnect'=>[]];
+        'strategyexport'=>[],'sharestrategydraft'=>[],'shareinventory'=>[],'sharednssources'=>[],'shareresourceread'=>['id','source_sha256'],'shareanalyze'=>['selection'],'shareprepare'=>['selection'],'sharesend'=>['envelope','proof','consent','submission_id'],'sharelocation'=>[],'sharechannelconnect'=>[]];
     public function __construct(private ?AsusDpiSavedStore $saved=null,private ?AsusDpiStore $legacy=null,private ?AsusSupportMail $mail=null,
         private string $configPath='/opt/etc/nfqws2/nfqws2.conf',private ?array $versions=null,private ?AsusShareSource $source=null,private ?AsusShareResources $resourceStore=null,private ?AsusShareDns $dnsStore=null)
     {$this->configPath=NfqwsPlatform::translate($this->configPath);}
     public static function validate(array $post): void
     {
         $cmd=$post['cmd']??null;if(!is_string($cmd)||!array_key_exists($cmd,self::FIELDS))throw new RuntimeException('invalid_request');
+        if($cmd==='strategyexport'&&array_key_exists('smartdns',$post)){
+            if($post['smartdns']!=='1')throw new RuntimeException('invalid_request');
+            unset($post['smartdns']);
+        }
         $keys=array_keys($post);sort($keys);$expected=array_merge(['cmd','csrf_token'],self::FIELDS[$cmd]);sort($expected);
         if($keys!==$expected)throw new RuntimeException('invalid_request');
         foreach($post as $key=>$v)if(!is_string($v)||strlen($v)>(in_array($key,['selection','envelope'],true)?4194304:256))throw new RuntimeException('invalid_request');
@@ -46,6 +50,39 @@ final class AsusShareApi
         $out=[];foreach(['package_version'=>'core','web_version'=>'web'] as $key=>$name)$out[$name]=is_array($v)&&is_string($v[$key]??null)&&preg_match('/^[A-Za-z0-9.+_-]{1,64}$/D',$v[$key])?$v[$key]:'unknown';
         return $out;
     }
+    /** A local download is never a support submission. Only saved strategy
+     * fields, ports and their dependencies are eligible, on every platform. */
+    private function exportStrategy(int $now,bool $includeDns):array
+    {
+        require_once __DIR__.'/import-document.php';
+        $original=$this->config();
+        $values=AsusImportConfig::parse($original);
+        $blocks=array_intersect_key($values,array_flip(AsusImportConfig::BLOCKS));
+        if(!array_filter($blocks,static fn($v)=>trim($v)!==''))throw new RuntimeException('strategy_unavailable');
+        $config=AsusImportConfig::replace('',$values);
+        // Keep the existing portable v4 schema, even on older receivers.
+        $context=['purpose'=>'NFQWS2','operator'=>'Unknown','comment'=>''];
+        $selection=['strategy'=>['mode'=>'config','config'=>$config,'context'=>$context],
+            'context'=>$context,'analysis_config_sha256'=>hash('sha256',$config)];
+        if($includeDns)$selection['dns']=$this->dns()->strategySelection();
+        $builder=new AsusShareContributions($this->resources()->forStrategy($config),$this->dns());
+        $documents=$builder->prepare($selection,$config,$this->versions(),true);
+        if($original!==$this->config())throw new RuntimeException('source_changed');
+        $files=[];
+        foreach($documents as $type=>$bytes){
+            $files[]=AsusShareBundle::file($type,'NFQWS2_'.strtoupper($type).'_'.gmdate('Y-m-d_H-i-s',$now).'Z.json',$bytes);
+        }
+        // v4 needs a fresh file UUID. It is not a router or installation ID.
+        $id=bin2hex(random_bytes(16));
+        $id[12]='4';
+        $id[16]=dechex(8|(hexdec($id[16])&3));
+        $uuid=vsprintf('%s%s-%s-%s-%s-%s%s%s',str_split($id,4));
+        $document=['version'=>4,'submission_id'=>$uuid,'files'=>$files];
+        $check=AsusImportDocument::read([json_encode($document,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES)]);
+        foreach($check['values'] as $v)if(preg_match('/\b(?:VARIABLE|NETWORK)_[1-9][0-9]*\b/',$v))
+            throw new RuntimeException('strategy_scope_incomplete');
+        return $document;
+    }
     private static function keys(array $value,array $allowed,array $required=[]): void
     {if(array_diff(array_keys($value),$allowed)||array_diff($required,array_keys($value)))throw new RuntimeException('invalid_request');}
     public function handle(array $post,string $sessionKey,int $now): array
@@ -70,6 +107,7 @@ final class AsusShareApi
             case 'sharesavedrefresh':return $this->saved()->refresh();
             case 'sharesavedread':return $this->saved()->read($post['id']);
             case 'sharesaveddelete':$this->saved()->delete($post['id']);return ['deleted'=>true];
+            case 'strategyexport':return $this->exportStrategy($now,isset($post['smartdns']));
             case 'sharestrategydraft':
                 $config=$this->config();$draft=AsusShareStrategy::discover($config);$draft['config']=$config;return $draft;
             case 'shareprepare':

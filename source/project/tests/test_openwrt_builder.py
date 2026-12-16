@@ -83,7 +83,7 @@ class NativeBuilderTests(unittest.TestCase):
             with self.subTest(series=series):
                 m=builder.native_metadata(series,'arm_cortex-a9')
                 self.assertEqual((m['package'],m['format'],m['version'],m['arch']),('nfqws2-native',fmt,version,'arm_cortex-a9'))
-                for dep in ['kmod-nft-queue','kmod-nfnetlink-queue','php8-cgi','flock','firewall4']:
+                for dep in ['kmod-nft-queue','kmod-nfnetlink-queue','php8-cgi','flock','firewall4','uci','ubus','jsonfilter']:
                     self.assertIn(dep,m['dependencies'])
                 self.assertFalse(any('/opt' in d or 'entware' in d for d in m['dependencies']))
 
@@ -261,6 +261,13 @@ class AsusSmartDnsLifecycle {function __construct($s,$b){} function resume(){fil
 
     @unittest.skipUnless(ENGINE_DIR,'Requires verified upstream engine payloads')
     def test_offline_install_preserves_config_and_readable_engine_resources(self):
+        self.check_offline_install(0o755)
+
+    @unittest.skipUnless(ENGINE_DIR,'Requires verified upstream engine payloads')
+    def test_offline_install_keeps_owner_private_lua_directory_private(self):
+        self.check_offline_install(0o700)
+
+    def check_offline_install(self, lua_mode):
         target=builder.native_metadata('24.10','arm_cortex-a9')
         files=builder.payload_files(target,(Path(ENGINE_DIR)/'nfqws2-armv7').read_bytes())
         files|=builder.smartdns_runtime_files()
@@ -272,7 +279,7 @@ class AsusSmartDnsLifecycle {function __construct($s,$b){} function resume(){fil
             builder.write_files(root,{'usr/share/nfqws2/defaults/web-config':((ROOT/'openwrt/web-config').read_bytes(),0o600)})
             active=root/'etc/nfqws2/nfqws2.conf';active.parent.mkdir(parents=True);(root/'etc').chmod(0o755);active.parent.chmod(0o755);active.write_text('# preserve my config\n')
             schedule=active.parent/'restart-schedule.conf';schedule.write_text('periodic and watchdog settings\n');schedule.chmod(0o600)
-            custom=active.parent/'lua/manual.lua';custom.parent.mkdir(mode=0o755);custom.write_text('my Lua\n')
+            custom=active.parent/'lua/manual.lua';custom.parent.mkdir();custom.parent.chmod(lua_mode);custom.write_text('my Lua\n')
             hook=Path(td)/'postinst';hook.write_bytes(builder.package_hook(target,'postinstall'))
             result=subprocess.run(['fakeroot','sh',str(hook)],env={**os.environ,'IPKG_INSTROOT':str(root)},text=True,capture_output=True)
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)
@@ -288,7 +295,7 @@ class AsusSmartDnsLifecycle {function __construct($s,$b){} function resume(){fil
             self.assertEqual(local_lua.read_text(),'-- owner edit remains active\n')
             self.assertEqual(os.readlink(root/'etc/init.d/nfqws2-native'),'/usr/lib/nfqws2/nfqws2-native')
             for name in ['lists','lua','blobs']:
-                self.assertEqual(stat.S_IMODE((root/'etc/nfqws2'/name).stat().st_mode),0o755)
+                self.assertEqual(stat.S_IMODE((root/'etc/nfqws2'/name).stat().st_mode),lua_mode if name=='lua' else 0o755, name)
             self.assertEqual(stat.S_IMODE((root/'etc/nfqws2/lists/user.list').stat().st_mode),0o644)
             self.assertEqual(stat.S_IMODE(active.stat().st_mode),0o600)
             self.assertEqual(os.readlink(root/'etc/init.d/nfqws2-native-web'),'/usr/lib/nfqws2-web/nfqws2-native-web')

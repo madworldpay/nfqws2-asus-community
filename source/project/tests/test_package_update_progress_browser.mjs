@@ -120,6 +120,17 @@ try {
     // A successful installation can still need SmartDNS attention and support
     // diagnostics. Legacy receipts do not assert settings status by omission.
     const succeeded={...operation,state:'succeeded',phase:'finished',installed_version:operation.package_version};
+    // After an install the previous check cache is invalid for this version.
+    const recheck={state:'failed',code:'check_required',candidate:null,installed_version:succeeded.installed_version};
+    const showWithCheck=async (op,check)=>set(op,{data:{check,operation:op}});
+    await showWithCheck({...succeeded,settings_verified:true},recheck);
+    await p.getByText(pack.settings_verified,{exact:true}).waitFor();
+    assert.equal(await p.getByText(pack.failed,{exact:true}).count(),0,'cache miss is not an installation failure');
+    assert.equal(await p.getByRole('button',{name:pack.copy_error}).count(),0);
+    await showWithCheck(failed,recheck);
+    await p.getByText(pack.update_rolled_back,{exact:false}).first().waitFor();
+    await showWithCheck(succeeded,{...recheck,code:'download_failed'});
+    await p.getByText(pack.download_failed,{exact:true}).waitFor();
     await set({...succeeded,smartdns_resume:'unconfirmed'});
     await p.getByText(pack.smartdns_unconfirmed,{exact:true}).waitFor();
     assert.equal(await dnsLink.getAttribute('href'),'/smartdns');

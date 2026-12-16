@@ -3,8 +3,37 @@
 # forwarding locks and supplies identity, reload and LAN-probe callbacks.
 slr_directory=$slj_runtime/forward
 
+# The normal route has a fixed, root-owned ancestry. Check the complete
+# chain on each call in one BusyBox pass. Never cache a successful check
+# across a pointer read, and still check the mount and the file separately.
+slr_jffs_chain() {
+    LC_ALL=C "$slj_bb" ls -ldn / /jffs "$slj_root" "$slj_root/stat-proof" \
+        "$slj_runtime" "$slr_directory" 2>/dev/null |
+        "$slj_bb" awk -v root="$slj_root" -v runtime="$slj_runtime" '
+            BEGIN {
+                want["/"]=want["/jffs"]="parent"
+                want[root]="drwx------"
+                want[root "/stat-proof"]="-rwx------"
+                want[runtime]=want[runtime "/forward"]="drwxr-xr-x"
+            }
+            {
+                if (!($NF in want) || $3!="0") bad=1
+                else if (want[$NF]=="parent") {
+                    if (substr($1,1,1)!="d" || substr($1,6,1)=="w" || substr($1,9,1)=="w") bad=1
+                } else if ($1!=want[$NF] || ($NF==root "/stat-proof" && $2!=1)) bad=1
+                delete want[$NF]
+            }
+            END { exit (bad || NR!=6) }' && slj_runtime_mount_state
+}
+
 slr_protected_directory() {
     local path=$slr_directory meta retired=$slj_runtime/.nfqws2-sd-retire.$$
+    if [ "$slj_use_stat_proof" = 1 ] && [ "$slj_owner" = 0 ] &&
+        [ "$slj_root" = /jffs/nfqws2-asus-smartdns ] &&
+        [ "$slj_runtime" = /jffs/nfqws2-smartdns-runtime ] && [ "$path" = "$slj_runtime/forward" ]; then
+        slr_jffs_chain
+        return $?
+    fi
     slj_runtime_valid || return 1
     case "$path" in
         "$slj_runtime/forward") ;;

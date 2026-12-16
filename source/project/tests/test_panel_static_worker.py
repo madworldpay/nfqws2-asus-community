@@ -13,7 +13,7 @@ from test_dpi_normalize import PHP, PUBLIC
 
 
 PANEL = PUBLIC.parents[2] / 'asus/panel-static'
-FIXTURE_RUNTIME = Path('/mnt/nfqws-build100-reserve/work/local-tool-rebind-20261115')
+FIXTURE_RUNTIME = Path(os.environ.get('NFQWS_TEST_RUNTIME') or PANEL.parents[1] / '.work' / 'entware-test-runtime')
 FIXTURE_OPENSSL = FIXTURE_RUNTIME / 'aarch64-sysroot/opt/lib/php8/openssl.so'
 PIN = 'e' * 64
 FACTORY = b'<!doctype html><meta charset="utf-8"><title>Factory panel</title>'

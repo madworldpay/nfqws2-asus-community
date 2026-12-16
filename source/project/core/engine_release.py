@@ -7,7 +7,7 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parent
 PIN = json.loads((ROOT / 'engine-release.json').read_text())
-PROVENANCE = {key: PIN[key] for key in ('version', 'provider', 'commit', 'patches', 'default_resources_provider')}
+PROVENANCE = {key: PIN[key] for key in ('version', 'provider', 'provider_commit', 'commit', 'patches', 'default_resources_provider')}
 
 def read(cache):
     raw = (cache / PIN['asset']).read_bytes()

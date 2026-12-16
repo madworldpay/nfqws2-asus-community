@@ -312,6 +312,7 @@ final class AsusUpdateRollback
     {$f=@fopen($path,'xb');if(!$f)throw new RuntimeException('insufficient_space');try{if(fwrite($f,$raw)!==strlen($raw)||!fflush($f)||!fsync($f)||!chmod($path,0600))throw new RuntimeException('insufficient_space');}finally{fclose($f);}}
     private static function index(string $directory,int $owner,array $quarantined=[]):void
     {
+        self::file($directory.'/snapshot.json',$owner,NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_JSON);
         $m=json_decode(file_get_contents($directory.'/snapshot.json'),true,32,JSON_THROW_ON_ERROR);
         $names=['snapshot.json','package.ipk','archive/data.tar.gz','archive/control.tar.gz','archive/debian-binary','archive/preinst','archive/postinst','archive/prerm','archive/postrm'];
         foreach(['payload','metadata'] as $group)foreach($m[$group] as $name=>$_)$names[]=$group.'/'.$name;
@@ -320,7 +321,7 @@ final class AsusUpdateRollback
         $files=[];foreach(array_merge($names,$quarantined) as $name){
             self::name($name);if(count($files)>=NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_INDEX_FILES)throw new RuntimeException('rollback_failed');$meta=self::file($directory.'/'.$name,$owner,self::CAP,true);
             $files[$name]=['mode'=>$meta['mode'],'size'=>$meta['size'],'sha256'=>$meta['sha256'],'uid'=>$meta['uid']];
-        }ksort($files);$raw=json_encode(['files'=>$files],JSON_THROW_ON_ERROR);if(strlen($raw)>131072)throw new RuntimeException('rollback_failed');
+        }ksort($files);$raw=json_encode(['files'=>$files],JSON_THROW_ON_ERROR);if(strlen($raw)>NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_JSON)throw new RuntimeException('rollback_failed');
         $tmp=$directory.'/.cleanup-'.bin2hex(random_bytes(8));self::write($tmp,$raw);if(!rename($tmp,$directory.'/cleanup-index.json'))throw new RuntimeException('rollback_failed');
     }
     private static function staging(string $directory,array $payload,array $metadata,array $aux,string $postinst):void
@@ -332,8 +333,8 @@ final class AsusUpdateRollback
         foreach(['preinst','postinst','prerm','postrm'] as $name){$raw=$name==='postinst'?$postinst:"#!/bin/sh\nexit 0\n";$add('archive/'.$name,strlen($raw),hash('sha256',$raw));}
         $add('archive/debian-binary',4,hash('sha256',"2.0\n"));
         foreach(['package.ipk','archive/data.tar.gz','archive/control.tar.gz'] as $name)$add($name,self::CAP,str_repeat('0',64));
-        $add('snapshot.json',131072,str_repeat('0',64));$raw=json_encode(['files'=>$files],JSON_THROW_ON_ERROR);
-        if(count($files)>NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_INDEX_FILES||strlen($raw)>131072)throw new RuntimeException('rollback_unavailable');self::write($directory.'/staging.json',$raw);
+        $add('snapshot.json',NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_JSON,str_repeat('0',64));$raw=json_encode(['files'=>$files],JSON_THROW_ON_ERROR);
+        if(count($files)>NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_INDEX_FILES||strlen($raw)>NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_JSON)throw new RuntimeException('rollback_unavailable');self::write($directory.'/staging.json',$raw);
     }
     private static function defaults(array $defaults,array $settings):array
     {
@@ -409,7 +410,10 @@ final class AsusUpdateRollback
             if(self::listed($opt,$owner,$currentIndexes,$conffiles)!==$files||$currentIndexes!==$indexes)throw new RuntimeException('settings_changed');AsusUpdateSnapshot::verify($opt,$settings,$owner);
             if(self::captureAux($opt,$destination,$owner)!==$aux||self::settingsSeal($settings,$owner)!==$settingsSeal)throw new RuntimeException('settings_changed');
             $manifest=['schema'=>1,'version'=>$own['Version'],'architecture'=>$own['Architecture'],'foreign'=>$foreign,'payload'=>$files,'metadata'=>$metadata,'conffiles'=>$conffiles,'aux'=>$aux,'settings'=>$settingsSeal,'defaults'=>$defaults,'package'=>self::file($destination.'/package.ipk',$owner)];
-            self::write($destination.'/snapshot.json',json_encode($manifest,JSON_THROW_ON_ERROR));
+            $raw = json_encode($manifest, JSON_THROW_ON_ERROR);
+            if (strlen($raw) > NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_JSON) throw new RuntimeException('rollback_unavailable');
+            self::write($destination.'/snapshot.json', $raw);
+            unset($raw);
         }finally{umask($mask);}self::index($destination,$owner);if(!unlink($destination.'/staging.json'))throw new RuntimeException('rollback_unavailable');return self::load($destination,$owner);
     }
     private static function meta(mixed $m):void
@@ -421,7 +425,7 @@ final class AsusUpdateRollback
     public static function load(string $directory,int $owner):array
     {
         try{AsusUpdateStore::noLinks($directory);$s=@lstat($directory);if(!$s||($s['mode']&0170000)!==0040000||$s['uid']!==$owner||($s['mode']&0777)!==0700)throw new RuntimeException();
-            self::file($directory.'/snapshot.json',$owner,131072);$m=json_decode(file_get_contents($directory.'/snapshot.json'),true,32,JSON_THROW_ON_ERROR);
+            self::file($directory.'/snapshot.json',$owner,NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_JSON);$m=json_decode(file_get_contents($directory.'/snapshot.json'),true,32,JSON_THROW_ON_ERROR);
             if(!is_array($m)||array_keys($m)!==['schema','version','architecture','foreign','payload','metadata','conffiles','aux','settings','defaults','package']||($m['schema']??null)!==1||!is_string($m['version'])||!preg_match('/^[0-9]+\.[0-9]+\.[0-9]+-asus[0-9]+\+b[1-9][0-9]*$/D',$m['version'])||!in_array($m['architecture'],['all','aarch64-3.10','armv7-2.6','armv7-3.2'],true)||!is_array($m['payload']??null)||count($m['payload'])>NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_PAYLOAD_FILES||!is_array($m['metadata']??null)||!is_array($m['conffiles']??null)||count($m['conffiles'])>512||!preg_match('/^[a-f0-9]{64}$/D',$m['foreign']??''))throw new RuntimeException();
             foreach(['payload','metadata'] as $group)foreach($m[$group] as $name=>$meta){self::meta($meta);if($group==='metadata'&&!in_array($name,self::META,true))throw new RuntimeException();if(!preg_match('~^[a-zA-Z0-9_@+.-]+(?:/[a-zA-Z0-9_@+.-]+)*$~D',$name)||array_intersect(explode('/',$name),['.','..']))throw new RuntimeException();$actual=self::file($directory.'/'.$group.'/'.$name,$owner);if($actual['size']!==$meta['size']||$actual['sha256']!==$meta['sha256']||$actual['mode']!==0600)throw new RuntimeException();}
             self::conffileClosure($m['conffiles'],$m['payload'],$directory.'/payload',$owner);

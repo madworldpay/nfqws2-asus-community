@@ -22,14 +22,14 @@
 - `webui/`: https://github.com/nfqws/nfqws-keenetic-web — импорт коммита
   `c225df3`; MIT, исходное авторство сохранено. Интерфейс адаптирован для ASUS.
 - Современная пара Keenetic/Netcraze использует штатный сервис, шаблоны
-  и ресурсы из [`nfqws2-keenetic 1.5.3`](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.5.3)
-  (`869f1927db2f9029437571e4b067934c2c07e046`) и движок сообщества
-  на основе zapret2 1.0.8. Переходная пара сохранена на исходном 1.3.3.
+  и ресурсы из [`nfqws2-keenetic 1.5.4`](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.5.4)
+  (`c879bccdbed30c9f482dda4d625c63bd8018961c`) и движок сообщества
+  на основе zapret2 1.0.9. Переходная пара сохранена на исходном 1.3.3.
   Точные IPK и контрольные суммы закреплены в `keenetic/build.py`,
   движок и Lua — в `core/engine-release.json`.
-  [Исходный код zapret2 1.0.8](https://github.com/bol-van/zapret2/tree/93fbe9af8110107f44b70dba1ee956a0902f65b6).
+  [Исходный код zapret2 1.0.9](https://github.com/bol-van/zapret2/tree/7ed891086e276c9b749825d4d4b4d4e23180a593).
   Community использует отдельную панель. Для современной пары штатная веб-панель
-  Keenetic устанавливается отдельно. Чистая установка получает штатную версию 3.1.3, существующие установки поддерживаются с версии 3.0.24.
+  Keenetic устанавливается отдельно. Чистая установка получает штатную версию 3.1.4, существующие установки поддерживаются с версии 3.0.24.
 - Из Entware armv7sf-k3.2/aarch64-k3.10 взяты lighttpd 1.4.85-1 и mod_cgi той же версии
   (BSD-3-Clause). Устанавливаются по частным путям без стандартного S80lighttpd.
   [Исходники lighttpd](https://download.lighttpd.net/lighttpd/releases-1.4.x/lighttpd-1.4.85.tar.xz).
@@ -79,8 +79,8 @@ ASUS browser favicon: https://www.asus.com/favicon.ico (PNG supplied by ASUS; AS
 DPI Detector: https://github.com/Runnin4ik/dpi-detector, MIT. Необязательные бинарники закреплены на v5.0.0-alpha.21 / a09d03b58d452c71bd63a9b3d410713dd22049f6. Оригинальное уведомление — support/dpi-detector-MIT.txt; каталог URL, SHA256 и размеров — support/dpi-catalog.json. Для `armv7-2.6` ARM-пакет содержит совместимую ARMv5TE soft-float сборку тех же неизменённых исходников; алгоритмы не менялись. Файл поставляется неисполняемыми данными и активируется после согласия с проверкой SHA256, ELF и версии. Для `armv7-3.2` и AArch64 сохранены официальные скачиваемые файлы; postinst DPI не запускает. Рецепт и инструменты: `asus/dpi/legacy/README.md` и `build.py`.
 
 В Build 108 для ASUS и нативного OpenWrt движок и Lua взяты из
-[zapret2 1.0.8](https://github.com/bol-van/zapret2/releases/tag/v1.0.8)
-(`93fbe9af8110107f44b70dba1ee956a0902f65b6`), с перенесённым патчем
+[zapret2 1.0.9](https://github.com/bol-van/zapret2/releases/tag/v1.0.9)
+(`7ed891086e276c9b749825d4d4b4d4e23180a593`), с патчем поставщика
 для совместимости с аппаратным ускорением. Точные хеши архива, движков,
 Lua и патчей указаны в `core/engine-release.json`.
 Повторное указание одного файла списков одного типа в одном профиле
@@ -91,15 +91,15 @@ Lua и патчей указаны в `core/engine-release.json`.
 
 Рецепт движка включает LuaJIT/OpenResty, musl, zlib и netfilter-библиотеки:
 libmnl1.0.5 (LGPLv2.1), libnfnetlink1.0.2 и libnetfilter_queue1.0.5 (GPLv2).
-Для совместимого DPI дополнены уведомления173 исходных Rust-зависимостей,
-стандартной библиотеки Rust1.98.1 и musl из Zig0.13.0.
+Для совместимого DPI дополнены уведомления 173 исходных Rust-зависимостей,
+стандартной библиотеки Rust 1.98.1 и musl из Zig 0.13.0.
 433 файла уведомлений frontend сохранены в IPK без изменения.
 
 Полные LICENSE и THIRD-PARTY-NOTICES включены в IPK. Дополнение Build 62
 содержит точные уведомления zlib1.3.2, musl1.2.5 и GCC15.2.0 с Runtime Library
 Exception. Версии сверены по официальному журналу сборки и закреплённым инструментам.
 
-В текущих движках nfqws2-keenetic v1.3.3 / zapret2 v1.0.7 используется zlib 1.4;
+В прежних движках nfqws2-keenetic v1.3.3 / zapret2 v1.0.7 используется zlib 1.4;
 это подтверждено для всех семи семейств в [официальной сборке поставщика](https://github.com/nfqws/nfqws2-keenetic/actions/runs/41995173819).
 Соответствующий исходник v1.4 (`99623ef7097352da7993ba614161fd6a311e046e`)
 добавлен в `source/sources/zlib-1.4.tar.gz`; manifest и SHA256 — в

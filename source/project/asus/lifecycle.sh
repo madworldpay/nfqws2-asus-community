@@ -158,7 +158,7 @@ asus_check() {
     done
     [ -x "$NFQWS_BIN" ] || { asus_error 'nfqws2 binary missing'; return 1; }
     asus_validate || return 1
-    asus_load_modules
+    asus_load_modules || return 1
     asus_choose_tools || {
         asus_error 'Netfilter tools or local conntrack direction check failed. Inspect firmware support; IPv6 processing needs its own working matches.'; return 1;
     }
@@ -169,7 +169,7 @@ asus_check() {
             asus_error 'WARNING: ARK is loaded; NFQUEUE delivery may conflict. Inspect ASUS preparation in the web panel.';;
         esac
     fi
-    printf 'Kernel preflight passed. Traffic/offload compatibility still needs a router test.\n'
+    printf 'Firewall probes passed. Queue binding, traffic and offload still need a service test.\n'
 }
 
 asus_kill() {

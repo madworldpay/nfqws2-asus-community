@@ -172,6 +172,10 @@ final class AsusImportTransaction
         $doc=AsusImportDocument::read($documents);$raw=$this->raw($this->config);if($raw===null)throw new RuntimeException('strategy_unavailable');
         // Reserve places in the bounded inventory for exact import destinations.
         $preferred=[];
+        // Keep required factory Lua visible even behind hundreds of unrelated lists.
+        foreach($doc['package_files']??[] as $ref){
+            if($ref['kind']==='lua')$preferred[]='lua/'.$ref['name'];
+        }
         $edited=[];
         $picks=$selection['files']??null;
         if(is_array($picks)&&array_is_list($picks)&&count($picks)<=AsusShareResources::COUNT_LIMIT){
@@ -226,6 +230,60 @@ final class AsusImportTransaction
     private function publicJob(?array $j): array
     {return ['state'=>$j['state']??'idle','id'=>$j['id']??null,'can_undo'=>($j['state']??null)==='committed','config_saved'=>($j['config_changed']??false)&&($j['state']??null)==='committed','dns_draft_saved'=>($j['dns_changed']??false)&&($j['state']??null)==='committed'];}
     public function status(): array {return $this->publicJob($this->store->state()['current']);}
+    /** Fingerprint the old service without keeping its arguments or reading network state.
+     * Checking the previous PIDs at status time is enough to detect a pending restart,
+     * even if the user reloaded the page immediately after saving. */
+    private function workers(?array $only=null): ?array
+    {
+        try {
+            if (isset($this->deps['strategy_workers'])) return ($this->deps['strategy_workers'])();
+            $found=[];
+            if ($only===null) {
+                $paths=glob('/proc/[0-9]*/stat');
+                if (!is_array($paths) || !$paths || count($paths)>8192) return null;
+            } else {
+                if (count($only)>32) return null;
+                $paths=[];
+                foreach ($only as $pid) {
+                    if (!is_int($pid) || $pid<2) return null;
+                    $paths[]='/proc/'.$pid.'/stat';
+                }
+            }
+            foreach ($paths as $path) {
+                $stat=@file_get_contents($path,false,null,0,512);
+                if (!is_string($stat)) {
+                    if ($only!==null && is_dir(dirname($path))) return null;
+                    continue;
+                }
+                if (!preg_match('/^([1-9][0-9]*) [(]nfqws2[)] (.*)$/D',trim($stat),$m)) continue;
+                $ticks=explode(' ',$m[2])[19]??'';
+                if (!preg_match('/^[0-9]+$/D',$ticks) || count($found)>=32) return null;
+                $found[(int)$m[1]]=$ticks;
+            }
+            return $found;
+        } catch (Throwable) {return null;}
+    }
+    public function strategyTitle(): ?string
+    {
+        try {
+            $s=$this->store->state();
+            $current=$s['current'];
+            if (!$current) return null;
+            $previous=$current['prior_workers']??null;
+            if (!is_array($previous)) return null;
+            foreach (array_merge([$current],$s['history']) as $row) {
+                if (in_array($row['state'],['undone','rolled_back'],true)) continue;
+                $title=$row['strategy_title']??null;
+                if ($row['state']!=='committed' || !is_string($title) || trim($title)==='' ||
+                    strlen($title)>1024 || preg_match('/[[:cntrl:]]/u',$title)!==0 ||
+                    $this->hash($this->config)!==$row['after']) return null;
+                $now=$this->workers(array_keys($previous));
+                if ($now===null || array_intersect_assoc($previous,$now)) return null;
+                return $title;
+            }
+        } catch (Throwable) {}
+        return null;
+    }
     public function undoDigest(): string
     {
         $j=$this->store->state()['current'];$files=[];
@@ -466,6 +524,7 @@ final class AsusImportTransaction
             }$this->checkpoint('undo_file_'.$i);
         }
         $this->removeDirectories($j);
+        if (!empty($s['history'][0]['strategy_title'])) $s['current']['prior_workers']=$this->workers();
         $s['current']['state']=$state;$this->store->save($s);
     }
     private function reconcile(): void
@@ -499,6 +558,10 @@ final class AsusImportTransaction
                 if($old!==null){$metadata=$this->reader->stat($path);if(!$metadata)throw new RuntimeException('source_changed');$row['metadata']=['uid'=>$metadata['uid'],'gid'=>$metadata['gid'],'mode'=>$metadata['mode']&0777];$backups[count($files)]=$old;$backupBytes+=strlen($old);if($backupBytes>524288)throw new RuntimeException('output_limit');}if(isset($preserve[$f['path']])&&str_contains($f['path'],'/imported/'))$row['identity']=self::identity($metadata);$files[]=$row;
             }
             $j=['id'=>$id,'state'=>'prepared','request_digest'=>$requestDigest,'before'=>hash('sha256',$raw),'after'=>hash('sha256',$p['config']),'config_changed'=>$raw!==$p['config'],'dns_changed'=>$p['draft']!==null,'draft_before'=>$p['fingerprints']['draft'],'draft_after'=>$p['draft']===null?$p['fingerprints']['draft']:AsusSmartDnsProfile::hash($p['draft']),'files'=>$files];
+            if (!$snapshot && is_string($p['strategy_title']??null)) {
+                $j['strategy_title']=$p['strategy_title'];
+                $j['prior_workers']=$this->workers();
+            }
             if($snapshot){$j['source_binding_version']=1;$j['sources']=$sources;}
             $inputs=$p['fingerprints']['files'];foreach($files as $file)unset($inputs[$file['path']]);if($inputs)$j['inputs']=$inputs;
             $this->store->write($id.'.conf',$raw);foreach($backups as $i=>$old)$this->store->write($id.'.file-'.$i,$old);if($j['dns_changed']&&$beforeDraft!==null)$this->store->write($id.'.draft',json_encode($beforeDraft,JSON_THROW_ON_ERROR),65536);

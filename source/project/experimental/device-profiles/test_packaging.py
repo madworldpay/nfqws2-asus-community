@@ -70,7 +70,8 @@ class Packaging(unittest.TestCase):
                                      ((HERE / ('device-profiles-' + name + '.php')).read_bytes(), 0o644))
                 for source, destination in [('device-profiles-lab.html', 'device-profiles-lab.html'),
                                             ('device-profiles-lab.css', 'device-profiles-lab.css'),
-                                            ('device-profiles-lab.js', 'device-profiles-lab.js')]:
+                                            ('device-profiles-quick.js', 'device-profiles-quick.js'),
+                                ('device-profiles-lab.js', 'device-profiles-lab.js')]:
                     self.assertEqual(payload[web + '/device-profiles-lab/' + destination],
                                      ((HERE / source).read_bytes(), 0o644))
                 self.assertEqual(payload[library + '/device-profiles-' + helper + '.sh'],

@@ -5,6 +5,23 @@ require_once __DIR__.'/../webui/web/public/openwrt-update-manifest.php';
 /** Pure bootstrap policy. Only verified metadata may select a native action. */
 final class NfqwsOpenWrtInstallPlan
 {
+    /** Fall back only if a verified newer manifest omits this exact series/format/ABI. */
+    public static function resolve(array $raw, string $key, string $release, ?array $own,
+        ?string $schema, ?callable $previous): array
+    {
+        try {
+            $plan = self::select($raw['json'], $raw['signature'], $key, $release, $own, $schema);
+        } catch (RuntimeException $error) {
+            if ($error->getMessage() !== 'unsupported_package' || $previous === null) throw $error;
+            $current = NfqwsOpenWrtPackageManifest::verify($raw['json'], $raw['signature'], $key, $schema);
+            if ($current['build'] <= 128) throw $error;
+            $raw = $previous();
+            $plan = self::select($raw['json'], $raw['signature'], $key, $release, $own, $schema);
+            if ($plan['candidate']['build'] !== 128) throw new RuntimeException('invalid_manifest');
+        }
+        return $plan + ['manifest' => $raw['json'], 'signature' => $raw['signature']];
+    }
+
     public static function select(string $json,string $signature,string $key,string $release,?array $own=null,?string $schema=null):array
     {
         $manifest=NfqwsOpenWrtPackageManifest::verify($json,$signature,$key,$schema);

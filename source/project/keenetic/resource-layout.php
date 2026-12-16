@@ -101,6 +101,49 @@ function layoutCopy(string $dest, string $tmp, string $bytes, bool $preserveExis
     } finally { unlink($tmp); }
 }
 
+// An older updater checks every file in the settings directory, including
+// opkg's disposable -opkg siblings, before it can run any new panel code.
+// Only the package-manager child of the active pair job may restore them.
+function layoutPairSidecars(string $opt, string $version, array $factory): void
+{
+    if (realpath('/opt') !== $opt) return;
+    $inherited = @stat('/proc/self/fd/4');
+    if (!$inherited || ($inherited['mode'] & 0177777) !== 0100600 ||
+        $inherited['uid'] !== 0 || $inherited['nlink'] !== 1 || $inherited['size'] !== 0) return;
+    $journal = "$opt/var/lib/nfqws2-asus/updates";
+    if (layoutStat("$journal/operations.json") === null) return;
+    $app = "$opt/share/nfqws-asus-web";
+    foreach (["$opt/share", $app] as $path) layoutDirectory($path);
+    require_once $app.'/keenetic-pair-snapshot.php';
+    $store = new AsusUpdateStore($journal);
+    $read = static function(string $name) use ($store): array {
+        $raw = $store->readFile($name);
+        return $raw === null ? [] : json_decode($raw, true, 32, JSON_THROW_ON_ERROR);
+    };
+    foreach ($read('operations.json')['operations'] ?? [] as $id => $job) {
+        if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D', $id) ||
+            ($job['state'] ?? null) !== 'applying' || ($job['phase'] ?? null) !== 'installing' ||
+            ($job['package_version'] ?? null) !== $version || ($job['id'] ?? null) !== $id) continue;
+        $dir = 'operations/'.$id;
+        $lock = layoutStat($store->path($dir.'/manager.lock'));
+        if (!$lock || $lock['ino'] !== $inherited['ino'] || $lock['dev'] !== $inherited['dev']) continue;
+        $proof = $read($dir.'/quiesce.json');
+        $manager = $read($dir.'/manager-result.json');
+        $backup = $proof['backup'] ?? null;
+        layoutRequire(($manager['closed'] ?? null) === false &&
+            ($manager['boot_id'] ?? null) === AsusUpdateStore::boot() &&
+            ($proof['boot_id'] ?? null) === $manager['boot_id'] &&
+            ($proof['schema'] ?? null) === 'keenetic-pair-v1' && ($proof['phase'] ?? null) === 'captured' &&
+            ($backup['directory'] ?? null) === $dir.'/backup' &&
+            preg_match('/^[a-f0-9]{64}$/D', $backup['sha256'] ?? '') === 1, $dir);
+
+        // Restrict restoration to pre-existing sidecars replaced by these
+        // exact signed defaults. No active config or list is eligible.
+        NfqwsKeeneticPairSnapshot::preserveFactoryLists($store, $id, $backup, $factory, $factory, true);
+        return;
+    }
+}
+
 function layoutInstall(string $opt): void
 {
     $base = "$opt/etc/nfqws2";
@@ -110,6 +153,7 @@ function layoutInstall(string $opt): void
     layoutRequire($lock !== false && flock($lock, LOCK_EX | LOCK_NB), $private);
     try {
         $copies = layoutFactory($opt);
+        // @PAIR_SIDECARS@
         $changes = [];
         $evidence = [];
         foreach (['lists', 'lua', 'blobs', 'lists/user.list', 'lists/exclude.list'] as $relative) {

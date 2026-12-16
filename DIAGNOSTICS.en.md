@@ -71,14 +71,7 @@ a VPN runs on the computer or router; switching it during the session may interr
 
 ## Save information
 
-1. Open **Export / share** and select **Router diagnostics**.
-2. Click **Collect diagnostics** and wait for the JSON file name to appear.
-3. Open **Preview**, check the contents, then select **Download JSON**
-   or **Send**. The service and provider fields are not needed for diagnostics alone.
-
-Selecting the checkbox alone does not collect diagnostics. This is information about the router's state;
-DPI tests are run separately. Nothing is sent automatically.
-Save the data before restarting: signs of the failure may disappear afterward.
+Before restarting, record the panel and firmware versions, service state and error time. Save the relevant log lines. Remove private addresses, keys and other personal data before sharing. Strategy exports exclude diagnostics.
 
 To check whether packets are arriving, run **Check packets arriving in NFQUEUE (10 s)**
 in the health check and open the service from the selected client while it runs. If
@@ -89,8 +82,6 @@ in your comment. State whether a VPN is enabled and which device runs it.
 For a comparison after changing the strategy, reopen the application or browser
 to create new connections.
 
-For a more detailed check, open **DPI Detector**, install the utility if needed and run tests **1, 2, 3** in the original terminal. Save with **S**, then refresh **TXT reports** and download it to your device. To send it through a preview, refresh DPI results in **Export / share**. Separate **Service checks** show exact HTTP codes, errors and request context for Facebook, YouTube or Discord; they do not verify every application feature. [Details](DPI-DETECTOR.en.md).
-
-If the submission channel is not configured yet, click **Connect sending**. Then prepare the preview and click **Send**. Connecting the channel alone does not send anything; saving JSON is available separately.
+Run the selected tests in **DPI Detector**, press **S**, refresh **TXT reports** and download the report. [Details](DPI-DETECTOR.en.md).
 
 [Project documentation](README.en.md#documentation).

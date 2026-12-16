@@ -104,7 +104,8 @@ class GithubUpdateTransportTests(unittest.TestCase):
             $v=AsusPackageManifest::candidate($verified,'aarch64-3.10','1.3.1-asus6+b62');}
         else{$t->download($p['package'],$argv[4]);$v='downloaded';}
         echo json_encode(['value'=>$v]);}catch(Throwable $e){echo json_encode(['error'=>$e->getMessage()]);}'''
-        result = subprocess.run([PHP, '-n', '-d', 'extension='+EXTENSION, '-r', script,
+        args = [] if EXTENSION == 'builtin' else ['-d', 'extension='+EXTENSION]
+        result = subprocess.run([PHP, '-n', *args, '-r', script,
                                  str(self.app), str(os.getuid()), str(ca or self.cert), str(self.base/'download.ipk')],
                                 input=json.dumps({'action': action, 'package': package, 'config': config, 'direct': direct, 'key': self.release_public,'platform':platform,'build':build,'archive':archive}),
                                 capture_output=True, text=True, timeout=5)

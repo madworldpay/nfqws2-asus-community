@@ -188,6 +188,17 @@ export const MainTabs = ({
             />
           )}
 
+          {platform === 'asus-entware' && !isPending && (
+            <Tab
+              value="ip-health"
+              onClick={currentTab === 'ip-health' ? onNavigate : undefined}
+              icon={<ShieldOutlinedIcon fontSize="small" />}
+              iconPosition="start"
+              label={t('tabs.ip_health')}
+              sx={{ minHeight: 50, fontSize: 14 }}
+            />
+          )}
+
           <Tab
             key="logs"
             value="logs"
@@ -207,17 +218,6 @@ export const MainTabs = ({
               },
             }}
           />
-
-          {platform === 'asus-entware' && !isPending && (
-            <Tab
-              value="ip-health"
-              onClick={currentTab === 'ip-health' ? onNavigate : undefined}
-              icon={<ShieldOutlinedIcon fontSize="small" />}
-              iconPosition="start"
-              label={t('tabs.ip_health')}
-              sx={{ minHeight: 50, fontSize: 14 }}
-            />
-          )}
 
           {strategyPicker && (
             <Tab

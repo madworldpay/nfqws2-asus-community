@@ -224,46 +224,13 @@ function source(value: unknown): ShareSource {
     versions: Object.freeze({ ...value.versions }),
   }) as ShareSource;
 }
-export async function prepareShare(
-  selection: ShareSelection,
-  csrf: string,
-): Promise<PreparedShare> {
-  const version = selection.version ?? 3;
-  // The original v3 request has no version field; v4 explicitly opts in.
-  const requestSelection = { ...selection };
-  if (version === 3) delete requestSelection.version;
-  const value = await shareRequest(
-    csrf,
-    'shareprepare',
-    {
-      selection: JSON.stringify(requestSelection),
-    },
-    version === 4 ? 4194304 : 2097152,
-  );
-  if (
-    !exact(
-      value,
-      ['version', 'files', 'source', 'proof', 'comment'],
-      ['files', 'proof'],
-    ) ||
-    value.comment !== selection.comment ||
-    (version !== 4 && value.comment !== undefined) ||
-    (version === 4
-      ? value.version !== 4
-      : value.version !== undefined && value.version !== 3) ||
-    !Array.isArray(value.files) ||
-    value.files.length < 1 ||
-    value.files.length > (version === 4 ? 5 : 3) ||
-    typeof value.proof !== 'string' ||
-    !new RegExp(
-      `^v${version}\\.[1-9][0-9]{0,9}\\.[a-f0-9]{32}\\.[a-f0-9]{64}$`,
-    ).test(value.proof)
-  )
-    throw new ShareError('invalid_response');
+function checkedFiles(
+  entries: unknown[], version: 3 | 4, selection: ShareSelection,
+) {
   const files = [];
   const wire: ShareWire[] = [];
   let last = -1;
-  for (const f of value.files) {
+  for (const f of entries) {
     if (!exact(f, ['type', 'filename', 'byte_length', 'sha256', 'data_base64']))
       throw new ShareError('invalid_response');
     const type = f.type as ShareWire['type'];
@@ -326,7 +293,9 @@ export async function prepareShare(
       (type === 'resources' &&
         (!f.filename.startsWith('NFQWS2_RESOURCES_') ||
           data.type !== 'nfqws2_resources' ||
-          data.schema_version !== 1 ||
+          !(data.schema_version === 1 ||
+            (version === 4 && data.schema_version === 2 &&
+              Array.isArray(data.package_files))) ||
           !Array.isArray(data.files) ||
           !object(data.audit))) ||
       (type === 'dns' &&
@@ -371,6 +340,46 @@ export async function prepareShare(
     wire.push(Object.freeze({ ...f }) as ShareWire);
     last = at;
   }
+  return { files, wire };
+}
+
+export async function prepareShare(
+  selection: ShareSelection,
+  csrf: string,
+): Promise<PreparedShare> {
+  const version = selection.version ?? 3;
+  // The original v3 request has no version field; v4 explicitly opts in.
+  const requestSelection = { ...selection };
+  if (version === 3) delete requestSelection.version;
+  const value = await shareRequest(
+    csrf,
+    'shareprepare',
+    {
+      selection: JSON.stringify(requestSelection),
+    },
+    version === 4 ? 4194304 : 2097152,
+  );
+  if (
+    !exact(
+      value,
+      ['version', 'files', 'source', 'proof', 'comment'],
+      ['files', 'proof'],
+    ) ||
+    value.comment !== selection.comment ||
+    (version !== 4 && value.comment !== undefined) ||
+    (version === 4
+      ? value.version !== 4
+      : value.version !== undefined && value.version !== 3) ||
+    !Array.isArray(value.files) ||
+    value.files.length < 1 ||
+    value.files.length > (version === 4 ? 5 : 3) ||
+    typeof value.proof !== 'string' ||
+    !new RegExp(
+      `^v${version}\\.[1-9][0-9]{0,9}\\.[a-f0-9]{32}\\.[a-f0-9]{64}$`,
+    ).test(value.proof)
+  )
+    throw new ShareError('invalid_response');
+  const { files, wire } = checkedFiles(value.files, version, selection);
   const origin = value.source !== undefined ? source(value.source) : undefined;
   if (origin?.installation_id && selection.link_installation !== true)
     throw new ShareError('invalid_response');
@@ -670,6 +679,39 @@ export async function saveShare(
   if (blob.size > ((snapshot.version ?? 3) === 4 ? 4194304 : 2097152))
     throw new ShareError('output_limit');
   const filename = `NFQWS2_SHARE_${new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-')}Z.json`;
+  return saveJsonFile(filename, async () => blob);
+}
+
+/** Only the local, importable strategy and its dependencies. No mail,
+ * diagnostic snapshot or installation identity. SmartDNS is opt-in. */
+export function exportStrategy(csrf: string, title?: string | null, smartDns = false) {
+  const name = title?.replace(/[^\p{L}\p{N}_.-]+/gu, '_').slice(0, 60);
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
+  return saveJsonFile('NFQWS2_' + (name || 'Strategy') + '_' + stamp + '.json', async () => {
+    const value = await shareRequest(csrf, 'strategyexport', smartDns ? { smartdns: '1' } : {}, 2097152, 45000);
+    if (
+      !exact(value, ['version', 'submission_id', 'files']) ||
+      value.version !== 4 ||
+      typeof value.submission_id !== 'string' || !UUID.test(value.submission_id) ||
+      !Array.isArray(value.files) ||
+      value.files[0]?.type !== 'strategy' ||
+      ![smartDns ? 'strategy,dns' : 'strategy', smartDns ? 'strategy,resources,dns' : 'strategy,resources']
+        .includes(value.files.map((file) => file?.type).join(','))
+    ) throw new ShareError('invalid_response');
+    const { files } = checkedFiles(value.files, 4, {});
+    if (smartDns && JSON.parse(files.at(-1)!.text).sources.length !== 1)
+      throw new ShareError('invalid_dns_resource');
+    if (files.some((file) => !file.complete))
+      throw new ShareError('strategy_scope_incomplete');
+    return new Blob([JSON.stringify(value) + '\n'], { type: 'application/json' });
+  });
+}
+
+async function saveJsonFile(
+  filename: string, createBlob: () => Promise<Blob>,
+): Promise<'native' | 'browser'> {
+  // Open the picker in the click event. Never truncate a destination before
+  // the server response, document types and all checksums are verified.
   const picker = window as Window & {
     showSaveFilePicker?: (o: unknown) => Promise<{
       createWritable: () => Promise<{
@@ -689,6 +731,7 @@ export async function saveShare(
         },
       ],
     });
+    const blob = await createBlob();
     const writable = await handle.createWritable();
     try {
       await writable.write(blob);
@@ -699,6 +742,7 @@ export async function saveShare(
     }
     return 'native';
   }
+  const blob = await createBlob();
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   try {

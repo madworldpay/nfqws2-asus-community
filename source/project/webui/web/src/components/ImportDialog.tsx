@@ -22,7 +22,7 @@ import {
   Typography,
 } from '@mui/material';
 
-import { selectAllImport } from '@/api/bulkSelection';
+import { selectAllDns, selectAllImport } from '@/api/bulkSelection';
 import { API } from '@/api/client';
 import type { ImportAddonSelection } from '@/api/importAddonClient';
 import {
@@ -64,6 +64,25 @@ import { useAppStore } from '@/store/useAppStore';
 import { useStatus } from '@/hooks/useStatus';
 import { useTranslation } from '@/hooks/useTranslation';
 
+// The server has already validated the bytes and verified the resource
+// hashes. This check chooses a presentation, never a permission to write.
+function isStrategyFile(raw: string, doc: ImportDocument) {
+  if (doc.ignored.length || doc.dns_sources.length > 1 ||
+      doc.dns_sources.some(dns => !dns.complete) ||
+      doc.resources.some(file => !file.aliases.length))
+    return false;
+  try {
+    const bundle = JSON.parse(raw);
+    if (bundle.version !== 4 || !Array.isArray(bundle.files)) return false;
+    const types = bundle.files.map((file: {type?: string}) => file.type);
+    if (doc.dns_sources.length && types.pop() !== 'dns') return false;
+    return types[0] === 'strategy' &&
+      (types.length === 1 || (types.length === 2 && types[1] === 'resources'));
+  } catch {
+    return false;
+  }
+}
+
 export const ImportDialog = ({
   onClose,
   measured,
@@ -78,6 +97,7 @@ export const ImportDialog = ({
   const [documents, setDocuments] = useState<string[]>([]);
   const [doc, setDoc] = useState<ImportDocument>();
   const [catalogChoice, setCatalogChoice] = useState<CatalogProfile>();
+  const [portableFile, setPortableFile] = useState<string>();
   const [localPresetTitle, setLocalPresetTitle] = useState<string>();
   const [sourceGeneration, setSourceGeneration] = useState(0);
   const [selection, setSelection] =
@@ -103,7 +123,7 @@ export const ImportDialog = ({
   const titleId = useId();
   const stepsId = useId();
   const tabsId = useId();
-  const presetTitle = localPresetTitle ?? catalogChoice?.title;
+  const presetTitle = portableFile ?? localPresetTitle ?? catalogChoice?.title;
   const detailed = !presetTitle || showDetails;
   const previewRef = useRef<HTMLDivElement>(null);
   const catalogResultRef = useRef<HTMLDivElement>(null);
@@ -145,6 +165,7 @@ export const ImportDialog = ({
     await Promise.all([
       API.invalidateFileContent('nfqws2.conf'),
       API.invalidateListFiles(),
+      API.invalidateStatus(),
     ]);
   };
   const edit = useCallback(
@@ -198,6 +219,7 @@ export const ImportDialog = ({
     setDoc(undefined);
     setCatalogChoice(undefined);
     setLocalPresetTitle(undefined);
+    setPortableFile(undefined);
     setDocuments([]);
     setPlan(undefined);
     setSelection(emptyImportSelection());
@@ -231,6 +253,8 @@ export const ImportDialog = ({
       void run(async () => {
         const raw = await read();
         const parsed = await inspectImport(csrfToken!, raw);
+        const singleStrategy = files.length === 1 && raw.length === 1 &&
+          isStrategyFile(raw[0], parsed);
         const selected = selectAllImport(
           parsed,
           {
@@ -241,17 +265,30 @@ export const ImportDialog = ({
             // binds the selected files to the preview and does not apply them.
             trusted_lua: true,
           },
-          { includeDns: !catalogProfile && !presetTitle },
+          { includeDns: !catalogProfile && !presetTitle && !files.length },
         );
         if (!mounted.current || rev !== revision.current) return;
         setDocuments(raw);
-        setDoc(parsed);
+        if (!singleStrategy) setDoc(parsed);
         setCatalogChoice(catalogProfile);
         setSelection(selected);
         if (presetTitle) setLocalPresetTitle(presetTitle);
-        if (keenetic || presetTitle || catalogProfile) {
+        if (keenetic || presetTitle || catalogProfile || singleStrategy) {
           const prepared = await prepareImport(csrfToken!, raw, selected);
           if (mounted.current && rev === revision.current) {
+            if (singleStrategy) setDoc(parsed);
+            if (singleStrategy && selected.blocks.some(({value}) => value.trim()) &&
+                prepared.ready && prepared.proof &&
+                prepared.warnings.every(warning =>
+                  warning.kind === 'lua_dependencies_unchecked' &&
+                  warning.source === 'lua' &&
+                  parsed.resources.some(file => file.kind === 'lua')) &&
+                !prepared.affected_blocks.length &&
+                !prepared.problems.length) {
+              setPortableFile(files[0].name);
+              setShowStrategies(false);
+              setShowKeenetic(false);
+            }
             setPlan(prepared);
             requestId.current = newImportRequestId();
           }
@@ -296,6 +333,23 @@ export const ImportDialog = ({
         requestId.current = newImportRequestId();
       }
     });
+  const toggleFileDns = (checked: boolean) => {
+    if (!doc || busy || pending.current || uncertain || !csrfToken) return;
+    const [source] = doc.dns_sources;
+    if (!source) return;
+    const dns = checked ? selectAllDns([source], []) : [];
+    if (checked && source.scope === 'managed_profile')
+      dns[0].include_profile_settings = true;
+    const next = { ...selection, dns };
+    edit(next);
+    const rev = revision.current;
+    void run(async () => {
+      const prepared = await prepareImport(csrfToken, documents, next);
+      if (!mounted.current || rev !== revision.current) return;
+      setPlan(prepared);
+      requestId.current = newImportRequestId();
+    });
+  };
   const markRestartPending = (configChanged: boolean) => {
     if (!configChanged) return;
     setServiceApplied(undefined);
@@ -449,7 +503,7 @@ export const ImportDialog = ({
       >
         {presetTitle ? (
           <IconButton
-            aria-label={t('import.preset.back')}
+            aria-label={t(portableFile ? 'import.choose' : 'import.preset.back')}
             disabled={disabled}
             onClick={backToPresets}
           >
@@ -462,7 +516,7 @@ export const ImportDialog = ({
       </DialogTitle>
       <DialogContent dividers>
         <Stack spacing={2} sx={{ minWidth: 0 }}>
-          {!presetTitle && (
+          {doc && !presetTitle && !saved && (
             <Box
               component="section"
               aria-labelledby={stepsId}
@@ -600,9 +654,11 @@ export const ImportDialog = ({
                   {t('import.retry')}
                 </Button>
               )}
-              <Button disabled={busy || !csrfToken} onClick={refresh}>
-                {t('import.check_status')}
-              </Button>
+              {(uncertain || (status && ['prepared', 'committing', 'undoing'].includes(status.state))) && (
+                <Button disabled={busy || !csrfToken} onClick={refresh}>
+                  {t('import.check_status')}
+                </Button>
+              )}
               {status?.can_undo && (
                 <Button
                   color="warning"
@@ -707,6 +763,17 @@ export const ImportDialog = ({
               {presetTitle}
             </Typography>
           )}
+          {portableFile && !saved && doc?.resources.some(file => file.kind === 'lua') && (
+            <Alert severity="warning">{t('import.lua_notice')}</Alert>
+          )}
+          {portableFile && doc?.dns_sources.length === 1 && (
+            <FormControlLabel
+              label={t('community.import_dns')}
+              control={<Checkbox checked={selection.dns.length > 0}
+                disabled={disabled || needSave || saved}
+                onChange={(_, checked) => toggleFileDns(checked)} />}
+            />
+          )}
           {presetTitle && showDetails && (
             <Tabs
               id={tabsId}
@@ -741,7 +808,7 @@ export const ImportDialog = ({
               ))}
             </Tabs>
           )}
-          {doc && detailed && (
+          {doc && detailed && !saved && (
             <Box {...panelProps('contents')}>
               <ImportSelectionView
                 key={doc.input_sha256}
@@ -750,12 +817,13 @@ export const ImportDialog = ({
                 csrfToken={csrfToken ?? ''}
                 disabled={disabled || Boolean(presetTitle && saved)}
                 includeDnsInBulkSelection={!presetTitle}
+                fromCatalog={Boolean(presetTitle)}
                 onChange={edit}
                 onError={fail}
               />
             </Box>
           )}
-          {doc && detailed && csrfToken && (
+          {doc && detailed && !saved && csrfToken && (
             <Box {...panelProps('addons')}>
               <ImportAddons
                 key={`${csrfToken}:${sourceGeneration}`}
@@ -831,7 +899,11 @@ export const ImportDialog = ({
         </Stack>
       </DialogContent>
       <DialogActions sx={{ flexWrap: 'wrap', gap: 0.5 }}>
-        {presetTitle ? (
+        {portableFile ? (
+          <Button disabled={busy || servicePending} onClick={onClose}>
+            {t('common.close')}
+          </Button>
+        ) : presetTitle ? (
           <Button
             aria-expanded={showDetails}
             aria-controls={showDetails ? tabsId : undefined}
@@ -846,38 +918,41 @@ export const ImportDialog = ({
             <Button disabled={busy || servicePending} onClick={onClose}>
               {t('common.close')}
             </Button>
-            <Button
-              disabled={!doc || disabled || needSave || !csrfToken}
-              onClick={() => review()}
-            >
-              {t('import.preview')}
-            </Button>
-            <InlineHelp title={t('import.preview')}>
-              <Typography>{t('import.preview_help')}</Typography>
-            </InlineHelp>
+            {doc && !saved && (
+              <>
+                <Button disabled={disabled || needSave || !csrfToken} onClick={review}>
+                  {t('import.preview')}
+                </Button>
+                <InlineHelp title={t('import.preview')}>
+                  <Typography>{t('import.preview_help')}</Typography>
+                </InlineHelp>
+              </>
+            )}
           </>
         )}
-        <Button
-          variant="contained"
-          disabled={
-            busy ||
-            servicePending ||
-            needSave ||
-            saved ||
-            (plan ? !plan.ready || !plan.proof : !presetTitle || uncertain) ||
-            !csrfToken
-          }
-          onClick={apply}
-        >
-          {t(
-            uncertain
-              ? 'import.retry_apply'
-              : presetTitle
-                ? 'import.preset.apply'
-                : 'import.apply',
-          )}
-        </Button>
-        {presetTitle && (
+        {doc && !saved && (
+          <Button
+            variant="contained"
+            disabled={
+              busy ||
+              servicePending ||
+              needSave ||
+              saved ||
+              (plan ? !plan.ready || !plan.proof : !presetTitle || uncertain) ||
+              !csrfToken
+            }
+            onClick={apply}
+          >
+            {t(
+              uncertain
+                ? 'import.retry_apply'
+                : presetTitle
+                  ? 'import.preset.apply'
+                  : 'import.apply',
+            )}
+          </Button>
+        )}
+        {presetTitle && !portableFile && (
           <InlineNfqwsRestart
             compact
             disabled={disabled || !saved || !restartReady}

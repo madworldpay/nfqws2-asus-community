@@ -1,13 +1,15 @@
 # OpenWrt: installation and compatibility
 
+**Build 130** provides an APK for OpenWrt 25.12 with `DISTRIB_ARCH=aarch64_cortex-a53`. For other targets use the matching [Build 128 package](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128). Check the [download guide](DOWNLOADS.en.md) before installing.
+
 The native `nfqws2-native` package uses OpenWrt's `procd`, `netifd` and
 `firewall4` / `nftables`. It does not require Entware. It includes our shared
-panel with strategies, device selection, local JSON and cloud presets,
+panel with strategies, device selection, local JSON and catalog strategies,
 import preview and undo, SmartDNS, diagnostics and updates.
 
 ## Install
 
-**Use the same installation command as ASUS/Entware:** [shared command](README.en.md#install-with-one-command). Connect over SSH as `root`; Entware is not required.
+**Use the same installation command as ASUS/Entware:** [shared command](README.en.md#install-command). Connect over SSH as `root`; Entware is not required.
 
 The installer detects the OpenWrt release series and exact package architecture,
 selects an IPK for OpenWrt 24.10 or APK for OpenWrt 25.12, and verifies the release
@@ -54,7 +56,7 @@ the drive containing your copied package. A file transfer does not install anyth
 1. Open the address printed by the installer, `http://router-IP:90`. The default login uses the OpenWrt `root` account. A separate panel password can be set through **Change password**.
 2. Keep automatic WAN discovery or choose an OpenWrt logical interface such as `wan` or `wan6`. PPPoE devices are resolved through `netifd`.
 3. Select devices and a strategy. In **Only listed devices**, `192.168.1.20` and `192.168.1.30`, one per line, select two devices. `192.168.1.0/24` selects that entire subnet. Reserve individual device addresses in **LuCI → Network → DHCP and DNS → Static leases**.
-4. You can import your own JSON or a cloud preset. Everything selected by the profile author is initially selected; you can deselect unwanted parts. Review the preview and apply. Supported file paths are adapted to OpenWrt; your router's local WAN and client selection are retained instead of importing another network's addresses.
+4. You can import your own JSON or a strategy from the catalog. Everything selected by the profile author is initially selected; you can deselect unwanted parts. Review the preview and apply. Supported file paths are adapted to OpenWrt; your router's local WAN and client selection are retained instead of importing another network's addresses.
 5. For domain-specific DNS, open SmartDNS, prepare a profile, test the connection and confirm it. The original `dnsmasq` configuration is retained; without confirmation, the previous DNS is restored.
 6. Start NFQWS2. Check increasing packet counters, then test websites, video playback and voice from a selected client.
 
@@ -89,7 +91,7 @@ Wi-Fi and port functionality depend on OpenWrt's support for the actual device.
 | `i386_pentium4` | 32-bit x86 devices using this package architecture | **Theoretical compatibility** |
 | `x86_64` | 64-bit PCs, mini PCs and virtual machines running OpenWrt | **Theoretical compatibility** |
 
-Each row has a separate IPK (24.10) and APK (25.12). The panel is shared;
+Build 128 provides a separate IPK (24.10) and APK (25.12) for each row. The panel is shared;
 engines are selected by ABI, word size, endianness and instruction set.
 Build checks and isolated runtime tests do not replace testing on a specific
 router. Optional tools have their own compatibility: an unavailable DPI Detector

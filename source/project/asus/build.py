@@ -371,7 +371,8 @@ def web_payload(dist=None, *, local_strategy_picker=False):
     public = ROOT/'webui/web/public'
     verified = public_payload.payload(public, dist, idna_payload.payload(public),
                                       local_strategy_picker=local_strategy_picker)
-    for name in ('keenetic-pair-apply.php', 'keenetic-pair-snapshot.php', 'keenetic-update.php',
+    # Keep the verified snapshot class paired with the current resource-layout hook.
+    for name in ('keenetic-pair-apply.php', 'keenetic-update.php',
                  'openwrt-update-manager.php', 'openwrt-update-package.php', 'openwrt-update-prepare.php'):
         verified[name] = local('asus/release-features/web-compat/' + name)
     verified.pop('openwrt-update-staged.php', None)

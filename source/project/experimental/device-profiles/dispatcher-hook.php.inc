@@ -1,5 +1,5 @@
   // Device-profile experiment: authenticated draft, library and native lifecycle.
-  if (in_array($_POST['cmd'], ['deviceprofilesstatus','deviceprofilessave','deviceprofilespreview','deviceprofilesruntime','deviceprofilescapture','deviceprofilesimport','deviceprofilesapply'], true)) {
+  if (in_array($_POST['cmd'], ['deviceprofilesstatus','deviceprofilessave','deviceprofilespreview','deviceprofilesruntime','deviceprofilescapture','deviceprofilesimport','deviceprofilespreset','deviceprofilesapply'], true)) {
     require_once __DIR__.'/device-profiles-lab.php';
     require_once __DIR__.'/device-profiles-runtime.php';
     require_once __DIR__.'/support-report.php';
@@ -13,10 +13,10 @@
         http_response_code(403);echo json_encode(['error'=>'csrf_failed']);exit();
       }
       session_write_close();
-      if(in_array($_POST['cmd'],['deviceprofilessave','deviceprofilescapture','deviceprofilesimport','deviceprofilesapply'],true)){
+      if(in_array($_POST['cmd'],['deviceprofilessave','deviceprofilescapture','deviceprofilesimport','deviceprofilespreset','deviceprofilesapply'],true)){
         require_once __DIR__.'/update-guard.php';$deviceLease=(new AsusUpdateGuard(new AsusUpdateStore()))->mutationLease();
       }
-      if($_POST['cmd']==='deviceprofilesimport')ini_set('memory_limit','64M');
+      if(in_array($_POST['cmd'],['deviceprofilesimport','deviceprofilespreset'],true))ini_set('memory_limit','64M');
       $runtime=new NfqwsDeviceProfilesRuntime();
       $value=$draftCommand?(new NfqwsDeviceProfilesLab())->dispatch($_POST):$runtime->dispatch($_POST);
       if(in_array($_POST['cmd'],['deviceprofilesstatus','deviceprofilessave'],true)){

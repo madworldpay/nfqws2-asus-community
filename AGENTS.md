@@ -16,8 +16,9 @@
 - In every release description, list updating through the panel, installing manually, and transferring a package with SCP or WinSCP. Link to the localized update guide in the exact release tag, including `#manual-install` and `#scp`. Put these links before the Telegram community link.
 - Verify the documented manual path with the exact release packages for ASUS, OpenWrt IPK and APK, and Keenetic/Netcraze before publication. Check the resulting version, settings and service state. The manual path must work when the panel updater is unavailable.
 
-# Strategy publication evidence
+# Strategy publication
 
-- When adding or updating a catalog strategy, include compact DPI Detector results in its description: test date, confirmed provider/region, mode, repeated-run count and separate raw success ratios for TCP, HTTP, TLS 1.2, TLS 1.3 and QUIC. Preserve denominators and ranges; mark unknown information explicitly.
-- Bind reported metrics to the tested configuration/resources and retain the original TXT and hashes privately. Distinguish original-profile measurements from an anonymized public copy whose lists or parameters changed. Do not publish learned browsing history or router identity.
-- Never reuse another provider's result, infer a region from an IP lookup, or present an unrecorded service state as a verified before/after baseline. Follow `source/project/profile-catalog/README.md` for the publication protocol.
+- Keep strategy benchmarks private across releases. Exclude measurements, scores, run counts, raw reports, comparison screenshots and empty result placeholders from catalog profiles, embedded resources, source distributions, package files, documentation, release notes and panel update notes.
+- Preserve the user's ability to run DPI Detector and compare reports locally. Keep test evidence tied to the exact configuration, resources and software versions in the private verification record. Never include a user's learned history, device identifiers or private logs.
+- Before signing and again before publication, check decoded catalog entries and attachments, generated packages, screenshots, guides and release text. Follow `source/project/profile-catalog/README.md`.
+- State the catalog size and changes since the last public build in release notes and the update dialog. Count selectable strategies once. Report additions and functional updates separately for each author. Distinguish editorial changes to existing descriptions.

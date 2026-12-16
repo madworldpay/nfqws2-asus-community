@@ -13,7 +13,7 @@
 
 **Panel** · [Import](IMPORT.en.md) · [Strategies](PRESETS.en.md) · [Device profiles](docs/DEVICE-PROFILES.en.md) · [SmartDNS](SMARTDNS.en.md) · [MTProto](#telegram-proxy-guide) · [DPI Detector](DPI-DETECTOR.en.md)
 
-**Guides** · [Compatibility](COMPATIBILITY.en.md) · [Updates](PACKAGE-UPDATES.en.md) · [Troubleshooting](DIAGNOSTICS.en.md) · [Screenshots](SCREENSHOTS.en.md#build114)
+**Guides** · [Compatibility](COMPATIBILITY.en.md) · [Updates](PACKAGE-UPDATES.en.md) · [Troubleshooting](DIAGNOSTICS.en.md) · [Screenshots](SCREENSHOTS.en.md#build130)
 
 **Contact** · [Message Frank](https://t.me/Profy13) · [Report an issue](https://github.com/madworldpay/nfqws2-asus-community/issues)
 
@@ -33,35 +33,13 @@
 
 NFQWS2 COMMUNITY is a router web panel for ASUSWRT-Merlin, OpenWrt, Keenetic and Netcraze. It uses Entware on ASUS, Keenetic and Netcraze and native packages on OpenWrt. NFQWS2 processes traffic directly on the router without a VPN tunnel.
 
-## What you get
-
-| Feature | What you can do |
-| --- | --- |
-| [Import strategies](IMPORT.en.md) | Find ready-made presets from Zapret2 Magisk, Zemidala, Flowseal and nfqws-menu, or look up a provider profile. Search by name, author or note. Import your own JSON or Keenetic config. Preview settings and resources before applying them. |
-| [Profiles by device](docs/DEVICE-PROFILES.en.md) | On ASUS with Entware and on OpenWrt, use a shared strategy or assign different profiles to phones, TV boxes and PCs. |
-| [SmartDNS](SMARTDNS.en.md) | Configure DNS for specific domains using the wizard on ASUS with Entware and on OpenWrt. On ARM64 Keenetic and Netcraze, the panel starts a local resolver that you select in the router DNS settings. |
-| [DPI Detector](DPI-DETECTOR.en.md) | Check service availability before and after a change and download TXT reports. |
-| [Telegram proxy](#telegram-proxy-guide) | Set up MTProto on ASUS with Entware, Linux or Docker. |
-
 ## Quick start
-
-### ASUSWRT-Merlin / Entware
-
-**If Entware is already working in `/opt`, continue with the installation command.**
-On a fresh ASUSWRT-Merlin installation, prepare Entware first:
-
-1. Connect a USB drive with a Linux filesystem — normally ext4; ext2/ext3 also work. Save any files you need before formatting the drive.
-2. Enable SSH for the local network under **Administration → System**, then connect to the router using your ASUS administrator account.
-3. Run `amtm` over SSH, choose `ep` and wait for Entware installation to finish.
-4. Press `e`, then Enter, to leave `amtm` and return to the same SSH shell. Check Entware with `/opt/bin/opkg print-architecture`.
 
 <a id="install-command"></a>
 
-### Install with one command
+### Install or update with one command
 
-Paste this block into the router’s SSH shell. The same command selects the package for ASUS with Entware, Keenetic or Netcraze with Entware, and native OpenWrt.
-
-On Keenetic or Netcraze, enable the OPKG component, select an external ext4 USB drive for Entware and wait for Entware to finish installing. Open the Entware SSH shell as `root`. The installer checks the firmware and Entware architecture, installs the matching panel and engine, and prints the panel address. The panel uses the stock NFQWS2 service.
+Paste the whole block into the router’s SSH shell. Set up Entware first on ASUS, Keenetic and Netcraze. Use external ext4 USB storage on Keenetic and Netcraze. OpenWrt uses its native package manager.
 
 ```sh
 (
@@ -82,62 +60,45 @@ On Keenetic or Netcraze, enable the OPKG component, select an external ext4 USB 
 )
 ```
 
-**If you need to install ASUS manually:** download the IPK for your architecture and transfer it using WinSCP/SCP
-or the USB drive's Samba share. [Manual installation with File Explorer examples](MANUAL-INSTALL.en.md).
+Build 130 offers five downloads. Choose one file for your firmware and architecture. Other OpenWrt targets and big-endian MIPS Keenetic devices can use [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
 
-**Already have an older ASUS build?** Use the same SSH command to update. [What to do if the panel stops while checking settings](PACKAGE-UPDATES.en.md#installer-recovery).
-
-### OpenWrt
-
-Use the same command over SSH as `root`. The installer selects the native package for your firmware and architecture. [OpenWrt installation guide](OPENWRT.en.md).
-
-### After installation
-
-1. Open the panel address printed by the installer. On Keenetic and Netcraze, use `http://<router-address>:90/nfqws-community/`.
-2. Select **Getting started** and choose the devices to process. On ASUS, follow the ARK check if it appears. [Setup guide](USAGE.en.md).
-3. Open **Import strategies → Strategies**, choose a profile, and click **Apply**. Use **Start** or **Restart** separately. You can connect a SmartDNS profile on supported devices. [Import guide](IMPORT.en.md) · [SmartDNS guide](SMARTDNS.en.md).
-4. Check the service on the device you use. For video, test playback and seeking. For voice, test a call. [Detector guide](DPI-DETECTOR.en.md).
-
-On ASUS and OpenWrt, processing starts off on a fresh install. On Keenetic and Netcraze the panel connects to the existing NFQWS2 service.
-
-On ASUS, sign in with the router administrator account. If the panel cannot read the ASUS system accounts, the initial fallback login is `root` with password `asus`. A separate panel password, if already set, is preserved on update.
+[Manual downloads](DOWNLOADS.en.md) · [Panel update](PACKAGE-UPDATES.en.md#panel-update) · [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp)
 
 <a id="inside-the-panel"></a>
 
-## What the panel looks like
+## Build 130 panel
 
-[![NFQWS2 Build 114 settings on ASUS in dark mode](images/screenshots/build114-panel-dark-en.png)](SCREENSHOTS.en.md#build114)
+Open the address printed by the installer. On Keenetic and Netcraze the path ends in `/nfqws-community/`. Start with the features you need. SmartDNS is optional.
 
-On wide screens, the sidebar contains the sections, build version and help. On narrow or short screens, sections use horizontal tabs. The bottom panel starts collapsed.
+[![Strategies for a TV, phone and console](images/screenshots/build129-devices-choices-light.png)](SCREENSHOTS.en.md#build130)
 
-[Build 114 light mode and lists](SCREENSHOTS.en.md#build114) · [Mobile layouts and earlier builds](SCREENSHOTS.en.md#build99).
+[Mobile screenshots](SCREENSHOTS.en.md#build130) · [Release notes](source/documentation/release-notes.en.md)
 
 <a id="panel-capabilities"></a>
 
-## Configuring traffic and devices
+### Assign a strategy to a device
 
-| Setting | Options |
-| --- | --- |
-| Which sites | **List** uses your domain list. **Auto** also learns domains on failed connections. **All** processes matching traffic except exclusions. |
-| Which devices | All devices, only selected devices, or all except selected devices. On ASUS with Entware and on OpenWrt, use **Devices** to assign different strategies. |
+1. Open **Devices** on ASUS with Entware or OpenWrt. Search by name, IP or MAC and select a device.
+2. Pick a strategy. You can browse the catalog before selecting a device. Repeat for other devices or select **«Общая стратегия»** to use the shared settings again.
+3. **«Применить»** saves your selection. To activate it immediately, choose **«Перезапустить NFQWS2»** (restart) or **«Запустить NFQWS2»** (start). Either action also saves your selection.
 
-The selected strategy sets the ports and protocols. Auto adds domains to a list. [Panel settings](USAGE.en.md) · [Device profiles](docs/DEVICE-PROFILES.en.md).
+[Device profiles and limits](docs/DEVICE-PROFILES.en.md)
 
-### Compatibility and troubleshooting
+### Import and export
 
-A working profile depends on the network and service. On ASUS, ARK can prevent packets from reaching NFQWS2. On OpenWrt, check flow offloading. Verify the firmware, package architecture and kernel support for your router. [Compatibility](COMPATIBILITY.en.md) · [Diagnostics](DIAGNOSTICS.en.md).
+Use **Export to file** to download your saved strategy, lists and required resources in one JSON file. Use **Import strategies → From file → Apply** on the other router. SmartDNS is optional. Choose **Include SmartDNS settings** when exporting and **Import SmartDNS as a draft** on the receiving router. The current DNS service keeps running with its existing settings. [Transfer guide](IMPORT.en.md).
 
-### Service restart
-
-Use **↻** to restart NFQWS2 or **⏱** to choose 4, 12, 24 hours or a custom interval from 1 to 168 hours. This can help devices with limited RAM. The timer restarts only a running service. **Recover the service** permits up to three recovery attempts after a crash, with 1, 5 and 15-minute delays; a manual start is then required. Both features default to off, and a manually stopped service stays stopped. OpenWrt requires a running system cron service.
+[Import guide](IMPORT.en.md) · [SmartDNS](SMARTDNS.en.md) · [Diagnostics](DIAGNOSTICS.en.md)
 
 ### Unavailable IPs on ASUS
 
-The **Unavailable IPs** tab helps reduce stalls when a service provides several addresses and some are unreachable. After independent confirmation, an address is excluded for **24 hours**, or **7 days** after a repeat incident. A single timeout or QUIC failure is insufficient. The feature defaults to on; **Remember unavailable addresses** lets you turn it off.
+A service may have several IPs. An unresponsive one can leave the app waiting. After two failures within a minute the router checks the address itself. A confirmed failure excludes it for 24 hours. A second confirmation within 30 days extends that to 7 days. Three successful checks in a row bring it back earlier. A service with only one IP has no alternative address.
 
-When an ordinary UDP DNS answer contains working alternatives, the unavailable address is removed. New TCP/UDP connections to its port **443** fail promptly. The list shows remaining time and check results, with actions to recheck, remove an entry or clear the list. Automatic checks restore an address after three successful checks, checking each IP no more often than every 15 minutes in rotation. A manual recheck queues a check. The list is stored in `/opt/etc/nfqws2/ip-health/bans.json`; use the panel to view or clear it.
+This optional ASUS feature applies to selected devices. Plain UDP DNS answers drop an address only if another one is available. DNS over TCP, DoH and DoT are unchanged.
 
-Excluded devices are unaffected. Restrictions stop taking effect when the worker stops. **TCP DNS, DoH and DoT are not filtered; simultaneous multiple WAN connections are unsupported.** This feature is not yet available on native OpenWrt. A suitable NFQWS2 strategy is still needed.
+### Service restart
+
+Next to Restart, open **Scheduled restart** to restart a running NFQWS2 service on a schedule. The router stays on. **Restart NFQWS2 after a crash** allows up to three attempts. A service you stopped manually stays off.
 
 <a id="telegram-proxy-guide"></a>
 
@@ -148,16 +109,6 @@ On an ASUS router with Entware, sign in to the panel with an administrator passw
 Run the command on the selected device. For Portainer choose **Docker → Portainer**, then **Stacks → Add stack → Web editor → Deploy the stack**; choose **Docker → Terminal** for the script. Without Docker, use a free TCP port from 1024–65535 and run as root: ASUS requires Entware, while Linux requires systemd, Python 3.8+ and python3-venv. The installer does not open the firewall; configure port access separately. A link using the router’s local IP works within its network; CGNAT prevents direct incoming access through the provider’s address without an additional solution.
 
 Save the link and configuration before closing the dialog: the panel does not retain the generated key. **Another secret** changes only the proposed installation text. Use the displayed diagnostic command for an installed proxy, and test messages and media in Telegram after installation.
-
-## Updating and getting help
-
-**Build 128** is available for ASUS, OpenWrt, Keenetic and Netcraze. From Build 114, use **Check for updates** on ASUS and OpenWrt. If the panel cannot update, use the [same SSH installer](#install-command) or follow the manual guide. Each release includes checksums and a source archive. [Panel update](PACKAGE-UPDATES.en.md#panel-update) · [Manual installation](PACKAGE-UPDATES.en.md#manual-install) · [SCP/WinSCP](PACKAGE-UPDATES.en.md#scp).
-
-On Keenetic and Netcraze with Build 114, [prepare the signed packages first](PACKAGE-UPDATES.en.md#panel-update), then start the installation in the panel. For an offline update, download [one archive for your Entware architecture](DOWNLOADS.en.md#keenetic).
-
-To share a strategy or diagnostic report, open **Export / share**. Review the selected files before downloading a copy or sending it to the project. [Export guide](IMPORT.en.md).
-
-For help, include the router platform, what you tried and the exact error. On supported ASUS and OpenWrt installations, the **Technical channel** provides temporary administrator access for agreed diagnostics. [Telegram community](https://t.me/nfqws2AsusCommunityChat) · [GitHub issues](https://github.com/madworldpay/nfqws2-asus-community/issues) · [Diagnostics](DIAGNOSTICS.en.md).
 
 <a id="project-support"></a>
 

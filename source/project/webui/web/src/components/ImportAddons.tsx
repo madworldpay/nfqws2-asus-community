@@ -182,8 +182,6 @@ export const ImportAddons = ({
               label={addon.title}
             />
             <CatalogEntryDetails
-              description={addon.description}
-              date={addon.updated_at}
               attribution={addon.attribution}
               note={needsUpdate ? t('import.catalog.update') : undefined}
             />

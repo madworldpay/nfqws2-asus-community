@@ -11,8 +11,8 @@ const theme = createTheme({
         secondary: { main: '#765d9d' },
 
         background: {
-          default: '#f4f7fb',
-          paper: '#ffffff',
+          default: '#dcdee2',
+          paper: '#e6e6e6',
         },
 
         text: {
@@ -21,7 +21,7 @@ const theme = createTheme({
           disabled: 'rgba(0, 0, 0, 0.23)',
         },
 
-        divider: '#cbd8e7',
+        divider: '#b7c2d0',
 
         success: { main: '#16a34a' },
         error: { main: '#dc2626' },
@@ -64,11 +64,34 @@ const theme = createTheme({
   components: {
     MuiCssBaseline: {
       styleOverrides: (activeTheme) => ({
+        ...activeTheme.applyStyles('light', {
+          // Keep the outline inside scrollable tabs and the navigation drawer.
+          '.MuiButtonBase-root:is(.MuiButton-root,.MuiTab-root,.MuiIconButton-root,.MuiListItemButton-root,.MuiMenuItem-root,.MuiToggleButton-root):not(.Mui-disabled):not([aria-disabled="true"])': {
+            '--control-ring': '#15558c',
+            '&.MuiButton-contained, nav &.MuiTab-root.Mui-selected': {
+              '--control-ring': '#ffffff',
+            },
+            '@media (hover: hover)': {
+              '&:hover': {
+                outline: '2px solid var(--control-ring)',
+                outlineOffset: '-2px',
+              },
+              'nav &:hover:not(.Mui-selected):not(.MuiButton-contained)': {
+                backgroundColor: '#c7daee',
+                color: '#113c60',
+              },
+            },
+            '&:focus-visible, &.Mui-focusVisible': {
+              outline: '2px solid var(--control-ring)',
+              outlineOffset: '-3px',
+            },
+          },
+        }),
         body: {
           backgroundImage:
             activeTheme.palette.mode === 'dark'
               ? 'radial-gradient(ellipse at 75% 0%, #1c2c44 0%, #0a101a 65%)'
-              : 'radial-gradient(ellipse at 75% 0%, #e2edf9 0%, #f4f7fb 65%)',
+              : 'radial-gradient(ellipse at 75% 0%, #cbd5e0 0%, #dcdee2 65%)',
           backgroundAttachment: 'fixed',
         },
       }),
@@ -77,7 +100,7 @@ const theme = createTheme({
     MuiOutlinedInput: {
       styleOverrides: {
         root: ({ theme: activeTheme }) => ({
-          backgroundColor: activeTheme.palette.mode === 'dark' ? '#0e1827' : '#f6f9fd',
+          backgroundColor: activeTheme.palette.mode === 'dark' ? '#0e1827' : '#dde0e4',
           '&:hover .MuiOutlinedInput-notchedOutline': {
             borderColor: activeTheme.palette.mode === 'dark' ? '#8ca2bc' : activeTheme.palette.primary.main,
           },

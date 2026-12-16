@@ -71,6 +71,34 @@ asus_validate() {
     return 0
 }
 
+asus_queue_preflight() {
+    local table=/proc/net/netfilter/nfnetlink_queue builtin="/lib/modules/$(uname -r)/modules.builtin"
+    # An empty table is expected before the first queue is bound. Some vendor
+    # kernels omit this proc interface, even when NFQUEUE is built in.
+    if [ -f "$table" ] && [ -r "$table" ] && cat "$table" >/dev/null 2>&1; then
+        return 0
+    fi
+    # Don't infer absence from lsmod, the router name or an incomplete image.
+    # Require both a readable kernel inventory and a live module list. A
+    # missing base entry or missing live target makes this inconclusive.
+    if [ ! -e "$table" ] && [ ! -d /sys/module/nfnetlink_queue ] &&
+        [ -f "$builtin" ] && [ -r /proc/modules ] &&
+        awk '
+          /(^|\/)nfnetlink[.]ko$/ { base=1 }
+          /(^|\/)nfnetlink[-_]queue[.]ko([.](gz|xz|zst))?$/ { queue=1 }
+          END { exit !(base && !queue) }
+        ' "$builtin" 2>/dev/null &&
+        awk '
+          $1 ~ /^nfnetlink[-_]queue$/ { queue=1 }
+          $1=="xt_NFQUEUE" && $2 ~ /^[0-9]+$/ { target=1 }
+          END { exit !(target && !queue) }
+        ' /proc/modules 2>/dev/null; then
+        asus_error 'NFQUEUE backend unavailable. nfnetlink_queue is neither built in nor loaded. The xt_NFQUEUE firewall target alone cannot deliver packets.'
+        return 1
+    fi
+    printf 'ASUS NFQWS2 WARNING: Cannot verify nfnetlink_queue through %s. The daemon must confirm queue binding.\n' "$table" >&2
+}
+
 asus_load_modules() {
     local module path
     for module in nfnetlink nfnetlink_queue xt_NFQUEUE xt_connbytes xt_conntrack xt_multiport xt_mark; do
@@ -81,8 +109,7 @@ asus_load_modules() {
     if [ ! -e /proc/net/netfilter/nfnetlink_queue ] && command -v asus_load_legacy_module >/dev/null 2>&1; then
         asus_load_legacy_module || :
     fi
-    # Built-in modules need not appear in lsmod. The probe below is authoritative.
-    return 0
+    asus_queue_preflight
 }
 
 asus_probe_restore() {
@@ -103,6 +130,9 @@ asus_probe_family() (
     esac
     acct=$(sysctl -n net.netfilter.nf_conntrack_acct 2>/dev/null) || exit 1
     case "$acct" in 0|1) ;; *) exit 1;; esac
+    # An old CLI may reject -w. Try a read before any writes. The existing
+    # native-no-w dispatcher strips that flag and retains the private lock.
+    "$cmd" -w -t mangle -S OUTPUT >/dev/null 2>&1 || exit 1
     # Old xt_connbytes silently enables accounting when a detached rule is
     # inserted. Restore the probe's side effect before start takes its snapshot.
     trap 'if [ "$created" = 1 ]; then "$cmd" -w -t mangle -F "$chain" >/dev/null 2>&1; "$cmd" -w -t mangle -X "$chain"; fi

@@ -53,7 +53,8 @@ class PackageUpdateManifestTests(unittest.TestCase):
         try{$v=AsusPackageManifest::verify($p['raw'],$p['signature'],$p['key']);
         if($p['family']!==null)$v=AsusPackageManifest::candidate($v,$p['family'],$p['installed']);
         echo json_encode(['value'=>$v]);}catch(Throwable $e){echo json_encode(['error'=>$e->getMessage()]);}'''
-        r = subprocess.run([PHP, '-n', '-d', 'extension=' + OPENSSL, '-r', script,
+        args = [] if OPENSSL == 'builtin' else ['-d', 'extension=' + OPENSSL]
+        r = subprocess.run([PHP, '-n', *args, '-r', script,
                             str(ROOT / 'webui/web/public/update-manifest.php')],
                            input=json.dumps(payload), text=True, capture_output=True, timeout=10)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)

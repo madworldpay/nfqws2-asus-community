@@ -14,7 +14,7 @@ final class AsusUpdateCheckpoint
     private const ROOT = 'last-good';
     private const MAX_PACKAGE = 67108864;
     private const MAX_INDEX = 16777216;
-    private const MAX_OPKG_MANIFEST = 131072;
+    private const MAX_OPKG_MANIFEST = NfqwsUpdateSnapshotLimits::ASUS_ROLLBACK_JSON;
     private const RECOVERY_COOLDOWN = 30;
     private const FILES = [
         'package.ipk', AsusUpdateSettingsIndex::HEADER, AsusUpdateSettingsIndex::RECORDS,

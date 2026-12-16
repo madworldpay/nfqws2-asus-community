@@ -27,8 +27,8 @@ class PackageRollbackIndexTests(unittest.TestCase):
             $directory = $store->directory('rollback');
             $meta = ['size' => 0, 'sha256' => hash('sha256', '')];
             $files = []; $migration = [];
-            for ($i = 0; $i < 456; $i++) $files['share/nfqws2-asus/file-'.$i] = $meta;
-            for ($i = 0; $i < 63; $i++) $migration['snapshot/lists/file-'.$i] = $meta;
+            for ($i = 0; $i < 586; $i++) $files['share/nfqws2-asus/file-'.$i] = $meta;
+            for ($i = 0; $i < 320; $i++) $migration['snapshot/lists/file-'.$i] = $meta;
             $metadata = array_fill_keys(['control', 'conffiles', 'preinst', 'postinst', 'prerm',
                 'postrm', 'busybox-migration-aarch64-3.10'], $meta);
             $aux = ['migration' => ['files' => $migration], 'owners' => []];
@@ -59,7 +59,7 @@ class PackageRollbackIndexTests(unittest.TestCase):
                 capture_output=True, text=True, timeout=10,
             )
             self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
-            self.assertEqual(json.loads(result.stdout), [535, 535, True, 'keep'])
+            self.assertEqual(json.loads(result.stdout), [922, 922, True, 'keep'])
 
 
 @unittest.skipUnless(OPKG.is_file(), 'actual Entware opkg fixture required')
@@ -119,6 +119,35 @@ class PackageRollbackTests(unittest.TestCase):
         result = subprocess.run([PHP, '-n', '-d', 'memory_limit=16M', '-r', script, str(public), str(self.opt), str(self.snapshot), str(self.settings), str(os.getuid()), action, '#!/bin/sh\nexec '+command+'\n',json.dumps(getattr(self,'defaults',{})),str(getattr(self,'reader',self.base/'old.ipk')),installed], capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr); self.assertEqual(result.stderr, '')
         return json.loads(result.stdout)
+
+    def test_long_migration_history_survives_archive_checkpoint_and_real_rollback(self):
+        # A long-lived installation can exceed 128 KiB without reaching any file-count limit.
+        for n in range(1, 1001):
+            (self.opt / f'etc/nfqws2-asus-migration.previous.{n}').mkdir(mode=0o700)
+        self.assertIn('value', self.call('capture'))
+        size = (self.snapshot / 'snapshot.json').stat().st_size
+        self.assertGreater(size, 131072)
+        self.assertEqual(len(self.call('load')['value']['aux']['history']), 1000)
+        code = r"""
+            require $argv[1].'/update-checkpoint.php';
+            $store = new AsusUpdateStore($argv[2], (int)$argv[3]);
+            $checkpoint = new AsusUpdateCheckpoint($store, (int)$argv[3]);
+            $read = new ReflectionMethod(AsusUpdateCheckpoint::class, 'readOpkgManifest');
+            [$m, $seal] = $read->invoke($checkpoint, 'rollback/snapshot.json');
+            echo json_encode([$seal['size'], count($m['aux']['history'])]);
+        """
+        p = subprocess.run([PHP, '-n', '-r', code, str(PUBLIC), str(self.base), str(os.getuid())],
+                           capture_output=True, text=True, timeout=10)
+        self.assertEqual(p.returncode, 0, p.stderr + p.stdout)
+        self.assertEqual(json.loads(p.stdout), [size, 1000])
+        self.package(self.base/'new.ipk', 81, b'new executable\n')
+        self.assertEqual(self.opkg(self.base/'new.ipk').returncode, 0)
+        self.settings_file.write_text('BROKEN\n')
+        result = self.opkg(self.snapshot/'package.ipk')
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertIn('value', self.call('verify'))
+        self.assertEqual(self.settings_file.read_text(), 'OWNER CONFIG\n')
+        self.assertEqual(len(list((self.opt/'etc').glob('nfqws2-asus-migration.previous.*'))), 1000)
 
     def test_snapshot_restores_actual_old_payload_settings_and_manager_record(self):
         self.assertIn('value', self.call('capture'))
@@ -597,6 +626,19 @@ class PublishedPayloadRollbackTests(unittest.TestCase):
         builds=[(80,Path(os.environ.get('ASUS_RECOVERY_ARTIFACTS',repair/'build80-export-20261101/release80/assets'))),
                 (81,Path(os.environ.get('ASUS_BUILD81_ARTIFACTS',repair/'build81-asus-20261101/release81/asus'))),
                 (82,Path(os.environ.get('ASUS_BUILD82_ARTIFACTS',repair/'build82-hardware-20261101/candidate-asus')))]
+        self.check_payloads(builds)
+
+    def test_recent_asus_payloads_with_large_migration_snapshot(self):
+        builds = [(v, Path(os.environ[f'ASUS_BUILD{v}_ARTIFACTS'])) for v in (128,129)
+                  if os.environ.get(f'ASUS_BUILD{v}_ARTIFACTS')]
+        if not builds:
+            self.skipTest('set ASUS_BUILD128_ARTIFACTS or ASUS_BUILD129_ARTIFACTS')
+        for v, directory in builds:
+            for abi in ('armv7', 'aarch64-3.10'):
+                self.assertTrue((directory / f'nfqws2-asus_1.3.2-asus6+b{v}_{abi}.ipk').is_file())
+        self.check_payloads(builds, large=True)
+
+    def check_payloads(self, builds, large=False):
         cases=[(build,abi,directory/f'nfqws2-asus_1.3.2-asus6+b{build}_{abi}.ipk')
                for build,directory in builds for abi in ['armv7','aarch64-3.10']
                if (directory/f'nfqws2-asus_1.3.2-asus6+b{build}_{abi}.ipk').is_file()]
@@ -641,7 +683,19 @@ class PublishedPayloadRollbackTests(unittest.TestCase):
                     self.assertIn('value',case.call('settings'))
                     case.reader=case.base/'candidate.ipk';shutil.copyfile(package,case.reader);case.reader.chmod(0o600)
                     defaults=case.call('defaults');self.assertIn('value',defaults,defaults);self.assertGreater(len(defaults['value']),5);case.defaults=defaults['value']
+                    if large:
+                        for i in range(1,46):
+                            (case.opt / f'etc/nfqws2-asus-migration.previous.{i}').mkdir(mode=0o700)
+                        root = case.opt / 'etc/nfqws2-asus-migration'
+                        lists = root / 'snapshot/lists'
+                        lists.mkdir(parents=True, mode=0o700)
+                        (root / 'complete').touch(mode=0o600)
+                        for i in range(155):
+                            (lists / f'{i:03d}-{"a"*52}.list').write_bytes(b'owner list')
                     result=case.call('capture');self.assertIn('value',result,result)
+                    if large:
+                        self.assertGreater((case.snapshot/'snapshot.json').stat().st_size, 131072)
+                        self.assertGreater((case.snapshot/'cleanup-index.json').stat().st_size, 131072)
                     self.assertGreater(len(result['value']['payload']),250)
                     self.assertIn('value',case.call('verify'))
                     self.assertEqual(case.settings_file.read_text(),'OWNER MODIFIED ACTIVE CONFIG\n')

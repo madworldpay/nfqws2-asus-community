@@ -52,10 +52,10 @@ class SupplementalPackTests(unittest.TestCase):
         self.assertTrue(path.is_file(),'missing supplemental collection')
         return json.loads(path.read_bytes())
 
-    def test_existing_build105_library_bytes_and_documents_remain_unchanged(self):
+    def test_build105_library_bytes_and_exports_without_measurement_placeholders(self):
         for name,want in BASELINE_SHA.items():
             self.assertEqual(hashlib.sha256((PUBLIC/'zapret2-pack'/name).read_bytes()).hexdigest(),want,name)
-        for ident,want in [('ba5c701ca2735199e8653598','6771205251738ce1f9c0e12a63b104fe403e9ec576132409032e94dc64dbeecf'),('18cc4afa20db36510afa7c04','95cd09e318c5ee32dee13b909a302f923cf6a58bdae2ca89dee227c560469b4b')]:
+        for ident,want in [('ba5c701ca2735199e8653598','70c7cb023b3c95f65e11a837435f8a5dd9ef00f12a4efd1b8a9739b570c74da3'),('18cc4afa20db36510afa7c04','3505e02300c5154bfd859465464e4958ee3509c35c986259241cf9ebcde2634c')]:
             docs=self.php("echo json_encode(AsusZapret2Pack::documents('"+ident+"')); ")
             self.assertEqual(hashlib.sha256('\0'.join(docs).encode()).hexdigest(),want)
 
@@ -312,10 +312,18 @@ class SupplementalPackTests(unittest.TestCase):
             self.assertEqual(doc['ports'],{'TCP_PORTS':'80,443','UDP_PORTS':'' if ident=='tcp_oob' else '443'})
             self.assertTrue(doc['audit']['complete']);self.assertEqual(doc['audit']['unresolved'],[])
             comment=doc['context']['comment']
-            self.assertIn('0 runs',comment);self.assertIn('provider, region, mode',comment)
+            self.assertNotIn('DPI Detector',comment)
+            self.assertNotIn('0 runs',comment)
             self.assertIn(RAW_SHA[ident],comment);self.assertNotIn('Magisk v',comment)
             self.assertFalse(item['missing']['ready'])
             self.assertIn('package_resource_unavailable',[p['code']for p in item['missing']['problems']])
+
+    def test_no_measurement_placeholders_in_packaged_descriptions(self):
+        for name in ('collections.json', 'zemidala-index.json'):
+            text = (PUBLIC / 'zapret2-pack' / name).read_text()
+            self.assertNotIn('DPI Detector', text, name)
+            self.assertNotIn('0 прогонов', text, name)
+        self.assertNotIn('DPI Detector: 0', (PUBLIC / 'zapret2-pack.php').read_text())
 
     def test_arguments_match_originals_except_documented_single_marker_normalization(self):
         data=self.additions()

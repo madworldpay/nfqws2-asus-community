@@ -5,7 +5,7 @@ final class NfqwsKeeneticOfflineApply
 {
     private const PANEL = 'nfqws2-keenetic-community';
     private const CORE = 'nfqws2-keenetic';
-    private const ARCHES = ['aarch64-3.10', 'mips-3.4', 'mipsel-3.4'];
+    private const ARCHES = ['aarch64-3.10', 'mipsel-3.4'];
     private array $candidates = [];
     private string $revision;
     private string $operatorId;

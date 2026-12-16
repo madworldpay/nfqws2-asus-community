@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import CloudDoneIcon from '@mui/icons-material/CloudDone';
 import CloudOffIcon from '@mui/icons-material/CloudOff';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
-import FileUploadOutlinedIcon from '@mui/icons-material/FileUploadOutlined';
 import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import PasswordIcon from '@mui/icons-material/Password';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
@@ -16,8 +15,11 @@ import {
   AlertTitle,
   Box,
   Button,
+  Checkbox,
+  FormControlLabel,
   IconButton,
   LinearProgress,
+  Snackbar,
   Link,
   Stack,
   Tooltip,
@@ -29,6 +31,8 @@ import { API } from '@/api/client';
 import type { MeasuredImport } from '@/api/importClient';
 import { type ServiceActionRequest } from '@/api/schema';
 import {
+  exportStrategy,
+  ShareError,
   isDownloadShareInput,
   type DownloadShareInput,
 } from '@/api/shareClient';
@@ -41,8 +45,7 @@ import { OutputLogDialog } from '@/components/OutputLogDialog';
 import { PasswordDialog } from '@/components/PasswordDialog';
 import { RequirementsDialog } from '@/components/RequirementsDialog';
 import { RestartScheduleDialog } from '@/components/RestartScheduleDialog';
-import { ArtifactShareDialog, ShareDialog } from '@/components/ShareDialog';
-import { ShareThanks } from '@/components/ShareThanks';
+import { ArtifactShareDialog } from '@/components/ShareDialog';
 import { Trans } from '@/components/Trans';
 
 import { useAppStore } from '@/store/useAppStore';
@@ -85,6 +88,7 @@ export const Header = ({
   const {
     service,
     arkLoaded,
+    strategyTitle,
     platform,
     strategyPicker,
     authenticated,
@@ -103,7 +107,10 @@ export const Header = ({
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [arkOpen, setArkOpen] = useState(false);
   const [requirementsOpen, setRequirementsOpen] = useState(false);
-  const [shareOpen, setShareOpen] = useState(false);
+  const exporting = useRef(false);
+  const [mobileDns, setMobileDns] = useState(false);
+  const [exportBusy, setExportBusy] = useState(false);
+  const [exportError, setExportError] = useState('');
   const [downloadShare, setDownloadShare] = useState<DownloadShareInput | null>(
     null,
   );
@@ -161,7 +168,6 @@ export const Header = ({
       /* The handoff contains only references to locally saved measurements. */
     }
   }, [canControlService, csrfToken, needSave, strategyPicker]);
-  const [shareThanks, setShareThanks] = useState(0);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [localDpiTerminalOpen, setLocalDpiTerminalOpen] = useState(false);
   const dpiTerminalOpen = controlledDpiTerminalOpen ?? localDpiTerminalOpen;
@@ -233,7 +239,29 @@ export const Header = ({
     }
   };
 
+  const pendingImport = useAppStore((state) => state.importRestartPending);
   const compact = Boolean(compactMenu);
+  const strategyName = auth && service && !pendingImport && strategyTitle ? (
+    <Typography
+      component="span"
+      variant="body2"
+      dir="auto"
+      data-active-strategy
+      title={strategyTitle}
+      sx={{
+        fontWeight: 500,
+        minWidth: 0,
+        maxWidth: compact ? '55%' : 'min(28vw, 260px)',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+        textTransform: 'none',
+        ...(compact ? { ml: 'auto', pl: 1 } : { textAlign: 'right' }),
+      }}
+    >
+      {strategyTitle}
+    </Typography>
+  ) : null;
   const menuTools = compact || Boolean(sidebarHelpSlot && sidebarVersionSlot);
   const sidebarToolbar = !compact && menuTools;
   const openMenuDialog = (open: () => void) => {
@@ -241,9 +269,37 @@ export const Header = ({
     open();
   };
   const openImport = () => setImportOpen(true);
-  const openShare = () => {
-    setShareThanks(0);
-    setShareOpen(true);
+  const saveStrategy = async (smartDns = false) => {
+    setMobileDns(false);
+    if (exporting.current) return;
+    if (!csrfToken) {
+      setExportError(t('share.errors.unauthorized'));
+      return;
+    }
+    exporting.current = true;
+    setExportBusy(true);
+    setExportError('');
+    try {
+      await exportStrategy(csrfToken, service && !pendingImport ? strategyTitle : undefined, smartDns);
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return;
+      const code = e instanceof ShareError ? e.code : '';
+      if (code === 'unauthorized') useAppStore.getState().setAuth(false);
+      if (code === 'unauthorized' || code === 'forbidden' || code === 'busy')
+        setExportError(t(`share.errors.${code}`));
+      else if (code === 'invalid_dns_resource' || code === 'private_dns_url')
+        setExportError(t('community.export_dns_missing'));
+      else if (code === 'strategy_scope_incomplete' || code === 'resource_unavailable')
+        setExportError(t('community.export_missing'));
+      else if (code === 'output_limit' || code === 'file_too_large')
+        setExportError(t('community.export_limit'));
+      else if (code === 'source_changed')
+        setExportError(t('community.export_changed'));
+      else setExportError(t('community.export_failed'));
+    } finally {
+      exporting.current = false;
+      setExportBusy(false);
+    }
   };
   const helpActions = (
     <>
@@ -292,9 +348,19 @@ export const Header = ({
     }}>
       {helpActions}
       {compact && auth && (
-        <Button size="small" startIcon={<FileUploadOutlinedIcon />} onClick={() => openMenuDialog(openShare)}>
-          {t('community.export')}
+        <>
+        <FormControlLabel
+          sx={{ m: 0, '& .MuiTypography-root': { fontSize: 13 } }}
+          control={<Checkbox size="small" checked={mobileDns} disabled={exportBusy}
+            onChange={(_, checked) => setMobileDns(checked)} />}
+          label={t('community.export_dns')}
+        />
+        <Button size="small" aria-label={t('community.export')} disabled={exportBusy} startIcon={<FileDownloadOutlinedIcon />}
+          onClick={() => openMenuDialog(() => void saveStrategy(mobileDns))}>
+          {t('community.export_short')}
+          {strategyName}
         </Button>
+        </>
       )}
       {compact && auth && platform !== 'keenetic-entware' && (
         <Button size="small" startIcon={<PasswordIcon />} onClick={() => openMenuDialog(() => setPasswordOpen(true))}>
@@ -463,7 +529,9 @@ export const Header = ({
             justifyContent="flex-end"
             sx={sidebarToolbar ? {
               display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(0, 1fr)',
-              flexBasis: 'min(100%, 773px)', flexGrow: 0, gap: 0.75, minWidth: 0,
+              flexBasis: strategyName ? 'min(100%, 1020px)' : 'min(100%, 773px)',
+              ...(strategyName && { gridTemplateColumns: 'minmax(0, 2fr)' }),
+              flexGrow: 0, gap: 0.75, minWidth: 0,
               justifyContent: 'stretch',
               '& .MuiButton-root, & .MuiIconButton-root': {
                 width: '100%', minWidth: 0, px: 0.75, border: '1px solid',
@@ -491,12 +559,14 @@ export const Header = ({
                 {t('dpi_terminal.title')}
               </Button>
             )}
+            {strategyName}
             {auth && (
               <CommunityActions
                 inToolbar={sidebarToolbar}
                 onImport={openImport}
                 importDisabled={needSave || actionPending}
-                onShare={openShare}
+                onExport={(smartDns) => void saveStrategy(smartDns)}
+                exportBusy={exportBusy}
               />
             )}
             {auth && platform !== 'keenetic-entware' && (
@@ -689,25 +759,15 @@ export const Header = ({
         />
       )}
       {auth && arkOpen && <ArkDialog onClose={() => setArkOpen(false)} />}
-      {auth && shareOpen && (
-        <ShareDialog
-          onClose={() => setShareOpen(false)}
-          onSent={() => {
-            setShareOpen(false);
-            setShareThanks(Date.now());
-          }}
-        />
-      )}
+      <Snackbar open={Boolean(exportError)} onClose={() => setExportError('')}>
+        <Alert severity="error" onClose={() => setExportError('')}>{exportError}</Alert>
+      </Snackbar>
       {auth && importOpen && (
         <ImportDialog
           onClose={() => setImportOpen(null)}
           measured={importOpen === true ? undefined : importOpen}
         />
       )}
-      <ShareThanks
-        event={shareThanks}
-        onClose={() => setShareThanks(0)}
-      />
       {auth && passwordOpen && (
         <PasswordDialog onClose={() => setPasswordOpen(false)} />
       )}

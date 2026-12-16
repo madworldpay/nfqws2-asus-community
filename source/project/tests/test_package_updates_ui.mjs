@@ -158,7 +158,13 @@ return renderToStaticMarkup(h(TranslationContext.Provider,{value:{t}},h(PackageU
   assert.match(html,lang==='ru'?/Завершение прерванной установки/:/Finish interrupted installation/);
   assert.match(html,lang==='ru'?/Завершить установку/:/Finish installation/);
   const error=render(lang,{...operation,state:'failed',code:'recovery_required'},true);
-  assert.match(error,lang==='ru'?/Настройки сохранены/:/Settings have been preserved/);
+  const labels=JSON.parse(await readFile(new URL(`../webui/web/src/translations/${lang}.json`,import.meta.url),'utf8')).package_update;
+  assert.ok(error.includes(labels.recovery_required));
+  assert.ok(!error.includes(labels.settings_verified),'a missing receipt cannot prove settings were saved');
+  const verified=render(lang,{...operation,state:'failed',code:'recovery_required',settings_verified:true},true);
+  assert.ok(verified.includes(labels.settings_verified));
+  const unknown=render(lang,{...operation,state:'failed',code:'recovery_required',settings_verified:false},true);
+  assert.ok(unknown.includes(labels.settings_unverified));
  }
  console.log('PASS RU/EN verified recovery has explicit action and preservation failure text');
  for(const lang of ['ru','en']) {

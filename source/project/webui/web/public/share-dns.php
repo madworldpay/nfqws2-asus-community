@@ -189,6 +189,27 @@ final class AsusShareDns
         }
         return ['sources'=>$sources,'warnings'=>$warnings];
     }
+    /** Pick one complete profile. Never silently substitute a different one
+     * when the preferred source exists but cannot be safely exported. */
+    public function strategySelection(): array
+    {
+        $data=$this->sources();
+        $sources=array_column($data['sources'],null,'id');
+        $blocked=array_column($data['warnings'],'source');
+        if(in_array('managed',$blocked,true))throw new RuntimeException('invalid_dns_resource');
+        foreach(['active','draft','legacy'] as $id){
+            if(in_array($id,$blocked,true))throw new RuntimeException('invalid_dns_resource');
+            $item=$sources[$id]??null;
+            if($item===null)continue;
+            $profile=$item['profile'];
+            if(!$item['complete']||!$profile['upstreams'])throw new RuntimeException('invalid_dns_resource');
+            $row=['source_id'=>$id,'source_sha256'=>$item['sha256'],'upstreams'=>$profile['upstreams'],'records'=>[]];
+            foreach($profile['records'] as $index=>$record)$row['records'][]=['index'=>$index,'value'=>$record];
+            if($item['scope']===self::MANAGED_SCOPE)$row['include_profile_settings']=true;
+            return [$row];
+        }
+        throw new RuntimeException('invalid_dns_resource');
+    }
     public function prepare(array $selection): array
     {
         if(!array_is_list($selection)||count($selection)<1||count($selection)>3)throw new RuntimeException('invalid_request');

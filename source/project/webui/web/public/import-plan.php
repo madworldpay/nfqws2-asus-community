@@ -8,6 +8,53 @@ require_once __DIR__.'/zapret2-pack.php';
 /** Deterministic, read-only proposal. The transaction consumes the same bytes. */
 final class AsusImportPlan
 {
+    // Pin both ends of the zapret2 1.0.8 -> 1.0.9 transition. Only references
+    // exported by the package qualify. Never rewrite a document or its bytes.
+    private const STOCK_LUA_128 = [
+        'zapret-lib.lua' => [
+            95823, '79046853613128d8fcba19921a90ec91187f877ead6b893b155c1d7f7804e74e',
+            96738, 'e5a0e83ca363f8df8ff8e7460fa1dc5e3b4a930932be1048593a9465fffbd944',
+        ],
+        'zapret-antidpi.lua' => [
+            51859, 'ff6165a12d37915a98caef6462fe5bdd0138e567e447d1f65e33b5bb4e398424',
+            55907, '89f7185d50f9313fd0678ee71edfee96b1d5a88925226067824ee0396f2d9bee',
+        ],
+        'zapret-auto.lua' => [
+            21642, '030eb5e592438f47bc22d8f425f000f193649f80078aaebeb4e2f91622e9f4c6',
+            23098, 'a098ed59ca27285f2e2676d78af8b9348e61a118e4629978f006d0cd1aff9e61',
+        ],
+        'zapret-obfs.lua' => [
+            21390, 'a6a3808d1dd21977aeae34603289b46e09dd8ebc4aef31ba6544224faaa2444b',
+            21530, 'aeceea3b375b93a2744fa93e746a45c7637e4dd9596f50cb12e56fb3c534c19a',
+        ],
+    ];
+
+    /** Resolve a coherent set of stock references against the receiver's verified inventory. */
+    private static function stockLuaUpgrade(array $references, array $local): array
+    {
+        $resolved = [];
+        foreach ($references as $file) {
+            if ($file['kind'] !== 'lua') continue;
+            $name = $file['name'];
+            if (!isset(self::STOCK_LUA_128[$name])) continue;
+            [$oldSize, $oldHash, $size, $hash] = self::STOCK_LUA_128[$name];
+            $id = substr(hash('sha256', "lua\0".$name), 0, 32);
+            // Reject mixed generations and renamed, embedded or malformed references.
+            if ($file['sha256'] !== $oldHash || $file['byte_length'] !== $oldSize ||
+                $file['id'] !== $id || !$file['aliases'] || isset($resolved[$id]) ||
+                array_diff(array_keys($file), ['id','kind','name','aliases','sha256','byte_length'])) return [];
+            foreach ($file['aliases'] as $alias) {
+                if (!preg_match('/^RESOURCE_[1-9][0-9]*$/D', $alias)) return [];
+            }
+            $row = $local['lua/'.$name] ?? null;
+            if (($row['bundled_resource'] ?? false) !== true || ($row['bundled_lua'] ?? false) !== true ||
+                ($row['bundled_name'] ?? null) !== $name || ($row['id'] ?? null) !== $id ||
+                $row['byte_length'] !== $size || $row['sha256'] !== $hash) return [];
+            $resolved[$id] = $row;
+        }
+        return $resolved;
+    }
+
     private static function keys(array $v,array $keys): void
     {$a=array_keys($v);sort($a);sort($keys);if($a!==$keys)throw new RuntimeException('invalid_import_selection');}
     private static function picks(array $rows,array $allowed,array $source): array
@@ -111,13 +158,21 @@ final class AsusImportPlan
         $packageScope=$blocks+$shared;
         if($blocks)foreach(['NFQWS_BASE_ARGS','NFQWS_EXTRA_ARGS','NFQWS_ARGS_IPSET'] as $key)if(!isset($packageScope[$key])&&isset($document['values'][$key]))$packageScope[$key]=$document['values'][$key];
         $packageText=implode(' ',$packageScope);
+        $references=[];
         if($blocks||$shared)foreach($document['package_files']??[] as $file){
-            $used=false;foreach($file['aliases'] as $alias)if(preg_match('/\b'.preg_quote($alias,'/').'\b/',$packageText)){$used=true;break;}if(!$used)continue;
+            foreach($file['aliases'] as $alias)if(preg_match('/\b'.preg_quote($alias,'/').'\b/',$packageText)){
+                $references[]=$file;
+                break;
+            }
+        }
+        $stockLua=self::stockLuaUpgrade($references,$local);
+        foreach($references as $file){
             $candidate=null;
             foreach($local as $row)if($row['kind']===$file['kind']&&($row['bundled_resource']??false)===true&&
                 ($row['bundled_name']??null)===$file['name']&&$row['sha256']===$file['sha256']&&$row['byte_length']===$file['byte_length']){
                 $candidate=$row;if($row['name']===$file['name'])break;
             }
+            $candidate??=$stockLua[$file['id']]??null;
             if($candidate===null){
                 if($file['kind']!=='lists'||$readFactoryList===null||$readFactoryList($file)===null){
                     $problems[]=['code'=>'package_resource_unavailable','name'=>$file['name']];continue;
@@ -133,7 +188,7 @@ final class AsusImportPlan
                 $fingerprints[$path]=$candidate['sha256'];
             }
             foreach($file['aliases'] as $alias)$aliases[$alias]=$path;
-            $selectedTargets[$path]=$file['sha256'];
+            $selectedTargets[$path]=$candidate['sha256']??$file['sha256'];
         }
         foreach($available as $id=>$file) {
             $raw=base64_decode($file['data_base64'],true);$pick=$filePicks[$id]??null;

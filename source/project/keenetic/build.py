@@ -14,16 +14,16 @@ HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parent
 PACKAGE = 'nfqws2-keenetic-community'
 CORE_PACKAGE = 'nfqws2-keenetic'
-STOCK_VERSION = '1.5.3'
-STOCK_COMMIT = '869f1927db2f9029437571e4b067934c2c07e046'
+STOCK_VERSION = '1.5.4'
+STOCK_COMMIT = 'c879bccdbed30c9f482dda4d625c63bd8018961c'
 PACKAGE_REVISION = 5
 # A panel-only rebuild must not relabel the same core at a new version.
-CORE_GENERATION = 128
+CORE_GENERATION = 129
 CORE_VERSION = f'{STOCK_VERSION}+community{CORE_GENERATION}-1'
 CORE_SHA256 = {
-    'aarch64-3.10': '6d8bc5ae6a3973311cfdc2edd91b33d0a051fd0a27fbcd2bb8fd10cb14ebd884',
-    'mips-3.4': '4723c33fb854c39733a937589316f6b465f7a68d5d47475495af723df84f482d',
-    'mipsel-3.4': '7920f07481f81d4c2080bb1b6120ce989bae7bd82e1ea1277bfd2c5bc8233244',
+    'aarch64-3.10': 'defc664bd1c1e43250907ecf6a511496538a46e8ee88f72ba1db368de7c40957',
+    'mips-3.4': 'ab88d778d0a67958a664a945ff08ba287917e40f4c6bfb18267a9d49d57a20e3',
+    'mipsel-3.4': '6129509e96f1ec06619c61d480a691eba8fffb2c7ac928ec0bf0af786f19c2dc',
 }
 BRIDGE_STOCK_VERSION = '1.3.3'
 BRIDGE_REVISION = 3
@@ -33,12 +33,12 @@ BRIDGE_CORE_SHA256 = {
     'mips-3.4': '1439875f2fcfc8231c5741f880402e6205053f7a80f1b82de9645590d2cffd11',
     'mipsel-3.4': '1e09b97229d3de0394fed08b9be48d77c3466a5ef4e4a15069ed340207b35af7',
 }
-WEB_STOCK = 'nfqws-keenetic-web_3.1.3_all_entware.ipk'
-WEB_SHA = 'b4436dc11c17e40f688b1d1ea038d8df8e3cd80e00037d665fb6441420411aac'
+WEB_STOCK = 'nfqws-keenetic-web_3.1.4_all_entware.ipk'
+WEB_SHA = 'c5d5148d5e3ed3ec87027f57e1124d49dd08eb5ceef84af0a258dabc2dae5c07'
 TARGETS = {
-    'aarch64-3.10': ('arm64', 'fcea5379ed2a159765b7a4cc0dce152c073285eb7ab7a81fcbc3ada7dc95c02b'),
-    'mips-3.4': ('mips', '567a512aa7432cb8eaccad9136b1d1bcdca29c4638687e6a041a48c5c6fd4979'),
-    'mipsel-3.4': ('mipsel', '627b3c04ec36e5e17e6c5587aaf19c06ce2a32547fa26bff82e2d215d1cd9ffd'),
+    'aarch64-3.10': ('arm64', '90bb24ea5c4db6bd5353bb233dfcd4ecdf079491918688d4c58bb55e20192f60'),
+    'mips-3.4': ('mips', '759200e1a6c97bb2a6a8c07bcd1b3a4da01a0bd278d825f4ef373c31a8cf8393'),
+    'mipsel-3.4': ('mipsel', 'ae299c398d27ee59fd3accfed52a4a9c16418f323d151e198ad345d7000c6ecc'),
 }
 WEB = 'opt/share/nfqws-asus-web'
 PUBLIC = 'opt/share/www/nfqws/nfqws-community'
@@ -235,6 +235,35 @@ def panel(dist):
     return result
 
 
+def verify_update_payload(package, expected_layout):
+    """Check the final archive after all compatibility overrides, before writing it."""
+    outer, _ = tar_contents(package)
+    files, _ = tar_contents(outer['data.tar.gz'][0])
+    checks = {LIB+'/keenetic-resource-layout.php': expected_layout}
+    for leaf in ('keenetic-pair-snapshot.php', 'update-snapshot-limits.php', 'update-rollback.php',
+                 'update-store.php', 'update-checkpoint.php', 'update-manual-restore-guard.php'):
+        checks[WEB+'/'+leaf] = entware.local('webui/web/public/'+leaf)
+    for name, value in checks.items():
+        if files.get(name) != value:
+            raise ValueError('Stale or missing update code in panel IPK: '+name)
+
+
+def render_layout(template, stock, version):
+    """Bind the legacy opkg handoff to this core's six conffiles."""
+    marker = b'// @PAIR_SIDECARS@'
+    if template.count(marker) != 1 or not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+\+b[0-9]+-[0-9]+', version):
+        raise ValueError('Unexpected pair postinstall template or version')
+    names = ['nfqws2.conf'] + ['lists/'+item+'.list' for item in
+                               ('user', 'auto', 'exclude', 'ipset', 'ipset_exclude')]
+    factory = {}
+    for name in names:
+        data, mode = stock[CORE_CONFIG + name]
+        factory['etc/nfqws2/'+name] = dict(size=len(data), mode=mode, sha256=digest(data))
+    proof = json.dumps(factory, separators=(',', ':'))
+    call = f"layoutPairSidecars($opt, '{version}', json_decode('{proof}', true, 8, JSON_THROW_ON_ERROR));"
+    return template.replace(marker, call.encode())
+
+
 def build(args):
     _, vendor_web, _=vendor_package(args.cache/WEB_STOCK, WEB_SHA)
     common=select_bridge_artwork(panel(args.dist), args.bridge)
@@ -314,6 +343,9 @@ def build(args):
         entware.public_payload.add_strategy_package_inputs(files, WEB, SHARE, SHARE+'/factory/lua', number)
         if not args.bridge:
             files[LIB+'/keenetic-pair-bootstrap.php'] = entware.local('keenetic/pair-bootstrap.php')
+            key = LIB+'/keenetic-resource-layout.php'
+            raw, mode = files[key]
+            files[key] = render_layout(raw, stock, version), mode
         if set(files)&(stock.keys()|vendor_web.keys()):
             raise ValueError('Community payload collides with a stock package')
         control=('Package: '+PACKAGE+'\nVersion: '+version+'\nArchitecture: '+arch+'\n'
@@ -324,6 +356,8 @@ def build(args):
         controls={'control':(control,0o644),'preinst':entware.local('keenetic/preinst',True),
                   'postinst':entware.local('keenetic/postinst',True)}
         package=ipk(controls, files, omit_directories=SHARED_DIRS)
+        if not args.bridge:
+            verify_update_payload(package, files[LIB+'/keenetic-resource-layout.php'])
         outputs=[(f'{PACKAGE}_{version}_{arch}.ipk',package)]
         if core is not None:
             outputs.insert(0,(f'{CORE_PACKAGE}_{core_version}_{arch}.ipk',core))

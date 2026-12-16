@@ -117,16 +117,21 @@ export const classifyArkReadiness = (data: unknown): ArkReadiness => {
     status.error === undefined &&
     !!rows &&
     rows.every((row) => FLAG_KEYS.some((key) => key === row?.key));
-  const flags = FLAG_KEYS.map((key) => {
+  const readings = FLAG_KEYS.map((key) => {
     const matching = valid ? rows.filter((row) => row?.key === key) : [];
     return {
       key,
       state: matching.length === 1 ? flagState(matching[0]) : 'unknown',
     } as ArkReadiness['flags'][number];
   });
+  // Keep the diagnostic result. Only surface an internal IDS switch when
+  // preparation would actually turn off a known active feature.
+  const flags = readings.filter(
+    ({ key, state }) => key !== 'ark_ids_enable' || state === 'enabled',
+  );
   const disabled = flags.filter((flag) => flag.state === 'disabled').length;
   const enabled = flags.filter((flag) => flag.state === 'enabled').length;
-  const unknown = flags.filter((flag) => flag.state === 'unknown').length;
+  const unknown = readings.filter((flag) => flag.state === 'unknown').length;
   let runtime: ArkReadiness['runtime'] = 'unknown';
   if (valid && typeof status.ark_loaded === 'boolean') {
     const expected = status.ark_loaded ? 'loaded' : 'unloaded';

@@ -132,6 +132,8 @@ def main():
         core, panel, stock, core_order, panel_order, manifest, signature, packages = verified_release(args.candidate, verify_dir)
         old_core, old_panel, old_stock, old_core_order, old_panel_order, old_manifest, old_signature, old_packages = verified_release(args.rollback, verify_dir)
     build = panel_order[0]
+    if build > 128 and args.architecture not in ('aarch64-3.10', 'mipsel-3.4'):
+        raise ValueError('This release requires a supported architecture-specific archive')
     if build <= old_panel_order[0] or stock < old_stock or core_order < old_core_order:
         raise ValueError('The candidate must advance the panel build without downgrading the provider or core')
     for name in packages.keys() & old_packages.keys():

@@ -298,7 +298,8 @@ class PackageUpdateApplyTests(unittest.TestCase):
         self.assertTrue((PUBLIC/'update-dispatch.php').is_file(),'detached dispatcher missing')
         db=json.loads((self.state/'operations.json').read_text());db['operations'][self.id]['state']='prepared';(self.state/'operations.json').write_text(json.dumps(db))
     def await_finished(self):
-        end=time.monotonic()+5
+        # Allow a full verification interval and the worker handoff.
+        end=time.monotonic()+18
         while time.monotonic()<end:
             job=json.loads((self.state/'operations.json').read_text())['operations'][self.id]
             if job['state'] in ['succeeded','failed','interrupted']:

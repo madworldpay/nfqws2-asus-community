@@ -32,13 +32,21 @@
     "copy_link": "Copy link",
     "copied": "Link copied",
     "copy_failed": "Could not copy. Copy the link address manually.",
-    "export": "Export / share",
+    "export": "Export to file",
     "export_short": "Export",
-    "export_help": "Download files or send them to Frank",
+    "export_options": "Export with SmartDNS",
+    "export_dns": "Include SmartDNS settings",
+    "export_dns_missing": "No complete SmartDNS profile available. Check it or clear the checkbox.",
+    "import_dns": "Import SmartDNS as a draft",
+    "export_help": "Save the current strategy and its required files in one JSON file",
+    "export_missing": "Could not collect the strategy. Check its referenced files.",
+    "export_limit": "The strategy files exceed the size limit.",
+    "export_changed": "The strategy changed during export. Try saving again.",
+    "export_failed": "Could not save the strategy. Check your settings and try again.",
     "import": "Import strategies",
     "import_short": "Import",
     "import_soon": "Import from the reviewed strategy catalog is coming later",
-    "import_help": "Add a strategy from a file, library or cloud catalog"
+    "import_help": "Choose a strategy from the list or load one from a file"
   },
   "tabs": {
     "config": "Settings file",
@@ -122,9 +130,9 @@
     "section_strategies": "Strategies",
     "section_scope": "Mode and ports",
     "section_clients": "Devices and IPv6",
-    "strategy_default": "Restore the default strategy",
+    "strategy_default": "Restore the stock strategy",
     "strategy_default_hint": "Restores default TCP, QUIC and UDP settings and clears custom rules. Select “Save” to apply.",
-    "strategy_default_unavailable": "Could not read the default strategy. Fields were left unchanged.",
+    "strategy_default_unavailable": "Could not read the stock strategy. Fields were left unchanged.",
     "ISP_INTERFACE": "Internet connections",
     "ISP_INTERFACE_AUTO": "Automatic",
     "ISP_INTERFACE_HELP": "Leave this blank to use active internet connections automatically. To choose them yourself, separate interface names with spaces.",
@@ -198,12 +206,12 @@
     "readiness": {
       "absent": "ARK is absent — no preparation is needed.",
       "runtime_clear": "The ARK module is not loaded. You can check NFQUEUE packet reception and the service you need.",
-      "unavailable_flags_note": "{{disabled}} of 9 functions are confirmed disabled. Some settings are absent or unavailable on this firmware; this does not mean ARK is enabled. See the table below for details.",
-      "ready": "The ARK module is not loaded. All available features are disabled ({{disabled}} of 9). Run the NFQUEUE check to see whether NFQWS2 receives packets.",
-      "reboot_required": "The ARK module is still loaded. All available features are disabled ({{disabled}} of 9). Restart the router from the ASUS admin panel, then click “Check ARK”.",
-      "runtime_unknown": "{{disabled}} of 9 ARK features are confirmed disabled. The module state is unknown. Click “Check ARK” again.",
-      "flags_enabled": "{{enabled}} of 9 ARK features are enabled. Module state: {{runtime}}.",
-      "flags_unknown": "{{disabled}} of 9 ARK features are confirmed disabled. Other settings are absent or unavailable; disabling all features is not confirmed. ARK module: {{runtime}}. Check again.",
+      "unavailable_flags_note": "Disabled features — {{disabled}}. Some settings are unavailable.",
+      "ready": "Good news! The ARK module is not loaded. All available features are disabled ({{disabled}} of {{total}}). Run the NFQUEUE check to see whether NFQWS2 receives packets.",
+      "reboot_required": "The ARK module is still loaded. All available features are disabled. Restart the router from the ASUS admin panel, then click “Check ARK”.",
+      "runtime_unknown": "The module state is unknown. Click “Check ARK” again.",
+      "flags_enabled": "{{enabled}} ARK features are enabled. Module state: {{runtime}}.",
+      "flags_unknown": "Some settings are unavailable. Check ARK again.",
       "unavailable": "No current data is available to check ARK. Preparation is not confirmed. Click “Check ARK”."
     },
     "prepared": "Settings prepared and backup saved.",
@@ -214,11 +222,11 @@
       "ark_iam_enable": "Website and application filters",
       "ark_limiter_enable": "Bandwidth limiter",
       "ark_log_enable": "Web history",
-      "ark_hyqos_enable": "HyQoS (internal flag)",
+      "ark_hyqos_enable": "HyQoS",
       "ark_mals_enable": "Malicious site and infected device blocking",
       "ark_adblock_enable": "Ad blocking",
       "ark_tracker_enable": "Tracker blocking",
-      "ark_ids_enable": "IDS (internal flag)"
+      "ark_ids_enable": "Intrusion detection"
     },
     "errors": {
       "read_failed": "Cannot read settings. Close and reopen this dialog.",
@@ -264,8 +272,6 @@
     "queue_unchanged": "No reception detected during the check: {{before}} → {{after}}. Make sure suitable traffic was generated.",
     "queue_reset": "The queue or counter changed/reset. Repeat the check.",
     "queue_unavailable": "The queue or its current lifetime evidence is unavailable. Retry after starting NFQWS2.",
-    "internal_flag_help_title": "Why is the IDS value unknown?",
-    "internal_flag_help": "Unknown means that the firmware did not expose this internal flag or its value could not be read. It does not confirm that IDS is enabled or that a fault was detected. The ARK module state and actual NFQUEUE packet reception are shown separately.",
     "runtime_loaded_title": "ARK is loaded",
     "runtime_loaded_hint": "The ARK module may prevent packets from reaching NFQUEUE. Open “ASUS preparation”. A running NFQWS2 process alone does not confirm bypass."
   },
@@ -273,16 +279,14 @@
     "title": "Getting started",
     "intro": "Start by checking the router. The check shows what is already set up.",
     "items": {
-      "platform": "Platform: choose the package by Entware ABI, not just the CPU name. Root (UID 0) and working NFQUEUE are needed. An exact module profile was tested for RT-AC87U/384.13_10 and is not automatically applied to other firmware. Do not reflash merely to obtain a green status.",
       "dns": "SmartDNS assigns DoT/DoH to specific sites and pins IP addresses. DNS selects a service address: different CDN addresses can change a strategy’s result. Share the strategy and DNS together when the result depends on DNS. A DNS reply does not guarantee that the site works.",
       "transit": "Wizard path: dnsmasq stays on 53, our SmartDNS listens on 127.0.0.1:6054, with a marked postconf block for forwarding. Native local names and DHCP are kept. Restore previous DNS before stopping the runtime. Browsers and VPNs may use their own DNS.",
-      "ark": "ARK presence: a loaded module can interfere with NFQWS2 traffic processing. “Not loaded” is favorable for the queue. Presence depends on firmware and settings. An unknown internal flag does not prove it is enabled. Do not disable absent features. If preparation is needed, back up first and reboot ASUS manually after changing settings; restore is available in the same place.",
+      "ark": "If the ARK module is loaded, open the ARK check and follow the instructions.",
       "traffic": "Choose the internet connection and testing device address. DPI Detector uses the router’s own connection, so the result on your phone can differ. VPNs and other routers in the path can also affect the test.",
-      "verify": "On the chosen device, open the site, start a video, or place a call again. The panel’s connection check helps find the cause. Check the actual app for the result.",
       "updates": "Open “Update NFQWS2”, prepare the package and install it. Wait for the result. On ASUS, the panel backs up settings before replacing the package and restores the previous service state.",
       "storage": "Installation needs space for the package, components, and a backup. Temporary files in /tmp use RAM.",
       "access": "If you set a panel password, sign in before changing settings.",
-      "health": "“Unavailable IPs” (ASUS): temporarily excludes confirmed unreachable addresses so the application can try another address. Observation requires NFQWS2 to be running. The DNS filter covers ordinary UDP DNS for selected devices; DoH, DoT and TCP DNS bypass it.",
+      "health": "Unavailable IPs helps an app try another address sooner. The feature requires NFQWS2 to be running.",
       "schedule": "If the router runs low on memory, you can enable scheduled restarts. “Restart NFQWS2 after a crash” lets the service restart automatically after a crash. A manually stopped service waits for you to start it."
     },
     "sources": "Instructions and projects",
@@ -290,15 +294,16 @@
       "prepare": "Check router mode, Merlin and Entware in /opt. USB storage is recommended for older ASUS routers.",
       "install": "Install the IPK for your architecture and open http://router-IP:90.",
       "configure": "Choose the devices and a strategy. You can add a ready-made option through “Import strategies”. Then save your settings.",
-      "dns": "SmartDNS: choose DNS and sites → Check profile → Connect.",
-      "verify": "Open the required services on a selected device and test new connections.",
+      "dns": "Use a different DNS resolver for specific sites.",
+      "verify": "Reopen the site or app on the selected device.",
       "recover": "For help: Share → Preview. To disconnect SmartDNS: Restore previous DNS.",
-      "ark": "Check the platform and packet capture. If ARK is loaded on ASUS, follow the preparation instructions.",
-      "start": "After changing the strategy, start or restart NFQWS2. Then open the site or app you want to use.",
+      "ark": "Open the ARK check.",
+      "start": "Start NFQWS2 or restart it after changing strategies.",
       "detector": "DPI Detector helps compare strategies: repeat the same test set under the same conditions before and after changes to identify DNS, TLS and QUIC issues. Errors alone do not prove DPI blocking; check actual YouTube and video playback separately on your device. Installation, help and TXT report downloads are available in the “DPI Detector” window via the button at the top of the panel.",
       "keenetic_import": "The NFQWS2 Keenetic strategy converter is in Import profile → Paste Keenetic strategy. Review the result before saving.",
       "keenetic_help": "You can always ask for help choosing strategies in the",
-      "keenetic_chat": "NFQWS2 Keenetic chat"
+      "keenetic_chat": "NFQWS2 Keenetic chat",
+      "dns_attention": "Open SmartDNS and check the connection status."
     },
     "device_profiles": {
       "title": "Device profiles (optional)",
@@ -314,7 +319,7 @@
     "open_ark": "Review ASUS preparation",
     "progress": {
       "title": "Setup steps",
-      "explanation": "Done means the relevant configuration check passed. Partial means settings exist but still need saving, applying or connecting. Not checked means fresh data is unavailable. SmartDNS provides domain-to-DNS rules and fixed replies. Test sites separately on a selected device; a running process and DNS replies do not prove they work.",
+      "explanation": "You can skip optional steps. Partial means an operation is incomplete. Not checked means there is no recent information.",
       "states": {
         "done": "Done",
         "partial": "Partial",
@@ -328,7 +333,7 @@
         "configure": "Devices and strategy",
         "dns": "SmartDNS — DNS for sites",
         "start": "Start NFQWS2",
-        "verify": "Test sites"
+        "verify": "Check manually"
       }
     }
   },
@@ -593,8 +598,6 @@
       "dns": "SmartDNS: servers and sites",
       "artifact": "Downloaded file"
     },
-    "link_installation": "Link to previous submissions",
-    "link_help": "The report will include a random installation code so Frank can match it to previous reports. The code contains no IP address, MAC address, or serial number.",
     "preview": "Preview",
     "preview_guidance": {
       "selection": "Select the items you want to include in the file.",
@@ -743,11 +746,23 @@
     "artifact_too_large": "Panel sending accepts files up to 1 MiB. Download this file and send it to Frank separately."
   },
   "smartdns": {
-    "connection_state": {"on": "active", "off": "disconnected", "running": "on", "stopped": "off", "external": "running outside the panel", "trial": "awaiting confirmation", "switching": "switching", "unknown": "status unknown"},
+    "connection_state": {
+      "on": "active",
+      "off": "disconnected",
+      "running": "on",
+      "stopped": "off",
+      "external": "running outside the panel",
+      "trial": "awaiting confirmation",
+      "switching": "switching",
+      "unknown": "status unknown"
+    },
     "keenetic": {
       "endpoint": "After turning on SmartDNS, select 127.0.0.1:6054 in the router's DNS settings to use it on your home network.",
       "external": "Another service is running SmartDNS. Use that service to manage it.",
-      "start": "Start SmartDNS", "stop": "Stop SmartDNS", "save": "Save profile", "saved": "Profile saved",
+      "start": "Start SmartDNS",
+      "stop": "Stop SmartDNS",
+      "save": "Save profile",
+      "saved": "Profile saved",
       "action_error": "The action could not be completed"
     },
     "first_profile": "The router is still using its previous DNS. Add a server, mark it as “Default” and select “Check the settings”.",
@@ -1036,7 +1051,7 @@
       "start": "If the strategy changed, use the separate start or restart button in this window.",
       "safety": "Choosing a file and previewing do not save changes. The service starts only on your command."
     },
-    "choose": "From computer (JSON)",
+    "choose": "From file",
     "retry": "Read again",
     "check_status": "Check result",
     "undo": "Undo last import",
@@ -1058,9 +1073,7 @@
       "choose": "Strategies",
       "complete": "Ready-made strategies",
       "providers": "By provider",
-      "rules": "Individual rules",
       "section_help": {
-        "rules": "Add a rule for a single protocol to your current strategy. Review the change in Preview.",
         "unavailable": "The reason a grayed-out entry is unavailable is shown below its name."
       },
       "search": "Search all strategies and notes",
@@ -1114,7 +1127,7 @@
       "invalid_file_name": "Unsupported file name. Use up to 128 letters A–Z, digits, dots, hyphens or underscores.",
       "torrent_sites_incompatible": "This profile or its files are incompatible with the additional rule. A compatible profile with TCP 443 and packaged Lua/TLS files is required. Turn this option off to import the original profile.",
       "addon_scope_incompatible": "This add-on cannot be safely combined with this strategy scope. Choose a base with conventional domain lists or AUTO, or turn off the add-on. Exclusions are retained.",
-      "package_resource_unavailable": "This router does not have the required version of a built-in file. Update NFQWS2 or attach the file to the JSON:"
+      "package_resource_unavailable": "Verified versions of the required built-in files are missing. Your settings are unchanged."
     },
     "errors": {
       "invalid_response": "The panel received an incomplete reply. Retry the check.",
@@ -1163,7 +1176,7 @@
       "catalog_version": "Update the package to use this preset.",
       "unsupported_keenetic_strategy": "Could not convert this format. Paste an NFQWS2 text strategy without shell commands.",
       "keenetic_limit": "The strategy text exceeds 64 KiB. Paste only the required strategy arguments.",
-      "invalid_torrent_sites_source": "This option requires a general cloud profile. Load the profile again: it has changed or the catalog is unavailable.",
+      "invalid_torrent_sites_source": "This option requires a general profile from the list. Load the profile again: it has changed or the catalog is unavailable.",
       "invalid_addon_source": "The selected add-on changed or failed verification. Refresh add-ons, select it again and preview again."
     },
     "from_json": "From JSON: ",
@@ -1208,14 +1221,14 @@
       "unverified": "Could not verify the files for this strategy.",
       "unavailable": "ASUS does not implement this component.",
       "adapted": "Which option is used",
-      "evidence": "Zapret2 Magisk 2.3.10. These entries have no recorded DPI Detector measurements."
+      "evidence": "Zapret2 Magisk 2.3.10"
     },
     "catalog": {
-      "title": "Strategies from the cloud",
+      "title": "Built-in strategies",
       "search": "Search by strategy, provider or note",
-      "choose": "From cloud",
+      "choose": "From the list",
       "help_title": "About the catalog",
-      "help": "Choose a strategy from the cloud. In the import window, you can save it as a whole or use selected rules and files.",
+      "help": "Choose a strategy. Save it in full or select individual rules and files.",
       "refresh": "Refresh list",
       "offline": "The catalog is unavailable. Try again later or choose a JSON file from your computer.",
       "empty": "No presets yet.",
@@ -1252,8 +1265,8 @@
       "refresh": "Refresh add-ons",
       "offline": "Unable to load or verify add-ons. You can import the base strategy separately. Previously selected add-ons are retained until the next check.",
       "changed": "The catalog changed: outdated add-ons were deselected. Select their current versions and preview again.",
-      "empty": "No cloud add-ons are available yet.",
-      "limit": "Select up to 8 cloud add-ons.",
+      "empty": "No add-ons are available yet.",
+      "limit": "Select up to 8 add-ons.",
       "preview": "Add-ons: combined result",
       "scope_extended": "Sites added to the selected strategy",
       "already_covered": "These sites are already in the selected strategy",
@@ -1445,24 +1458,24 @@
   "ip_health": {
     "recover": "Refresh session",
     "title": "Unavailable IPs",
-    "intro": "The router temporarily skips addresses confirmed as unavailable, so it can try another address sooner.",
-    "toggle": "Skip unavailable addresses",
-    "toggle_help": "When a service has multiple addresses, the router can try another one sooner.",
+    "intro": "A site can have several IP addresses. If one stops responding, the app can try another sooner.",
+    "toggle": "Temporarily skip unreachable IPs",
+    "toggle_help": "The router quickly rejects connections to those addresses on port 443 (HTTPS and QUIC). A site with a single IP has no fallback.",
     "enabled": "Enabled",
     "disabled": "Disabled",
     "disabled_note": "Exclusion is off. Saved entries and incident history are preserved.",
     "first_duration": "24 hours",
-    "first_help": "on first confirmation",
+    "first_help": "after the first confirmed failure",
     "repeat_duration": "7 days",
-    "repeat_help": "on a repeat incident",
-    "auto_check": "Check automatically",
-    "auto_help": "Each address is checked at most once every 15 minutes. Three successful checks put it back in use.",
-    "evidence_note": "One failure or timeout does not add an address to the list.",
+    "repeat_help": "if confirmed again within 30 days",
+    "auto_check": "Automatic recovery",
+    "auto_help": "At most one check every 15 minutes. Three consecutive replies restore the address early.",
+    "evidence_note": "Two failures within a minute and a separate check from the router are required.",
     "dns_title": "DNS filter",
     "dns_scope": "Plain UDP DNS",
-    "dns_available": "Filters plain UDP DNS requests for the selected connection and devices.",
+    "dns_available": "When another usable address exists, the router removes the unreachable IP from DNS answers for selected devices.",
     "dns_unavailable": "DNS filtering is currently unavailable.",
-    "dns_limit": "Encrypted DNS (DoH and DoT) and DNS over TCP do not use this list.",
+    "dns_limit": "Only standard UDP DNS is filtered. DoH, DoT and TCP DNS are unchanged.",
     "saved": "Saved addresses",
     "address": "Address / service",
     "protocol": "Excluded traffic",
@@ -1489,7 +1502,7 @@
     "cancel": "Cancel",
     "confirm_clear": "Clear",
     "last_known": "The panel is showing the most recent status it received.",
-    "list_note": "“Recheck” queues the address. It goes back into use after three successful checks.",
+    "list_note": "Recheck queues a test. Remove immediately lifts the exclusion.",
     "runtime": {
       "active": "Monitoring active",
       "starting": "Monitoring is starting",

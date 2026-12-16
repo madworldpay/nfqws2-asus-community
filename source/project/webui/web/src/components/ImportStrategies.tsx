@@ -45,7 +45,6 @@ type Group = (typeof localGroups)[number] | 'provider' | 'global';
 const sections = {
   complete: ['global', 'presets'],
   providers: ['provider'],
-  rules: ['http80', 'tcp', 'udp', 'voice'],
 } as const satisfies Record<string, readonly Group[]>;
 type Section = keyof typeof sections;
 
@@ -74,8 +73,6 @@ type Row = {
   title: string;
   description: string;
   attribution: string;
-  date: string;
-  archiveDate?: boolean;
   location?: string;
   terms?: string[];
   note?: string;
@@ -187,7 +184,6 @@ export function ImportStrategies({
         title: profile.title,
         description: profile.description,
         attribution: profile.attribution,
-        date: profile.updated_at,
         location: [profile.provider, profile.region]
           .filter(Boolean)
           .join(' · '),
@@ -196,7 +192,7 @@ export function ImportStrategies({
         select: () => onSelectProfile(profile),
       };
     }),
-    ...(library?.entries ?? []).map((entry) => ({
+    ...(library?.entries ?? []).filter((entry) => entry.group === 'presets').map((entry) => ({
       number: strategyNumber('library', entry.id),
       group:
         entry.collection === 'zemidala' && entry.group === 'presets'
@@ -205,17 +201,10 @@ export function ImportStrategies({
       title: entry.title,
       description: entry.description ?? entry.kind ?? '',
       attribution: entry.attribution ?? library?.attribution ?? '',
-      date: entry.updated_at ?? library?.archiveDate ?? '',
-      archiveDate: !entry.updated_at,
       terms: [entry.collection ?? '', ...(entry.methods ?? [])],
       note: entry.unavailable?.length
         ? t('import.local.unavailable') + ' ' + entry.unavailable.join(', ')
-        : !entry.collection && entry.adapted?.length
-          ? t('import.local.adapted') +
-            ' ' +
-            entry.adapted.join(', ') +
-            ' → multisplit (1,midsld)'
-          : undefined,
+        : undefined,
       disabled: Boolean(entry.unavailable?.length),
       select: () => onSelectLocal(entry.id, entry.title),
     })),
@@ -293,7 +282,6 @@ export function ImportStrategies({
     return () => observer.disconnect();
   }, [blockKey]);
   const loading = library === undefined || packaged === undefined;
-  const sectionHelp = words.length === 0 && section === 'rules';
   const hasUnavailable = !disabled && visible.some((row) => row.disabled);
   return (
     <Stack spacing={1} sx={{ minWidth: 0 }}>
@@ -321,11 +309,9 @@ export function ImportStrategies({
           onChange={(event) => setQuery(event.target.value)}
         />
       </Stack>
-      {(sectionHelp || hasUnavailable) && (
+      {hasUnavailable && (
         <Typography variant="body2" color="text.secondary">
-          {sectionHelp && t(`import.strategies.section_help.${section}`)}
-          {sectionHelp && hasUnavailable && ' '}
-          {hasUnavailable && t('import.strategies.section_help.unavailable')}
+          {t('import.strategies.section_help.unavailable')}
         </Typography>
       )}
       {loading && <CircularProgress size={20} />}
@@ -420,16 +406,10 @@ export function ImportStrategies({
                           <ListItemText
                             primary={row.title}
                             secondary={
-                              <>
-                                {row.location}
-                                <CatalogEntryDetails
-                                  description={row.description}
-                                  date={row.date}
-                                  archiveDate={row.archiveDate}
-                                  attribution={row.attribution}
-                                  note={row.note}
-                                />
-                              </>
+                              <CatalogEntryDetails
+                                attribution={row.attribution}
+                                note={row.note}
+                              />
                             }
                           />
                         </ListItemButton>

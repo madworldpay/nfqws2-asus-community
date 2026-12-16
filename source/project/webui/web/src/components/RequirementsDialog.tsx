@@ -113,40 +113,44 @@ export const RequirementsDialog = ({
           </InlineHelp>
         </Stack>
         <Stack component="ol" spacing={2} sx={{ pl: 3, mb: 3 }}>
-          {progress.map(({ id, state }) => (
-            <Typography component="li" variant="body2" key={id}>
-              <Stack
-                direction="row"
-                alignItems="center"
-                spacing={1}
-                useFlexGap
-                flexWrap="wrap"
-              >
-                <Typography variant="subtitle2">
-                  {t(`requirements.progress.steps.${id}`)}
-                </Typography>
-                <Chip
-                  size="small"
-                  variant="outlined"
-                  color={
-                    state === 'done'
-                      ? 'success'
-                      : state === 'partial'
-                        ? 'warning'
-                        : 'default'
-                  }
-                  label={t(`requirements.progress.states.${state}`)}
-                />
-              </Stack>
-              {t(
-                id === 'ark' && arkAbsent
-                  ? 'ark.readiness.absent'
-                  : native && id === 'install'
-                    ? 'openwrt.install'
-                    : `requirements.quick.${id}`,
-              )}
-            </Typography>
-          ))}
+          {progress
+            .filter(
+              ({ id }) => id !== 'ark' || (!arkAbsent && !native && !keenetic),
+            )
+            .map(({ id, state }) => (
+              <Typography component="li" variant="body2" key={id}>
+                <Stack
+                  direction="row"
+                  alignItems="center"
+                  spacing={1}
+                  useFlexGap
+                  flexWrap="wrap"
+                >
+                  <Typography variant="subtitle2">
+                    {t(`requirements.progress.steps.${id}`)}
+                  </Typography>
+                  <Chip
+                    size="small"
+                    variant="outlined"
+                    color={
+                      state === 'done'
+                        ? 'success'
+                        : state === 'partial'
+                          ? 'warning'
+                          : 'default'
+                    }
+                    label={t(`requirements.progress.states.${state}`)}
+                  />
+                </Stack>
+                {state !== 'done' &&
+                  id !== 'install' &&
+                  t(
+                    id === 'dns' && state === 'partial'
+                      ? 'requirements.quick.dns_attention'
+                      : `requirements.quick.${id}`,
+                  )}
+              </Typography>
+            ))}
         </Stack>
         <Typography variant="body2" sx={{ mb: 2 }}>
           {t('requirements.quick.recover')}
@@ -200,7 +204,6 @@ export const RequirementsDialog = ({
             <Stack spacing={2}>
               {(
                 [
-                  'platform',
                   'access',
                   'storage',
                   'dns',
@@ -208,7 +211,6 @@ export const RequirementsDialog = ({
                   'ark',
                   'traffic',
                   'health',
-                  'verify',
                   'schedule',
                   'updates',
                 ] as const
@@ -222,10 +224,8 @@ export const RequirementsDialog = ({
                   <Typography variant="body2" key={item}>
                     {t(
                       native &&
-                        (item === 'platform' ||
-                          item === 'storage' ||
+                        (item === 'storage' ||
                           item === 'transit' ||
-                          item === 'verify' ||
                           item === 'updates')
                         ? `openwrt.${item}`
                         : `requirements.items.${item}`,

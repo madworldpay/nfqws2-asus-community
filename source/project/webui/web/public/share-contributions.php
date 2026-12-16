@@ -25,7 +25,7 @@ final class AsusShareContributions
         $raw=json_encode($v,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)."\n";
         if(strlen($raw)>$limit)throw new RuntimeException('output_limit');return $raw;
     }
-    public function prepare(array $selection,string $workingConfig,array $versions): array
+    public function prepare(array $selection,string $workingConfig,array $versions,bool $portable=false): array
     {
         $hasStrategy=isset($selection['strategy']);$hasFiles=isset($selection['resources']);$hasDns=isset($selection['dns']);
         if(!$hasStrategy&&!$hasFiles&&!$hasDns)return [];
@@ -53,13 +53,15 @@ final class AsusShareContributions
         $audit=$hasStrategy?AsusShareDependencies::analyze($selection['strategy'],$workingConfig,$inventory,$ids):['scope'=>'files_only','references'=>[],'missing'=>[],'unresolved'=>[],'blob_bindings'=>(object)[],'complete'=>true];
         foreach($audit['unresolved'] as $row)if($row['kind']==='global_lua_outside_selection')throw new RuntimeException('strategy_scope_incomplete');
         // A portable strategy collects its referenced Lua/blob bytes. Lists
-        // remain an explicit choice: they can contain private browsing data.
+        // are opt-in for submissions. The local-only exporter uses a separate
+        // scoped reader with an empty auto.list and no output-log access.
         $byInventory=[];foreach($inventory['files']??[] as $file)$byInventory[$file['id']]=$file;
         $automatic=[];
         if($hasStrategy)foreach($audit['references'] as $ref) {
             $file=$byInventory[$ref['resource_id']??'']??null;
-            if(in_array($ref['option'],['--lua-init','--blob'],true)&&($ref['state']!=='available'||$file===null))throw new RuntimeException('resource_unavailable');
-            if($file===null||!in_array($file['kind'],['lua','blobs'],true)||in_array($file['id'],$ids,true))continue;
+            if($portable&&($file['state']??null)==='too_large')throw new RuntimeException('file_too_large');
+            if(($portable||in_array($ref['option'],['--lua-init','--blob'],true))&&($ref['state']!=='available'||$file===null))throw new RuntimeException('resource_unavailable');
+            if($file===null||(!$portable&&!in_array($file['kind'],['lua','blobs'],true))||in_array($file['id'],$ids,true))continue;
             if($file['state']!=='available')throw new RuntimeException('resource_unavailable');
             $automatic[]=['id'=>$file['id'],'source_sha256'=>$file['sha256']];$ids[]=$file['id'];
         }
@@ -72,6 +74,7 @@ final class AsusShareContributions
             }unset($row);
             $audit=AsusShareDependencies::analyze($selection['strategy'],$workingConfig,$reviewed,$ids);
         }
+        if($portable&&!$audit['complete'])throw new RuntimeException('strategy_scope_incomplete');
         $packageIds=[];
         if($hasStrategy)foreach($chosen as $file) {
             $original=$byInventory[$file['id']]??null;
