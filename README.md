@@ -57,13 +57,13 @@
 
 ### Совместимость с Build 150
 
-| Платформа | Архитектура и формат |
-| --- | --- |
-| ASUS с Entware | AArch64 (`aarch64-3.10`), IPK |
-| ASUS с Entware | ARMv7 (`armv7-2.6` или `armv7-3.2`), IPK |
-| OpenWrt 25.12 | `aarch64_cortex-a53`, APK |
-| Keenetic / Netcraze с Entware | `aarch64-3.10`, единый офлайн-архив |
-| Keenetic / Netcraze с Entware | `mipsel-3.4`, единый офлайн-архив |
+| Платформа | Архитектура и формат | Генератор и оркестратор |
+| --- | --- | --- |
+| ASUS с Entware | AArch64 (`aarch64-3.10`), IPK | ✅ Доступны (бета) |
+| ASUS с Entware | ARMv7 (`armv7-2.6` или `armv7-3.2`), IPK | Пока недоступны |
+| OpenWrt 25.12 | `aarch64_cortex-a53`, APK | Пока недоступны |
+| Keenetic / Netcraze с Entware | `aarch64-3.10`, единый офлайн-архив | Пока недоступны |
+| Keenetic / Netcraze с Entware | `mipsel-3.4`, единый офлайн-архив | Пока недоступны |
 
 Для RT-AC87U с Asuswrt-Merlin 384.13_10 подходит пакет ASUS ARMv7, для Keenetic Extra KN-1711 — архив `mipsel-3.4`.
 

@@ -57,13 +57,13 @@ Open the panel, select **Check for updates**, then **Install update**. [Panel up
 
 ### Build 150 compatibility
 
-| Platform | Architecture and format |
-| --- | --- |
-| ASUS with Entware | AArch64 (`aarch64-3.10`), IPK |
-| ASUS with Entware | ARMv7 (`armv7-2.6` or `armv7-3.2`), IPK |
-| OpenWrt 25.12 | `aarch64_cortex-a53`, APK |
-| Keenetic / Netcraze with Entware | `aarch64-3.10`, single offline archive |
-| Keenetic / Netcraze with Entware | `mipsel-3.4`, single offline archive |
+| Platform | Architecture and format | Generator and orchestrator |
+| --- | --- | --- |
+| ASUS with Entware | AArch64 (`aarch64-3.10`), IPK | ✅ Available (beta) |
+| ASUS with Entware | ARMv7 (`armv7-2.6` or `armv7-3.2`), IPK | Not yet available |
+| OpenWrt 25.12 | `aarch64_cortex-a53`, APK | Not yet available |
+| Keenetic / Netcraze with Entware | `aarch64-3.10`, single offline archive | Not yet available |
+| Keenetic / Netcraze with Entware | `mipsel-3.4`, single offline archive | Not yet available |
 
 For RT-AC87U running Asuswrt-Merlin 384.13_10, use the ASUS ARMv7 package. For Keenetic Extra KN-1711, use the `mipsel-3.4` archive.
 
