@@ -20,7 +20,7 @@ Open **Import strategies → Strategies**. The list includes ready-made strategi
 
 ## Transfer a strategy between routers
 
-When you import a strategy from Build 128, the panel checks references to built-in Lua libraries and uses compatible versions from Build 130. The original JSON and custom scripts stay unchanged.
+When you import a strategy from an older build, the panel checks references to built-in Lua libraries and uses compatible versions. Export to file includes lists, custom resources and explicitly configured destination exclusions.
 
 1. Save your changes on the source router. To include SmartDNS, open the arrow next to Export and select **Include SmartDNS settings**.
 2. Select **Export to file**. The browser either asks where to save the JSON file or uses your Downloads folder.

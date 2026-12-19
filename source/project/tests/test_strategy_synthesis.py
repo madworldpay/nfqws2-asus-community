@@ -1023,7 +1023,7 @@ class SynthesisTests(unittest.TestCase):
         self.assertEqual(r.returncode,0,r.stderr)
         failed,cancelled,recovery,active,completed=json.loads(r.stdout)
         self.assertIn('не завершён',failed['phase']);self.assertIn('не завершён',failed['noWinner'])
-        self.assertIn('Остановлен пользователем',cancelled['phase']);self.assertIn('не подтверждено',recovery['phase'])
+        self.assertIn('Подбор остановлен',cancelled['phase']);self.assertIn('не подтвердил возврат настроек',recovery['phase'])
         self.assertTrue(all(not x['showWinner']for x in [failed,cancelled,recovery,active]))
         self.assertEqual(active['noWinner'],'');self.assertTrue(completed['showWinner'])
 
@@ -1036,10 +1036,11 @@ class SynthesisTests(unittest.TestCase):
         self.assertRegex(v['generator'],r'(?i)бета')
         self.assertNotRegex(v['profiles']+' '+v['catalog'],r'(?i)beta|бета')
         for row,names in zip(v['rows'],[['YouTube'],['Discord'],['Instagram'],['YouTube','Discord'],['YouTube','Instagram'],['Discord','Instagram'],['YouTube','Discord','Instagram'],['все сервисы']]):
-            self.assertIn('Разработать стратегию',row)
+            self.assertIn('Создать новую стратегию',row)
             for name in names:self.assertIn(name,row)
-        self.assertIn('existing profiles',v['profiles']);self.assertIn('Discord',v['profiles'])
-        self.assertIn('Каталог готовых стратегий не требуется',v['generator']);self.assertIn('каталога',v['catalog'])
+        self.assertIn('Compare existing strategies',v['profiles']);self.assertIn('Discord',v['profiles'])
+        self.assertIn('пробует разные настройки',v['generator']);self.assertIn('повторно проверяет лучшие варианты',v['generator'])
+        self.assertIn('каталога',v['catalog'])
         self.assertNotIn('ему не нужен',v['catalog'])
 
     def test_export_is_one_importable_bundle_with_exact_dependencies_only(self):

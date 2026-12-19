@@ -194,8 +194,11 @@ class IpHealthRuntimeTests(unittest.TestCase):
     def test_worker_stop_identity_accepts_only_the_same_entry_through_opt_alias(self):
         entry=self.root/'entry.php';entry.write_text('<?php');alias=self.root/'opt-alias';alias.symlink_to(self.root,target_is_directory=True)
         proc=self.proc/'43';proc.mkdir();(proc/'stat').write_text('43 (php-cgi) S '+'0 '*18+'700 0\n')
-        (proc/'exe').symlink_to(Path(PHP).resolve());(proc/'status').write_text('Uid:\t'+('\t'.join([str(os.getuid())]*4))+'\n')
-        (proc/'cmdline').write_bytes(str(PHP).encode()+b'\0'+str(alias/'entry.php').encode()+b'\0loop\0')
+        # A test runner may use an emulator wrapper. The protected worker's
+        # /proc/exe identity is the actual PHP binary it reports, not the wrapper.
+        php_binary=Path(subprocess.check_output([PHP,'-n','-r','echo PHP_BINARY;'],text=True,timeout=3)).resolve()
+        (proc/'exe').symlink_to(php_binary);(proc/'status').write_text('Uid:\t'+('\t'.join([str(os.getuid())]*4))+'\n')
+        (proc/'cmdline').write_bytes(str(php_binary).encode()+b'\0'+str(alias/'entry.php').encode()+b'\0loop\0')
         identity=self.private/'worker.json';identity.write_text(json.dumps({'pid':43,'start_ticks':'700','boot_id':self.boot}));identity.chmod(0o600)
         script='''require $argv[1].'/ip-health-runtime.php';$s=new NfqwsIpHealthStore($argv[2].'/state',$argv[2].'/run');
         $r=new NfqwsIpHealthRuntime($s,$argv[2].'/private',$argv[2].'/run',$argv[2].'/proc',$argv[2].'/nfqws2',(int)$argv[3]);echo json_encode($r->ownedPids($argv[2].'/entry.php',PHP_BINARY));'''

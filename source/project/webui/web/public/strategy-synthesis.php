@@ -630,16 +630,65 @@ final class NfqwsStrategySynthesis
         $confirmed=$samples===2&&count($available)===count($selected);
         return ['eligible'=>$confirmed,'reason'=>$confirmed?'services_available':'services_unconfirmed','gain'=>count($available),'services'=>$available];
     }
+
+    /** Secondary preference only. Different probe sets and missing measurements
+     * have no comparable coverage. They do not change service eligibility. */
+    public static function serviceTiePriority(array $runs,int $samples,int $cost,array $comparisons=[]):?array
+    {
+        if(!in_array($samples,[1,2],true)||!array_is_list($runs)||count($runs)!==$samples)return null;
+        $targets=$runs[0]['targets']??null;$context=$runs[0]['context_sha256']??null;
+        foreach([$targets,$context] as $digest)
+            if(!is_string($digest)||!preg_match('/^[a-f0-9]{64}$/D',$digest))return null;
+        foreach($runs as $run){
+            if(($run['targets']??null)!==$targets||($run['context_sha256']??null)!==$context)return null;
+        }
+        $totals=[];$worst=[];
+        foreach(NfqwsStrategyPickerScore::PROTOCOLS as $protocol){
+            $total=$runs[0]['metrics'][$protocol]['total']??null;
+            if(!is_int($total)||$total<0||$total>256)return null;
+            $weakest=$total;
+            foreach($runs as $run){
+                $cell=$run['metrics'][$protocol]??[];$ok=$cell['ok']??null;
+                if(($cell['total']??null)!==$total||!is_int($ok)||$ok<0||$ok>$total)return null;
+                $weakest=min($weakest,$ok);
+            }
+            $totals[$protocol]=$total;$worst[$protocol]=$weakest;
+        }
+        // Prefer coverage of both TLS versions before HTTP and other protocols.
+        // Counts are comparable only with the same denominators and probe set.
+        $tls12=$totals['tls12']?$worst['tls12']/$totals['tls12']:0;
+        $tls13=$totals['tls13']?$worst['tls13']/$totals['tls13']:0;
+        $priority=[min($tls12,$tls13),$worst['tls12']+$worst['tls13'],
+            $worst['http'],$worst['tcp'],$worst['quic'],-$cost];
+        foreach(['versus_current','versus_stock','from_zero'] as $control){
+            $priority[]=(int)in_array($comparisons[$control]['reason']??null,
+                ['improved','no_improvement','goal_no_improvement'],true);
+        }
+        return ['scope'=>[$targets,$context,$samples,$totals],'priority'=>$priority];
+    }
+
+    public static function compareServiceTiePriority(?array $candidate,?array $incumbent):int
+    {
+        if($candidate===null||$incumbent===null||$candidate['scope']!==$incumbent['scope'])return 0;
+        return $candidate['priority']<=>$incumbent['priority'];
+    }
+
     public static function bestAvailableRecipe(array $observations,string $goal,int $samples):?array
     {
-        $best=null;$priority=null;$blank=self::key(self::blank());
+        $best=null;$priority=null;$bestTie=null;$blank=self::key(self::blank());
         foreach(self::usable($observations) as $row){
             $recipe=$row['recipe'];
             if(($recipe['basis']??'empty')!=='empty'||isset($recipe['custom_scope'])||self::key($recipe)===$blank)continue;
             $rank=self::serviceAvailability($row['runs'],$goal,$samples);
             if($rank['gain']===0)continue;
             $score=[$rank['gain'],-self::cost($recipe)];
-            if($priority===null||$score>$priority){$best=$recipe;$priority=$score;}
+            $tie=self::serviceTiePriority($row['runs'],$samples,-$score[1]);
+            $better=$priority===null||$score[0]>$priority[0];
+            if(!$better&&$score[0]===$priority[0]){
+                $order=self::compareServiceTiePriority($tie,$bestTie);
+                $better=$order>0||($order===0&&$score[1]>$priority[1]);
+            }
+            if($better){$best=$recipe;$priority=$score;$bestTie=$tie;}
         }
         return $best;
     }

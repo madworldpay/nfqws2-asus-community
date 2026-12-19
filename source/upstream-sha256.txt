@@ -2,3 +2,4 @@
 1315b74b9cf243a78dd0a23a5ebd8b7c94c6067e29a5713dbcf0541aedea9c91  nfqws2-keenetic_1.3.3_aarch64-3.10.ipk
 f0d3bf7389f796e9b07481629d52fe687bda2dcd01b4a1f5518532d5c9ea7245  nfqws2-keenetic_1.3.3_mips-3.4.ipk
 3da1a9a57cfcc16d243fe128024ecfb2c8f11802d932643ea46509e8ec0465b5  nfqws2-keenetic_1.3.3_mipsel-3.4.ipk
+dc5278e86cd57d66338967cf8d5f502d25d10650bd473c3a0d7cf28fe50971c8  provider162-source.tar.gz

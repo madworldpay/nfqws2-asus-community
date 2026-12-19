@@ -5,7 +5,7 @@ export PATH
 NFQWS_LIB=/usr/lib/nfqws2
 NFQWS_RUN=/var/run/nfqws2-native
 NFQWS_BIN=/usr/bin/nfqws2
-case "$1" in preflight|firewall|remove-firewall)
+case "$1" in preflight|firewall|remove-firewall|prepare-link|retire-link)
     . /usr/lib/nfqws2/update/service-lease.sh || exit 1
     nfqws_native_update_enter core "$1" || exit 1;;
 esac
@@ -13,10 +13,41 @@ esac
 . "$NFQWS_LIB/firewall.sh" || exit 1
 [ ! -f "$NFQWS_LIB/ip-health/runtime.sh" ] || . "$NFQWS_LIB/ip-health/runtime.sh" || exit 1
 
+nfqws_write_launch() {
+    local file
+    file=$(mktemp "$NFQWS_RUN/launch.XXXXXX") || return 1
+    if ! {
+        printf "NFQWS_LAUNCH_ARGS='" &&
+        printf '%s' "$1" | sed "s/'/'\\\\''/g" &&
+        printf "'\nNFQWS_LAUNCH_CONFIG_HASH='%s'\nNFQWS_LINK_TOKEN='%s'\n" "$2" "$3"
+    } > "$file"; then
+        rm -f "$file";return 1
+    fi
+    mv "$file" "$NFQWS_RUN/launch.env"
+}
+
+nfqws_link_cli() (
+    local cli="$NFQWS_LIB/smartdns/link-cli.php"
+    [ -f "$cli" ] && [ ! -L "$cli" ] || exit 1
+    unset REQUEST_METHOD QUERY_STRING CONTENT_TYPE CONTENT_LENGTH SCRIPT_FILENAME
+    exec /usr/bin/php-cgi -n -d register_argc_argv=1 -q -f "$cli" -- "$@" 7>&- 8>&- 9>&-
+)
+
+nfqws_retire_link() {
+    local token
+    token=$(nfqws_link_cli token) || return 0
+    case "$token" in ''|*[!0-9a-f]*) return 0;; esac
+    [ "${#token}" = 32 ] || return 0
+    nfqws_link_cli retire "$token" || :
+}
+
 nfqws_preflight() (
     set -f
-    local args file pid facts
+    local args hash pid facts
+    hash=$(sha256sum < /etc/nfqws2/nfqws2.conf) || exit 1
+    hash=${hash%% *}
     nfqws_load_config || exit 1
+    [ "$(sha256sum < /etc/nfqws2/nfqws2.conf | cut -d ' ' -f 1)" = "$hash" ] || exit 1
     [ -x "$NFQWS_BIN" ] && [ -r "$NFQWS_LIB/args.sh" ] || { echo engine_missing >&2; exit 1; }
     grep -Eq "^${USER}:[^:]*:[0-9]+:" /etc/passwd || { echo engine_user_missing >&2; exit 1; }
     NFQWS_WAN=$(nfqws_uplinks) || NFQWS_WAN=''
@@ -33,17 +64,41 @@ nfqws_preflight() (
     esac
     . "$NFQWS_LIB/args.sh" || exit 1
     ISP_INTERFACE=$NFQWS_WAN
+    NFQWS_SMARTDNS_LINK_ARGS=
     args=$(_startup_args) || exit 1
     [ "${#args}" -le 131072 ] || { echo engine_arguments_limit >&2; exit 1; }
     set -- $args
     # The engine checks options and file access before service/firewall changes.
     "$NFQWS_BIN" --dry-run "$@" > "$NFQWS_RUN/preflight.log" 2>&1 || { tail -n 8 "$NFQWS_RUN/preflight.log" >&2; exit 1; }
-    file=$(mktemp "$NFQWS_RUN/launch.XXXXXX") || exit 1
     # Quote only, never interpolate a shell program from strategy text.
-    printf "NFQWS_LAUNCH_ARGS='" > "$file"
-    printf '%s' "$args" | sed "s/'/'\\\\''/g" >> "$file"
-    printf "'\n" >> "$file"
-    mv "$file" "$NFQWS_RUN/launch.env"
+    nfqws_write_launch "$args" "$hash" ''
+)
+
+nfqws_prepare_link() (
+    set -f
+    local hash link token args
+    [ -f "$NFQWS_LIB/smartdns/link-cli.php" ] || exit 0
+    . "$NFQWS_RUN/launch.env" || exit 1
+    hash=$(sha256sum < /etc/nfqws2/nfqws2.conf) || exit 0
+    hash=${hash%% *}
+    [ "$hash" = "$NFQWS_LAUNCH_CONFIG_HASH" ] || exit 0
+    . "$NFQWS_RUN/config.env" || exit 0
+    link=$(nfqws_link_cli prepare "$hash") || exit 0
+    [ -n "$link" ] || exit 0
+    token=$(nfqws_link_cli token) || token=
+    case "$token" in ''|*[!0-9a-f]*) exit 0;; esac
+    [ "${#token}" = 32 ] || exit 0
+    . "$NFQWS_LIB/args.sh" || { nfqws_link_cli retire "$token"; exit 0; }
+    ISP_INTERFACE=$(nfqws_uplinks) || ISP_INTERFACE=
+    NFQWS_SMARTDNS_LINK_ARGS=$link
+    args=$(_startup_args) || args=
+    set -- $args
+    if [ -z "$args" ] || [ "${#args}" -gt 131072 ] ||
+        ! "$NFQWS_BIN" --dry-run "$@" > "$NFQWS_RUN/link-preflight.log" 2>&1 ||
+        [ "$(sha256sum < /etc/nfqws2/nfqws2.conf | cut -d ' ' -f 1)" != "$hash" ] ||
+        ! nfqws_write_launch "$args" "$hash" "$token"; then
+        nfqws_link_cli retire "$token" || :
+    fi
 )
 
 nfqws_capture() {
@@ -110,6 +165,8 @@ exec 9>"$NFQWS_RUN/control.lock"
 flock -x 9 || exit 1
 case "$1" in
     preflight) nfqws_preflight;;
+    prepare-link) nfqws_prepare_link;;
+    retire-link) nfqws_retire_link;;
     firewall) nfqws_capture;;
     remove-firewall)
         if command -v nfqws_health_stop >/dev/null 2>&1; then nfqws_health_stop || exit 1; fi

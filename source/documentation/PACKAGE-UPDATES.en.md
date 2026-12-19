@@ -2,13 +2,13 @@
 
 ## Latest release
 
-[The latest release](https://github.com/madworldpay/nfqws2-asus-community/releases/latest) covers ASUS/Entware, OpenWrt, Keenetic and Netcraze. Choose your platform and architecture in [Downloads](DOWNLOADS.en.md).
+[The latest release](https://github.com/madworldpay/nfqws2-asus-community/releases/latest) covers ASUS/Entware, OpenWrt, Keenetic and Netcraze. Choose your platform and architecture in [Downloads](DOWNLOADS.en.md). On Keenetic and Netcraze running Build 130, [stage the packages for the panel button](#keenetic-130-to-150) before updating.
 
 ### Upgrading ASUS from Build 128 with SmartDNS active
 
 The first upgrade runs in the Build 128 updater. A SmartDNS health check can hold the lock and interrupt the upgrade before file replacement. Wait for the operation to finish and reload the page. If the panel still shows 128 and there is no active operation, use the [universal SSH command](README.en.md#install-command). If the panel requests recovery, complete recovery first. Run only one installer at a time.
 
-On later upgrades the Build 130 updater waits up to 12 seconds for this lock. Check the installed build and the SmartDNS status separately. If the build changed while DNS recovery was pending, wait for the outcome. If recovery fails, check native DNS and the saved profile. Keep the settings and backups in place.
+Starting with Build 130 the updater waits up to 12 seconds for this lock. Check the installed build and the SmartDNS status separately. If the build changed while DNS recovery was pending, wait for the outcome. If recovery fails, check native DNS and the saved profile. Keep the settings and backups in place.
 
 <a id="installer-recovery"></a>
 
@@ -203,7 +203,13 @@ For a direct manual update, use the [manual installation instructions](#manual-i
 
 ### Keenetic / Netcraze · Build 128 → 130
 
-Sign in to Entware over SSH on a router with the published Build 128 pair. This command stages the update and the original pair for rollback. Select Check for updates and verify the build number before installing.
+Download the [Build 130 archive for your architecture](https://github.com/madworldpay/nfqws2-asus-community/blob/build130/DOWNLOADS.en.md#keenetic). To use the panel button, extract it on the router, run `sh ./install.sh --stage-panel-update "$PWD"` from the extracted directory, and install the staged package in the panel. Then follow the instructions for Build 150 below.
+
+<a id="keenetic-130-to-150"></a>
+
+### Keenetic / Netcraze · Build 130 → 150
+
+Log in to Entware over SSH. To use the panel button, stage the matching packages and rollback files. Download and run the universal installer from the release:
 
 ```sh
 (
@@ -212,11 +218,13 @@ Sign in to Entware over SSH on a router with the published Build 128 pair. This 
   trap 'rm -rf "$nfqws_dir"' 0
   PATH=/opt/bin:$PATH
   curl -fL --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 60 \
-    https://raw.githubusercontent.com/madworldpay/nfqws2-asus-community/build130/install.sh \
+    https://raw.githubusercontent.com/madworldpay/nfqws2-asus-community/build150/install.sh \
     -o "$nfqws_dir/install.sh" &&
     sh "$nfqws_dir/install.sh" --stage-panel-update
 )
 ```
+
+If the router cannot reach GitHub, extract the [Build 150 archive](DOWNLOADS.en.md#keenetic) into a separate directory on the USB drive and run `sh ./install.sh --stage-panel-update "$PWD"` from the extracted directory. In the panel choose Check for updates, Prepare package and Install update. Verify that the panel shows Build 150.
 
 <a id="keenetic-114-to-128"></a>
 
@@ -288,7 +296,7 @@ After installing the IPK or APK, check the panel version, settings and prior ser
 
 ### Keenetic and Netcraze
 
-For an offline update from Build 128 to Build 130, [download one archive for your Entware architecture](DOWNLOADS.en.md#keenetic). The archive contains the files needed for this router and for a rollback. Verify it against the release's `SHA256SUMS`, transfer it to the router, and extract it into a new private directory over Entware SSH. Enter the extracted folder and run:
+For an offline update from Build 130 to Build 150, [download one archive for your Entware architecture](DOWNLOADS.en.md#keenetic). The archive contains the files needed for this router and for a rollback. Verify it against the release's `SHA256SUMS`, transfer it to the router, and extract it into a new private directory over Entware SSH. Enter the extracted folder and run:
 
 ```sh
 sh ./keenetic-offline-install.sh

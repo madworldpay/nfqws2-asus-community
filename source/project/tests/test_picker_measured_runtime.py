@@ -123,7 +123,7 @@ class MeasuredRuntimeTests(unittest.TestCase):
         job=v['documents'][0]['artifact']['job_id']
         def card(index,number,can_export=True):
             view=v['documents'][index]['view']
-            return {'id':view['id'],'number':number,'profile':view['profile'],'can_export':can_export}
+            return {'id':view['id'],'number':number,'profile':view['profile'],'can_export':can_export,'can_refine':False}
         self.assertEqual(v['reports'],[{'id':job,'round':1,'cards':[card(2,1),card(1,2)]},
                                        {'id':job,'round':2,'cards':[card(3,1)]}])
         self.assertEqual(v['unsealed_repeat_report'],{'id':job,'round':1,'cards':[card(2,1,False),card(1,2)]})
@@ -152,7 +152,7 @@ class MeasuredRuntimeTests(unittest.TestCase):
         self.assertEqual(v['apply_unsealed'],'synthesis_unverified')
         view=v['documents'][1]['view']
         self.assertEqual(v['last_report'],{'id':v['documents'][1]['artifact']['job_id'],'round':2,
-                         'cards':[{'id':view['id'],'number':1,'profile':view['profile'],'can_export':False}]})
+                         'cards':[{'id':view['id'],'number':1,'profile':view['profile'],'can_export':False,'can_refine':False}]})
         self.assertTrue(v['actual_local_original_restored'])
 
 if __name__=='__main__':unittest.main()

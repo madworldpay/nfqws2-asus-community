@@ -41,7 +41,7 @@ sdr_config_agrees() {
     "$sd_bb" awk -v request="$request" -v port="$port" '
         BEGIN {
             host="127.0.0.1:" port
-            canary="address /nfqws2-" request ".invalid/192.0.2." (port=="6054" ? "54" : "55")
+            canary="address /nfqws2-" request ".invalid/" (port=="6054" ? "1.1.1.1" : "1.0.0.1")
         }
         {
             key=tolower($1)

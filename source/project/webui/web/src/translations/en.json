@@ -56,7 +56,8 @@
     "scripts": "Scripts",
     "devices_beta": "Devices",
     "ip_health": "Unavailable IPs",
-    "strategy_picker_beta": "Strategy selection (beta)"
+    "strategy_picker_beta": "Strategy selection (beta)",
+    "orchestrator_beta": "Live strategy selector (beta)"
   },
   "restart_schedule": {
     "title": "Scheduled restart",
@@ -771,6 +772,7 @@
     "router_dns": "DNS servers",
     "current_dns_unknown": "Could not tell which DNS servers the router uses.",
     "current_dns_partial": "Only part of the DNS settings could be read.",
+    "dynamic_sources": "dnsmasq uses additional rule sources ({{sources}}). The panel does not read those directories or run commands. To connect SmartDNS, check whether your add-on can provide its rules in a static file using conf-file.",
     "connected_resolvers": "SmartDNS servers",
     "domain_dns": "DNS for specific sites",
     "dhcp_dns_unspecified": "The router reported no separate DNS servers for devices.",
@@ -872,6 +874,29 @@
       "cancel": "Cancel",
       "save_error": "Could not save DNS categories. Try again."
     },
+    "nfqws_link": {
+      "title": "Link a DNS group to the strategy",
+      "help": "Extends the current TCP strategy to the exact names in the chosen DNS group when a current DNS answer also matches. Choose any enabled DNS group.",
+      "group": "DNS group",
+      "save": "Save link",
+      "disable": "Disable link",
+      "pending": "Link saved. It will be prepared at the next normal NFQWS2 restart.",
+      "prepared": "The link is prepared. Addresses stay eligible while their DNS answers are current.",
+      "stale": "The DNS profile changed. Save the link again for the new profile.",
+      "unsupported_strategy": "The current TCP strategy does not support this link. Its existing rules continue to run.",
+      "error": "Could not read or save the link."
+    },
+    "ipv6_status": {
+      "check": "Check IPv6 on the router",
+      "hint": "This reads the default route in the router’s main table and the saved NFQWS2 setting. Client IPv6 connectivity and VPN policy are outside this check.",
+      "route_present": "An IPv6 default route is present",
+      "route_absent": "No IPv6 default route was found",
+      "route_unknown": "IPv6 route status is unknown",
+      "nfqws_enabled": "IPv6 processing is enabled in the NFQWS2 configuration",
+      "nfqws_disabled": "IPv6 processing is disabled in the NFQWS2 configuration",
+      "nfqws_unknown": "The NFQWS2 IPv6 setting is unknown",
+      "failed": "Could not read the IPv6 status."
+    },
     "category_routes": {
       "enable": "Use this category’s DNS servers for selected domains",
       "suppress_aaaa": "Suppress AAAA answers for these domains",
@@ -881,6 +906,8 @@
       "ignore_address_help": "SmartDNS removes only the listed IP addresses from answers for these domains. If the answer has no other address, the domain may fail to resolve.",
       "add_ignored_address": "Add IP to the DNS filter",
       "remove_ignored_address": "Remove IP from the filter",
+      "restrict_speedcheck": "Check TCP port 443 only for this group",
+      "suppress_aaaa_scope": "This filter applies only to AAAA queries for these domains sent to this SmartDNS instance. IPv6 hints in HTTPS records have a separate setting. Domains without an IPv4 address may become unreachable.",
       "disable_global": "Turn off the global TCP/443 speed check first.",
       "members_needed": "Add at least one DNS server to the category.",
       "limit": "A profile can contain up to 16 category rules.",
@@ -942,6 +969,34 @@
       "title": "DNS preview",
       "scope": "The panel checks the profile separately. Your home network keeps using its current DNS until you connect SmartDNS.",
       "no_dns_answer": "SmartDNS did not return an address for example.com. Your home network is using its existing DNS. Check the default server and run the check again.",
+      "ip_plan": {
+        "title": "Group IP addresses for NFQWS2 · preview only",
+        "scope": "Profile validation queries up to four domains selected for TCP 443 checks. This snapshot only shows observed answers. Any TTL shown is from the DNS reply at the time of this check. The panel does not write or sync any lists.",
+        "group": "DNS group",
+        "address_ttl": "{{ip}} (TTL {{ttl}} s)",
+        "target": "List purpose",
+        "include": "Include · ipset.list",
+        "exclude": "Exclude · ipset_exclude.list",
+        "include_hint": "In the stock strategy these addresses would match the IP filter on rules that use ipset.list.",
+        "exclude_hint": "Only rules that use ipset_exclude.list would skip these addresses. Other rules may still apply.",
+        "counts": "Unique IPv4 addresses — {{ipv4}}, IPv6 — {{ipv6}}. Unchecked domains — {{unchecked}}.",
+        "shared": "These domains share an address. An IP rule would also affect other sites at that address.",
+        "suppressed": "disabled for this group",
+        "subdomains": "and subdomains",
+        "unchecked": "Domain not checked",
+        "inconsistent": "The answer conflicts with the group settings"
+      },
+      "group_checks": "DNS results by group",
+      "group_checks_hint": "This one-time DNS check uses example.com for each group. It does not test website access. Unfinished queries count as unchecked.",
+      "default_group": "Default group",
+      "group_state": {
+        "available": "Response received",
+        "degraded": "Partial response",
+        "no_answer": "No response",
+        "inconclusive": "Inconclusive"
+      },
+      "group_no_fallback": "This group has one DNS server. Add a second server for fallback.",
+      "group_counts": "Answered {{answered}} · No response {{failed}} · Unchecked {{unchecked}}",
       "upstream_checks": "Individual DNS server responses",
       "upstream_checks_hint": "A temporary SmartDNS instance queries each server separately for an example.com address.",
       "upstream_answer": "Address received",

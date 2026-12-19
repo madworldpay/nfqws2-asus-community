@@ -21,6 +21,9 @@ start_service() {
     # rc.common restart invokes stop_service after the entry preflight. That
     # stop removes the old capture table, so recreate it for every new instance.
     "$NFQWS_CONTROL" firewall || return 1
+    if [ -f /usr/lib/nfqws2/smartdns/link-cli.php ] && [ "${NFQWS_SKIP_DNS_LINK:-0}" != 1 ]; then
+        "$NFQWS_CONTROL" prepare-link || :
+    fi
     . "$NFQWS_RUN/launch.env" || return 1
     case "$action" in start|restart|boot) rm -f "$NFQWS_RUN/watchdog-state";; esac
     # The validated launch commits running intent even if the daemon exits
@@ -47,7 +50,26 @@ start_service() {
 }
 
 service_started() {
-    "$NFQWS_CONTROL" check-started || { stop; return 1; }
+    if ! "$NFQWS_CONTROL" check-started; then
+        # A failed optional branch gets one ordinary, unlinked launch. The
+        # regular service watchdog remains the owner of subsequent attempts.
+        if [ -n "${NFQWS_LINK_TOKEN:-}" ] && [ "${NFQWS_SKIP_DNS_LINK:-0}" != 1 ]; then
+            local NFQWS_SKIP_DNS_LINK=1
+            stop || return 1
+            "$NFQWS_CONTROL" preflight && "$NFQWS_CONTROL" firewall || return 1
+            start
+            return $?
+        fi
+        stop;return 1
+    fi
+    if [ -n "${NFQWS_LINK_TOKEN:-}" ] && [ -x /usr/lib/nfqws2/smartdns/link-supervisor.sh ]; then
+        local pid
+        pid=$("$NFQWS_CONTROL" process-pid) || pid=
+        case "$pid" in
+            ''|*[!0-9]*) "$NFQWS_CONTROL" retire-link || :;;
+            *) /usr/lib/nfqws2/smartdns/link-supervisor.sh "$NFQWS_LINK_TOKEN" "$pid" </dev/null >/dev/null 2>&1 7>&- 8>&- 9>&- & ;;
+        esac
+    fi
     if [ -f /usr/lib/nfqws2/restart-schedule.sh ]; then
         . /usr/lib/nfqws2/restart-schedule.sh
         NFQWS_RESTART_CONFIG=${NFQWS_RESTART_CONFIG:-/etc/nfqws2/restart-schedule.conf}
@@ -59,6 +81,9 @@ stop_service() {
     # rc.common ignores this hook's return value. Abort on a real cleanup
     # failure; otherwise it could delete the process and still report success.
     "$NFQWS_CONTROL" remove-firewall || exit 1
+    if [ -f /usr/lib/nfqws2/smartdns/link-cli.php ]; then
+        "$NFQWS_CONTROL" retire-link || :
+    fi
     case "$action" in stop|shutdown)
         rm -f "$NFQWS_RUN/started" "$NFQWS_RUN/watchdog-state"
         # procd_lock is already held by rc.common. An absent registration is

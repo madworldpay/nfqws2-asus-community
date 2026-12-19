@@ -1,5 +1,10 @@
 # Component origins
 
+Build 150 uses Keenetic/Netcraze community core `1.6.2+community137-1`, based on [nfqws2-keenetic v1.6.2](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2), commit `65bf522639ab2bf7e295cdbac47b59177ba92805`. The engine stays on the verified zapret2 1.0.9 and provider 1.5.4 Lua inputs. Source archive: `source/sources/provider162-source.tar.gz`. The earlier provider information below describes historical builds.
+
+The beta strategy tools use the stock Zapret 2 execution-plan interface. We also reviewed the automatic strategy-selection ideas in [Zapret GUI 22.0.0.9](https://github.com/zapret-discordyoutube/zapretgui/releases/tag/22.0.0.9).
+
+
 The [component list](UPSTREAM.md) and [engine manifest](source/project/core/engine-release.json) document Build 130.
 
 

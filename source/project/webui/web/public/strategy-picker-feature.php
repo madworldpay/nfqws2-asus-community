@@ -1,6 +1,6 @@
 <?php
 
-/** The signed package may enable the picker for local ASUS testing. */
+/** The signed ASUS AArch64 package may enable the beta strategy tools. */
 function nfqwsStrategyPickerAvailable(): bool
 {
     if (NfqwsPlatform::current() !== 'asus-entware') return false;

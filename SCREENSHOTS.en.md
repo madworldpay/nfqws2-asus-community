@@ -1,8 +1,22 @@
-# Build 130 screenshots
+# Panel screenshots
 
 [Русский](SCREENSHOTS.md) · [Documentation](README.en.md)
 
+<a id="build150"></a>
+
+## Build 150 · Strategy tools (ASUS AArch64 beta)
+
+These are the configuration controls of the installed Build 150. The screenshots are cropped to the forms and use the built-in strategy selection.
+
+| Strategy selection | Orchestrator |
+| --- | --- |
+| [![Strategy selection](images/screenshots/build150-picker-en.png)](images/screenshots/build150-picker-en.png) | [![Orchestrator](images/screenshots/build150-orchestrator-ru.png)](images/screenshots/build150-orchestrator-ru.png) |
+
+[How to use the tools](docs/LOCAL-STRATEGY-PICKER.en.md).
+
 <a id="build130"></a>
+
+## Build 130 · Panel overview
 
 Screenshots from the published ASUS package with sample settings and devices.
 

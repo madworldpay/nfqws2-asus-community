@@ -1,4 +1,5 @@
 """Passive effective DNS identity: real protected files, no router or resolver changes."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -126,6 +127,29 @@ class DpiDnsContextTests(unittest.TestCase):
         self.write(self.config, 'no-resolv\nserver=127.0.0.1#6054\n')
         self.write('/etc/ssl/certs/ca-certificates.crt' if self.platform == 'openwrt' else '/opt/etc/ssl/certs/ca-certificates.crt', 'FIXTURE CA\n')
         return store, runtime
+
+    def asus_live(self, runtime_id, port, profile=None):
+        """Run the actual standby writer in the fixture, leaving the old job in place."""
+        profile = profile or self.profile()
+        store, _ = self.managed(profile)
+        code = r'''require $argv[1].'/smartdns-native.php';require $argv[2];
+        $profile=json_decode($argv[3],true);$owner=(int)$argv[5];
+        $stage=new AsusSmartDnsLiveStage(new AsusSmartDnsStore($argv[4],$owner),$owner);
+        $stage->prepare($argv[6],AsusSmartDnsProfile::hash($profile),$profile,(int)$argv[7],str_repeat('b',64));
+        echo AsusSmartDnsHook::LIVE_SERVERS_FILE;'''
+        result = subprocess.run([PHP, '-n', '-r', code, str(PUBLIC), str(ROOT / 'asus/smartdns/live-stage.php'),
+            json.dumps(profile), str(self.path(store)), str(os.getuid()), runtime_id, str(port)],
+            text=True, capture_output=True, timeout=8)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        pointer = result.stdout
+        data = f'server=127.0.0.1#{port}\n'
+        stamp = self.write(pointer, data, 0o644).stat()
+        self.write(self.config, f'no-resolv\nservers-file={pointer}\n')
+        self.native['state'].update(schema='2', runtime_request_id=runtime_id, runtime_port=str(port),
+            runtime_pointer=f'{stamp.st_dev}:{stamp.st_ino}:' + hashlib.sha256(data.encode()).hexdigest())
+        runtime = f'{store}/jobs/{runtime_id}/runtime.conf'
+        self.native['argv'][3:] = [runtime, '-p', str(Path(runtime).with_name('runtime.pid'))]
+        return runtime, pointer
 
     def collect(self, race=False, observe=False):
         self.write('/tmp/fixture-nvram.json', json.dumps(self.nvram))
@@ -298,6 +322,72 @@ class DpiDnsContextTests(unittest.TestCase):
         _, runtime = self.managed(request='2' * 32)
         self.assertEqual(first, self.known(self.collect()))
         self.write(runtime, self.path(runtime).read_text().replace('1.0.0.1', '1.0.0.2'))
+        self.assertEqual(self.collect(), UNKNOWN)
+
+    def test_asus_private_cache_requires_exact_resolved_job_path(self):
+        _, runtime = self.managed()
+        first = self.known(self.collect())
+        original = self.path(runtime).read_text()
+        private = f'cache-file {self.path(runtime).parent}/runtime.cache\n'
+        self.write(runtime, original + private)
+        self.assertEqual(first, self.known(self.collect()))
+        for invalid in [private.replace('1' * 32, '9' * 32), private * 2, private.rstrip(),
+                        f'cache-file {Path(runtime).parent}/runtime.cache\n']:
+            self.write(runtime, original + invalid)
+            self.assertEqual(self.collect(), UNKNOWN)
+
+    def test_asus_live_binds_effective_port_and_profile_without_transient_job_identity(self):
+        self.asus_live('2' * 32, 6054)
+        self.native['state']['request_id'] = '2' * 32
+        first = self.known(self.collect())
+        self.asus_live('3' * 32, 6055)
+        self.assertNotEqual(first, self.known(self.collect()))
+        self.asus_live('4' * 32, 6054)
+        self.assertEqual(first, self.known(self.collect()))
+        profile = self.profile()
+        profile['upstreams'][0]['url'] += '-changed'
+        self.asus_live('5' * 32, 6054, profile)
+        self.assertNotEqual(first, self.known(self.collect()))
+
+    def test_asus_live_rejects_stale_or_altered_job_and_argv(self):
+        runtime, _ = self.asus_live('2' * 32, 6055)
+        raw = self.path(runtime).read_text()
+        for altered in [raw.replace('1.0.0.1', '1.1.1.1'), raw.replace('nfqws2-' + '2' * 32, 'nfqws2-' + '1' * 32),
+                        raw.replace('127.0.0.1:6055', '127.0.0.1:6054'), raw + raw.splitlines(True)[-1],
+                        raw.replace('runtime.cache', 'other.cache'), ''.join(raw.splitlines(True)[:-1]),
+                        ''.join(line for line in raw.splitlines(True) if not line.startswith('cache-file '))]:
+            self.assertNotEqual(raw, altered)
+            self.write(runtime, altered)
+            self.assertEqual(self.collect(), UNKNOWN)
+        self.write(runtime, raw)
+        for index in (3, 5):
+            saved = self.native['argv'][index]
+            self.native['argv'][index] = saved.replace('2' * 32, '1' * 32)
+            self.assertEqual(self.collect(), UNKNOWN)
+            self.native['argv'][index] = saved
+        for field, invalid in [('runtime_request_id', '1' * 32), ('runtime_request_id', '../'),
+                               ('runtime_port', 6055), ('runtime_port', '6056'), ('schema', '1'), ('schema', '3')]:
+            saved = self.native['state'][field]
+            self.native['state'][field] = invalid
+            self.assertEqual(self.collect(), UNKNOWN)
+            self.native['state'][field] = saved
+        self.known(self.collect())
+
+    def test_asus_live_requires_owned_matching_forwarding_pointer(self):
+        _, pointer = self.asus_live('2' * 32, 6054)
+        config = self.path(self.config).read_text()
+        self.write(self.config, 'no-resolv\nserver=127.0.0.1#6054\n')
+        self.assertEqual(self.collect(), UNKNOWN)
+        self.write(self.config, config)
+        data = self.path(pointer).read_text()
+        self.write(pointer, data, 0o666)
+        self.assertEqual(self.collect(), UNKNOWN)
+        self.write(pointer, data.replace('6054', '6055'), 0o644)
+        self.assertEqual(self.collect(), UNKNOWN)
+        self.write(pointer, data, 0o644)
+        self.known(self.collect())
+        self.path(pointer).rename(self.path(pointer + '.old'))
+        self.write(pointer, data, 0o644)
         self.assertEqual(self.collect(), UNKNOWN)
 
     def test_stale_profile_unhealthy_forwarding_and_untracked_local_chain_are_unknown(self):

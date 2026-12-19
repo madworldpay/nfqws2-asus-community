@@ -70,6 +70,30 @@ class PlatformTests(unittest.TestCase):
         self.assertIn('--queue-num 300 --queue-bypass', r.stdout)
         self.assertNotIn('-F POSTROUTING', r.stdout)
 
+    def test_orchestrator_observes_snat_replies_after_reverse_nat(self):
+        setup = self.config("ASUS_CLIENT_MODE=include; ASUS_CLIENTS4='192.0.2.10/32'") + '''
+        ASUS_WAN=ppp0; ASUS_REPLY_WAN4='ppp0=198.51.100.5'
+        ASUS_REPLY_LOCAL4='127.0.0.1 192.0.2.1 198.51.100.5'
+        '''
+        result = self.run_sh(setup + '\nasus_rules 4 mangle')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rules = result.stdout.splitlines()
+        before = next(rule for rule in rules if '-A nfqa_pre -i ppp0' in rule and '--ctstate SNAT' in rule)
+        after = next(rule for rule in rules if '-A nfqa_post ' in rule and '--ctstate SNAT' in rule)
+        for rule in (before, after):
+            self.assertIn('--ctdir REPLY --ctstate SNAT --ctrepldst 198.51.100.5', rule)
+            self.assertIn('! --ctstate DNAT', rule)
+            self.assertIn('! --ctorigsrc 192.0.2.1', rule)
+            self.assertIn('! --ctorigsrc 198.51.100.5', rule)
+        self.assertTrue(before.endswith('-j RETURN'))
+        self.assertTrue(after.endswith('--ctorigsrc 192.0.2.10/32 -j nfqa_in'))
+        self.assertLess(rules.index(before), next(i for i, rule in enumerate(rules)
+            if rule.startswith('-A nfqa_pre -i ppp0') and rule.endswith('-j nfqa_in')))
+        self.assertNotIn('--ctstate SNAT', self.run_sh(setup + '\nasus_rules 6 mangle').stdout)
+        excluded = self.run_sh(setup + '\nASUS_CLIENT_MODE=exclude; asus_rules 4 mangle').stdout
+        self.assertLess(excluded.index('-A nfqa_post -m conntrack --ctorigsrc 192.0.2.10/32 -j RETURN'),
+                        excluded.index('-A nfqa_post -m conntrack --ctdir REPLY --ctstate SNAT'))
+
     def test_ipv6_include_scopes_both_directions_without_selecting_ipv4(self):
         r = self.run_sh(self.config("ASUS_CLIENT_MODE=include; ASUS_CLIENTS6='2001:db8::/64'") + '\nASUS_WAN=ppp0; asus_rules 6 mangle')
         self.assertEqual(r.returncode, 0, r.stderr)

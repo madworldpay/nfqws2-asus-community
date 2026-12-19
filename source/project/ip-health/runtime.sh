@@ -185,13 +185,13 @@ asus_ip_health_start() {
     rm -f "$ASUS_HEALTH_PRIVATE/observer.pid"
     # Observation must never hold/replay segmented TLS/QUIC with the desync
     # bypass mark: that would hide the replay from the real core queue.
-    "$NFQWS_BIN" --daemon --reasm-disable --pidfile="$ASUS_HEALTH_PRIVATE/observer.pid" --user="$USER" --qnum="$q" --fwmark=0x40000000 \
+    (cd / && "$NFQWS_BIN" --daemon --reasm-disable --pidfile="$ASUS_HEALTH_PRIVATE/observer.pid" --user="$USER" --qnum="$q" --fwmark=0x40000000 \
         --writable="$ASUS_HEALTH_PUBLIC/events" --lua-init=@/opt/etc/nfqws2/lua/zapret-lib.lua \
         --lua-init='IPHEALTH_MANIFEST="/tmp/nfqws2-asus-ip-health/active.txt"' \
         --lua-init=@/opt/lib/nfqws2-asus/ip-health/dns.lua --lua-init=@/opt/lib/nfqws2-asus/ip-health/monitor.lua \
         --filter-tcp=443 --payload=all --in-range=a --out-range=a --lua-desync=ip_health_tcp --new \
         --filter-udp=443 --payload=all --in-range=a --out-range=a --lua-desync=ip_health_udp --new \
-        --filter-udp=1-65535 --payload=all --in-range=a --out-range=a --lua-desync=ip_health_dns 7>&- 8>&- 9>&- || return 1
+        --filter-udp=1-65535 --payload=all --in-range=a --out-range=a --lua-desync=ip_health_dns 7>&- 8>&- 9>&-) || return 1
     observer='';addresses=0
     while [ "$addresses" -lt 3 ]; do
         observer=$(cat "$ASUS_HEALTH_PRIVATE/observer.pid" 2>/dev/null)

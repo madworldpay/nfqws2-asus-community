@@ -843,8 +843,8 @@ final class AsusSmartDnsNativeBackend implements NfqwsSmartDnsBackend
             // The live owner handshake can already use three seconds and the
             // runtime five polls before the guardian publishes its proof.
             // Leave room for protected filesystem operations on this backend.
-            $seconds=$state['schema']==='2' && PHP_INT_SIZE===8 && php_uname('m')==='aarch64'
-                && NfqwsPlatform::current()==='asus-entware'?self::LIVE_GUARD_START_SECONDS:8;
+            $seconds=$state['schema']==='2' && NfqwsPlatform::current()==='asus-entware'?
+                self::LIVE_GUARD_START_SECONDS:8;
             return $this->waitForGuardian($job,$bundle.'/smartdns',$port,$seconds);
         } catch (Throwable $error) {
             try {$cleanup=$this->control('rollback',$job);if ($cleanup['exit']!==0 || $this->checkedJob($job)['phase']!=='rolled_back') throw new RuntimeException('guard_unavailable');}

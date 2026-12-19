@@ -68,6 +68,23 @@ asus_check() { asus_validate && printf '%s|%s|%s\\n' "$NFQUEUE_NUM" "$USER" "$LO
         ''')
         self.assertEqual(r.returncode, 0, r.stderr)
 
+    def test_orchestrator_nat_addresses_follow_wan_and_exclude_local_sources(self):
+        r = self.run_sh('''
+        ASUS_WAN='wan0 wan1'
+        ip() { cat <<'EOF'
+1: lo inet 127.0.0.1/8 scope host lo
+2: br0 inet 192.0.2.1/24 scope global br0
+3: wan0@eth0 inet 198.51.100.2/24 scope global wan0
+4: wan1 inet 203.0.113.8/24 scope global wan1
+EOF
+        }
+        asus_orchestrator_reply_addresses || exit 1
+        printf 'WAN=%s\\nLOCAL=%s\\n' "$ASUS_REPLY_WAN4" "$ASUS_REPLY_LOCAL4"
+        ''')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout, 'WAN=wan0=198.51.100.2\nwan1=203.0.113.8\n'
+                                  'LOCAL=127.0.0.1\n192.0.2.1\n198.51.100.2\n203.0.113.8\n')
+
     def test_firewall_failure_removes_partial_rules(self):
         r = self.run_sh('''
         RUN_DIR=$WORK; IPV6_ENABLED=0
@@ -236,12 +253,15 @@ asus_lock; echo RECURSIVE=$?
         asus_kill() { rm -f "$WORK/running"; }
         _startup_args() { :; }
         NFQWS_BIN=$WORK/daemon
-        printf '#!/bin/sh\n[ ! -e /proc/$$/fd/9 ] || exit 9\ntouch "$WORK/running"\n' > "$NFQWS_BIN"; chmod +x "$NFQWS_BIN"
+        printf '#!/bin/sh\n[ "$(pwd -P)" = / ] || exit 8\n[ ! -e /proc/$$/fd/9 ] || exit 9\ntouch "$WORK/running"\n' > "$NFQWS_BIN"; chmod +x "$NFQWS_BIN"
+        cd "$WORK" || exit 8
         asus_firewall_apply() { echo READY; }
         asus_reconcile; echo FIRST=$?
         touch "$WORK/fixed"
         asus_reconcile; echo SECOND=$?
+        [ "$(pwd -P)" = "$WORK" ] || exit 8
         ''')
+        self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn('FIRST=1', r.stdout)
         self.assertIn('READY', r.stdout)
         self.assertIn('SECOND=0', r.stdout)

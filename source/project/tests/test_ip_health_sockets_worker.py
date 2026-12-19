@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import signal
 import shlex
+import shutil
 import subprocess
 import time
 import unittest
@@ -15,9 +16,14 @@ class SocketsWorkerTests(unittest.TestCase):
     def setUp(self):
         self.fixture=fixtures.IpHealthSocketsTests();self.fixture.setUp();self.addCleanup(self.fixture.doCleanups)
         self.f=self.fixture;self.opt=self.f.opt;self.base=self.f.base;self.updates=self.opt/'var/lib/nfqws2-asus/updates'
+        app=self.base/'worker-app';shutil.copytree(PUBLIC,app)
+        store=app/'ip-health-store.php';code=store.read_text()
+        # Model the firmware's root-owned /opt anchor inside the private fixture.
+        code=code.replace("'/opt'",repr(str(self.opt))).replace("['uid']!==0","['uid']!=="+str(os.getuid())).replace("['uid']===0","['uid']==="+str(os.getuid()))
+        store.write_text(code)
         self.source=ROOT/'asus/ip-health-sockets/worker.php';self.assertTrue(self.source.is_file(),'fixed sockets coordinator missing')
         self.worker=self.base/'worker.php';source=self.source.read_text().replace('/opt/',str(self.opt)+'/')
-        source=source.replace(str(self.opt)+'/share/nfqws-asus-web/',str(PUBLIC)+'/')
+        source=source.replace(str(self.opt)+'/share/nfqws-asus-web/',str(app)+'/')
         source=source.replace('0\\s+0\\s+0\\s+0',str(os.getuid())+'\\s+'+str(os.getuid())+'\\s+'+str(os.getuid())+'\\s+'+str(os.getuid()))
         source=source.replace('new AsusUpdateStore()', 'new AsusUpdateStore('+repr(str(self.updates))+','+str(os.getuid())+')')
         source=source.replace('new NfqwsIpHealthSockets()', 'new NfqwsIpHealthSockets(json_decode(file_get_contents('+repr(str(self.f.options_file))+'),true))')

@@ -24,6 +24,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 const deviceProfilesHref = '/device-profiles-lab/device-profiles-lab.html';
 
 const strategyPickerHref = panelApi + '?strategy-picker=1';
+const orchestratorHref = panelApi + '?orchestrator=1';
 const dpiTerminalValue = 'dpi-terminal';
 
 export const MainTabs = ({
@@ -228,6 +229,18 @@ export const MainTabs = ({
               icon={<TuneOutlinedIcon fontSize="small" />}
               iconPosition="start"
               label={t('tabs.strategy_picker_beta')}
+              sx={{ minHeight: 50, fontSize: 14 }}
+            />
+          )}
+          {strategyPicker && (
+            <Tab
+              component="a"
+              href={orchestratorHref}
+              value={orchestratorHref}
+              onClick={onNavigate}
+              icon={<TuneOutlinedIcon fontSize="small" />}
+              iconPosition="start"
+              label={t('tabs.orchestrator_beta')}
               sx={{ minHeight: 50, fontSize: 14 }}
             />
           )}

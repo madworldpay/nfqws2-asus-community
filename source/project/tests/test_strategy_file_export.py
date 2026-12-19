@@ -72,6 +72,18 @@ class StrategyFileTests(unittest.TestCase):
     def test_saved_strategy_without_dependencies(self):
         self.assertEqual(list(self.export()), ['strategy'])
 
+    def test_explicit_destination_exclusions_survive_local_file_export(self):
+        for separator in ('=', ' '):
+            self.config.write_text(
+                'NFQWS_ARGS="--filter-tcp=443 --ipset-ip=192.0.2.0/24"\n'
+                'NFQWS_ARGS_QUIC="--filter-udp=443 --ipset-exclude-ip' + separator +
+                '192.0.2.123/32,2001:db8::1/128"\n'
+                'ASUS_CLIENTS4="192.168.10.123/32"\n')
+            strategy = self.export()['strategy']
+            self.assertIn('--ipset-exclude-ip' + separator + '192.0.2.123/32,2001:db8::1/128', strategy['config'])
+            self.assertIn('--ipset-ip=192.0.2.0/24', strategy['config'])
+            self.assertNotIn('192.168.10.123', json.dumps(strategy))
+
     def test_only_referenced_files_no_learning_no_logs_even_in_large_directory(self):
         self.config.write_text(
             'NFQWS_ARGS="--filter-tcp=443 --hostlist=/opt/etc/nfqws2/lists/use.list '

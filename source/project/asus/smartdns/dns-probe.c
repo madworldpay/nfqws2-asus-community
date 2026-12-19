@@ -61,22 +61,39 @@ void *memset(void *destination,int value,unsigned long size) {
 struct stamp { long sec,ns; };
 struct pollfd { int fd;short events,revents; };
 struct address {u16 family,port;unsigned int flow;u8 bytes[16];unsigned int scope;};
-struct rr {char owner[254],target[254],ip[40];int type;};
+struct rr {char owner[254],target[254],ip[40];int type,ttl;};
 static struct rr records[64];
 static struct stamp deadline;
 static u8 query[512],packet[4096];
 static char question[254],output[4096];
-static int outlen,rcode=-1,truncated,answers;
+static int outlen,rcode=-1,truncated,answers,ttl_mode;
 static const char *reason="invalid_response";
 static int length(const char *s) {int n=0;while(s[n])++n;return n;}
 static int equal(const char *a,const char *b) {int i=0;while(a[i]&&a[i]==b[i])++i;return a[i]==b[i];}
 static void copy(char *a,const char *b) {while((*a++=*b++)){} }
 static void text(const char *s) {while(*s && outlen<4090)output[outlen++]=*s++;}
-static void number(int n) {char b[12];int i=0;if(n<0){text("-1");return;}do{b[i++]=(char)('0'+n%10);n/=10;}while(n);while(i)output[outlen++]=b[--i];}
+static void number(int n) {
+    // Freestanding ARMv7 cannot call the compiler's integer division runtime.
+    static const int place[]={1000000000,100000000,10000000,1000000,100000,10000,1000,100,10,1};
+    int started=0;
+    if(n<0){text("-1");return;}
+    for(int i=0;i<10;i++){
+        int digit=0;
+        while(n>=place[i]){n-=place[i];digit++;}
+        if(digit||started||i==9){
+            char s[2]={(char)('0'+digit),0};
+            text(s);started=1;
+        }
+    }
+}
 __attribute__((noreturn)) static void finish(int ok) {
     text(ok?"{\"ok\":true,\"rcode\":" : "{\"ok\":false,\"rcode\":");number(rcode);
     text(",\"truncated\":");text(truncated?"true":"false");text(",\"answers\":[");
     if(ok)for(int i=0;i<answers;i++){if(i)text(",");text("\"");text(records[i].ip);text("\"");}
+    if(ttl_mode){
+        text("],\"answer_ttl_s\":[");
+        if(ok)for(int i=0;i<answers;i++){if(i)text(",");number(records[i].ttl);}
+    }
     text("],\"reason\":\"");text(ok?"ready":reason);text("\"}\n");
     call(NR_WRITE,1,(long)output,outlen,0);call(NR_EXIT,ok?0:2,0,0,0);for(;;){}
 }
@@ -195,24 +212,46 @@ static int parse(int len,int qlen,int qtype) {
     for(int i=0;i<count;i++){
         struct rr *r=&records[i];
         if(!dnsname(packet,len,&at,r->owner)||at+10>len)return 0;
-        r->type=word(packet+at);int cls=word(packet+at+2),size=word(packet+at+8);at+=10;
+        r->type=word(packet+at);int cls=word(packet+at+2),size=word(packet+at+8);
+        /* RFC 2181: a TTL with bit 31 set must be treated as zero. */
+        r->ttl=(packet[at+4]&128)?0:word(packet+at+4)*65536+word(packet+at+6);
+        at+=10;
         if(at+size>len||cls!=1)return 0;
         if(r->type==5){int next=at;if(!dnsname(packet,len,&next,r->target)||next!=at+size)return 0;}
         else if(r->type==qtype){if(size!=(qtype==28?16:4))return 0;iptext(packet+at,qtype==28,r->ip);}
         at+=size;
     }
     /* Answers must belong to the question or its bounded CNAME chain. */
+    int chain_ttl=2147483647;
     copy(name,question);
     for(int hop=0;hop<=count;hop++){
-        const char *next=0;
-        for(int i=0;i<count;i++)if(records[i].type==5&&equal(records[i].owner,name)){next=records[i].target;break;}
+        const char *next=0;int direct=0;
+        for(int i=0;i<count;i++){
+            const struct rr *r=&records[i];
+            if(!equal(r->owner,name))continue;
+            if(r->type==1||r->type==28)direct=1;
+            if(r->type!=5)continue;
+            /* Keep the original first-target diagnostic even for conflicting
+             * aliases, but grant no lifetime to an ambiguous path. */
+            if(!next)next=r->target;
+            else if(!equal(next,r->target))chain_ttl=0;
+            if(r->ttl<chain_ttl)chain_ttl=r->ttl;
+        }
         if(!next)break;
         if(hop==count)return 0;
+        if(direct||!*next)chain_ttl=0;
         copy(name,next);
     }
     answers=0;
     for(int i=0;i<count;i++)if(records[i].type==qtype && (equal(records[i].owner,name)||equal(records[i].owner,question))) {
+        int ttl=records[i].ttl<chain_ttl?records[i].ttl:chain_ttl;
         if(i!=answers)copy(records[answers].ip,records[i].ip);
+        /* Retain answer order and duplicates, using their shortest lifetime. */
+        for(int j=0;j<answers;j++)if(equal(records[j].ip,records[answers].ip)){
+            if(records[j].ttl<ttl)ttl=records[j].ttl;
+            records[j].ttl=ttl;
+        }
+        records[answers].ttl=ttl;
         ++answers;
     }
     if(!answers)reason="no_address";
@@ -220,7 +259,8 @@ static int parse(int len,int qlen,int qtype) {
 }
 __attribute__((used,noreturn)) void entry(long *stack) {
     long argc=stack[0];char **argv=(char**)&stack[1];reason="invalid_arguments";
-    if(argc!=7)finish(0);
+    if(argc==8&&equal(argv[7],"ttl"))ttl_mode=1;
+    else if(argc!=7)finish(0);
     int port=decimal(argv[2],65535),timeout=decimal(argv[6],5000),tcp=equal(argv[5],"tcp"),qtype=equal(argv[4],"A")?1:(equal(argv[4],"AAAA")?28:0);
     if(port<1||timeout<1||(!tcp&&!equal(argv[5],"udp"))||!qtype||length(argv[1])>45||length(argv[3])>253)finish(0);
     int qlen=12,label=0,at=12;const char *domain=argv[3];

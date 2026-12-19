@@ -82,7 +82,8 @@ final class NfqwsStrategyPickerNativeCapture
         if($keys!==$expected||$input['mode']!=='picker-trial-native-input-v1'||!self::hex($input['parent_id'],32)||!self::hex($input['parent_request_id'],32)||
             !is_string($input['parent_boot'])||
             !(self::hex($input['profile_id'],32)||(class_exists('NfqwsDeviceProfilesLibrary',false)&&NfqwsDeviceProfilesLibrary::validId($input['profile_id'])))||
-            !in_array($input['source'],['current','synthesis'],true)||
+            !in_array($input['source'],['current','stock','synthesis'],true)||
+            ($input['source']==='stock'&&($input['profile_id']!=='stock'||$input['recipe']!==null))||
             !self::hex($input['config_sha256'])||!self::hex($input['resource_fingerprint_sha256'])||
             $input['resource_binding_scope']!=='existing_fingerprint_excludes_mutable_AUTO'||!is_bool($input['warmup'])||
             ($input['warmup']?$input['repeat']!==null:!in_array($input['repeat'],[1,2],true))||

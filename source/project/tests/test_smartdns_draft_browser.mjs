@@ -38,7 +38,9 @@ before(async () => {
       import {SmartDnsConfigurator} from './src/components/SmartDnsConfigurator';
       import {TranslationContext} from './src/context/TranslationContext';
       import en from './src/translations/en.json';
-      const t=k=>k.split('.').reduce((v,p)=>v?.[p],en)||k;
+      const t=(k,values={})=>Object.entries(values).reduce(
+        (text,[key,value])=>text.replaceAll('{{'+key+'}}', String(value)),
+        k.split('.').reduce((v,p)=>v?.[p],en)||k);
       createRoot(document.getElementById('root')).render(
         <QueryClientProvider client={new QueryClient()}><TranslationContext.Provider value={{t,langcode:'en'}}>
           <SmartDnsConfigurator csrf="session" external={false}/>
@@ -61,13 +63,13 @@ after(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
-async function fixture(t, delayInitial = false, draft = profile()) {
+async function fixture(t, delayInitial = false, draft = profile(), ipv6Supported = false) {
   const page = await browser.newPage();
   page.setDefaultTimeout(5000);
   t.after(() => page.close());
   const model = { draft, polls: 0, saves: [], checks: 0, state: status(), normalize: null, preview: null,
     activeProfile: null, routing: 'inactive', dns: undefined, failStatus: false, resumeCode: null,
-    liveOperation: undefined, restores: [] };
+    liveOperation: undefined, restores: [], ipv6Checks: 0 };
   let release;
   const initial = new Promise(resolve => { release = resolve; });
   await page.route('**/index.php', async route => {
@@ -85,14 +87,35 @@ async function fixture(t, delayInitial = false, draft = profile()) {
         if (delayInitial && model.polls === 1) await initial;
         data = { status: model.state, draft, active_profile: model.activeProfile, confirmed_profile: null,
           routing: model.routing, dns: model.dns, resume_code: model.resumeCode,
-          live_operation: model.liveOperation };
+          live_operation: model.liveOperation, live_capability: model.liveCapability,
+          ipv6_status_supported: ipv6Supported || undefined };
         break;
       }
+      case 'smartdnsipv6status':
+        assert.equal(ipv6Supported, true);
+        model.ipv6Checks++;
+        data = { schema_version: 1, default_route: 'present', nfqws2_setting: 'disabled' };
+        break;
       case 'smartdnsdraft':
         model.draft = JSON.parse(body.get('profile'));
         model.saves.push(structuredClone(model.draft));
         if (model.normalize) model.draft = model.normalize(model.draft);
         data = { profile_hash: 'a'.repeat(64) };
+        break;
+      case 'smartdnslivevalidate':
+        assert.equal(body.get('profile_hash'), model.state.active_profile_hash);
+        assert.equal(body.get('active_profile_hash'), model.state.active_profile_hash);
+        model.checks++;
+        data = model.liveOperation = {
+          schema_version: 1, state: 'preview_ready', request_id: body.get('request_id'),
+          preview_id: model.preview.id, profile_hash: model.state.active_profile_hash,
+          active_profile_hash: model.state.active_profile_hash, code: null,
+        };
+        break;
+      case 'smartdnslivepreview':
+        assert.equal(body.get('active_profile_hash'), model.state.active_profile_hash);
+        assert.equal(body.get('preview_id'), model.preview.id);
+        data = model.preview;
         break;
       case 'smartdnsvalidate':
         model.checks++;
@@ -226,6 +249,26 @@ test('loading an imported draft leaves confirmed DNS behind the explicit restore
   assert.equal(model.checks, 0);
 });
 
+test('dynamic dnsmasq sources are named once without exposing paths or changing DNS', async t => {
+  const { page, model, release } = await fixture(t, true);
+  model.dns = { state: 'partial', default_servers: ['192.0.2.53'], conditional_servers: [],
+    dhcp_dns: [], client_overrides_observed: false, connectivity_tested: false,
+    blocked_includes: ['conf-script', 'conf-dir', 'conf-dir', '/private/unknown-rule'] };
+  model.state = { ...status('failed'), code: 'existing_dns_rules' };
+  release();
+  const warning = page.getByText(en.smartdns.dynamic_sources.replace('{{sources}}', 'conf-dir, conf-script'), { exact: true });
+  await warning.waitFor();
+  assert.equal(await page.getByText(/private\/unknown-rule/).count(), 0);
+  assert.equal(await page.getByText(en.smartdns.errors.conflict, { exact: true }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: en.smartdns.repair_hook }).count(), 0);
+  delete model.dns.blocked_includes;
+  await warning.waitFor({ state: 'hidden' });
+  await page.getByText(en.smartdns.errors.conflict, { exact: true }).waitFor();
+  assert.deepEqual(model.saves, []);
+  assert.equal(model.checks, 0);
+  assert.deepEqual(model.restores, []);
+});
+
 test('connected DNS stays visible and only differing servers appear in DNS details', async t => {
   const { page, model } = await fixture(t);
   await card(page, 'Original DNS').waitFor();
@@ -352,4 +395,61 @@ test('an initial saved preview can resume before this editor has submitted a has
   await page.getByRole('button', { name: en.smartdns.connect, exact: true }).waitFor();
   assert.equal(model.saves.length, 0);
   assert.equal(model.checks, 0);
+});
+
+test('active group results are read-only and expire if the running instance changes', async t => {
+  const { page, model, release } = await fixture(t, true, null);
+  const hash = 'f'.repeat(64), groupId = 'c'.repeat(32);
+  model.routing = 'managed';
+  model.state = { ...status('confirmed'), request_id: 'b'.repeat(32), active_profile_hash: hash };
+  model.liveCapability = { schema_version: 1, active_profile_hash: hash, runtime_request_id: 'a'.repeat(32) };
+  const servers = ['primary', 'backup', 'media'].map((id, i) => ({
+    ...profile(id).upstreams[0], id, protocol: 'udp', tls_name: '', port: 53,
+    address: '192.0.2.' + (i + 1), domains: [], default: i < 2,
+  }));
+  model.activeProfile = { schema_version: 1, upstreams: servers, records: [], category_routes: [{
+    id: groupId, enabled: true, upstreams: ['media'],
+    domains: [{ name: 'movie.example', include_subdomains: true }],
+  }] };
+  const group = { stage: 'upstream_group', name: 'example.com', profile_hash: hash };
+  model.preview = {
+    schema_version: 1, id: 'e'.repeat(32), profile_hash: hash, baseline_hash: 'd'.repeat(64),
+    config: '', groups: [], overlaps: [], scope: 'dns_only', service_success_tested: false,
+    dns_answered: true, checks: [
+      { ...group, group_id: 'default', ok: true, state: 'degraded',
+        answered_count: 1, failed_count: 1, not_checked_count: 0 },
+      { ...group, group_id: groupId, ok: false, state: 'inconclusive',
+        answered_count: 0, failed_count: 0, not_checked_count: 1 },
+    ],
+  };
+  release();
+  await page.getByText(en.smartdns.confirmed, { exact: true }).waitFor();
+  await page.getByRole('button', { name: en.smartdns.validate, exact: true }).click();
+  const heading = page.getByRole('heading', { name: en.smartdns.preview.group_checks });
+  await heading.waitFor();
+  await page.getByText(en.smartdns.preview.group_checks_hint, { exact: true }).waitFor();
+  const rows = page.getByRole('listitem');
+  const defaults = rows.filter({ hasText: 'Default group' });
+  assert.match(await defaults.innerText(), /Partial response/);
+  assert.match(await defaults.innerText(), /Answered 1 · No response 1 · Unchecked 0/);
+  const media = rows.filter({ hasText: 'movie.example' }).filter({ hasText: 'Inconclusive' });
+  assert.match(await media.innerText(), /Answered 0 · No response 0 · Unchecked 1/);
+  for (const name of [en.smartdns.live.apply, en.smartdns.connect])
+    assert.equal(await page.getByRole('button', { name, exact: true }).count(), 0);
+  assert.deepEqual(model.saves, []);
+  assert.equal(model.checks, 1);
+  model.liveCapability.runtime_request_id = 'e'.repeat(32);
+  await heading.waitFor({ state: 'hidden' });
+});
+
+test('only an explicit IPv6 check reads status and leaves the DNS draft alone', async t => {
+  const { page, model } = await fixture(t, false, profile(), true);
+  const check = page.getByRole('button', { name: en.smartdns.ipv6_status.check });
+  await check.waitFor();
+  assert.equal(model.ipv6Checks, 0);
+  await check.click();
+  await page.getByText(en.smartdns.ipv6_status.route_present, { exact: true }).waitFor();
+  await page.getByText(en.smartdns.ipv6_status.nfqws_disabled, { exact: true }).waitFor();
+  assert.equal(model.ipv6Checks, 1);
+  assert.deepEqual(model.saves, []);
 });

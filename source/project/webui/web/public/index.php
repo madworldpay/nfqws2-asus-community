@@ -253,6 +253,16 @@ function main(): void
     echo json_encode(['error'=>'not_found']);
     exit();
   }
+  $orchestratorPage=$method==='GET'&&array_key_exists('orchestrator',$_GET);
+  if($orchestratorPage){
+    header('Cache-Control: no-store');
+    if($_GET['orchestrator']!=='1'||!is_file(__DIR__.'/orchestrator-runtime.php')){http_response_code(404);exit();}
+    require_once __DIR__.'/orchestrator-runtime.php';
+    if(!AsusLiveOrchestrator::available()){http_response_code(404);exit();}
+    $path=__DIR__.'/orchestrator/index.html';$html=(string)file_get_contents($path);
+    foreach(['orchestrator.css','orchestrator.js']as $asset)$html=str_replace('orchestrator/'.$asset,'orchestrator/'.$asset.'?v='.hash_file('sha256',__DIR__.'/orchestrator/'.$asset),$html);
+    header('Content-Type: text/html; charset=utf-8');echo $html;exit();
+  }
   if ($pickerPage) {
     // Serve the picker through the same uncached PHP entry as the native shell.
     // Static package timestamps alone cannot invalidate an older uhttpd cache.
@@ -334,7 +344,7 @@ function main(): void
   // These components administer ASUS or OpenWrt firmware or their package
   // channels. The companion uses the existing KeeneticOS service and web server.
   if (NfqwsPlatform::current() === 'keenetic-entware' &&
-      !in_array($_POST['cmd'], ['smartdnsconfigstatus','smartdnsdraft','smartdnsstatus','smartdnsinstall','smartdnskeeneticstart','smartdnskeeneticstop'], true) &&
+      !in_array($_POST['cmd'], ['smartdnsconfigstatus','smartdnsdraft','smartdnslayout','smartdnsipv6status','smartdnslinkstatus','smartdnslinksave','smartdnsstatus','smartdnsinstall','smartdnskeeneticstart','smartdnskeeneticstop'], true) &&
       preg_match('/^(?:ark|smartdns|restartschedule|technical|iphealth|mtprotoinstall|routercheckup|wanaddresses|deviceprofiles)/D', $_POST['cmd'])) {
     header('Content-Type: application/json; charset=utf-8');
     http_response_code(400);
@@ -348,6 +358,37 @@ function main(): void
   } elseif (is_file(NfqwsPlatform::settings()['web_config'].'/strategy-picker/state.json')) {
     header('Content-Type: application/json; charset=utf-8');http_response_code(503);
     echo json_encode(['error'=>'recovery_required']);exit();
+  }
+
+  if(in_array($_POST['cmd'],['orchestratorcatalog','orchestratorstatus','orchestratorstart','orchestratorstop'],true)){
+    header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
+    if(!is_file(__DIR__.'/orchestrator-runtime.php')){http_response_code(404);echo json_encode(['error'=>'unsupported_runtime']);exit();}
+    require_once __DIR__.'/orchestrator-runtime.php';require_once __DIR__.'/support-report.php';
+    try{
+      $cmd=$_POST['cmd'];$fields=array_keys($_POST);sort($fields);$expected=$cmd==='orchestratorstart'?['cmd','csrf_token','selection']:['cmd','csrf_token'];
+      if($fields!==$expected||!is_string($_POST['csrf_token']??null))throw new RuntimeException('invalid_request');
+      if(!hash_equals($_SESSION['csrf_token'],$_POST['csrf_token'])||!asusReportSameOrigin()){http_response_code(403);echo json_encode(['error'=>'csrf_failed']);exit();}
+      session_write_close();$runtime=new AsusLiveOrchestrator();
+      if($cmd==='orchestratorcatalog'){
+        $value=$runtime->catalog();$value['default_selection']=$runtime->defaults($value);$value['reference']=$runtime->reference();unset($value['stock']);
+        foreach($value['pools']as &$rows)foreach($rows as &$row)$row=array_intersect_key($row,array_flip(['id','title','author','source_url','pass']));unset($rows,$row);
+      }elseif($cmd==='orchestratorstatus')$value=$runtime->status();
+      else{
+        ignore_user_abort(true);set_time_limit(90);
+        $selection=[];
+        if($cmd==='orchestratorstart'){
+          if(!is_string($_POST['selection'])||strlen($_POST['selection'])>16384)throw new RuntimeException('invalid_request');
+          $selection=json_decode($_POST['selection'],true,16,JSON_THROW_ON_ERROR);
+          if(!is_array($selection)||!in_array(array_keys($selection),[['domains','choices'],['domains','choices','reference']],true))throw new RuntimeException('invalid_request');
+        }
+        $value=$runtime->change($cmd==='orchestratorstart',$selection);
+      }
+      echo json_encode($value,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
+    }catch(Throwable $e){
+      $code=$e->getMessage();$known=['busy','unsupported_runtime','invalid_domain','invalid_request','invalid_state','source_changed','catalog_invalid','incompatible_config','incompatible_lua','port_not_intercepted','service_failed','restore_required'];
+      if(!in_array($code,$known,true))$code='invalid_state';http_response_code(in_array($code,['busy','source_changed','restore_required'],true)?409:400);echo json_encode(['error'=>$code]);
+    }
+    exit();
   }
 
   if ($_POST['cmd'] === 'dpisitecheck') {
@@ -572,7 +613,7 @@ function main(): void
     exit();
   }
 
-  if (in_array($_POST['cmd'], ['routercheckup','wanaddresses','smartdnsconfigstatus','smartdnsdraft','smartdnslayout','smartdnscachewarmup','smartdnskeeneticstart','smartdnskeeneticstop','smartdnsvalidate','smartdnspreview','smartdnsapply','smartdnslivevalidate','smartdnslivepreview','smartdnsliveapply','smartdnsliveretry','smartdnsconfirm','smartdnsrollback','smartdnsrepairhook'], true)) {
+  if (in_array($_POST['cmd'], ['routercheckup','wanaddresses','smartdnsconfigstatus','smartdnsipv6status','smartdnslinkstatus','smartdnslinksave','smartdnsdraft','smartdnslayout','smartdnscachewarmup','smartdnskeeneticstart','smartdnskeeneticstop','smartdnsvalidate','smartdnspreview','smartdnsapply','smartdnslivevalidate','smartdnslivepreview','smartdnsliveapply','smartdnsliveretry','smartdnsconfirm','smartdnsrollback','smartdnsrepairhook'], true)) {
     require_once __DIR__.'/support-report.php';require_once __DIR__.'/smartdns-config-api.php';
     header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
     try {

@@ -2,6 +2,15 @@
 
 The SmartDNS wizard is available on ASUS with Entware and OpenWrt. The `dnsmasq.postconf` hook and `/opt` paths below describe ASUS. OpenWrt uses its own dnsmasq integration. On ARM64 Keenetic and Netcraze, the panel starts SmartDNS on `127.0.0.1:6054`. Select it separately in the router DNS settings.
 
+## SmartDNS and the NFQWS2 strategy
+
+1. Add your DNS servers and create a separate DNS group for the sites you need. Keep a default DNS for other sites.
+2. Enable DNS group routing for the selected domains, enter the sites and check the settings. You can add a backup DNS server.
+3. Enable SmartDNS. On supported routers, open **Link DNS group to strategy**, choose the group, save and restart NFQWS2.
+4. Test your sites. New addresses are added automatically and expired addresses are removed. To stop linking a group, disable the link and restart NFQWS2.
+
+On Keenetic and Netcraze, set `127.0.0.1:6054` as a DNS server in the router’s own settings so clients use SmartDNS. Available features depend on firmware and the current strategy. Open the group addresses preview to see the addresses.
+
 ## Current DNS and returning to the previous route
 
 **DNS in use** shows addresses read from the router's current DNS configuration,

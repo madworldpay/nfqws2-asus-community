@@ -27,6 +27,27 @@ def archive(entries):
 
 
 class SmartDnsInstallTests(unittest.TestCase):
+    def test_pinned_mipsel_static_archive_only_extracts_the_engine(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            binary=b'mipsel engine fixture'
+            ipk=root/'fixture.ipk'
+            ipk.write_bytes(archive([('data.tar.gz',archive([
+                ('opt/usr/sbin/smartdns',binary,'file'),
+                ('opt/etc/init.d/S50smartdns',b'foreign script','file'),
+                ('opt/usr/local/lib/smartdns/smartdns',b'wrong layout','file'),
+            ]),'file')]))
+            stage=root/'stage';stage.mkdir(mode=0o700);(stage/'lib').mkdir(mode=0o700)
+            artifact={'archive_binary':'opt/usr/sbin/smartdns',
+                      'files':{'smartdns':{'size':len(binary),'sha256':hashlib.sha256(binary).hexdigest()}},
+                      'links':{}}
+            code='require $argv[1]."/smartdns-install.php";AsusSmartDnsArchive::extract($argv[2],$argv[3],json_decode($argv[4],true));'
+            result=subprocess.run([PHP,'-n','-r',code,str(PUBLIC),str(ipk),str(stage),json.dumps(artifact)],
+                                  capture_output=True,text=True,timeout=10)
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertEqual((stage/'smartdns').read_bytes(),binary)
+            self.assertEqual(sorted(p.name for p in stage.iterdir()),['lib','smartdns'])
+
     def test_orphan_downloads_are_removed_but_current_stage_and_external_links_remain(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)/'managed';root.mkdir(mode=0o700)

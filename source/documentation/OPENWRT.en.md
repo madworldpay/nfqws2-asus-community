@@ -1,11 +1,13 @@
 # OpenWrt: installation and compatibility
 
-**Build 130** provides an APK for OpenWrt 25.12 with `DISTRIB_ARCH=aarch64_cortex-a53`. For other targets use the matching [Build 128 package](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128). Check the [download guide](DOWNLOADS.en.md) before installing.
+**Build 150** only provides an [APK for OpenWrt 25.12](DOWNLOADS.en.md) with `DISTRIB_ARCH=aarch64_cortex-a53`.
+Use [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128) for the other 25.12 architectures in the table and all listed 24.10 targets.
+OpenWrt 24.10 requires an IPK even on `aarch64_cortex-a53`.
 
 The native `nfqws2-native` package uses OpenWrt's `procd`, `netifd` and
 `firewall4` / `nftables`. It does not require Entware. It includes our shared
 panel with strategies, device selection, local JSON and catalog strategies,
-import preview and undo, SmartDNS, diagnostics and updates.
+import undo, SmartDNS, diagnostics and updates.
 
 ## Install
 
@@ -32,20 +34,20 @@ Check the router's exact release and architecture:
 cat /etc/openwrt_release
 ```
 
-For a manual update, choose the package for both your OpenWrt series and exact `DISTRIB_ARCH`. Compare its SHA-256 with the entry in the same release. Use `opkg` for the IPK on 24.10 or `apk` with the release signing key for the APK on 25.12. [Manual commands](PACKAGE-UPDATES.en.md#manual-install).
+For a manual update, choose the package for both your OpenWrt series and exact `DISTRIB_ARCH`. Compare its SHA-256 with the entry in the same release. Use `opkg` for the IPK on 24.10 or `apk` for the APK on 25.12. [Manual commands](PACKAGE-UPDATES.en.md#manual-install).
 
 ### How to transfer the downloaded package
 
-Copy the IPK or APK into `/tmp` on the router using SCP or WinSCP. The APK also requires the release signing key. [SCP and WinSCP instructions](PACKAGE-UPDATES.en.md#scp).
+Copy the IPK or APK into `/tmp` on the router using SCP or WinSCP. For APK updates, verify the signature with the installed panel’s public key. For a first installation, use the [shared command](README.en.md#install-command). [SCP and WinSCP instructions](PACKAGE-UPDATES.en.md#scp).
 
 If Samba/ksmbd is already configured on OpenWrt, open the USB share in File Explorer,
 for example as `\\192.168.1.1\USB`, and copy the file normally.
 On Linux and macOS, use `smb://192.168.1.1/USB`. Find the router's local path in
 **LuCI → System → Mount Points** and the share settings.
-For example, if the USB drive is mounted at `/mnt/usb`, run this **in the router's SSH session**:
+If the USB drive is mounted at `/mnt/usb`, run this command in the router’s SSH shell to copy the Build 150 APK. The destination filename matches the manual update instructions.
 
 ```sh
-cp "/mnt/usb/package.ipk" /tmp/package.ipk
+cp "/mnt/usb/nfqws2-native_1.3.2-r150_aarch64_cortex-a53.apk" /tmp/nfqws2-native.apk
 ```
 
 `USB`, `/mnt/usb` and the filename are examples; the share must point to
@@ -56,7 +58,7 @@ the drive containing your copied package. A file transfer does not install anyth
 1. Open the address printed by the installer, `http://router-IP:90`. The default login uses the OpenWrt `root` account. A separate panel password can be set through **Change password**.
 2. Keep automatic WAN discovery or choose an OpenWrt logical interface such as `wan` or `wan6`. PPPoE devices are resolved through `netifd`.
 3. Select devices and a strategy. In **Only listed devices**, `192.168.1.20` and `192.168.1.30`, one per line, select two devices. `192.168.1.0/24` selects that entire subnet. Reserve individual device addresses in **LuCI → Network → DHCP and DNS → Static leases**.
-4. You can import your own JSON or a strategy from the catalog. Everything selected by the profile author is initially selected; you can deselect unwanted parts. Review the preview and apply. Supported file paths are adapted to OpenWrt; your router's local WAN and client selection are retained instead of importing another network's addresses.
+4. Open **Import strategies** and choose a catalog strategy or select **From file** to load your own JSON. In Build 150, review your selection and click **Apply**. The panel adapts supported file paths to OpenWrt and keeps this router’s WAN settings and device selection.
 5. For domain-specific DNS, open SmartDNS, prepare a profile, test the connection and confirm it. The original `dnsmasq` configuration is retained; without confirmation, the previous DNS is restored.
 6. Start NFQWS2. Check increasing packet counters, then test websites, video playback and voice from a selected client.
 
@@ -66,10 +68,9 @@ in place. NFQWS2 settings live in `/etc/nfqws2/`; panel settings live in
 software flow offloading can bypass NFQUEUE; the panel checks for this and
 explains the necessary action.
 
-Export and sharing follow the same workflow:
-select the contents, review the preview, then download the JSON or send a report.
-Share working strategies with your model, firmware and test conditions to help
-other users on the same provider.
+In Build 150, save your changes and select **Export to file** to download the JSON.
+To include SmartDNS, open the arrow next to the button and select **Include SmartDNS settings** before exporting.
+On the other router, you can [import those settings as a draft](IMPORT.en.md) without changing the active DNS settings.
 
 ## Devices and package compatibility
 
@@ -80,7 +81,7 @@ Wi-Fi and port functionality depend on OpenWrt's support for the actual device.
 
 | `DISTRIB_ARCH` | Family / examples | Our application verification |
 | --- | --- | --- |
-| `arm_cortex-a9` | Broadcom ARMv7: ASUS RT-AC87U, RT-AC68U, RT-AC88U | **RT-AC87U on OpenWrt 24.10: hardware verified**. Other models: **Theoretical compatibility** |
+| `arm_cortex-a9` | Broadcom ARMv7: ASUS RT-AC87U, RT-AC68U, RT-AC88U | **Previously tested on an RT-AC87U with OpenWrt 24.10 (IPK)**. Compatibility with other models is theoretical. |
 | `arm_cortex-a7_neon-vfpv4` | Qualcomm IPQ40xx: ASUS RT-AC58U, RT-ACRH17, Lyra | **Theoretical compatibility** |
 | `arm_cortex-a15_neon-vfpv4` | Qualcomm IPQ806x: ASUS OnHub SRT-AC1900 | **Theoretical compatibility** |
 | `aarch64_cortex-a53` | ARM64: ASUS RT-AX59U, TUF-AX4200, TUF-AX6000; devices with the same OpenWrt architecture | **Theoretical compatibility** |
@@ -117,6 +118,6 @@ Official information: [OpenWrt device catalog](https://openwrt.org/toh/start),
 `opkg remove nfqws2-native` (24.10) or `apk del nfqws2-native` (25.12) stops our
 services and removes their rules while retaining user settings. It removes the
 application; the OpenWrt firmware remains installed.
-Native integration source: [source/project/openwrt](../project/openwrt/).
+Native integration source: [source/project/openwrt](source/project/openwrt/).
 
 [Project documentation](README.en.md#documentation).

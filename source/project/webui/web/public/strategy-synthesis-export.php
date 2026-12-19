@@ -6,7 +6,7 @@ require_once __DIR__.'/import-document.php';
 /** Export only a verified generated program and its referenced immutable kit. */
 final class NfqwsStrategySynthesisExport
 {
-    public static function bundle(array $entry,string $source,array $seed,int $owner=0,bool $torrentSites=false,?array $job=null,?array $measuredProfile=null):array
+    public static function bundle(array $entry,string $source,array $seed,int $owner=0,bool $torrentSites=false,?array $job=null,?array $measuredProfile=null,?array $currentAuto=null):array
     {
         $scope=$entry['synthesis_recipe']['custom_scope']??null;
         $mixed=isset($job['custom_target_policy']);
@@ -17,7 +17,7 @@ final class NfqwsStrategySynthesisExport
                 throw new RuntimeException('synthesis_unverified');
         }
         if($torrentSites)$entry['config']=NfqwsStrategySynthesis::torrentSites($entry['config'],$entry['synthesis_recipe']??[]);
-        return self::document($entry,$source,$seed,$owner,$torrentSites,$job,$measuredProfile);
+        return self::document($entry,$source,$seed,$owner,$torrentSites,$job,$measuredProfile,$currentAuto);
     }
     /** An unchanged measured control is a normal config export. It never
      * enters the generated-program Apply or scoped-recipe authority path. */
@@ -30,7 +30,7 @@ final class NfqwsStrategySynthesisExport
             throw new RuntimeException('synthesis_unverified');
         return self::document($entry,$source,$seed,$owner,false,$job,$profile);
     }
-    private static function document(array $entry,string $source,array $seed,int $owner,bool $torrentSites,?array $job,?array $measuredProfile):array
+    private static function document(array $entry,string $source,array $seed,int $owner,bool $torrentSites,?array $job,?array $measuredProfile,?array $currentAuto=null):array
     {
         $choice=$job===null?null:NfqwsStrategyPickerConcurrency::job($job);
         $scope=$entry['synthesis_recipe']['custom_scope']??null;$mixed=$scope!==null;
@@ -45,13 +45,20 @@ final class NfqwsStrategySynthesisExport
             if(!isset($refs[$path])&&!isset($refs[$pathAlias]))continue;
             if($file['state']!=='available'||!isset($entry['files'][$relative]))throw new RuntimeException('source_changed');
             $expected=$entry['files'][$relative];
+            $selection=['id'=>$file['id'],'source_sha256'=>$file['sha256']];
             if(in_array($relative,$entry['mutable_files']??[],true)){
                 $raw=isset($seed[$relative]['data'])?base64_decode($seed[$relative]['data'],true):false;
                 if(!is_string($raw)||hash('sha256',$raw)!==($seed[$relative]['sha256']??null))throw new RuntimeException('source_changed');
                 $expected=$seed[$relative]['sha256'];
+                if($currentAuto!==null&&$measuredProfile===null){
+                    // The picker already authenticated the current job copy.
+                    // Export the saved AUTO through the existing text override.
+                    if(($currentAuto[$relative]['sha256']??null)!==$file['sha256'])throw new RuntimeException('source_changed');
+                    if($file['sha256']!==$expected){$selection['text']=$raw;$expected=$file['sha256'];}
+                }
             }
             if($file['sha256']!==$expected)throw new RuntimeException('source_changed');
-            $selected[]=['id'=>$file['id'],'source_sha256'=>$expected];$mapping[$path]='/opt/etc/nfqws2/'.$relative;$mapping[$pathAlias]='/opt/etc/nfqws2/'.$relative;$found[$path]=true;$found[$pathAlias]=true;
+            $selected[]=$selection;$mapping[$path]='/opt/etc/nfqws2/'.$relative;$mapping[$pathAlias]='/opt/etc/nfqws2/'.$relative;$found[$path]=true;$found[$pathAlias]=true;
         }
         foreach($refs as $path=>$_)if(!isset($found[$path]))throw new RuntimeException('unresolved_profile_resource');
         foreach($values as &$value)$value=strtr($value,$mapping);unset($value);$raw=AsusImportConfig::replace('',$values);

@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 import test_smartdns_native_restore_retry as native_restore
 from test_dpi_normalize import PHP,PUBLIC
@@ -11,6 +12,42 @@ from test_smartdns_profile import profile
 
 
 class SmartDnsConfigApiTests(unittest.TestCase):
+    def test_dns_context_only_names_blocked_directives_without_processing_their_arguments(self):
+        code = r'''require $argv[1].'/smartdns-config-api.php';
+        $io = new AsusReportIO(['tmp'=>$argv[2]]);
+        echo json_encode((new ReflectionMethod(AsusSmartDnsConfigApi::class,'dnsContext'))->invoke(null,$io));'''
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            (root/'etc').mkdir()
+            config = root/'etc/dnsmasq.conf'
+            directory = root/'private-rules'
+            directory.mkdir()
+            (directory/'one.conf').write_text('server=192.0.2.99\n')
+            program = root/'private-loader'
+            program.write_text(f'#!/bin/sh\ntouch "{root}/executed"\necho server=192.0.2.98\n')
+            program.chmod(0o700)
+            for text, expected, state in [
+                ('# conf-dir=/private\n#conf-script=/private\nconf-script-other=x\n', [], 'available'),
+                ('conf-file=/private\nrev-server=192.0.2.0/24,192.0.2.54\n', [], 'partial'),
+                (f'conf-dir = {directory},*.conf\n', ['conf-dir'], 'partial'),
+                (f'\tconf-script={program} private-token\n', ['conf-script'], 'partial'),
+                (f'conf-dir={directory}\nconf-script={program}\nconf-dir={directory}\n',
+                 ['conf-dir','conf-script'], 'partial'),
+            ]:
+                with self.subTest(expected=expected):
+                    source = 'server=192.0.2.53\n' + text
+                    config.write_text(source)
+                    result = subprocess.run([PHP,'-n','-r',code,str(PUBLIC),work],
+                                            timeout=5,capture_output=True,text=True,check=True)
+                    self.assertEqual(result.stderr,'')
+                    self.assertEqual(json.loads(result.stdout), {
+                        'state':state, 'default_servers':['192.0.2.53'], 'conditional_servers':[],
+                        'dhcp_dns':[], 'client_overrides_observed':False, 'connectivity_tested':False,
+                        **({'blocked_includes':expected} if expected else {}),
+                    })
+                    self.assertEqual(config.read_text(),source)
+                    self.assertFalse((root/'executed').exists())
+
     def validate(self,rows):
         code=r'''$f=$argv[1].'/smartdns-config-api.php';if(!is_file($f)){echo json_encode(['error'=>'missing_config_api']);exit;}
         require $f;$out=[];foreach(json_decode(stream_get_contents(STDIN),true) as $row){try{AsusSmartDnsConfigApi::validate($row);$out[]='ok';}catch(Throwable $e){$out[]=AsusSmartDnsConfigApi::error($e);}}echo json_encode($out);'''

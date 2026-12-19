@@ -58,6 +58,7 @@ type DnsFamilyStatus =
   | 'io_failed'
   | 'truncated'
   | 'invalid_response';
+type DnsGroupState = 'available' | 'degraded' | 'no_answer' | 'inconclusive';
 export type DnsPreview = {
   schema_version: 1;
   id: string;
@@ -69,12 +70,18 @@ export type DnsPreview = {
   checks: {
     stage: string;
     server_id?: string | null;
+    group_id?: string;
+    state?: DnsGroupState;
+    answered_count?: number;
+    failed_count?: number;
+    not_checked_count?: number;
     profile_hash?: string;
     name?: string;
     selected_domain?: boolean;
     ok: boolean;
     code?: string;
     response_ms?: number;
+    answer_ttl_s?: Record<string, number>;
     family_status?: { A: DnsFamilyStatus; AAAA: DnsFamilyStatus };
   }[];
   expires_uptime: number;
@@ -82,6 +89,63 @@ export type DnsPreview = {
   scope: 'dns_only' | 'configuration_only';
   service_success_tested: false;
 };
+
+/** Only show complete group summaries from this preview, never infer them from missing probes. */
+export function dnsGroupResults(preview: DnsPreview, profile: Profile) {
+  if (!Array.isArray(preview.checks) || !preview.profile_hash) return [];
+  const checks = preview.checks.filter(
+    (check) =>
+      check?.stage === 'upstream_group' &&
+      check.name === 'example.com' &&
+      check.profile_hash === preview.profile_hash,
+  );
+  if (!checks.length) return [];
+  const groups = [
+    {
+      id: 'default',
+      size: profile.upstreams.filter((server) => server.default).length,
+      domains: [] as string[],
+    },
+    ...(profile.category_routes ?? [])
+      .filter((route) => route.enabled)
+      .map((route) => ({
+        id: route.id,
+        size: route.upstreams.length,
+        domains: route.domains.map((domain) => domain.name),
+      })),
+  ];
+  return groups.flatMap(({ id, size, domains }) => {
+    const matches = checks.filter((check) => check.group_id === id);
+    if (matches.length !== 1 || !size) return [];
+    const [check] = matches;
+    const {
+      answered_count: answered,
+      failed_count: failed,
+      not_checked_count: unchecked,
+    } = check;
+    if (
+      answered === undefined ||
+      failed === undefined ||
+      unchecked === undefined ||
+      ![answered, failed, unchecked].every(
+        (n) => Number.isSafeInteger(n) && n >= 0,
+      ) ||
+      answered + failed + unchecked !== size ||
+      check.ok !== answered > 0
+    )
+      return [];
+    const state: DnsGroupState = answered
+      ? failed
+        ? 'degraded'
+        : 'available'
+      : unchecked
+        ? 'inconclusive'
+        : 'no_answer';
+    if (check.state !== state) return [];
+    return [{ id, domains, state, answered, failed, unchecked }];
+  });
+}
+
 export type EditorState = {
   profile: Profile;
   revision: number;
@@ -191,6 +255,17 @@ export const withDnsPerformance = (
   else delete next.performance;
   return next;
 };
+/** Replace global TCP probing with a single enabled group's domain rule. */
+export const restrictDnsSpeedcheckToCategory = (profile: Profile, id: string): Profile => {
+  const route = profile.category_routes?.find((entry) => entry.id === id && entry.enabled);
+  if (!profile.performance?.fastest_ip || !route?.domains.some(({ name }) => name.trim())) {
+    return profile;
+  }
+  return withDnsCategoryRoute(withDnsPerformance(profile, 'fastest_ip', false), id, {
+    ...route,
+    tcp_443: true,
+  });
+};
 export const withDnsSpeedcheckDomains = (
   profile: Profile,
   domains: DomainRule[],
@@ -243,7 +318,9 @@ export const dnsCacheWarmupDomains = (profile: Profile): string[] =>
     : [];
 export const canonicalDnsCacheWarmupDomains = (domains: string[]): string[] =>
   [
-    ...new Set(domains.map((domain) => domain.toLowerCase().replace(/\.$/, ''))),
+    ...new Set(
+      domains.map((domain) => domain.toLowerCase().replace(/\.$/, '')),
+    ),
   ].sort();
 export const remainingSeconds = (
   server: number | null,

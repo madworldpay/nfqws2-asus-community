@@ -1,6 +1,13 @@
 # Input is a bounded, NUL-free private copy; caller verifies it before rename.
 # expected is the immutable owned block, including its leading/trailing LF.
 # ending is 1 only if the current hook's last byte is LF.
+# Match the PHP preflight. Only horizontal spacing in the fixed commands
+# may differ. The markers and line boundaries must still match exactly.
+function managed_command(line) {
+    gsub(/[ \t]+/," ",line)
+    sub(/^ /,"",line);sub(/ $/,"",line)
+    return line
+}
 BEGIN {
     if ((getline line < expected) != 1 || line != "") { bad=1;exit 2 }
     n=0
@@ -10,7 +17,8 @@ BEGIN {
 }
 {
     if (inside) {
-        if ($0!=block[++at]) { bad=1;exit 2 }
+        at++
+        if ($0!=block[at] && (at==n || managed_command($0)!=managed_command(block[at]))) { bad=1;exit 2 }
         if (at==n) { inside=0;lastBlock=NR }
         next
     }

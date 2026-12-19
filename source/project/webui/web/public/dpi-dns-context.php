@@ -94,6 +94,16 @@ class AsusDpiDnsFiles
         if(array_key_exists($path,$this->reads)&&$this->reads[$path]['proof']!==$proof)throw new RuntimeException('dns_context_unknown');
         $this->reads[$path]=['resolver'=>$resolver,'optional'=>$optional,'proof'=>$proof];$this->budget();return $raw;
     }
+    /** Match the exact inode and bytes published by the ASUS hot switch. */
+    public function asusLivePointer(string $port,string $identity):string
+    {
+        $path=AsusSmartDnsHook::LIVE_SERVERS_FILE;
+        $pointer=$this->read($path);
+        $stamp=$this->reads[$path]['proof'][1];
+        if(($stamp['mode']&07777)!==0644||$pointer!=="server=127.0.0.1#{$port}\n"||
+            $identity!==$stamp['dev'].':'.$stamp['ino'].':'.hash('sha256',$pointer))throw new RuntimeException('dns_context_unknown');
+        return $pointer;
+    }
     public function names(string $path,?string $suffix,bool $allFiles=false):array
     {
         $this->budget();$dir=$this->path($path);$this->secure($dir.'/.proof');clearstatcache(true,$dir);$before=@lstat($dir);
@@ -327,15 +337,41 @@ final class AsusDpiDnsContext
             if(!hash_equals($active['profile_hash'],AsusSmartDnsProfile::hash($profile))||!is_array($state)||($state['phase']??null)!=='confirmed'||
                 ($state['profile_hash']??null)!==$active['profile_hash']||($native['healthy']??null)!==true||($native['forwarding']??null)!=='managed'||
                 !preg_match('/^[a-f0-9]{32}$/D',$state['request_id']??'')||!preg_match('/^[a-f0-9]{64}$/D',$native['engine_sha256']??'')||!in_array('smartdns',$names,true))throw new RuntimeException('dns_context_unknown');
-            $rendered=AsusSmartDnsProfile::render($profile,6054)['config'];$request=$state['request_id'];
+            $request=$state['request_id'];$port=6054;$live=false;
+            if($this->platform==='asus-entware'){
+                $live=($state['schema']??null)==='2';
+                if($live){
+                    $request=$state['runtime_request_id']??null;
+                    if(!is_string($request)||!preg_match('/^[a-f0-9]{32}$/D',$request)||
+                        !in_array($state['runtime_port']??null,['6054','6055'],true)||!is_string($state['runtime_pointer']??null))
+                        throw new RuntimeException('dns_context_unknown');
+                    $port=(int)$state['runtime_port'];
+                    $pointer=$this->files->asusLivePointer($state['runtime_port'],$state['runtime_pointer']);
+                    if(!AsusSmartDnsHook::isForwarded($this->files->read($primary['config']),$pointer))throw new RuntimeException('dns_context_unknown');
+                }elseif(($state['schema']??null)!=='1'||array_intersect(['runtime_request_id','runtime_port','runtime_pointer'],array_keys($state))){
+                    throw new RuntimeException('dns_context_unknown');
+                }
+            }
+            $rendered=AsusSmartDnsProfile::render($profile,$port)['config'];
             $runtime=$this->platform==='openwrt'?'/tmp/nfqws2-native-state/smartdns-runtime/runtime.conf':$storePath.'/jobs/'.$request.'/runtime.conf';
             $runtimeArgs=$this->runtimeArgv($state);$expectedArgs=[$state['runtime_exe'],'-f','-c',$runtime,'-p',dirname($runtime).'/runtime.pid'];
             if($this->platform==='asus-entware'&&($runtimeArgs[0]??null)==='./smartdns')$expectedArgs[0]='./smartdns';
             if($runtimeArgs!==$expectedArgs)throw new RuntimeException('dns_context_unknown');
-            $expected=$rendered.($this->platform==='openwrt'?'address /nfqws-'.$request.'.example.net/1.0.0.1'."\n":'');
-            if($this->files->read($runtime)!==$expected)throw new RuntimeException('dns_context_unknown');
+            $actual=$this->files->read($runtime);
+            if($this->platform==='openwrt')$expected=$rendered.'address /nfqws-'.$request.'.example.net/1.0.0.1'."\n";
+            elseif(!$live&&$actual===$rendered)$expected=$rendered; // Legacy ASUS schema 1.
+            else{
+                // The shell passes /opt in argv. Both PHP writers use the resolved store path in cache-file.
+                $expected=AsusSmartDnsProfile::withPrivateCachePath($rendered,dirname($this->files->path($runtime)));
+                if($live){
+                    // Match AsusSmartDnsLiveCanary::directive without loading code from the runtime tree.
+                    $expected.='address /nfqws2-'.$request.'.invalid/'.($port===6054?'1.1.1.1':'1.0.0.1')."\n";
+                }
+            }
+            if($actual!==$expected)throw new RuntimeException('dns_context_unknown');
             $ca=$this->files->read($this->platform==='openwrt'?'/etc/ssl/certs/ca-certificates.crt':'/opt/etc/ssl/certs/ca-certificates.crt');
-            $managed=['config'=>hash('sha256',$rendered),'engine'=>$native['engine_sha256'],'ca'=>hash('sha256',$ca)];$allowed[]='127.0.0.1#6054';
+            // The bound port is effective. Per-run cache paths and canaries are verified but transient.
+            $managed=['config'=>hash('sha256',$rendered),'engine'=>$native['engine_sha256'],'ca'=>hash('sha256',$ca)];$allowed[]='127.0.0.1#'.$port;
         }elseif(($native['healthy']??false)===true||in_array('smartdns',$names,true)||!in_array($native['state']['phase']??null,[null,'rolled_back'],true))throw new RuntimeException('dns_context_unknown');
         $stubby=null;
         $this->stage='stubby';

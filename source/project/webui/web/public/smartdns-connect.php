@@ -25,12 +25,30 @@ final class AsusSmartDnsHook
         self::text($out,'hook_conflict');return $out;
     }
 
+    // Keep in sync with hook-edit.awk. The three fixed shell commands contain
+    // no quoted spaces. Never apply this comparison to markers or foreign text.
+    private static function managedCommand(string $line): string
+    {
+        return preg_replace('/[ \t]+/',' ',trim($line," \t"));
+    }
+
     public static function remove(string $text): string
     {
         self::text($text,'hook_conflict');
         if (!str_contains($text,'NFQWS2 SMARTDNS MANAGED')) return $text;
-        if (substr_count($text,self::BLOCK)!==1) throw new RuntimeException('hook_conflict');
-        $at=strpos($text,self::BLOCK);$before=substr($text,0,$at);$after=substr($text,$at+strlen(self::BLOCK));
+        $lines=explode("\n",trim(self::BLOCK,"\n"));
+        $at=strpos($text,"\n".$lines[0]."\n");
+        if ($at===false) throw new RuntimeException('hook_conflict');
+        $offset=$at+1;
+        foreach ($lines as $index=>$expected) {
+            $end=strpos($text,"\n",$offset);
+            if ($end===false) throw new RuntimeException('hook_conflict');
+            $line=substr($text,$offset,$end-$offset);
+            if ($line!==$expected && ($index===0 || $index===count($lines)-1 ||
+                self::managedCommand($line)!==self::managedCommand($expected))) throw new RuntimeException('hook_conflict');
+            $offset=$end+1;
+        }
+        $before=substr($text,0,$at);$after=substr($text,$offset);
         // Keep the command separator previously supplied by our block when
         // another addon appended a command after a hook without a final LF.
         $separator=$before!=='' && $after!=='' && !str_ends_with($before,"\n") && !str_starts_with($after,"\n")?"\n":'';

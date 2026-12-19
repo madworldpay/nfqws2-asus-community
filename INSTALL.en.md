@@ -99,6 +99,8 @@ After DNS restoration is confirmed, use the standard removal command above. The 
 
 ## Keenetic and Netcraze
 
+Enable **OPKG → Kernel modules for Netfilter** in the router’s own settings. On older firmware, select IPv6 if the component is hidden.
+
 Use an external USB drive formatted as ext4 for Entware. Enable the OPKG component and select this drive in the router settings. Once Entware is installed, connect to its SSH shell as `root`. For manual installation, run `opkg print-architecture` to identify the package you need. [Prepare a USB drive for Netcraze](https://support.netcraze.ru/ultra/nc-1812/en/20980-installing-the-entware-repository-on-a-usb-drive.html) · [Quick start](QUICKSTART.en.md#install-command) · [Packages for manual installation](DOWNLOADS.en.md#keenetic).
 
 Use your current Entware USB drive for routine updates. If the panel or installer reports incompatible permissions on Entware system directories, keep the current drive and note the drive and startup script selected in OPKG. Set up Entware and the panel on a separate ext4 USB drive. Back up the settings and lists you need before transferring them, then check your services on the new drive. To return to the original setup, select the previous drive and startup script in OPKG.

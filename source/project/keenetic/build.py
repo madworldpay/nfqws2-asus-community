@@ -14,16 +14,16 @@ HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parent
 PACKAGE = 'nfqws2-keenetic-community'
 CORE_PACKAGE = 'nfqws2-keenetic'
-STOCK_VERSION = '1.5.4'
-STOCK_COMMIT = 'c879bccdbed30c9f482dda4d625c63bd8018961c'
+STOCK_VERSION = '1.6.2'
+STOCK_COMMIT = '65bf522639ab2bf7e295cdbac47b59177ba92805'
 PACKAGE_REVISION = 5
 # A panel-only rebuild must not relabel the same core at a new version.
-CORE_GENERATION = 129
+CORE_GENERATION = 137
 CORE_VERSION = f'{STOCK_VERSION}+community{CORE_GENERATION}-1'
 CORE_SHA256 = {
-    'aarch64-3.10': 'defc664bd1c1e43250907ecf6a511496538a46e8ee88f72ba1db368de7c40957',
-    'mips-3.4': 'ab88d778d0a67958a664a945ff08ba287917e40f4c6bfb18267a9d49d57a20e3',
-    'mipsel-3.4': '6129509e96f1ec06619c61d480a691eba8fffb2c7ac928ec0bf0af786f19c2dc',
+    'aarch64-3.10': 'e538ce638bcb0e994c3a8f4ae8b84ac7084007e2ceeeec4d1d82888f95447bd1',
+    'mips-3.4': '6063e49c4cb797b5a2c6c27c7989e6296e9f2d804a16443d51a04ff2ee6f306c',
+    'mipsel-3.4': '9fc0b80cf438960866919eba831a40c19deb63b2042c7fb28037539ced5fc5d1',
 }
 BRIDGE_STOCK_VERSION = '1.3.3'
 BRIDGE_REVISION = 3
@@ -36,9 +36,9 @@ BRIDGE_CORE_SHA256 = {
 WEB_STOCK = 'nfqws-keenetic-web_3.1.4_all_entware.ipk'
 WEB_SHA = 'c5d5148d5e3ed3ec87027f57e1124d49dd08eb5ceef84af0a258dabc2dae5c07'
 TARGETS = {
-    'aarch64-3.10': ('arm64', '90bb24ea5c4db6bd5353bb233dfcd4ecdf079491918688d4c58bb55e20192f60'),
-    'mips-3.4': ('mips', '759200e1a6c97bb2a6a8c07bcd1b3a4da01a0bd278d825f4ef373c31a8cf8393'),
-    'mipsel-3.4': ('mipsel', 'ae299c398d27ee59fd3accfed52a4a9c16418f323d151e198ad345d7000c6ecc'),
+    'aarch64-3.10': ('arm64', '09ae2a2e5c42017691d918b006575698b8f3dc7488ae3b196e385a384525ae2f'),
+    'mips-3.4': ('mips', 'fb03144104dc50d56809852387d19149e10f994589cd8beb927558a85be3fbce'),
+    'mipsel-3.4': ('mipsel', '668604190f08e0ffef9a140cdb047172117d0edda426b1cd410869cd41d0efd3'),
 }
 WEB = 'opt/share/nfqws-asus-web'
 PUBLIC = 'opt/share/www/nfqws/nfqws-community'
@@ -120,6 +120,37 @@ def ipk(controls, files, *, omit_directories):
     })
 
 
+def link_service(raw):
+    if digest(raw) != 'edefcbf228e6d10d76af43cb773a7a58c5732725406db522383ff2017b2e1854':
+        raise ValueError('Unexpected upstream Keenetic startup script')
+    service = raw.decode()
+    helpers = (HERE/'smartdns-link-startup.sh').read_text()
+    replacements = [
+        ('\n. "$CONFFILE"\n', '\n'+helpers+
+         '\nCOMMUNITY_CONFIG_HASH=$(/opt/bin/busybox sha256sum < "$CONFFILE") || COMMUNITY_CONFIG_HASH=\n'
+         'COMMUNITY_CONFIG_HASH=${COMMUNITY_CONFIG_HASH%% *}\n. "$CONFFILE"\n'),
+        ('  echo "$args $NFQWS_ARGS $NFQWS_EXTRA_ARGS"\n',
+         '  echo "$args ${COMMUNITY_LINK_ARGS:-} $NFQWS_ARGS $NFQWS_EXTRA_ARGS"\n'),
+        ('  if ! $NFQWS_BIN --daemon --pidfile=$PIDFILE "$identity" $(_startup_args); then\n'
+         "    echo 'NFQWS2 daemon exited with an error, firewall rules not installed' >&2\n"
+         '    return 1\n  fi\n',
+         '  community_link_prepare "$identity"\n'
+         '  if ! $NFQWS_BIN --daemon --pidfile=$PIDFILE "$identity" $(_startup_args); then\n'
+         '    if [ -z "$COMMUNITY_LINK_TOKEN" ] || is_running; then\n'
+         "      echo 'NFQWS2 daemon exited with an error, firewall rules not installed' >&2\n"
+         '      return 1\n    fi\n'
+         '    community_link_retire\n    COMMUNITY_LINK_ARGS=\n    COMMUNITY_LINK_TOKEN=\n'
+         '    $NFQWS_BIN --daemon --pidfile=$PIDFILE "$identity" $(_startup_args) || return 1\n  fi\n'),
+        ("  echo 'Started NFQWS2 service'\n", "  community_link_start\n  echo 'Started NFQWS2 service'\n"),
+        ('stop() {\n  firewall_stop\n', 'stop() {\n  firewall_stop\n  community_link_retire\n'),
+    ]
+    for before, after in replacements:
+        if service.count(before) != 1:
+            raise ValueError('Keenetic startup hook point changed')
+        service = service.replace(before, after, 1)
+    return service.encode()
+
+
 def core_package(cache, arch, checksum, engine, binary):
     template = cache/f'{CORE_PACKAGE}_{STOCK_VERSION}_{arch}.ipk'
     controls, files, directories = vendor_package(template, checksum)
@@ -133,8 +164,10 @@ def core_package(cache, arch, checksum, engine, binary):
     control = control.replace(b'Description: ', b'Maintainer: NFQWS2 Community\nDescription: ', 1)
     controls = {'control': (control, mode), 'conffiles': controls['conffiles']}
 
-    # Preserve the original service shell and defaults. These compressed Lua
-    # paths belong to the engine package as a set and share the engine pin.
+    # Keep the upstream service and defaults, with a bounded optional link hook.
+    init = 'opt/etc/init.d/S51nfqws2'
+    files[init] = link_service(files[init][0]), files[init][1]
+    # Compressed Lua paths belong to the engine package as a set.
     lua = {CORE_CONFIG+name+'.gz': raw for name, raw in engine.items() if name.startswith('lua/')}
     if set(lua) != {path for path in files if path.startswith(CORE_CONFIG+'lua/')}:
         raise ValueError('Engine and vendor core Lua paths differ')
@@ -214,6 +247,10 @@ def panel(dist):
     worker, _ = entware.local('asus/smartdns/worker.sh')
     result[LIB+'/smartdns/worker.sh'] = worker.replace(b'bb=/opt/libexec/nfqws2-asus/busybox', b'bb=/opt/bin/busybox'), 0o755
     result[LIB+'/smartdns/worker.php'] = entware.local('asus/smartdns/worker.php')
+    result[LIB+'/smartdns/link-cli.php'] = entware.local('asus/smartdns/link-cli.php')
+    supervisor, mode = entware.local('asus/smartdns/link-supervisor.sh', True)
+    result[LIB+'/smartdns/link-supervisor.sh'] = supervisor.replace(
+        b'/opt/libexec/nfqws2-asus/busybox', b'/opt/bin/busybox'), mode
     result['opt/etc/init.d/S49nfqws-community-smartdns'] = entware.local('keenetic/smartdns-init.sh', True)
     for name in ('guard.sh','probe.sh','drop.sh','stop.sh','worker.php','cli.php'):
         result[LIB+'/dpi/'+name] = entware.local('asus/dpi/'+name)
@@ -343,6 +380,8 @@ def build(args):
         entware.public_payload.add_strategy_package_inputs(files, WEB, SHARE, SHARE+'/factory/lua', number)
         if not args.bridge:
             files[LIB+'/keenetic-pair-bootstrap.php'] = entware.local('keenetic/pair-bootstrap.php')
+            files[SHARE+'/smartdns-link-core.sha256'] = (
+                (digest(stock['opt/etc/init.d/S51nfqws2'][0])+'\n').encode(), 0o644)
             key = LIB+'/keenetic-resource-layout.php'
             raw, mode = files[key]
             files[key] = render_layout(raw, stock, version), mode

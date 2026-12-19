@@ -46,7 +46,7 @@ final class AsusShareContributions
             if(!in_array($s['mode']??null,['config','blocks'],true))throw new RuntimeException('invalid_request');
             $keys=$s['mode']==='config'?['mode','context','config']:['mode','context','draft'];self::keys($s,$keys,$keys);
             if(!is_string($selection['analysis_config_sha256']??null)||!hash_equals(hash('sha256',$workingConfig),$selection['analysis_config_sha256']))throw new RuntimeException('source_changed');
-            $strategy=AsusShareStrategy::extended($s,$workingConfig,$versions,$bindings);
+            $strategy=AsusShareStrategy::extended($s,$workingConfig,$versions,$bindings,$portable);
         }
         // One inventory snapshot binds automatic dependencies to the exact hashes
         // checked by the audit; prepare() then verifies those bytes again.

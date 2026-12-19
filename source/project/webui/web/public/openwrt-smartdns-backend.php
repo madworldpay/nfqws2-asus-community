@@ -133,6 +133,23 @@ final class NfqwsOpenWrtSmartDnsBackend implements NfqwsSmartDnsBackend
     {
         try{$s=$this->state();return $s!==null&&in_array($s['phase'],['awaiting_confirmation','confirmed'],true)&&$this->identity($s,'guard')!==null&&$this->identity($s,'runtime')!==null&&AsusSmartDnsCandidate::ownsPorts((int)$s['runtime_pid'],6054);}catch(Throwable $e){return false;}
     }
+    /** Identify the exact confirmed DNS generation, including its TTL policy. */
+    public function linkProof(array $profile,array $state):?string
+    {
+        if (($state['schema']??null)!=='1'||($state['phase']??null)!=='confirmed'||
+            !hash_equals($state['profile_hash'],AsusSmartDnsProfile::hash($profile))||
+            !$this->healthy()) return null;
+        $config=$this->file('runtime.conf');
+        $expected=AsusSmartDnsProfile::render($profile,6054)['config'].
+            'address /nfqws-'.$state['request_id'].'.example.net/1.0.0.1'."\n";
+        $stat=@lstat($config);
+        if (!$stat||($stat['mode']&0177777)!==0100600||$stat['uid']!==0||$stat['nlink']!==1||
+            $stat['size']!==strlen($expected)||!hash_equals(hash('sha256',$expected),(string)@hash_file('sha256',$config))||
+            $this->state()!==$state) return null;
+        return hash('sha256',implode("\t",array_map(
+            static fn(string $field):string=>$state[$field],
+            ['boot_id','request_id','guard_pid','guard_ticks','runtime_pid','runtime_ticks','runtime_exe','profile_hash'])));
+    }
     public function forwarding():string
     {try{$s=$this->state();if($s===null)return 'external';$current=$this->resolver->primary();if($current['instance']!==$s['resolver']['instance']||$current['config']!==$s['resolver']['config'])return 'external';return $this->overlay->routing($s['resolver']);}catch(Throwable $e){return 'unknown';}}
     public function lastCode(string $id):?string

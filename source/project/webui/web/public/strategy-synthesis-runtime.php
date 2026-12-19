@@ -268,7 +268,7 @@ trait NfqwsStrategySynthesisRuntime
         if($matches!==1)throw new RuntimeException('source_changed');
         $this->store->write($current);return $profile;
     }
-    private function synthesisRecord(array $p,array $rank,bool $promote=false):void
+    private function synthesisRecord(array $p,array $rank,bool $promote=false,bool $legacyProgress=true):void
     {
         $j=$this->store->read();
         if($promote&&!isset($p['measured_reference']))throw new RuntimeException('source_changed');
@@ -297,7 +297,8 @@ trait NfqwsStrategySynthesisRuntime
             $old=$j['profiles'][$index];$attempts=$old['previous_attempts']??[];unset($old['previous_attempts']);
             $attempts[]=$old;$p['previous_attempts']=$attempts;$j['profiles'][$index]=$p;
         }
-        $j['progress']=min(90,5+count($j['profiles'])*5);$this->store->write($j);
+        if($legacyProgress)$j['progress']=min(90,5+count($j['profiles'])*5);
+        $this->store->write($j);
     }
     private function synthesisJoint():NfqwsStrategyPickerCustomJoint
     {
@@ -331,20 +332,44 @@ trait NfqwsStrategySynthesisRuntime
         if($this->synthesisCustom($this->store->read()))return $this->synthesisJoint()->observation($profile);
         return ['recipe'=>$recipe,'runs'=>$profile['runs']];
     }
-    private function synthesisCheckRecordedProfile(array $job,array $profile):void
+    private function synthesisCheckRecordedProfile(array $job,array $profile):?array
     {
         // Older journals have no separate measurement files. They still go
         // through the same recipe, library and repeated-score checks below.
-        if(!array_key_exists('measured_results',$job))return;
+        if(!array_key_exists('measured_results',$job))return null;
         $round=$job['series']['selected']??$job['series']['current']??1;
         unset($profile['rank'],$profile['previous_attempts']);
         foreach($job['measured_results'] as $item){
             if($item['round']!==$round||$item['name']!==$profile['name']||
                 $item['sample_type']!==$profile['sample_type'])continue;
             $saved=$this->synthesisMeasuredSelection($job['id'],$item['id'],$job);
-            if($saved['profile']===$profile)return;
+            if($saved['profile']===$profile)return $saved;
         }
         throw new RuntimeException('synthesis_unverified');
+    }
+
+    /** A sealed selected measurement is also the authority for learned lists.
+     * Older reports without a sealed document retain their original seed. */
+    private function synthesisSavedAuto(array $job,array $profile,array $entry,array $fallback):array
+    {
+        $selected=$this->synthesisCheckRecordedProfile($job,$profile);
+        $reference=$selected['item']['document']??null;
+        if($reference===null)return $fallback;
+        $raw=$this->store->measuredDocument($reference,$job['id']);
+        $document=AsusImportDocument::read([$raw]);
+        $resources=array_column($document['resources'],null,'id');
+        $seed=[];$total=0;
+        foreach($entry['mutable_files']??[] as $relative){
+            $identity=NfqwsResourcePaths::relative($relative);
+            if(($identity['kind']??null)!=='lists')throw new RuntimeException('source_changed');
+            $name=$identity['name'];$id=substr(hash('sha256','lists'."\0".$name),0,32);
+            $file=$resources[$id]??null;
+            if(!is_array($file)||($file['kind']??null)!=='lists'||($file['name']??null)!==$name)
+                throw new RuntimeException('source_changed');
+            if(($total+=$file['byte_length'])>393216)throw new RuntimeException('output_limit');
+            $seed[$relative]=['sha256'=>$file['sha256'],'data'=>$file['data_base64']];
+        }
+        return $seed;
     }
     /** Completion flags are presentation metadata, never Apply/export authority.
      * Reopen the committed evidence even after the live trial has ended. */
@@ -570,11 +595,14 @@ trait NfqwsStrategySynthesisRuntime
         }
         throw new RuntimeException('source_changed');
     }
-    private function synthesisFinalistAuto(array $entry,array $job):array
+    private function synthesisFinalistSeed(array $entry,array $job):array
     {
         $source=$this->store->profileRoot($job['id']).'/'.$entry['id'];
-        $seed=NfqwsStrategyPickerResources::snapshotMutable($entry,$source,$this->store->owner(),$this->store);
-        return array_map(static fn($file)=>$file['sha256'],$seed);
+        return NfqwsStrategyPickerResources::snapshotMutable($entry,$source,$this->store->owner(),$this->store);
+    }
+    private function synthesisFinalistAuto(array $entry,array $job):array
+    {
+        return array_map(static fn($file)=>$file['sha256'],$this->synthesisFinalistSeed($entry,$job));
     }
     /** Only promote a paired trial returned by this round, with its original sealed evidence. */
     private function synthesisReuseFinalist(array $retest,array $entry,array $recipe,array $controls):?array
@@ -605,7 +633,7 @@ trait NfqwsStrategySynthesisRuntime
             if($refining)$this->synthesisRefinementRound(1);else $this->synthesisRound();
             $this->phase('complete',['state'=>'completed','finished_at'=>time(),'progress'=>100]);return;
         }
-        $series=['total'=>$total,'current'=>1,'completed'=>0,'selected'=>null,'runs'=>[],'archive_version'=>2];$best=null;$priority=null;$previousWinner=null;
+        $series=['total'=>$total,'current'=>1,'completed'=>0,'selected'=>null,'runs'=>[],'archive_version'=>2];$best=null;$priority=null;$bestTie=null;$previousWinner=null;
         $this->phase('synthesis_setup',['series'=>$series]);
         for($number=1;$number<=$total;$number++){
             if($number>1){
@@ -624,7 +652,8 @@ trait NfqwsStrategySynthesisRuntime
                 $next['winner']=null;$next['state']='running';$next['progress']=0;
                 $series['current']=$number;$series['selected']=null;$next['series']=$series;$this->store->write($next);
             }
-            if($refining)$this->synthesisRefinementRound($number);else $this->synthesisRound($previousWinner);
+            $roundTie=null;
+            if($refining)$this->synthesisRefinementRound($number);else $roundTie=$this->synthesisRound($previousWinner);
             $this->checkpoint();$this->assertOriginal();$done=$this->store->read();
             if(($done['restored']??false)!==true)throw new RuntimeException('recovery_required');
             $archive=$this->store->round($number);
@@ -639,9 +668,15 @@ trait NfqwsStrategySynthesisRuntime
             if($this->synthesisAvailabilityPolicy($done)){
                 $rank=$done['generation']['availability'];
                 $quality=[(int)$rank['eligible'],$rank['gain']];
-            }elseif(isset($done['generation']['versus_stock']))array_unshift($quality,(int)isset($done['winner']),
-                (int)$done['generation']['versus_stock']['eligible'],$done['generation']['versus_stock']['gain']);
-            if($best===null||$quality>$priority){$best=$number;$priority=$quality;}
+            }else{
+                $roundTie=null;
+                if(isset($done['generation']['versus_stock']))array_unshift($quality,(int)isset($done['winner']),
+                    (int)$done['generation']['versus_stock']['eligible'],$done['generation']['versus_stock']['gain']);
+            }
+            if($best===null||$quality>$priority||($quality===$priority&&
+                NfqwsStrategySynthesis::compareServiceTiePriority($roundTie,$bestTie)>0)){
+                $best=$number;$priority=$quality;$bestTie=$roundTie;
+            }
             $series['completed']=$number;$series['runs'][]=['number'=>$number,'state'=>'completed','restored'=>true,
                 'winner'=>$done['winner']??null,'generated'=>$done['generated']??null,'comparison'=>$rank,'tested'=>$done['matrix']['tested']??0];
             $this->phase('series_between',['series'=>$series,'progress'=>0]);
@@ -672,7 +707,12 @@ trait NfqwsStrategySynthesisRuntime
         return true;
     }
 
-    private function synthesisRound(?array $previousWinner=null):void
+    private static function synthesisPhaseProgress(int $start,int $end,int $completed,int $total):int
+    {
+        return $start+intdiv(($end-$start)*min($completed,$total),max(1,$total));
+    }
+
+    private function synthesisRound(?array $previousWinner=null):?array
     {
         $this->synthesisAdmission();
         $j=$this->store->read();$custom=$this->synthesisCustom($j);$customOnly=$custom?($j['custom_only']??false):false;
@@ -685,13 +725,15 @@ trait NfqwsStrategySynthesisRuntime
         if($custom)$matrix['max_trials']=min(11,$matrix['max_trials']);
         $history=$this->synthesisHistoryRecipes($j['goal']??'all');
         $summary=$matrix;unset($summary['initial']);$summary+=['tested'=>0,'stopped_by_budget'=>false,'history_candidates'=>count($history),'best_retested'=>0];
-        $this->phase('synthesis_setup',['state'=>'running','matrix'=>$summary,'synthesis_memory'=>$this->synthesisMemory($history,null,$this->synthesisExplored)]);$lib=$this->library();$captured=$lib->capture('Исходная стратегия · контроль');
-        $control=$this->synthesisTrial($lib->entry($captured['id']),$captured['name'],null,2,true);$this->synthesisRecord($control,['eligible'=>false,'reason'=>'baseline','gain'=>0]);
-        $this->phase('synthesis_setup',['current_basis_entry'=>$captured['id']]);
+        $this->phase('synthesis_setup',['state'=>'running','matrix'=>$summary,'synthesis_memory'=>$this->synthesisMemory($history,null,$this->synthesisExplored)]+($custom?[]:['progress'=>0]));$lib=$this->library();$captured=$lib->capture('Исходная стратегия · контроль');
+        $control=$this->synthesisTrial($lib->entry($captured['id']),$captured['name'],null,2,true);
+        $this->synthesisRecord($control,['eligible'=>false,'reason'=>'baseline','gain'=>0],legacyProgress:$custom);
+        $this->phase('synthesis_setup',['current_basis_entry'=>$captured['id']]+($custom?[]:['progress'=>4]));
         $stock=null;
         if($mainServices&&NfqwsPlatform::current()==='asus-entware'){
             $stock=$this->synthesisTrial($lib->stock(null,true),'Стоковая стратегия · контроль',null,2);
-            $this->synthesisRecord($stock,['eligible'=>false,'reason'=>'stock_baseline','gain'=>0]);
+            $this->synthesisRecord($stock,['eligible'=>false,'reason'=>'stock_baseline','gain'=>0],legacyProgress:false);
+            $this->phase('synthesis_setup',['progress'=>7]);
         }
         $reference=$stock??$control;
         $scope=array_keys($control['runs'][0]['domains']);
@@ -708,7 +750,8 @@ trait NfqwsStrategySynthesisRuntime
         $none=$captureSni?$this->synthesisTrial($entry,'Без методов обхода · контроль',$blank,2,true,
             sniControl:true,sniTargets:self::FROM_SCRATCH_SNI_TARGETS):
             $this->synthesisTrial($entry,'Без методов обхода · контроль',$blank,2,true);
-        $this->synthesisRecord($none,['eligible'=>false,'reason'=>'zero_baseline','gain'=>0]);
+        $this->synthesisRecord($none,['eligible'=>false,'reason'=>'zero_baseline','gain'=>0],legacyProgress:$custom);
+        if(!$custom)$this->phase('synthesis_setup',['progress'=>10]);
         $sniQueue=NfqwsStrategySynthesis::measuredSniQueue($none['runs'],$goal,$this->synthesisSniControl);
         $sniControl=$sniQueue[0]??null;$sniBest=null;$sniPriority=null;$sniPairedControl=null;
         $sniVariants=array_fill_keys(array_map([NfqwsStrategySynthesis::class,'key'],array_slice($sniQueue,1)),true);
@@ -762,12 +805,14 @@ trait NfqwsStrategySynthesisRuntime
                     }
                 }elseif($current)$improvements[]=['recipe'=>$recipe,'runs'=>$p['runs']];
                 else $observations[]=$this->synthesisObservation($p,$recipe);
-                $this->synthesisRecord($p,['eligible'=>false,'reason'=>'exploratory','gain'=>0]);
+                $this->synthesisRecord($p,['eligible'=>false,'reason'=>'exploratory','gain'=>0],legacyProgress:$custom);
             }catch(Throwable $e){
                 if($custom||in_array($e->getMessage(),['cancelled','timed_out','source_changed','insufficient_memory','guard_lost'],true))throw $e;
                 $this->stopOwnedProbe();$this->service('stop');$this->config->restore();$this->phase('discovering',['restored'=>false]);$this->skip('matrix-'.$tested,$e);
             }
-            $summary['tested']=$tested;$summary['distinct_programs']=count($seen)-1;$this->phase('discovering',['matrix'=>$summary]);
+            $summary['tested']=$tested;$summary['distinct_programs']=count($seen)-1;
+            $progress=self::synthesisPhaseProgress(10,70,$tested,$matrix['max_trials']);
+            $this->phase('discovering',['matrix'=>$summary]+($custom?[]:['progress'=>$progress]));
         }
         $repeated=[$observations[0]];$repeatedImprovements=[];$repeatedComposite=null;$compositeGain=-1;
         $currentRecipes=$custom?[]:NfqwsStrategySynthesis::bestImprovements($improvements,$control,$j['goal']??'all',3);
@@ -785,6 +830,7 @@ trait NfqwsStrategySynthesisRuntime
             $retest=array_slice(array_values($ordered),0,4);
         }
         $paired=[];
+        if(!$custom)$this->phase('assembling',['progress'=>70]);
         foreach($retest as $recipe){
             $this->checkpoint();$current=($recipe['basis']??'empty')==='current';$key=NfqwsStrategySynthesis::key($recipe);
             $candidateEntry=$current?$lib->entry($captured['id']):$entry;
@@ -811,10 +857,12 @@ trait NfqwsStrategySynthesisRuntime
                 $rank=$this->synthesisRank($none,$p,$j['goal']??'all');
                 if($rank['eligible']&&$rank['gain']>$compositeGain){$repeatedComposite=$recipe;$compositeGain=$rank['gain'];}
             }else $repeated[]=$this->synthesisObservation($p,$recipe);
-            $this->synthesisRecord($p,['eligible'=>false,'reason'=>'retested','gain'=>0]);
-            $summary['best_retested']++;$this->phase('assembling',['matrix'=>$summary]);
+            $this->synthesisRecord($p,['eligible'=>false,'reason'=>'retested','gain'=>0],legacyProgress:$custom);
+            $summary['best_retested']++;
+            $progress=self::synthesisPhaseProgress(70,85,$summary['best_retested'],count($retest));
+            $this->phase('assembling',['matrix'=>$summary]+($custom?[]:['progress'=>$progress]));
         }
-        $this->phase('assembling');
+        $this->phase('assembling',$custom?[]:['progress'=>85]);
         $finalists=$custom?[$repeatedComposite??NfqwsStrategySynthesis::assemble($repeated,$j['goal']??'all',$matrix['max_rules'],$customOnly)]:
             NfqwsStrategySynthesis::finalists($repeated,$repeatedImprovements,$control,$j['goal']??'all',$matrix['max_rules'],$stock);
         if(!$custom&&($available=NfqwsStrategySynthesis::bestAvailableRecipe($repeated,$goal,2))!==null){
@@ -850,28 +898,50 @@ trait NfqwsStrategySynthesisRuntime
             $zeroRank=$this->synthesisRank($none,$measured,$j['goal']??'all');$originalRank=$this->synthesisRank($control,$measured,$j['goal']??'all');
             $stockRank=$stock===null?null:$this->synthesisRank($stock,$measured,$j['goal']??'all');
             $availability=$custom?null:NfqwsStrategySynthesis::serviceAvailability($measured['runs'],$goal);
-            $this->synthesisRecord($measured,$availability??$originalRank,$reused);$summary[$reused?'finalists_reused':'finalists_tested']++;
+            $this->synthesisRecord($measured,$availability??$originalRank,$reused,legacyProgress:$custom);$summary[$reused?'finalists_reused':'finalists_tested']++;
             $priority=$availability===null
                 ?NfqwsStrategySynthesis::finalistPriority($originalRank,$zeroRank,$proposed,$mainServices)
                 :[(int)$availability['eligible'],$availability['gain']];
-            if($choice===null||$priority>$choice['priority'])$choice=['priority'=>$priority,'recipe'=>$proposed,'final'=>$measured,
-                'entry'=>$candidateEntry,'from_zero'=>$zeroRank,'versus_current'=>$originalRank,'versus_stock'=>$stockRank,'availability'=>$availability];
+            $tie=$availability===null||$availability['reason']==='incomparable_result'?null:
+                NfqwsStrategySynthesis::serviceTiePriority($measured['runs'],2,NfqwsStrategySynthesis::cost($proposed),
+                    ['versus_current'=>$originalRank,'versus_stock'=>$stockRank,'from_zero'=>$zeroRank]);
+            if($choice===null||$priority>$choice['priority']||($priority===$choice['priority']&&
+                NfqwsStrategySynthesis::compareServiceTiePriority($tie,$choice['tie'])>0)){
+                $choice=['priority'=>$priority,'tie'=>$tie,'recipe'=>$proposed,'final'=>$measured,
+                    'from_zero'=>$zeroRank,'versus_current'=>$originalRank,'versus_stock'=>$stockRank,'availability'=>$availability];
+                $choice['verified']=$availability['eligible']??($zeroRank['eligible']&&in_array($originalRank['reason'],['improved','no_improvement'],true));
+                if($choice['verified']){
+                    // A later finalist can reset AUTO in this same empty kit.
+                    // Preserve the selected pair's stopped, journal-bound bytes now.
+                    try{$choice['auto']=$this->synthesisFinalistSeed($candidateEntry,$this->store->read());}
+                    catch(RuntimeException $e){
+                        if($e->getMessage()!=='output_limit')throw $e;
+                        $choice['auto_error']=$e;
+                    }
+                }
+            }
+            if(!$custom){
+                $done=$summary['finalists_tested']+$summary['finalists_reused'];
+                $progress=self::synthesisPhaseProgress(85,95,$done,count($finalists));
+                $this->phase('assembling',['matrix'=>$summary,'progress'=>$progress]);
+            }
         }
         if($choice===null){
             // The measured pass-through is the control and stays in its own row.
             $noChoice=['eligible'=>false,'reason'=>'goal_no_improvement','gain'=>0];
-            $choice=['recipe'=>$blank,'final'=>$none,'entry'=>$entry,'from_zero'=>$noChoice,'versus_current'=>$noChoice,
+            $choice=['recipe'=>$blank,'final'=>$none,'from_zero'=>$noChoice,'versus_current'=>$noChoice,
                 'versus_stock'=>$stock===null?null:$this->synthesisRank($stock,$none,$j['goal']??'all'),
                 'availability'=>$custom?null:['eligible'=>false,'reason'=>'services_unconfirmed','gain'=>0,'services'=>[]]];
         }
-        $recipe=$choice['recipe'];$final=$choice['final'];$selectedEntry=$choice['entry'];
+        $recipe=$choice['recipe'];$final=$choice['final'];
         $fromZero=$choice['from_zero'];$versusCurrent=$choice['versus_current'];$versusStock=$choice['versus_stock'];
         $key=$final['id'].':'.$final['recipe'];$generated=null;$winner=null;
         $availability=$choice['availability'];
-        $verified=$availability['eligible']??($fromZero['eligible']&&in_array($versusCurrent['reason'],['improved','no_improvement'],true));
+        $verified=$choice['verified']??false;
         if($verified){
-            $generated=$key;$source=NfqwsPlatform::settings()['config'].'/strategy-picker/'.$j['id'].'/'.$selectedEntry['id'];
-            $seed=['id'=>$j['id'],'generated'=>$key,'files'=>NfqwsStrategyPickerResources::snapshotMutable($selectedEntry,$source,0,$this->store)];$this->store->write($seed,'generated-auto.json');
+            if(isset($choice['auto_error']))throw $choice['auto_error'];
+            $generated=$key;
+            $seed=['id'=>$j['id'],'generated'=>$key,'files'=>$choice['auto']];$this->store->write($seed,'generated-auto.json');
             if($availability['eligible']??$versusCurrent['eligible']){
                 $winner=$key;unset($seed['generated']);$seed['winner']=$key;$this->store->write($seed,'winner-auto.json');
             }
@@ -886,8 +956,11 @@ trait NfqwsStrategySynthesisRuntime
             'scope_guard_rules'=>isset($recipe['custom_scope'])?2:0,'custom_profile_count'=>count($recipe['overrides'])+(isset($recipe['custom_scope'])?2:0),'verified'=>$generated!==null];
         if($versusStock!==null)$generation['versus_stock']=$versusStock;
         if($availability!==null)$generation['availability']=$availability;
-        $this->phase('restoring',['state'=>'restoring','winner'=>$winner,'generated'=>$generated,'matrix'=>$summary,'synthesis_memory'=>$memory,'generation'=>$generation]);
+        $this->phase('restoring',['state'=>'restoring','winner'=>$winner,'generated'=>$generated,'matrix'=>$summary,'synthesis_memory'=>$memory,'generation'=>$generation]+($custom?[]:['progress'=>95]));
         $this->restore();
+        // The series compares the round that just restored, including a partial
+        // finalist with no saved winner. No new journal fields or Apply proof.
+        return $choice['tie']??null;
     }
     private function synthesisMeasuredSelection(string $id,string $result,?array $job=null,?NfqwsStrategyPickerState $source=null):array
     {
@@ -1315,12 +1388,20 @@ trait NfqwsStrategySynthesisRuntime
         $lease=(new AsusUpdateGuard(new AsusUpdateStore()))->mutationLease();$lock=$this->store->lock();
         try{return (new AsusImportTransaction())->writer(function()use($id,$torrentSites){
             $j=$this->store->read();$seed=$this->store->read('generated-auto.json');
-            if(($j['id']??null)!==$id||$j['state']!=='completed'||!($j['restored']??false)||!($j['generation']['verified']??false)||($seed['id']??null)!==$id||($seed['generated']??null)!==($j['generated']??null))throw new RuntimeException('synthesis_unverified');
+            if(($j['id']??null)!==$id||$j['state']!=='completed'||!($j['restored']??false)||!($j['generation']['verified']??false)||($seed['id']??null)!==$id||($seed['generated']??null)!==($j['generated']??null)||!is_array($seed['files']??null))throw new RuntimeException('synthesis_unverified');
             $selected=$this->synthesisVerifiedProfile($j['generated']);
             if(!$selected||($selected['sample_type']??null)!=='repeated'||count($selected['runs'])!==2)throw new RuntimeException('synthesis_unverified');
             $entry=$this->library()->entry($selected['id']);$entry['config']=$selected['variant'];
             $entry['synthesis_recipe']=$selected['components'];
-            return NfqwsStrategySynthesisExport::bundle($entry,NfqwsPlatform::settings()['config'].'/strategy-picker/'.$id.'/'.$entry['id'],$seed['files'],0,$torrentSites,$j);
+            $files=$this->synthesisSavedAuto($j,$selected,$entry,$seed['files']);
+            $source=$this->store->profileRoot($id).'/'.$entry['id'];$owner=$this->store->owner();
+            // Legacy kits keep the existing strict export. For bound kits,
+            // authenticate the current mutable files before using saved bytes.
+            $bound=($entry['resource_binding_version']??null)===1;
+            $live=$bound?$this->synthesisFinalistSeed($entry,$j):null;
+            $bundle=NfqwsStrategySynthesisExport::bundle($entry,$source,$files,$owner,$torrentSites,$j,currentAuto:$live);
+            if($bound&&$this->synthesisFinalistSeed($entry,$j)!==$live)throw new RuntimeException('source_changed');
+            return $bundle;
         });}finally{foreach([$lock,$lease]as $f){flock($f,LOCK_UN);fclose($f);}}
     }
 }

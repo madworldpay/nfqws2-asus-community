@@ -8,6 +8,73 @@ final class AsusSmartDnsValidationError extends RuntimeException
     { parent::__construct($code); }
 }
 
+/** Summarize isolated resolver probes for the default group and enabled routes. */
+final class NfqwsSmartDnsUpstreamCoverage
+{
+    /**
+     * The caller supplies the normalized profile used in this validation.
+     * Group coverage describes answers to the upstream control query only.
+     */
+    public static function summarize(array $profile, string $hash, array $checks): array
+    {
+        $groups = ['default' => []];
+        foreach ($profile['upstreams'] as $server) {
+            if ($server['default']) $groups['default'][] = $server['id'];
+        }
+        foreach ($profile['category_routes'] ?? [] as $route) {
+            if ($route['enabled']) $groups[$route['id']] = $route['upstreams'];
+        }
+
+        $outcomes = [];
+        foreach ($checks as $check) {
+            if (($check['stage'] ?? null) !== 'upstream' ||
+                ($check['profile_hash'] ?? null) !== $hash ||
+                ($check['name'] ?? null) !== 'example.com' ||
+                !is_string($check['server_id'] ?? null)) continue;
+            $id = $check['server_id'];
+            // Ambiguous observations are unusable. A higher-level candidate
+            // timeout may be a budget limit, not a DNS reply from the server.
+            if (isset($outcomes[$id])) {
+                $outcomes[$id] = 'not_checked';
+            } elseif (($check['ok'] ?? null) === true && !isset($check['code'])) {
+                $outcomes[$id] = 'answered';
+            } elseif (($check['ok'] ?? null) === false &&
+                in_array($check['code'] ?? null, ['no_answer', 'no_address'], true)) {
+                $outcomes[$id] = 'failed';
+            } else {
+                $outcomes[$id] = 'not_checked';
+            }
+        }
+
+        $summary = [];
+        foreach ($groups as $id => $servers) {
+            $counts = ['answered' => 0, 'failed' => 0, 'not_checked' => 0];
+            foreach ($servers as $server) {
+                $counts[$outcomes[$server] ?? 'not_checked']++;
+            }
+            $answered = $counts['answered'] > 0;
+            if ($answered) {
+                $state = $counts['failed'] > 0 ? 'degraded' : 'available';
+            } else {
+                $state = $counts['failed'] > 0 && $counts['not_checked'] === 0
+                    ? 'no_answer' : 'inconclusive';
+            }
+            $summary[] = [
+                'stage' => 'upstream_group',
+                'profile_hash' => $hash,
+                'group_id' => (string)$id,
+                'name' => 'example.com',
+                'ok' => $answered,
+                'state' => $state,
+                'answered_count' => $counts['answered'],
+                'failed_count' => $counts['failed'],
+                'not_checked_count' => $counts['not_checked'],
+            ];
+        }
+        return $summary;
+    }
+}
+
 /**
  * Configuration coordinator. The trusted candidate adapter must run under an
  * independent guardian, own its children, and always stop them in finally.
@@ -37,6 +104,23 @@ final class AsusSmartDnsProbe
         }
         return true;
     }
+    /**
+     * Native probe TTLs are optional on older builds. Zero means the address
+     * is visible for diagnostics but unusable as a timed observation.
+     */
+    private static function answerTtls(array $answer): array
+    {
+        $ttls=$answer['answer_ttl_s']??null;
+        if (!is_array($ttls) || !array_is_list($ttls) || count($ttls)!==count($answer['answers'])) return [];
+        $out=[];
+        foreach ($ttls as $index=>$ttl) {
+            if (!is_int($ttl) || $ttl<0 || $ttl>2147483647) return [];
+            $address=$answer['answers'][$index];
+            $out[$address]=isset($out[$address]) ? min($out[$address],$ttl) : $ttl;
+        }
+        return $out;
+    }
+
     private static function emptyAnswer(mixed $value): bool
     {
         // Only the trusted native helper can report a parsed, correlated empty
@@ -82,7 +166,7 @@ final class AsusSmartDnsProbe
             $indexed[$key]=$row;
         }
         foreach($names as $name) {
-            $ok=false; $transport=null; $addresses=[]; $empty=0; $times=[]; $families=[];
+            $ok=false; $transport=null; $addresses=[]; $ttls=[]; $empty=0; $times=[]; $families=[];
             foreach(['A','AAAA'] as $type) {
                 $row=$indexed[$name.'/'.$type]??[]; $udp=$row['udp']??null; $tcp=$row['tcp']??null;
                 $fallback=is_array($udp) && ($udp['truncated']??false)===true;
@@ -92,6 +176,7 @@ final class AsusSmartDnsProbe
                     $ok=true;
                     $transport=$fallback?'tcp':($transport??'udp');
                     $addresses=array_merge($addresses,$answer['answers']);
+                    if ($stage==='profile') $ttls+=self::answerTtls($answer);
                     $ms=$answer['response_ms']??null;
                     if (is_int($ms) && $ms>=0 && $ms<=self::UPSTREAM_CHECK_SECONDS*1000) $times[]=$ms;
                 } elseif (self::emptyAnswer($answer) || self::emptyAnswer($udp)) {
@@ -104,6 +189,8 @@ final class AsusSmartDnsProbe
             if ($times) $check['response_ms']=min($times);
             if ($stage==='profile') {
                 $check['answers']=array_values(array_unique($addresses));
+                $check['profile_hash']=$hash;
+                if ($ttls) $check['answer_ttl_s']=$ttls;
             } else {
                 $check['profile_hash']=$hash;
                 if (!$ok && !$noAddress) $check['code']='no_answer';
@@ -180,6 +267,7 @@ final class AsusSmartDnsProbe
         if ($observations) {
             $this->observeSelectedDomains($profile,$requestId,$hash,$bundle,$end,$checks);
             $this->observeUpstreams($profile['upstreams'],$requestId,$hash,$bundle,$end,$checks);
+            array_push($checks, ...NfqwsSmartDnsUpstreamCoverage::summarize($profile, $hash, $checks));
         }
         return ['schema_version'=>1,'id'=>bin2hex(random_bytes(16)),'profile_hash'=>$hash,'baseline_hash'=>$baseline['hash'],
             'config'=>$render['config'],'groups'=>$render['groups'],'overlaps'=>$render['overlaps'],'checks'=>$checks,

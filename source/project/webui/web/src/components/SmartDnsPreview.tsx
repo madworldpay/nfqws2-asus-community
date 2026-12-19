@@ -11,9 +11,12 @@ import {
   Typography,
 } from '@mui/material';
 
+import type { SmartDnsLayout } from '@/api/smartDnsLayout';
 import type { DnsPreview, Profile } from '@/api/smartDnsProfile';
 
 import { InlineHelp } from '@/components/InlineHelp';
+import { SmartDnsGroupHealth } from '@/components/SmartDnsGroupHealth';
+import { SmartDnsIpSetPlan } from '@/components/SmartDnsIpSetPlan';
 import { smartDnsUpstreamCheckLabel } from '@/components/smartDnsUpstreamCheck';
 
 import { useTranslation } from '@/hooks/useTranslation';
@@ -21,26 +24,29 @@ import { useTranslation } from '@/hooks/useTranslation';
 export const SmartDnsPreview = ({
   preview,
   profile,
+  layout,
   onApply,
   disabled,
   liveEdit = false,
 }: {
   preview: DnsPreview;
   profile: Profile;
+  layout?: SmartDnsLayout;
   onApply: VoidFunction;
   disabled: boolean;
   liveEdit?: boolean;
 }) => {
   const { t } = useTranslation();
+  const checks = Array.isArray(preview.checks) ? preview.checks : [];
   const upstreamChecks = profile.upstreams.flatMap((server) => {
     const label = smartDnsUpstreamCheckLabel(preview, server.id, t);
     return label ? [{ server, label }] : [];
   });
-  const selectedChecks = preview.checks.filter(
-    (check) => check.selected_domain && check.name,
+  const selectedChecks = checks.filter(
+    (check) => check?.selected_domain && check.name,
   );
-  const readiness = preview.checks.find(
-    (check) => check.stage === 'profile' && check.name === 'example.com',
+  const readiness = checks.find(
+    (check) => check?.stage === 'profile' && check.name === 'example.com',
   );
   const describeFamilies = ({
     A,
@@ -108,6 +114,8 @@ export const SmartDnsPreview = ({
             .join('; ')}
         </Alert>
       )}
+      <SmartDnsGroupHealth preview={preview} profile={profile} layout={layout} />
+      <SmartDnsIpSetPlan key={preview.id} preview={preview} profile={profile} layout={layout} />
       {upstreamChecks.length > 0 && (
         <Accordion disableGutters>
           <AccordionSummary expandIcon={<ExpandMoreIcon />}>
@@ -150,7 +158,9 @@ export const SmartDnsPreview = ({
                   {check.name} ·{' '}
                   {check.family_status
                     ? describeFamilies(check.family_status)
-                    : t(`smartdns.preview.family.${check.code === 'timed_out' ? 'timeout' : 'not_checked'}`)}
+                    : t(
+                        `smartdns.preview.family.${check.code === 'timed_out' ? 'timeout' : 'not_checked'}`,
+                      )}
                   {typeof check.response_ms === 'number' &&
                     ` · ${check.response_ms} ${t('smartdns.preview.milliseconds')}`}
                 </Typography>
@@ -182,7 +192,9 @@ export const SmartDnsPreview = ({
         <Alert severity="warning">
           {t('smartdns.preview.no_dns_answer')}
           {readiness?.family_status && (
-            <Typography variant="body2">{describeFamilies(readiness.family_status)}</Typography>
+            <Typography variant="body2">
+              {describeFamilies(readiness.family_status)}
+            </Typography>
           )}
         </Alert>
       )}

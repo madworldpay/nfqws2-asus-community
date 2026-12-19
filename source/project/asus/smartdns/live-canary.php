@@ -11,7 +11,10 @@ final class AsusSmartDnsLiveCanary
             throw new RuntimeException('invalid_dns_probe');
         }
         $this->name='nfqws2-'.$requestId.'.invalid';
-        $this->answer=$port===6054?'192.0.2.54':'192.0.2.55';
+        // ASUS dnsmasq can filter documentation ranges under rebind protection.
+        // These are runtime-only A records for random .invalid names; no connection
+        // is made to either address. The distinct values identify the listener.
+        $this->answer=$port===6054?'1.1.1.1':'1.0.0.1';
     }
 
     /** Runtime-only record. The user's profile and its hash do not include it. */

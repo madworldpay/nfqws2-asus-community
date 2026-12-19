@@ -45,8 +45,43 @@ asus_firewall_stop() {
     if command -v asus_ip_health_stop >/dev/null 2>&1; then asus_ip_health_stop || return 1; fi
     asus_detach_family iptables
     command -v ip6tables >/dev/null 2>&1 && asus_detach_family ip6tables
-    rm -f "$RUN_DIR/snapshot"
+    rm -f "$RUN_DIR/snapshot" "$RUN_DIR/orchestrator-replies"
     return 0
+}
+
+asus_orchestrator_reply_addresses() {
+    local addresses records
+    ASUS_REPLY_WAN4=; ASUS_REPLY_LOCAL4=
+    addresses=$(ip -4 -o addr show) || return 1
+    records=$(printf '%s\n' "$addresses" | awk -v wan="$ASUS_WAN" '
+        BEGIN {n=split(wan,w,/[[:space:]]+/); for(i=1;i<=n;i++) upstream[w[i]]=1}
+        $3=="inet" {
+            iface=$2; sub(/@.*/,"",iface); addr=$4; sub(/\/.*/,"",addr)
+            if(split(addr,a,/[.]/)!=4) {bad=1; next}
+            for(i=1;i<=4;i++) if(a[i]!~/^[0-9]+$/ || a[i]+0>255) bad=1
+            if(bad) next
+            if(!local_seen[addr]++) print "local",addr
+            if(upstream[iface] && !wan_seen[iface "=" addr]++) print "wan",iface "=" addr
+        }
+        END {if(bad) exit 1}' ) || return 1
+    ASUS_REPLY_WAN4=$(printf '%s\n' "$records" | awk '$1=="wan"{print $2}' | sort -u)
+    ASUS_REPLY_LOCAL4=$(printf '%s\n' "$records" | awk '$1=="local"{print $2}' | sort -u)
+}
+
+asus_orchestrator_reply_context() {
+    local pid
+    ASUS_REPLY_WAN4=; ASUS_REPLY_LOCAL4=
+    [ -f /opt/lib/nfqws2-asus/orchestrator-cli.php ] && [ ! -L /opt/lib/nfqws2-asus/orchestrator-cli.php ] || return 0
+    [ -s "${PIDFILE:-}" ] || return 0
+    pid=$(cat "$PIDFILE") || return 1
+    case "$pid" in ''|*[!0-9]*) return 1;; esac
+    [ -r "/proc/$pid/cmdline" ] || return 1
+    tr '\000' '\n' < "/proc/$pid/cmdline" | grep -Fxq -- '--lua-desync=community_orchestrator_reference' || return 0
+    asus_orchestrator_reply_addresses
+}
+
+asus_orchestrator_reply_snapshot() {
+    printf '%s\n%s\n' "$ASUS_REPLY_WAN4" "$ASUS_REPLY_LOCAL4"
 }
 
 asus_attach() {
@@ -99,6 +134,7 @@ asus_snapshot() {
 }
 
 asus_firewall_apply() {
+    asus_orchestrator_reply_context || return 1
     if ! asus_firewall_family 4; then asus_firewall_stop; return 1; fi
     if [ "$IPV6_ENABLED" = 1 ]; then
         if ! asus_firewall_family 6; then asus_firewall_stop; return 1; fi
@@ -107,6 +143,7 @@ asus_firewall_apply() {
     fi
     asus_snapshot > "$RUN_DIR/snapshot.new" || { asus_firewall_stop; return 1; }
     mv "$RUN_DIR/snapshot.new" "$RUN_DIR/snapshot"
+    asus_orchestrator_reply_snapshot > "$RUN_DIR/orchestrator-replies" || return 1
     printf '%s\n' "$ASUS_WAN" > "$RUN_DIR/wan"
 }
 
@@ -211,6 +248,20 @@ asus_failed_start() {
     return 1
 }
 
+asus_smartdns_link() (
+    cli=/opt/lib/nfqws2-asus/smartdns/link-cli.php
+    [ -f "$cli" ] && [ ! -L "$cli" ] || exit 1
+    unset REQUEST_METHOD QUERY_STRING CONTENT_TYPE CONTENT_LENGTH SCRIPT_FILENAME
+    exec /opt/bin/php-cgi -n -d register_argc_argv=1 -q -f "$cli" -- "$@" 7>&- 8>&- 9>&-
+)
+
+asus_launch_daemon() (
+    # nfqws2 drops privileges before daemonizing. The package installer may
+    # have a root-only working directory which the unprivileged daemon cannot enter.
+    cd / || exit 1
+    "$NFQWS_BIN" --daemon --pidfile="$PIDFILE" $(ISP_INTERFACE="$ASUS_WAN"; _startup_args) 7>&- 8>&- 9>&-
+)
+
 asus_start() {
     local tries=0
     if asus_running; then
@@ -248,9 +299,54 @@ asus_start() {
     # Only a genuine WAN wait is free to reconcile without the watchdog.
     # A daemon launch was attempted even if it exits before readiness succeeds.
     touch "$RUN_DIR/started" || return 1
+    # The optional exact-name branch sits before the ordinary TCP host scope.
+    # The normal startup is also used when managed DNS or its binding is unavailable.
+    ASUS_SMARTDNS_LINK_ARGS=
+    local link_digest link_token=
+    if [ -f /opt/lib/nfqws2-asus/smartdns/link-cli.php ]; then
+        link_digest=$(sha256sum < "$RUN_DIR/runtime.conf") || link_digest=
+        if [ -n "$link_digest" ]; then
+            ASUS_SMARTDNS_LINK_ARGS=$(asus_smartdns_link prepare "${link_digest%% *}") || ASUS_SMARTDNS_LINK_ARGS=
+        fi
+        if [ -n "$ASUS_SMARTDNS_LINK_ARGS" ]; then
+            link_token=$(asus_smartdns_link token) || link_token=
+            case "$link_token" in ''|*[!0-9a-f]*) ASUS_SMARTDNS_LINK_ARGS=;link_token=;; esac
+        fi
+    fi
+    ASUS_ORCHESTRATOR_BASE_ARGS=;ASUS_ORCHESTRATOR_PROFILE_ARGS=;ASUS_ORCHESTRATOR_REFERENCE_ARGS=
+    if [ -f /opt/lib/nfqws2-asus/orchestrator-cli.php ] && [ ! -L /opt/lib/nfqws2-asus/orchestrator-cli.php ]; then
+        local orchestration remaining newline='
+'
+        orchestration=$(unset REQUEST_METHOD QUERY_STRING CONTENT_TYPE CONTENT_LENGTH SCRIPT_FILENAME
+            /opt/bin/php-cgi -n -d register_argc_argv=1 -q -f /opt/lib/nfqws2-asus/orchestrator-cli.php -- plan "$RUN_DIR/runtime.conf" 7>&- 8>&- 9>&-) || orchestration=
+        case "$orchestration" in
+            *"$newline"*"$newline"*) ASUS_ORCHESTRATOR_BASE_ARGS=${orchestration%%"$newline"*}
+                remaining=${orchestration#*"$newline"}
+                ASUS_ORCHESTRATOR_PROFILE_ARGS=${remaining%%"$newline"*}
+                ASUS_ORCHESTRATOR_REFERENCE_ARGS=${remaining#*"$newline"} ;;
+        esac
+    fi
+    if [ -n "$ASUS_ORCHESTRATOR_REFERENCE_ARGS" ] && ! asus_orchestrator_reply_addresses; then
+        # A failed optional observation must leave the saved strategy usable.
+        ASUS_ORCHESTRATOR_BASE_ARGS=;ASUS_ORCHESTRATOR_PROFILE_ARGS=;ASUS_ORCHESTRATOR_REFERENCE_ARGS=
+        asus_error 'Could not identify IPv4 addresses for orchestrator observation; starting the saved strategy.' || :
+    fi
     # Same argument construction as the pinned upstream package; no eval.
-    if ! "$NFQWS_BIN" --daemon --pidfile="$PIDFILE" $(ISP_INTERFACE="$ASUS_WAN"; _startup_args) 7>&- 8>&- 9>&-; then
-        asus_failed_start; return 1
+    if ! asus_launch_daemon; then
+        if asus_running; then asus_failed_start; return 1; fi
+        local launched=0
+        if [ -n "$ASUS_ORCHESTRATOR_PROFILE_ARGS" ]; then
+            # A failed optional live profile cannot prevent the saved strategy from starting.
+            ASUS_ORCHESTRATOR_BASE_ARGS=;ASUS_ORCHESTRATOR_PROFILE_ARGS=;ASUS_ORCHESTRATOR_REFERENCE_ARGS=
+            if asus_launch_daemon; then launched=1; fi
+        fi
+        if [ "$launched" = 0 ]; then
+            if [ -z "$ASUS_SMARTDNS_LINK_ARGS" ] || asus_running; then asus_failed_start; return 1; fi
+            asus_smartdns_link clear "$link_token" || :
+            ASUS_SMARTDNS_LINK_ARGS=;link_token=
+            asus_launch_daemon ||
+                { asus_failed_start; return 1; }
+        fi
     fi
     while ! asus_running && [ "$tries" -lt 3 ]; do sleep 1; tries=$((tries + 1)); done
     if ! asus_running; then asus_error 'Daemon failed to start'; asus_failed_start; return 1; fi
@@ -262,6 +358,14 @@ asus_start() {
         fi
     fi
     if ! asus_firewall_apply; then asus_error 'Firewall setup failed'; asus_failed_start; return 1; fi
+    if [ -n "$link_token" ]; then
+        local link_pid
+        link_pid=$(cat "$PIDFILE" 2>/dev/null) || link_pid=
+        case "$link_pid" in
+            ''|*[!0-9]*) asus_smartdns_link clear "$link_token" || : ;;
+            *) /opt/lib/nfqws2-asus/smartdns/link-supervisor.sh "$link_token" "$link_pid" </dev/null >/dev/null 2>&1 7>&- 8>&- 9>&- & ;;
+        esac
+    fi
     if command -v asus_ip_health_start >/dev/null 2>&1; then asus_ip_health_start || :; fi
     if [ "${ASUS_RECONCILING:-0}" != 1 ]; then rm -f "$RUN_DIR/watchdog-state"; fi
     command -v nfqws_watchdog_running >/dev/null 2>&1 && nfqws_watchdog_running
@@ -325,8 +429,10 @@ asus_reconcile() {
         asus_kill && asus_start
         return $?
     fi
+    asus_orchestrator_reply_context || return 1
     if asus_snapshot > "$RUN_DIR/current" 2>/dev/null &&
-        cmp -s "$RUN_DIR/current" "$RUN_DIR/snapshot"; then
+        cmp -s "$RUN_DIR/current" "$RUN_DIR/snapshot" &&
+        [ "$(asus_orchestrator_reply_snapshot)" = "$(cat "$RUN_DIR/orchestrator-replies" 2>/dev/null)" ]; then
         if command -v asus_ip_health_start >/dev/null 2>&1; then asus_ip_health_start || :; fi
         return 0
     fi

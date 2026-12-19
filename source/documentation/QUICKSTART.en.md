@@ -27,7 +27,7 @@ On ASUS and KeeneticOS, prepare Entware first. The steps for each family are bel
 )
 ```
 
-Build 130 offers five downloads. Choose one file for your firmware and architecture. Other OpenWrt targets and big-endian MIPS Keenetic devices can use [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
+The installer selects a compatible build automatically. For a manual installation, check your firmware and architecture in the [download table](DOWNLOADS.en.md).
 
 ## ASUSWRT-Merlin / Entware
 
@@ -58,7 +58,7 @@ A separate panel password set earlier is preserved during updates; use that pass
 Use **Change password** to set your own panel password.
 
 1. Open `http://ROUTER_IP:90`.
-2. **ARK check**: if ARK is absent, no preparation is needed — continue. If the module is loaded, follow the preparation steps with a backup and manual reboot. If the module is not loaded, skip this step.
+2. Open **ARK check**. If the module is loaded, follow the preparation steps, including the backup, and reboot the router manually. If it is disabled or absent, continue to the next step.
 3. Keep automatic WAN selection or choose an interface. Select the devices. Choose a strategy from the catalog or open your JSON file. Save the settings.
 4. For site → DNS rules, install the separate utility: **SmartDNS → Install → choose DNS servers and sites → Check profile → Connect → confirm**.
 5. Start or restart NFQWS2. Test the required services from a selected client.
@@ -77,13 +77,19 @@ to stop traffic processing, run:
 
 ## Keenetic and Netcraze
 
-On Keenetic or Netcraze, enable the OPKG component, select the Entware drive and wait for Entware to finish installing. Open the Entware SSH shell as `root`. The installer checks the firmware and Entware architecture, installs the matching panel and prints its address. The panel uses the stock NFQWS2 service. [Run the common installation command](#install-command). Open `http://<router-address>:90/nfqws-community/` on your LAN.
+Use an external ext4 USB drive for Entware. If Entware is already working, keep the current drive. For a first installation, enable OPKG and its **Kernel modules for Netfilter** component, select the drive and wait for Entware to finish installing.
+
+Connect to the Entware SSH shell as `root` and [run the shared command](#install-command). The installer checks the firmware and Entware architecture and prints the panel address. Open `http://<router-address>:90/nfqws-community/` on your LAN.
+
+Build 150 supports `aarch64-3.10` and `mipsel-3.4`. For an offline update from Build 130, download [one `.tar.gz` archive](DOWNLOADS.en.md#keenetic) for your architecture. For `mips-3.4` (big-endian), use [Build 128](https://github.com/madworldpay/nfqws2-asus-community/blob/build128/DOWNLOADS.en.md#keenetic).
 
 On a fresh installation the command verifies the stock IPKs and stages them in a temporary directory to preserve ownership of existing Entware directories. If the stock engine and web interface already meet the version requirements, only the community panel is installed.
 
 ## OpenWrt
 
-For a router running OpenWrt. Entware is not required.
+OpenWrt does not need Entware. The Build 150 APK is for OpenWrt 25.12 with `DISTRIB_ARCH=aarch64_cortex-a53`.
+All other [supported targets](OPENWRT.en.md#devices-and-package-compatibility) use [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128), including all IPKs for 24.10.
+
 Connect over SSH as `root` and [run the common installation command](#install-command).
 
 The installer selects a native package for your OpenWrt version and architecture,

@@ -77,17 +77,17 @@ to stop traffic processing, run:
 
 ## Keenetic and Netcraze
 
-Use an external ext4 USB drive for Entware. If Entware is already working, keep the current drive. For a first installation, enable the OPKG component, select the drive and wait for Entware to finish installing.
+Use an external ext4 USB drive for Entware. If Entware is already working, keep the current drive. For a first installation, enable OPKG and its **Kernel modules for Netfilter** component, select the drive and wait for Entware to finish installing.
 
 Connect to the Entware SSH shell as `root` and [run the shared command](#install-command). The installer checks the firmware and Entware architecture and prints the panel address. Open `http://<router-address>:90/nfqws-community/` on your LAN.
 
-Build 130 supports `aarch64-3.10` and `mipsel-3.4`. For an offline update from Build 128, download [one `.tar.gz` archive](DOWNLOADS.en.md#keenetic) for your architecture. For `mips-3.4` (big-endian), use [Build 128](https://github.com/madworldpay/nfqws2-asus-community/blob/build128/DOWNLOADS.en.md#keenetic).
+Build 150 supports `aarch64-3.10` and `mipsel-3.4`. For an offline update from Build 130, download [one `.tar.gz` archive](DOWNLOADS.en.md#keenetic) for your architecture. For `mips-3.4` (big-endian), use [Build 128](https://github.com/madworldpay/nfqws2-asus-community/blob/build128/DOWNLOADS.en.md#keenetic).
 
 On a fresh installation the command verifies the stock IPKs and stages them in a temporary directory to preserve ownership of existing Entware directories. If the stock engine and web interface already meet the version requirements, only the community panel is installed.
 
 ## OpenWrt
 
-OpenWrt does not need Entware. The Build 130 APK is for OpenWrt 25.12 with `DISTRIB_ARCH=aarch64_cortex-a53`.
+OpenWrt does not need Entware. The Build 150 APK is for OpenWrt 25.12 with `DISTRIB_ARCH=aarch64_cortex-a53`.
 All other [supported targets](OPENWRT.en.md#devices-and-package-compatibility) use [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128), including all IPKs for 24.10.
 
 Connect over SSH as `root` and [run the common installation command](#install-command).

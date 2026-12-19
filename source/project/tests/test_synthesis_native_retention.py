@@ -112,6 +112,7 @@ class SynthesisNativeRetentionTests(unittest.TestCase):
                 else:self.assertRegex(profile,r'^saved-[0-9a-f]{16}$')
                 self.assertTrue(result['parent']['measured_results'][0]['document'])
                 self.assertEqual([v['input']['profile_id'] for v in result['observed']],[profile]*3)
+                self.assertEqual([v['input']['source'] for v in result['observed']],['stock' if fault else 'current']*3)
                 self.assertTrue(all(v['state']=='captured_unaccepted' for v in result['captures']))
 
     def test_missing_malformed_or_switched_profile_is_refused_before_native_input(self):

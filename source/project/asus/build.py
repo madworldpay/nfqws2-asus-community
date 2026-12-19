@@ -41,8 +41,8 @@ TARGETS = {
     'armv7-3.2': {'opkg_arch': 'all', 'filename_arch': 'armv7', 'family': 'armv7', 'elf_class': 1, 'elf_machine': 40,
                  'engine_asset': 'nfqws2-keenetic_1.3.3_all_entware.ipk',
                  'engine_member': 'opt/tmp/nfqws2_binary/nfqws2-armv7',
-                 'packed_sha256': 'fa066bf4a9e71b9077b37b5c9acf263567716839db30d708273935302f52cb6e',
-                 'unpacked_sha256': '458fd5adc9fe07797ee5a9b5574313d3b9490863b41108c4d9c4afb96dc594b5'},
+                 'packed_sha256': '0d6bdd1b1411d22420f25bddd21ad70d25aee66da6bf49722decf2bb39624452',
+                 'unpacked_sha256': 'aacad2fdbb7db4338c5472ca6505fc117be8636d50dbf3df31dc38fb633fc168'},
     'aarch64-3.10': {'opkg_arch': 'aarch64-3.10', 'elf_class': 2, 'elf_machine': 183,
                      'engine_asset': 'nfqws2-keenetic_1.3.3_aarch64-3.10.ipk',
                      'engine_member': 'opt/usr/bin/nfqws2'},
@@ -346,8 +346,84 @@ def package(output, name, version, depends, conflicts, payload, prefix, conffile
     print(path.name, len(result), 'bytes')
 
 
+def sockets_tar_files(raw, modes, directories):
+    """Read only the expected regular files from a pinned sockets IPK member."""
+    files = {}
+    seen = set()
+    with tarfile.open(fileobj=io.BytesIO(raw), mode='r:gz') as archive:
+        for member in archive:
+            name = member.name.removeprefix('./') or '.'
+            if (name in seen or member.uid != 0 or member.gid != 0 or
+                    member.linkname or member.pax_headers):
+                raise RuntimeError(f'Unexpected IP Health sockets archive member: {name}')
+            seen.add(name)
+            if member.isdir():
+                if name not in directories or member.mode != 0o755 or member.size != 0:
+                    raise RuntimeError(f'Unexpected IP Health sockets directory: {name}')
+            elif member.type in (tarfile.REGTYPE, tarfile.AREGTYPE) and modes.get(name) == member.mode:
+                files[name] = archive.extractfile(member).read(), member.mode
+            else:
+                raise RuntimeError(f'Unexpected IP Health sockets archive member: {name}')
+    if set(files) != set(modes):
+        raise RuntimeError('Incomplete IP Health sockets archive')
+    return files
+
+
+def scriptless_sockets_ipk(raw, entry, derivative=None):
+    name = entry['filename']
+    if len(raw) != entry['size'] or hashlib.sha256(raw).hexdigest() != entry['sha256']:
+        raise RuntimeError(f'IP Health sockets source pin mismatch: {name}')
+    outer = sockets_tar_files(raw, {part: 0o644 for part in ('debian-binary', 'control.tar.gz', 'data.tar.gz')}, {'.'})
+    if outer['debian-binary'][0] != b'2.0\n':
+        raise RuntimeError(f'Unexpected IP Health sockets package format: {name}')
+    scripts = derivative['removed_control_scripts'] if derivative is not None else {}
+    if derivative is not None and set(scripts) != {'postinst', 'prerm'}:
+        raise RuntimeError(f'Unexpected IP Health sockets script policy: {name}')
+    control = sockets_tar_files(outer['control.tar.gz'][0],
+                                {'control': 0o644, **{script: 0o755 for script in scripts}}, {'.'})
+    for script, digest in scripts.items():
+        if hashlib.sha256(control[script][0]).hexdigest() != digest:
+            raise RuntimeError(f'Unexpected IP Health sockets maintainer script: {name}/{script}')
+
+    fields = {}
+    for line in control['control'][0].splitlines():
+        key, separator, value = line.partition(b': ')
+        if not separator or key in fields:
+            raise RuntimeError(f'Invalid IP Health sockets control metadata: {name}')
+        fields[key] = value
+    expected = {b'Package': b'php8-mod-sockets', b'Version': entry['version'].encode(),
+                b'Architecture': entry['abi'].encode(), b'Depends': b'libc, libssp, librt, libpthread, php8'}
+    provides = None if entry['abi'] == 'armv7-2.6' else b'php8-mod-sockets-any'
+    if (any(fields.get(key) != value for key, value in expected.items()) or
+            fields.get(b'Provides') != provides or {b'Conflicts', b'Replaces'} & fields.keys()):
+        raise RuntimeError(f'Unexpected IP Health sockets control metadata: {name}')
+
+    data_modes = {'opt/etc/php8/20_sockets.ini': 0o644, 'opt/lib/php8/sockets.so': 0o755}
+    data = sockets_tar_files(outer['data.tar.gz'][0], data_modes,
+                            {'.', 'opt', 'opt/etc', 'opt/etc/php8', 'opt/lib', 'opt/lib/php8'})
+    actual = {part: {'size': len(content), 'sha256': hashlib.sha256(content).hexdigest(), 'mode': mode}
+              for part, (content, mode) in data.items()}
+    if actual != entry['files'] or data['opt/etc/php8/20_sockets.ini'][0] != b'extension=sockets.so\n':
+        raise RuntimeError(f'IP Health sockets file pin mismatch: {name}')
+    target = TARGETS['aarch64-3.10' if entry['abi'] == 'aarch64-3.10' else 'armv7-3.2']
+    validate_elf(data['opt/lib/php8/sockets.so'][0], target, name)
+    if derivative is None:
+        return raw
+
+    # Keep the original control record and the compressed data archive exactly.
+    # The optional runtime installer may invoke opkg without maintainer scripts.
+    outer['control.tar.gz'] = compressed_tar({'control': control['control']}), 0o644
+    result = compressed_tar(outer)
+    if len(result) != derivative['size'] or hashlib.sha256(result).hexdigest() != derivative['sha256']:
+        raise RuntimeError(f'IP Health sockets derivative pin mismatch: {name}')
+    return result
+
+
 def ip_health_sockets_payload(cache, offline, family):
     catalog = json.loads((ROOT/'asus/ip-health-sockets.json').read_text())
+    derivatives = catalog['scriptless_derivatives']
+    if not derivatives.keys() <= {entry['filename'] for entry in catalog['entries']}:
+        raise RuntimeError('Unknown IP Health sockets derivative')
     abis = {'armv7-2.6', 'armv7-3.2'} if family == 'armv7' else {'aarch64-3.10'} if family == 'aarch64-3.10' else set()
     if not abis:
         raise RuntimeError('Unsupported IP Health sockets family')
@@ -355,12 +431,16 @@ def ip_health_sockets_payload(cache, offline, family):
     if {entry['abi'] for entry in entries} != abis:
         raise RuntimeError('Incomplete IP Health sockets catalog')
     prefix = 'opt/share/nfqws2-asus/ip-health-sockets/'
-    files = {prefix+'catalog.json': ((json.dumps({'schema_version':1,'entries':entries}, sort_keys=True)+'\n').encode(), 0o644)}
+    files = {}
+    runtime_entries = []
     for entry in entries:
         name = entry['filename']
         if ASSETS[name]['sha256'] != entry['sha256']:
             raise RuntimeError('IP Health sockets pin mismatch')
-        files[prefix+'ipks/'+name] = raw_asset(name, cache, offline), 0o644
+        raw = scriptless_sockets_ipk(raw_asset(name, cache, offline), entry, derivatives.get(name))
+        files[prefix+'ipks/'+name] = raw, 0o644
+        runtime_entries.append(dict(entry, size=len(raw), sha256=hashlib.sha256(raw).hexdigest()))
+    files[prefix+'catalog.json'] = (json.dumps({'schema_version': 1, 'entries': runtime_entries}, sort_keys=True)+'\n').encode(), 0o644
     return files
 
 
@@ -507,7 +587,7 @@ def add_lua_factory_resources(payload):
 
 def build_one(cache, output, offline, arch, build_number=None, web_dist=None, *, local_strategy_picker=False):
     if local_strategy_picker and arch != 'aarch64-3.10':
-        raise ValueError('The local strategy picker is only available for ASUS AArch64')
+        raise ValueError('The experimental strategy tools are only available for ASUS AArch64')
     target = TARGETS[arch]
     nfq = asset(target['engine_asset'], cache, offline)
     core = {}
@@ -522,6 +602,7 @@ def build_one(cache, output, offline, arch, build_number=None, web_dist=None, *,
             core[name] = content, 0o755 if '/bin/' in name else 0o644
     release = engine_release.read(cache)
     engine = release['engine/arm64' if arch == 'aarch64-3.10' else 'engine/arm']
+    engine = prepare_engine(engine, target)
     for name, raw in release.items():
         if name.startswith('lua/'):
             core['opt/etc/nfqws2/'+name] = raw, 0o644
@@ -530,6 +611,9 @@ def build_one(cache, output, offline, arch, build_number=None, web_dist=None, *,
     core['opt/etc/nfqws2/lua/local-guarded-ts.lua'] = local('asus/lua/local-guarded-ts.lua')
     core['opt/etc/nfqws2/lua/local-tls13-stun.lua'] = local('asus/lua/local-tls13-stun.lua')
     core['opt/etc/nfqws2/lua/local-flowseal-compat.lua'] = local('asus/lua/local-flowseal-compat.lua')
+    if local_strategy_picker:
+        core['opt/etc/nfqws2/lua/community-orchestrator.lua'] = local('asus/lua/community-orchestrator.lua')
+        core['opt/lib/nfqws2-asus/orchestrator-cli.php'] = local('asus/orchestrator-cli.php')
     conffiles = add_lua_factory_resources(core)
     core['opt/lib/nfqws2-asus/lua-upgrade.php'] = local('asus/lua-upgrade.php')
     blob_bundle.add_bundle(core, 'opt/share/nfqws2-asus', 'opt/share/nfqws2-asus/defaults')
@@ -599,6 +683,8 @@ def build_one(cache, output, offline, arch, build_number=None, web_dist=None, *,
                  'lifecycle.sh', 'control.sh', 'control.php', 'forwarding.awk', 'hook-edit.awk']:
         core['opt/lib/nfqws2-asus/smartdns/'+name] = local('asus/smartdns/'+name, name.endswith('.sh'))
     core['opt/lib/nfqws2-asus/smartdns/runtime.sh'] = (ROOT / 'asus/smartdns/runtime.sh').read_bytes(), 0o700
+    for name in ('link-cli.php','link-supervisor.sh'):
+        core['opt/lib/nfqws2-asus/smartdns/'+name] = local('asus/smartdns/'+name, name.endswith('.sh'))
     core.update(release_feature_payload(target))
     tools = {'schema_version': 1}
     for stem in ('live-process-owner', 'stat-proof'):
@@ -608,6 +694,7 @@ def build_one(cache, output, offline, arch, build_number=None, web_dist=None, *,
         helper = update_launcher(target, ROOT/'asus/smartdns', stem, manifest)
         core['opt/lib/nfqws2-asus/smartdns/'+stem] = helper
         tools[stem.replace('-', '_')+'_sha256'] = hashlib.sha256(helper[0]).hexdigest()
+    tools['dns_probe_ttl'] = True
     core['opt/lib/nfqws2-asus/smartdns/tools.json'] = json.dumps(tools, sort_keys=True).encode(), 0o644
     core['opt/bin/nfqws2-smartdns'] = local('asus/smartdns/cli.sh', True)
     core['opt/bin/nfqws2-smartdns-control'] = local('asus/smartdns/control-cli.sh', True)
@@ -648,7 +735,28 @@ def build_one(cache, output, offline, arch, build_number=None, web_dist=None, *,
     if not args:
         raise RuntimeError('Pinned upstream argument function missing')
     # Keep the pinned upstream profile construction, including IPv6 binding.
-    core['opt/lib/nfqws2-asus/args.sh'] = ('#!/bin/sh\n'+args[0]+'\n').encode(), 0o644
+    startup = args[0]
+    tcp_default = '  args="$args $NFQWS_ARGS $NFQWS_EXTRA_ARGS"'
+    if startup.count(tcp_default) != 1:
+        raise RuntimeError('Pinned TCP strategy insertion point missing')
+    startup = startup.replace(tcp_default,
+                              '  args="$args ${ASUS_SMARTDNS_LINK_ARGS:-}"\n'+tcp_default)
+    if local_strategy_picker:
+        base='  local args="--user=$USER --qnum=$NFQUEUE_NUM $fastpath_workaround $NFQWS_BASE_ARGS"'
+        custom='  # Custom args'
+        if startup.count(base)!=1 or startup.count(custom)!=1:
+            raise RuntimeError('Pinned live orchestrator insertion points missing')
+        startup=startup.replace(base,base[:-1]+' ${ASUS_ORCHESTRATOR_BASE_ARGS:-}"')
+        startup=startup.replace(custom,'  args="$args ${ASUS_ORCHESTRATOR_PROFILE_ARGS:-}"\n\n'+custom)
+        ending='  echo "$args"\n}'
+        if startup.count(ending)!=1:
+            raise RuntimeError('Pinned reference observation insertion point missing')
+        startup=startup.replace(ending,
+            '  if [ -n "${ASUS_ORCHESTRATOR_REFERENCE_ARGS:-}" ]; then\n'
+            '    args=$(asus_orchestrator_reference_args "$args" "$ASUS_ORCHESTRATOR_REFERENCE_ARGS")\n'
+            '  fi\n  echo "$args"\n}')
+        startup=(ROOT/'asus/orchestrator-args.sh').read_text()+'\n'+startup
+    core['opt/lib/nfqws2-asus/args.sh'] = ('#!/bin/sh\n'+startup+'\n').encode(), 0o644
     core['opt/etc/init.d/S51nfqws2'] = local('asus/S51nfqws2', True)
     for name in ['runtime.sh', 'worker.php', 'monitor.lua', 'dns.lua', 'control.sh']:
         core['opt/lib/nfqws2-asus/ip-health/'+name] = local('ip-health/'+name, name == 'control.sh')
@@ -715,6 +823,12 @@ def build_one(cache, output, offline, arch, build_number=None, web_dist=None, *,
         'opt/share/nfqws2-asus/factory/lua', build_number if build_number is not None else (ROOT/'BUILD_NUMBER').read_text(),
         local_strategy_picker=local_strategy_picker,
     )
+    if local_strategy_picker:
+        spec = importlib.util.spec_from_file_location('nfqws_orchestrator_pool', ROOT/'webui/orchestrator_pool.py')
+        module = importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+        compiled = module.compile_pool(payload, 'opt/share/nfqws-asus-web', 'opt/share/nfqws2-asus',
+                                       build_number if build_number is not None else (ROOT/'BUILD_NUMBER').read_text())
+        payload['opt/share/nfqws2-asus/orchestrator-pool.json'] = compiled, 0o644
     payload = device_profiles.integrate(payload, 'asus-entware', ROOT / 'asus/device-profiles')
     if arch == 'aarch64-3.10':
         add_core_component_payload(payload)
@@ -731,7 +845,7 @@ def build(cache, output, offline, architectures=None, build_number=None, web_dis
     package_version(build_number)  # Reject invalid identity before producing either IPK.
     targets = list(architectures or TARGETS)
     if local_strategy_picker and targets != ['aarch64-3.10']:
-        raise ValueError('Select --arch aarch64-3.10 for the local strategy picker')
+        raise ValueError('Select --arch aarch64-3.10 for the experimental strategy tools')
     for arch in targets:
         build_one(cache, output, offline, arch, build_number, web_dist,
                   local_strategy_picker=local_strategy_picker)
@@ -747,8 +861,8 @@ if __name__ == '__main__':
     parser.add_argument('--arch', action='append', choices=sorted(TARGETS))
     parser.add_argument('--build-number', help='Explicit release build number; defaults to BUILD_NUMBER')
     parser.add_argument('--web-dist', type=Path, help='Production frontend directory for this package')
-    parser.add_argument('--local-strategy-picker', action='store_true',
-                        help='Include the experimental strategy picker for local MAIN testing only')
+    parser.add_argument('--local-strategy-picker', '--strategy-tools-beta', action='store_true',
+                        help='Include the beta strategy picker and orchestrator on ASUS AArch64')
     cli = parser.parse_args()
     build(cli.cache.resolve(), cli.output.resolve(), cli.offline, cli.arch, cli.build_number, cli.web_dist,
           local_strategy_picker=cli.local_strategy_picker)

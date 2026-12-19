@@ -42,10 +42,10 @@ slc_run_probe() {
         return 1
     fi
     case "$sd_runtime_port" in
-        6054) answer=54;;
-        6055) answer=55;;
+        6054) answer=1.1.1.1;;
+        6055) answer=1.0.0.1;;
     esac
-    printf '{"ok":true,"rcode":0,"truncated":false,"answers":["192.0.2.%s"],"reason":"ready"}\n' "$answer"
+    printf '{"ok":true,"rcode":0,"truncated":false,"answers":["%s"],"reason":"ready"}\n' "$answer"
 }
 sd_log() { printf '%s\n' "$1" >> "$slj_root/events"; }
 slb_complete_restore() {

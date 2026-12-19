@@ -1,5 +1,27 @@
 {
   "schema_version": 1,
+  "research_sources": [
+    {
+      "id": "bypassblock-telegram",
+      "kind": "public_telegram_channel",
+      "url": "https://t.me/bypassblock",
+      "feed": "https://t.me/s/bypassblock",
+      "review_before_build": true,
+      "last_reviewed_on": "2026-12-18",
+      "last_visible_post": 2377,
+      "scope": "Zapret releases, DPI experiments, strategy leads and upstream links; verify original code and measurements before adopting changes"
+    },
+    {
+      "id": "smarttube-playback",
+      "kind": "application_source",
+      "url": "https://github.com/yuliskov/SmartTube",
+      "dependency": "https://github.com/yuliskov/MediaServiceCore",
+      "reviewed_release": "32.97s",
+      "reviewed_dependency_commit": "ea0e04ad45427eff455eb1f2eb1323c697be4e6a",
+      "last_reviewed_on": "2026-12-18",
+      "scope": "YouTube playback client fallback, network engines, delivery formats and buffering tests"
+    }
+  ],
   "sources": [
     {
       "api": "https://api.github.com/repos/rndnaame/nfqws-menu/contents/strategies/nfqws2",

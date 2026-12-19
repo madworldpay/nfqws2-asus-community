@@ -81,7 +81,7 @@ final class AsusShareStrategy
             return $aliases[$key];
         };
     }
-    private static function clean(string $value,Closure $alias,array $preserve=[],bool $keepDestination=false): string
+    private static function clean(string $value,Closure $alias,array $preserve=[],bool $keepDestination=false,bool $localExport=false): string
     {
         $value=self::text($value,65536,true);
         if(str_contains($value,'$(')||str_contains($value,'`')||preg_match('~[a-z][a-z0-9+.-]*://[^\s/]+@~i',$value))throw new RuntimeException('unsafe_strategy');
@@ -108,10 +108,12 @@ final class AsusShareStrategy
             $plain.=$c;
         }
         if($quote!=='')throw new RuntimeException('unsafe_strategy');$flush();$value=implode(' ',$tokens);
-        // Only an explicit destination filter is reproducible public strategy data.
-        // Other address literals retain the legacy identity masking behavior.
+        // Explicit destination filters are reproducible strategy data. Explicit
+        // exclusions can identify private endpoints and belong in local files only.
+        // Other address literals retain the identity masking behavior.
         $destinations=[];
-        if($keepDestination)$value=preg_replace_callback('~(--ipset-ip(?:=|\s+))([0-9a-f:.,/]+)(?=\s|$)~i',function($m)use(&$destinations,$value){
+        $destinationFilter=$localExport?'ipset(?:-exclude)?-ip':'ipset-ip';
+        if($keepDestination)$value=preg_replace_callback('~(?<!\S)(--'.$destinationFilter.'(?:=|\s+))([0-9a-f:.,/]+)(?=\s|$)~i',function($m)use(&$destinations,$value){
             foreach(explode(',',$m[2]) as $network){$parts=explode('/',$network);$ip=@inet_pton($parts[0]);if($ip===false||count($parts)>2||(isset($parts[1])&&(!preg_match('/^[0-9]{1,3}$/D',$parts[1])||(int)$parts[1]>strlen($ip)*8)))return $m[0];}
             $key='NFQWSDESTINATION'.count($destinations).'VALUE';while(str_contains($value,$key)||isset($destinations[$key]))$key.='X';
             $destinations[$key]=$m[2];return $m[1].$key;
@@ -147,16 +149,16 @@ final class AsusShareStrategy
         return $out;
     }
     /** V4 selected blocks include the global definitions needed to load their files. */
-    public static function extended(array $selection,string $workingConfig,array $versions,?array &$bindings=null): array
+    public static function extended(array $selection,string $workingConfig,array $versions,?array &$bindings=null,bool $localExport=false): array
     {
         $context=$selection['context']??null;if(!is_array($context))throw new RuntimeException('invalid_strategy');
         if(($selection['mode']??null)==='config') {
             if(!is_string($selection['config']??null))throw new RuntimeException('invalid_strategy');
-            $out=json_decode(self::fullConfig($selection['config'],$context,$versions,$bindings,true),true,32,JSON_THROW_ON_ERROR);$out['schema_version']=2;return $out;
+            $out=json_decode(self::fullConfig($selection['config'],$context,$versions,$bindings,true,$localExport),true,32,JSON_THROW_ON_ERROR);$out['schema_version']=2;return $out;
         }
         $inputs=self::referenceInputs($selection,$workingConfig);$deps=[];$alias=self::aliaser($deps,$bindings);$blocks=[];$shared=[];
         foreach($inputs as $key=>$value) {
-            $clean=trim($value)===''?'':self::clean($value,$alias,[],true);
+            $clean=trim($value)===''?'':self::clean($value,$alias,[],true,$localExport);
             if(in_array($key,self::BLOCKS,true))$blocks[]=['key'=>$key,'value'=>$clean];else $shared[$key]=$clean;
         }
         return json_decode(self::finish((['mode'=>'blocks','blocks'=>$blocks]+($shared?['shared'=>$shared]:[])),$context,$versions,$deps,2),true,32,JSON_THROW_ON_ERROR);
@@ -196,12 +198,12 @@ final class AsusShareStrategy
         }
         return self::finish(['mode'=>'blocks','blocks'=>$blocks],$context,$versions,$deps);
     }
-    public static function fullConfig(string $config,array $context,array $versions,?array &$bindings=null,bool $keepDestination=false): string
+    public static function fullConfig(string $config,array $context,array $versions,?array &$bindings=null,bool $keepDestination=false,bool $localExport=false): string
     {
         $values=self::assignments($config);$deps=[];$alias=self::aliaser($deps,$bindings);$lines=[];
         foreach($values as $key=>$record) {
             if($key==='__omitted_options')continue;$value=$record['value'];
-            if(in_array($key,self::REFERENCES,true))$value=trim($value)===''?'':self::clean($value,$alias,self::REFERENCES,$keepDestination);
+            if(in_array($key,self::REFERENCES,true))$value=trim($value)===''?'':self::clean($value,$alias,self::REFERENCES,$keepDestination,$localExport);
             elseif(in_array($key,['ISP_INTERFACE','ASUS_CLIENTS4','ASUS_CLIENTS6','POLICY_NAME','USER'],true))$value=trim($value)===''?'':'<hidden>';
             elseif($key==='LOG_DEBUG_PATH')$value=trim($value)===''?'':$alias('file',$value);
             elseif($key==='ASUS_CLIENT_MODE'){if(!in_array($value,['all','include','exclude'],true))throw new RuntimeException('unsupported_config');}

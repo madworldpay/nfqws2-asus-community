@@ -63,6 +63,11 @@ export type Checkup = {
     { ready: boolean; codes: string[] }
   >;
 };
+export type SmartDnsIpv6Status = {
+  schema_version: 1;
+  default_route: 'present' | 'absent' | 'unknown';
+  nfqws2_setting: 'enabled' | 'disabled' | 'unknown';
+};
 export type ConfigView = {
   keenetic_runtime?: 'running' | 'external' | 'stopped' | 'unknown';
   keenetic_profile_hash?: string | null;
@@ -72,6 +77,8 @@ export type ConfigView = {
   active_profile: Profile | null;
   layout?: SmartDnsLayout;
   warmup_supported?: true;
+  ipv6_status_supported?: true;
+  smartdns_link_supported?: true;
   live_capability?: SmartDnsLiveCapability;
   live_operation?: SmartDnsLiveOperation;
   live_retryable_request_id?: string;
@@ -82,6 +89,7 @@ export type ConfigView = {
     state: 'available' | 'partial' | 'unknown';
     default_servers: string[];
     conditional_servers: string[];
+    blocked_includes?: ('conf-dir' | 'conf-script')[];
     dhcp_dns: { scope: string; servers: string[] }[];
     client_overrides_observed: false;
     connectivity_tested: false;
@@ -157,6 +165,42 @@ async function call(
 ) {
   return (await request(csrf, cmd, params, 524288)).value;
 }
+export async function getSmartDnsIpv6Status(csrf: string): Promise<SmartDnsIpv6Status> {
+  const view = (await call(csrf, 'smartdnsipv6status')) as SmartDnsIpv6Status;
+  if (
+    view?.schema_version !== 1 ||
+    !['present', 'absent', 'unknown'].includes(view.default_route) ||
+    !['enabled', 'disabled', 'unknown'].includes(view.nfqws2_setting)
+  ) {
+    throw new DpiError('invalid_response');
+  }
+  return view;
+}
+export type SmartDnsLinkState = {
+  selection: { group_id: string; profile_hash: string } | null;
+  prepared: boolean;
+};
+
+async function smartDnsLinkCall(
+  csrf: string,
+  cmd: 'smartdnslinkstatus' | 'smartdnslinksave',
+  params: Record<string, string> = {},
+): Promise<SmartDnsLinkState> {
+  const view = (await call(csrf, cmd, params)) as SmartDnsLinkState;
+  if (!view || typeof view.prepared !== 'boolean' ||
+    (view.selection !== null &&
+      (!view.selection || !ID.test(view.selection.group_id) ||
+        !HASH.test(view.selection.profile_hash)))
+  ) throw new DpiError('invalid_response');
+  return view;
+}
+
+export const getSmartDnsLinkState = (csrf: string) =>
+  smartDnsLinkCall(csrf, 'smartdnslinkstatus');
+
+export const saveSmartDnsLink = (csrf: string, group: string, profileHash: string) =>
+  smartDnsLinkCall(csrf, 'smartdnslinksave', { group_id: group, profile_hash: profileHash });
+
 export async function getRouterCheckup(csrf: string): Promise<Checkup> {
   const c = (await call(csrf, 'routercheckup')) as Checkup;
   if (

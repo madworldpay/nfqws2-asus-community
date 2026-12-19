@@ -299,6 +299,27 @@ class SmartDnsRecoveryTests(unittest.TestCase):
         self.assertEqual(self.run_recovery('rollback')[0],0)
         self.assertEqual(self.hook.read_bytes(),foreign)
 
+    def test_reformatted_owned_hook_reinstalls_once_and_rolls_back_without_chmod(self):
+        formatted=self.block.replace(b'    /',b'\t/').replace(b'postconf "',b'postconf   "')
+        before=b'#!/bin/sh\n# external\nprintf before'
+        after=b'printf after\n# end'
+        foreign=before+b'\n'+after
+        original=before+formatted+after
+        self.hook.write_bytes(original)
+        saved=self.jffs/'hook-original'
+        saved.write_bytes(original);saved.chmod(0o600)
+        script='. "'+str(self.jffs/'native-common.sh')+'"; sd_state_load && sd_install_hook'
+        for permission in (0o777,0o751):
+            self.hook.chmod(permission)
+            r=subprocess.run(self.shell+['-c',script],capture_output=True,timeout=3)
+            self.assertEqual(r.returncode==0,permission==0o751,r.stderr)
+            self.assertEqual(self.hook.stat().st_mode&0o777,permission)
+            self.assertEqual(self.hook.read_bytes(),original if permission==0o777 else foreign+self.block)
+        self.hook.write_bytes(foreign+formatted)
+        self.assertEqual(self.run_recovery('rollback')[0],0)
+        self.assertEqual(self.hook.read_bytes(),foreign)
+        self.assertEqual(self.hook.stat().st_mode&0o777,0o751)
+
     def test_pid_reuse_cannot_stop_an_unrelated_process(self):
         self.state(runtime_ticks=str(int(self.ticks)+1))
         self.assertEqual(self.run_recovery('rollback')[0],0)

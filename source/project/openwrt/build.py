@@ -168,7 +168,11 @@ def payload_files(target,engine,source=None):
     files['usr/lib/nfqws2/import-config.php']=((ROOT/'webui/web/public/import-config.php').read_bytes(),0o644)
     args=re.search(r'^_startup_args\(\) \{.*?^\}',(ROOT/'core/etc/init.d/common').read_text(),re.M|re.S)
     if not args:raise RuntimeError('Shared startup argument contract missing')
-    files['usr/lib/nfqws2/args.sh']=((args.group()+'\n').encode(),0o644)
+    startup=args.group()
+    tcp_default='  args="$args $NFQWS_ARGS $NFQWS_EXTRA_ARGS"'
+    if startup.count(tcp_default)!=1:raise RuntimeError('Shared TCP strategy insertion point missing')
+    startup=startup.replace(tcp_default,'  args="$args ${NFQWS_SMARTDNS_LINK_ARGS:-}"\n'+tcp_default)
+    files['usr/lib/nfqws2/args.sh']=((startup+'\n').encode(),0o644)
     for path in sorted((ROOT/'core/etc/nfqws2/lists').iterdir()):
         if path.is_file():files['usr/share/nfqws2/defaults/lists/'+path.name]=(path.read_bytes(),0o644)
     files['usr/share/nfqws2/defaults/lua/local-guarded-ts.lua']=((ROOT/'asus/lua/local-guarded-ts.lua').read_bytes(),0o644)
@@ -260,6 +264,13 @@ def smartdns_runtime_files():
     for name in ['config-worker.php','worker.php']:
         data=adapt(name,[('/opt/share/nfqws-asus-web/','/usr/share/nfqws2-web/')])
         files['usr/lib/nfqws2/smartdns/'+name]=(data,0o644)
+    files['usr/lib/nfqws2/smartdns/link-cli.php']=(adapt('link-cli.php',[
+        ('/opt/share/nfqws-asus-web/','/usr/share/nfqws2-web/')]),0o644)
+    files['usr/lib/nfqws2/smartdns/link-supervisor.sh']=(adapt('link-supervisor.sh',[
+        ('#!/opt/libexec/nfqws2-asus/busybox sh','#!/bin/sh'),
+        ('bb=/opt/libexec/nfqws2-asus/busybox','bb=/bin/busybox'),
+        ('/opt/lib/nfqws2-asus/smartdns/link-cli.php','/usr/lib/nfqws2/smartdns/link-cli.php'),
+        ('php=/opt/bin/php-cgi','php=/usr/bin/php-cgi')]),0o755)
     files['usr/lib/nfqws2/smartdns/control.php']=(adapt('control.php',[
         ('/opt/share/nfqws-asus-web/update-guard.php','/usr/share/nfqws2-web/update-guard.php'),
         ('/opt/share/nfqws-asus-web/smartdns-engine-transition-runtime.php','/usr/share/nfqws2-web/smartdns-engine-transition-runtime.php'),

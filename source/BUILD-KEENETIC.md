@@ -1,10 +1,10 @@
 # Building Keenetic and Netcraze packages
 
-Build 130 pairs panel `1.5.4+b130-5` with core `1.5.4+community129-1`. Its rollback uses published Build 128 with panel `1.5.3+b128-5` and core `1.5.3+community128-1`. The two release targets are `aarch64-3.10` and `mipsel-3.4`. For big-endian `mips-3.4` use the [Build 128 archive](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128) or the current universal installer.
+Build 150 pairs panel `1.6.2+b150-5` with core `1.6.2+community137-1`. Its rollback uses published Build 130 with panel `1.5.4+b130-5` and core `1.5.4+community129-1`. The two release targets are `aarch64-3.10` and `mipsel-3.4`. For big-endian `mips-3.4` use the [Build 128 archive](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128) or the current universal installer.
 
-The current provider source is in `sources/provider154-source.tar.gz`, the web source in `sources/web314-source.tar.gz`. The engine is zapret2 1.0.9. Its exact binary input retains the original generation number 129.
+The current provider source is in `sources/provider162-source.tar.gz`, the web source in `sources/web314-source.tar.gz`. The engine is zapret2 1.0.9. Its exact binary input retains the original generation number 129.
 
-Use Python 3, a Vite 7-compatible Node.js and the project-pinned Yarn. Download the original provider 1.5.4 IPK for each required architecture and `nfqws-keenetic-web_3.1.4_all_entware.ipk` from their official GitHub releases into `vendor/`. The builder checks their hashes. Copy `sources/zapret2-1.0.9-verified-build129.tar.gz` into `vendor/` unchanged. The builder also requires the signed profile catalog snapshot and its public verification key from the project.
+Use Python 3, a Vite 7-compatible Node.js and the project-pinned Yarn. Download the original provider 1.6.2 IPK for each required architecture and `nfqws-keenetic-web_3.1.4_all_entware.ipk` from their official GitHub releases into `vendor/`. The builder checks their hashes. Copy `sources/zapret2-1.0.9-verified-build129.tar.gz` into `vendor/` unchanged. The builder also requires the signed profile catalog snapshot and its public verification key from the project.
 
 ```sh
 cd project/webui/web

@@ -8,9 +8,9 @@ final class AsusImportStore
     private string $root;
     private AsusShareRead $reader;
     private int $depth=0;
-    public function __construct(?string $root=null,private int $owner=0)
+    public function __construct(?string $root=null,private int $owner=0,?AsusShareRead $reader=null)
     {
-        $this->reader=$root===null?NfqwsPlatform::reader($owner):new AsusShareRead($owner);
+        $this->reader=$reader??($root===null?NfqwsPlatform::reader($owner):new AsusShareRead($owner));
         $this->root=$root??(NfqwsPlatform::current()==='keenetic-entware'
             ?self::keeneticRoot(dirname(AsusDpiStore::optPath('/etc')))
             :AsusDpiStore::optPath('/var/lib/nfqws2-asus/import'));

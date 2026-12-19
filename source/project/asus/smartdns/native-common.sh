@@ -66,7 +66,7 @@ sd_install_hook() {
         "$sd_bb" chmod 700 "$sd_next" || return 1
     else
         sd_protected "$sd_hook" - && "$sd_bb" cmp -s "$sd_hook" "$sd_root/hook-original" || return 1
-        # Match the PHP preflight: one exact existing block is idempotent.
+        # Match the PHP preflight and re-emit one canonical block.
         # Validate every marker before adopting it; never append a duplicate.
         if "$sd_bb" grep -q 'NFQWS2 SMARTDNS MANAGED' "$sd_root/hook-original"; then
             sd_protected "$sd_root/hook-edit.awk" - || return 1

@@ -221,6 +221,53 @@ function measuredFixture(id,entry){
   };
 }
 
+test('Opening Import hands off just one sealed measurement without applying it',async()=>{
+  const first={id:'a'.repeat(32),round:1,name:'First strategy',sample_type:'repeated',document_available:true};
+  const second={...first,id:'b'.repeat(32),round:2,name:'Second strategy'};
+  const job={...report(),profiles:[],measured_results:[first,second]};
+  await withUi(async ui=>{
+    const open=ui.nodes.get('import-result');
+    assert.equal(open.disabled,true);
+    assert.equal(open.textContent,'Открыть в импорте');
+    await ui.click('language');assert.equal(open.textContent,'Open in Import');
+    await selectCard(resultChoice(ui),ui);
+    assert.equal(open.disabled,false);
+    await ui.nodes.get('result-rounds').childNodes[1].listeners.get('click')();await ui.flush();
+    await selectCard(resultChoice(ui),ui);
+    assert.equal(open.disabled,true);
+    await ui.click('import-result');
+    assert.deepEqual(ui.navigation,[]);
+    const box=resultChoice(ui);
+    box.checked=false;await box.listeners.get('change')();
+    assert.equal(open.disabled,false);
+    const before=ui.requests.length;
+    await ui.click('import-result');
+    assert.deepEqual(ui.navigation,['/?picker-import=1']);
+    assert.deepEqual(JSON.parse(ui.stored.get('nfqws-picker-import-v1')),{id:job.id,result:first.id});
+    assert.equal(ui.requests.length,before);
+    assert.equal(ui.stored.has('nfqws-picker-pending-v1'),false);
+  },{job,mutation:p=>p.cmd==='pickerreport'?measuredFixture(p.id,p.round==='1'?first:second):undefined});
+});
+
+test('Import rejects a stale measurement and keeps the picker open when storage fails',async()=>{
+  const item={id:'b'.repeat(32),round:1,name:'Selected',sample_type:'repeated',document_available:true};
+  const job={...report(),profiles:[],measured_results:[item]};
+  await withUi(async ui=>{
+    await selectCard(resultChoice(ui),ui);
+    const save=sessionStorage.setItem;
+    sessionStorage.setItem=()=>{throw new Error('Storage disabled')};
+    await ui.click('import-result');
+    assert.match(ui.nodes.get('error').textContent,/импорт/i);
+    sessionStorage.setItem=save;
+    await ui.poll({job:{...job,id:'f'.repeat(32)}});
+    await ui.click('import-result');
+    assert.equal(ui.nodes.get('import-result').disabled,true);
+    assert.deepEqual(ui.navigation,[]);
+    assert.equal(ui.stored.has('nfqws-picker-import-v1'),false);
+    assert.ok(ui.requests.every(({cmd})=>['status','pickerstatus','pickerreport'].includes(cmd)));
+  },{job,mutation:p=>p.cmd==='pickerreport'?measuredFixture(p.id,item):undefined});
+});
+
 test('A failed series keeps restored cards and applies only a selected sealed result',async()=>{
   const id='a'.repeat(32),early='2'.repeat(32),late='3'.repeat(32);
   const first={id:early,number:1,round:1,name:'First result',sample_type:'repeated',document_available:true};
@@ -273,6 +320,7 @@ test('Stopping enables a measured card only after restoring the service',async()
     assert.equal(ui.nodes.get('apply-result').disabled,true);
     await ui.update({active:false,job:{...job,state:'cancelled'}});
     assert.equal(ui.nodes.get('apply-result').disabled,true);
+    assert.equal(ui.nodes.get('import-result').disabled,true);
     await ui.update({job:{...job,state:'cancelled',restored:true}});
     await ui.flush();
     await selectCard(resultChoice(ui),ui);
@@ -281,6 +329,9 @@ test('Stopping enables a measured card only after restoring the service',async()
     await ui.flush();
     assert.equal(resultChoice(ui),undefined);
     assert.equal(ui.nodes.get('apply-result').disabled,true);
+    assert.equal(ui.nodes.get('import-result').disabled,true);
+    await ui.click('import-result');
+    assert.deepEqual(ui.navigation,[]);
   },{job,mutation:(p,options,status)=>p.cmd==='pickerreport'?measuredFixture(id,status.job.measured_results[0]):undefined});
 });
 
@@ -581,6 +632,9 @@ test('A custom-only card names its measured sites and applies the selected recom
       assert.ok(metricRows.some(node=>node.textContent.startsWith(host+':')));
     }
     await selectCard(resultChoice(ui,winner),ui);
+    assert.equal(ui.nodes.get('import-result').disabled,true);
+    await ui.click('import-result');
+    assert.deepEqual(ui.navigation,[]);
     assert.equal(ui.requests.some(p=>p.cmd==='pickerapply'),false);
     await ui.click('apply-result');
     assert.deepEqual(ui.requests.filter(p=>p.cmd==='pickerapply'),[
@@ -719,6 +773,7 @@ test('Ten custom targets survive preview, comparison and plan; an eleventh is re
 test('Strategy results remain visible without the report download and share buttons',async()=>{
   for(const tree of ['public','dist']){
     const page=readFileSync(new URL(`../webui/web/${tree}/strategy-picker/index.html`,import.meta.url),'utf-8');
+    assert.match(page,/<button type="button" id="import-result" disabled>/);
     for(const id of ['download','share-report'])assert.equal(page.includes(`id="${id}"`),false,`${tree}: ${id}`);
   }
   await withUi(async ui=>{

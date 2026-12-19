@@ -29,6 +29,17 @@ class SmartDnsProfileTests(unittest.TestCase):
         self.assertEqual(p.stderr, '')
         return json.loads(p.stdout)
 
+    def test_real_upstream_ttl_is_preserved_with_and_without_cache(self):
+        for cache in (False, True):
+            value = profile(upstream())
+            if cache:
+                value['performance'] = {'cache': True, 'cache_size': 2048}
+            config = self.call(value)['config'].splitlines()
+            self.assertIn('rr-ttl-min 0', config)
+            self.assertIn('serve-expired no', config)
+            self.assertIn('cache-size 2048' if cache else 'cache-size 0', config)
+            self.assertEqual('bind 127.0.0.1:16053 -no-serve-expired' in config, cache)
+
     def test_every_dpi_preset_is_a_valid_editable_profile(self):
         from pathlib import Path
         catalog=json.loads((Path(__file__).resolve().parents[1]/'webui/web/src/api/smartDnsPresets.json').read_text())

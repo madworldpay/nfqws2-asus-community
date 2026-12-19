@@ -5,13 +5,17 @@ import { useQuery } from '@tanstack/react-query';
 import { getSmartDnsStatus, installSmartDns } from '@/api/smartDnsClient';
 import {
   saveSmartDnsDraft,
+  saveSmartDnsLayout,
   smartDnsConfigQuery,
   switchKeeneticSmartDns,
 } from '@/api/smartDnsConfigClient';
 import { emptyProfile, type Profile } from '@/api/smartDnsProfile';
+import type { SmartDnsLayout } from '@/api/smartDnsLayout';
 import { newSupportSubmissionId } from '@/api/supportReport';
 
 import { SmartDnsProfileForm } from '@/components/SmartDnsProfileForm';
+import { SmartDnsLink } from '@/components/SmartDnsLink';
+import { SmartDnsIpv6Check } from '@/components/SmartDnsIpv6Check';
 
 import { useStatus } from '@/hooks/useStatus';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -37,6 +41,7 @@ export const KeeneticSmartDnsPanel = () => {
   });
   const [edit, setEdit] = useState<Profile | null>(null);
   const [working, setWorking] = useState(false);
+  const [layoutBusy, setLayoutBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const state = view.isError
@@ -44,7 +49,7 @@ export const KeeneticSmartDnsPanel = () => {
     : (view.data?.keenetic_runtime ?? 'unknown');
   const draft = edit ?? view.data?.draft ?? emptyProfile();
   const pending = ['running', 'queued'].includes(engine.data?.job?.state ?? '');
-  const busy = working || pending || !csrf;
+  const busy = working || layoutBusy || pending || !csrf;
   const refresh = () => Promise.all([view.refetch(), engine.refetch()]);
   async function perform(action: 'save' | 'start' | 'stop' | 'install') {
     if (busy) return;
@@ -68,6 +73,21 @@ export const KeeneticSmartDnsPanel = () => {
     } finally {
       await refresh();
       setWorking(false);
+    }
+  }
+  async function changeLayout(layout: SmartDnsLayout): Promise<boolean> {
+    if (busy) return false;
+    setLayoutBusy(true);
+    setError('');
+    try {
+      await saveSmartDnsLayout(csrf, layout);
+      await view.refetch();
+      return true;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'request_failed');
+      return false;
+    } finally {
+      setLayoutBusy(false);
     }
   }
   return (
@@ -141,8 +161,24 @@ export const KeeneticSmartDnsPanel = () => {
           )}
         {view.data && (
           <>
+            {view.data.ipv6_status_supported && <SmartDnsIpv6Check csrf={csrf} />}
+            {state === 'running' && view.data.smartdns_link_supported &&
+              view.data.active_profile && view.data.keenetic_profile_hash && (
+                <SmartDnsLink
+                  key={view.data.keenetic_profile_hash}
+                  csrf={csrf}
+                  activeHash={view.data.keenetic_profile_hash}
+                  profile={view.data.active_profile}
+                  layout={view.data.layout}
+                />
+              )}
             <SmartDnsProfileForm
               value={draft}
+              activeProfile={state === 'running' ? view.data.active_profile ?? undefined : undefined}
+              canFilterAnswers
+              layout={view.data.layout}
+              layoutBusy={layoutBusy}
+              onLayoutChange={view.data.layout ? changeLayout : undefined}
               disabled={busy || view.isError}
               onChange={(p) => {
                 setEdit(p);

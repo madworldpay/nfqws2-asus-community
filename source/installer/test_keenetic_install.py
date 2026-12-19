@@ -28,6 +28,7 @@ RELEASE_URL = "https://github.com/madworldpay/nfqws2-asus-community/releases"
 WEB_FILE = f"{WEB}_{WEB_VERSION}_all_entware.ipk"
 SERVICE = "opt/etc/init.d/S51nfqws2"
 CONFIG = "opt/etc/nfqws2/nfqws2.conf"
+FACTORY_INDEX = "opt/share/nfqws2-asus/keenetic-core-factory.sha256"
 ENGINE = "opt/usr/bin/nfqws2"
 PIDFILE = "opt/var/run/nfqws2.pid"
 ACTOR = "proc/2456"
@@ -194,6 +195,7 @@ class KeeneticInstallTests(unittest.TestCase):
     def setUp(self):
         configured_release = os.environ.get("NFQWS_TEST_KEENETIC_RELEASE")
         release = Path(configured_release) if configured_release else test_install.ROOT
+        self.release = release
         manifest = release/"release-prepared"/PAIR
         if not configured_release and not manifest.is_file():
             self.skipTest("Set NFQWS_TEST_KEENETIC_RELEASE to a prepared signed release")
@@ -427,6 +429,162 @@ else:
         self.assertEqual([v["files"] for v in f.events if v["kind"] == "install"], [[self.names("mipsel-3.4")[-1]]])
         self.assertEqual((f.router/CONFIG).read_text(), "retained owner configuration\n")
         self.assertEqual(json.loads(f.state_path.read_text())["packages"][WEB], "3.0.25")
+
+    def stage_signed_pair(self, release, abi):
+        f = self.fixture
+        manifest = release/"release-prepared"/PAIR
+        row, = [line.split("\t") for line in manifest.read_text().splitlines() if line.startswith(abi+"\t")]
+        _, core, _, panel, _ = row
+        packages = [f"{CORE}_{core}_{abi}.ipk", f"{PANEL}_{panel}_{abi}.ipk"]
+        for source in [manifest, manifest.with_name(PAIR+".sig"), *(release/"keenetic"/name for name in packages)]:
+            self.assertTrue(source.is_file(), source)
+            target = f.http/source.name
+            target.unlink(missing_ok=True)
+            target.symlink_to(source.resolve())
+        return {CORE: core, PANEL: panel, WEB: WEB_VERSION}
+
+    def prepare_community_upgrade(self, abi, model, force_core_upgrade=False):
+        f = self.fixture
+        previous = os.environ.get("NFQWS_TEST_KEENETIC_PREVIOUS_RELEASE")
+        if previous:
+            self.set_abi(abi)
+            f.state["model"] = model
+            previous_packages = self.stage_signed_pair(Path(previous), abi)
+            r = f.execute()
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual(json.loads(f.state_path.read_text())["packages"], previous_packages)
+        else:
+            # Simulate older inventory over a signed package's real resources when
+            # the previous signed release is unavailable on the test machine.
+            self.assert_clean_network_install(abi, model)
+            previous_packages = {CORE: "1.3.3+community1-1", PANEL: "1.3.3+b1-5", WEB: WEB_VERSION}
+        f.state = json.loads(f.state_path.read_text())
+        if force_core_upgrade and previous_packages[CORE] == self.versions[abi][0]:
+            previous_packages[CORE] = "1.3.3+community1-1"
+        f.state["packages"] = previous_packages
+        self.stage_signed_pair(self.release, abi)
+        f.log.unlink(missing_ok=True)
+        return previous_packages
+
+    def assert_expanded_factory_upgrade(self, abi, model):
+        f = self.fixture
+        previous = self.prepare_community_upgrade(abi, model)
+        self.assertEqual(len((f.router/FACTORY_INDEX).read_text().splitlines()), 21)
+        old_files = {
+            CONFIG: (f.router/CONFIG).read_bytes() + b"\n# owner configuration\n",
+            "opt/etc/nfqws2/lists/user.list": b"owner.example\n",
+            "opt/etc/nfqws2/lists/auto.list": b"auto.example\n",
+            "opt/etc/nfqws2/lists/exclude.list": b"exclude.example\n",
+            "opt/etc/nfqws2/lists/ipset.list": b"192.0.2.0/24\n",
+            "opt/etc/nfqws2/lists/ipset_exclude.list": b"198.51.100.0/24\n",
+            "opt/etc/nfqws2/lists/custom-user.list": b"custom.example\n",
+            "opt/etc/nfqws-asus-web/device-profiles-lab/active.json": b'{"fixture":"active groups"}\n',
+            "opt/etc/nfqws-asus-web/device-profiles-lab/draft.json": b'{"fixture":"pending edits"}\n',
+            "opt/etc/nfqws-asus-web/device-profiles-lab/library/owner-strategy.json": b'{"fixture":"custom strategy"}\n',
+            "opt/etc/nfqws-asus-web/smartdns/draft.json": b'{"fixture":"smartdns draft"}\n',
+        }
+        for relative, contents in old_files.items():
+            path = f.router/relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(contents)
+            path.chmod(0o644)
+        actor = f.router/ACTOR
+        actor.mkdir()
+        (actor/"exe").symlink_to(f.router/ENGINE)
+        (actor/"stat").write_text("2456 (nfqws2) S " + "0 " * 18 + "100\n")
+        pidfile = f.router/PIDFILE
+        pidfile.parent.mkdir(parents=True, exist_ok=True)
+        pidfile.write_text("2456\n")
+
+        core, _, panel = self.names(abi)
+        core_version, panel_version = self.versions[abi]
+        core_changes = previous[CORE] != core_version
+        packages = [core, panel] if core_changes else [panel]
+        r = f.execute("--check")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual([row["file"] for row in f.events], DISCOVERY + [core, panel])
+        self.assertEqual(json.loads(f.state_path.read_text())["packages"], previous)
+        f.log.unlink()
+        r = f.execute()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"Пакеты Build {self.build} установлены", r.stdout)
+        self.assertEqual([row["files"] for row in f.events if row["kind"] in ("--noaction", "install")], [packages, packages])
+        self.assertEqual([row["action"] for row in f.events if row["kind"] == "service"], ["stop", "start"] if core_changes else [])
+        self.assertEqual(pidfile.read_text(), "2456\n")
+        self.assertEqual(json.loads(f.state_path.read_text())["packages"], {CORE: core_version, PANEL: panel_version, WEB: WEB_VERSION})
+        for relative, contents in old_files.items():
+            self.assertEqual((f.router/relative).read_bytes(), contents, relative)
+        f.state = json.loads(f.state_path.read_text())
+        f.log.unlink()
+        r = f.execute()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("уже установлен", r.stdout)
+        self.assertEqual([row["file"] for row in f.events], DISCOVERY)
+
+    def test_expanded_factory_arm64_upgrade_preserves_owner_files(self):
+        self.assert_expanded_factory_upgrade("aarch64-3.10", "NC-1812")
+
+    def test_expanded_factory_mipsel_upgrade_preserves_owner_files(self):
+        self.assert_expanded_factory_upgrade("mipsel-3.4", "KN-1711")
+
+    def assert_factory_refused(self):
+        f = self.fixture
+        f.log.unlink(missing_ok=True)
+        result = f.execute()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Не удалось подтвердить штатные Lua и файлы ядра", result.stdout + result.stderr)
+        self.assertFalse(any(row["kind"] in ("install", "service") for row in f.events))
+        self.assertEqual(json.loads(f.state_path.read_text())["packages"], f.state["packages"])
+
+    def test_expanded_factory_rejects_changed_resources_and_incomplete_index(self):
+        f = self.fixture
+        self.prepare_community_upgrade("mipsel-3.4", "KN-1711", force_core_upgrade=True)
+        index = f.router/FACTORY_INDEX
+        original = index.read_text()
+        rows = original.splitlines()
+        self.assertEqual(len(rows), 21)
+        blob = f.router/"opt/etc/nfqws2/blobs/quic_initial2.bin"
+        contents = blob.read_bytes()
+        blob.write_bytes(b"owner-modified blob")
+        self.assert_factory_refused()
+        self.assertEqual(blob.read_bytes(), b"owner-modified blob")
+        blob.write_bytes(contents)
+
+        # A duplicate or unknown path must not replace a required index entry.
+        target = next(row for row in rows if row.endswith("blobs/quic_initial2.bin"))
+        for replacement in (rows[0], target.replace("blobs/quic_initial2.bin", "lists/user.list"), "bad_hash  blobs/quic_initial2.bin"):
+            with self.subTest(replacement=replacement):
+                index.write_text(original.replace(target, replacement))
+                self.assert_factory_refused()
+        index.write_text(original)
+        blob.unlink()
+        blob.symlink_to(f.owner_file)
+        self.assert_factory_refused()
+        self.assertTrue(blob.is_symlink())
+
+    def test_legacy_factory_layout_refuses_a_collision_and_can_upgrade(self):
+        f = self.fixture
+        self.prepare_community_upgrade("mipsel-3.4", "KN-1711", force_core_upgrade=True)
+        index = f.router/FACTORY_INDEX
+        legacy = []
+        for row in index.read_text().splitlines():
+            relative = row.split()[1]
+            if relative.startswith("lua/") or relative in ("blobs/quic_initial.bin", "blobs/tls_clienthello.bin"):
+                legacy.append(row)
+            else:
+                (f.router/"opt/etc/nfqws2"/relative).unlink()
+        self.assertEqual(len(legacy), 8)
+        index.write_text("\n".join(legacy)+"\n")
+        collision = f.router/"opt/etc/nfqws2/blobs/quic_initial2.bin"
+        collision.write_bytes(b"existing user blob")
+        self.assert_factory_refused()
+        self.assertEqual(collision.read_bytes(), b"existing user blob")
+        collision.unlink()
+        f.log.unlink()
+        result = f.execute()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(f"Пакеты Build {self.build} установлены", result.stdout)
+        self.assertTrue(collision.is_file())
 
     def test_newer_conflicting_broken_or_ambiguous_targets_stop_before_download(self):
         f = self.fixture

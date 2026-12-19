@@ -19,7 +19,7 @@
       "compiler": "aarch64-linux-gnu-gcc",
       "compiler_version": "15.2.0",
       "options": [],
-      "sha256": "2c1de1acea01c626ed6fa8ce7c7c1a769868f60d4841ff13e4e11edf3b63e787"
+      "sha256": "cbc1f978f65746a75a90b9b000f210c0be501bd0af0fbaf5732f7b994329466f"
     },
     "armv7": {
       "compiler": "arm-linux-gnueabi-gcc",
@@ -29,8 +29,8 @@
         "-march=armv7-a",
         "-mfloat-abi=soft"
       ],
-      "sha256": "b1ae381176bcda53719658eadec128aaab835dd5d0698ca0b9da4ad7f0a718a2"
+      "sha256": "661ef6520267adc1b7b4979e12b9924f62c75a55b56019421d2afb084c600384"
     }
   },
-  "source_sha256": "faee0fc24a8568ada99dd8b4a9bd348d242ca0e5e8e1ab14ad4ded382b17d30b"
+  "source_sha256": "d0e6f88fb74b78e156525d5a8d7da070f1cde382904ff6603e76e889de325944"
 }

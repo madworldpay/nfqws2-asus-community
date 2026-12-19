@@ -11,9 +11,9 @@
 
 **Install** · [Choose a package](DOWNLOADS.en.md) · [Quick start](QUICKSTART.en.md) · [ASUS / Entware](INSTALL.en.md#asus-entware) · [Keenetic and Netcraze](INSTALL.en.md#keenetic) · [OpenWrt](OPENWRT.en.md) · [Changelog](CHANGELOG.md)
 
-**Panel** · [Import](IMPORT.en.md) · [Strategies](PRESETS.en.md) · [Device profiles](docs/DEVICE-PROFILES.en.md) · [SmartDNS](SMARTDNS.en.md) · [MTProto](#telegram-proxy-guide) · [DPI Detector](DPI-DETECTOR.en.md)
+**Panel** · [Import](IMPORT.en.md) · [Strategies](PRESETS.en.md) · [Strategy tools](docs/LOCAL-STRATEGY-PICKER.en.md) · [Device profiles](docs/DEVICE-PROFILES.en.md) · [SmartDNS](SMARTDNS.en.md) · [MTProto](#telegram-proxy-guide) · [DPI Detector](DPI-DETECTOR.en.md)
 
-**Guides** · [Compatibility](COMPATIBILITY.en.md) · [Updates](PACKAGE-UPDATES.en.md) · [Troubleshooting](DIAGNOSTICS.en.md) · [Screenshots](SCREENSHOTS.en.md#build130)
+**Guides** · [Compatibility](COMPATIBILITY.en.md) · [Updates](PACKAGE-UPDATES.en.md) · [Troubleshooting](DIAGNOSTICS.en.md) · [Screenshots](SCREENSHOTS.en.md#build150)
 
 **Contact** · [Message Frank](https://t.me/Profy13) · [Report an issue](https://github.com/madworldpay/nfqws2-asus-community/issues)
 
@@ -39,7 +39,7 @@ NFQWS2 COMMUNITY is a router web panel for ASUSWRT-Merlin, OpenWrt, Keenetic and
 
 ### Install or update with one command
 
-Paste the whole block into the router’s SSH shell. Set up Entware first on ASUS, Keenetic and Netcraze. Use external ext4 USB storage on Keenetic and Netcraze. OpenWrt uses its native package manager.
+Paste the whole block into the router’s SSH shell. Set up Entware first on ASUS, Keenetic and Netcraze. For Keenetic and Netcraze, use an external ext4 USB drive and enable OPKG → Kernel modules for Netfilter in the router’s own settings. OpenWrt uses its native package manager.
 
 ```sh
 (
@@ -60,33 +60,55 @@ Paste the whole block into the router’s SSH shell. Set up Entware first on ASU
 )
 ```
 
-Build 130 offers five downloads. Choose one file for your firmware and architecture. Other OpenWrt targets and big-endian MIPS Keenetic devices can use [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
+Build 150 offers five downloads. Choose one file for your firmware and architecture. OpenWrt 24.10, other OpenWrt 25.12 architectures, and big-endian MIPS Keenetic devices can use [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
 
 [Manual downloads](DOWNLOADS.en.md) · [Panel update](PACKAGE-UPDATES.en.md#panel-update) · [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp)
 
 <a id="inside-the-panel"></a>
 
-## Build 130 panel
+## Build 150 panel
 
 Open the address printed by the installer. On Keenetic and Netcraze the path ends in `/nfqws-community/`. Start with the features you need. SmartDNS is optional.
 
-[![Strategies for a TV, phone and console](images/screenshots/build129-devices-choices-light.png)](SCREENSHOTS.en.md#build130)
+[![Overview of the Build 130 panel](images/screenshots/build130-overview-light-en.png)](SCREENSHOTS.en.md#build130)
 
-[Mobile screenshots](SCREENSHOTS.en.md#build130) · [Release notes](release-notes.en.md)
+[New Build 150 screenshots](SCREENSHOTS.en.md#build150) · [Mobile screenshots](SCREENSHOTS.en.md#mobile) · [Release notes](release-notes.en.md)
 
 <a id="panel-capabilities"></a>
+
+### Strategy picker (beta)
+
+Let the router check different ways to reach the sites you need. Compare ready-made strategies or ask the panel to create a new one. When the check finishes, save and apply your preferred result.
+
+1. Open **Strategy picker (beta)** and choose the services you want to check.
+2. Select **Start** and wait for the results.
+3. Choose a result, test video playback or the features you need, and save your strategy.
+
+### Orchestrator (beta)
+
+If a selected site sometimes becomes unavailable, the orchestrator can try other ready-made strategies and remember a working one. This helps when your ISP's network conditions change.
+
+Open **Orchestrator (beta)**, choose sites and select **Start**. Select **Stop** to return to the main settings.
+
+Both features are available in the ASUS AArch64 beta package. [Strategy picker and orchestrator guide](docs/LOCAL-STRATEGY-PICKER.en.md).
+
+### SmartDNS
+
+Create groups of sites and assign suitable DNS servers to them. Check DNS answers, add a backup server and see the addresses returned for each site. On supported routers, SmartDNS can pass those addresses automatically to NFQWS2, reducing the need to update lists manually.
+
+Open **SmartDNS**, add a group of sites and check the settings. Enable SmartDNS and, if needed, configure **Link DNS group to strategy**. [Guide](SMARTDNS.en.md).
 
 ### Assign a strategy to a device
 
 1. Open **Devices** on ASUS with Entware or OpenWrt. Search by name, IP or MAC and select a device.
-2. Pick a strategy. You can browse the catalog before selecting a device. Repeat for other devices or select **«Общая стратегия»** to use the shared settings again.
+2. Pick a strategy. You can browse the catalog before selecting a device. Repeat for other devices or select **«Общая стратегия»** (Shared strategy) to restore the shared settings.
 3. **«Применить»** saves your selection. To activate it immediately, choose **«Перезапустить NFQWS2»** (restart) or **«Запустить NFQWS2»** (start). Either action also saves your selection.
 
 [Device profiles and limits](docs/DEVICE-PROFILES.en.md)
 
 ### Import and export
 
-Use **Export to file** to download your saved strategy, lists and required resources in one JSON file. Use **Import strategies → From file → Apply** on the other router. SmartDNS is optional. Choose **Include SmartDNS settings** when exporting and **Import SmartDNS as a draft** on the receiving router. The current DNS service keeps running with its existing settings. [Transfer guide](IMPORT.en.md).
+Use **Export to file** to download your saved strategy, lists, address exclusions and required resources in one JSON file. Use **Import strategies → From file → Apply** on the other router. SmartDNS is optional. Choose **Include SmartDNS settings** when exporting and **Import SmartDNS as a draft** on the receiving router. The current DNS service keeps running with its existing settings. [Transfer guide](IMPORT.en.md).
 
 [Import guide](IMPORT.en.md) · [SmartDNS](SMARTDNS.en.md) · [Diagnostics](DIAGNOSTICS.en.md)
 

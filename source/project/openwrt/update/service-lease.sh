@@ -3,8 +3,8 @@
 nfqws_native_update_enter() {
     local component=$1 action=$2 permission validation
     case "$component:$action" in
-        core:start|core:restart|core:reload|core:boot|core:preflight|core:firewall|core:scheduledrestart) permission=core-start;;
-        core:stop|core:shutdown|core:remove-firewall) permission=core-stop;;
+        core:start|core:restart|core:reload|core:boot|core:preflight|core:firewall|core:prepare-link|core:scheduledrestart) permission=core-start;;
+        core:stop|core:shutdown|core:remove-firewall|core:retire-link) permission=core-stop;;
         web:start|web:restart|web:reload|web:boot) permission=web-start;;
         web:stop|web:shutdown) permission=web-stop;;
         *) return 2;;

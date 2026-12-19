@@ -15,7 +15,7 @@ slc_check_dns() {
     [ "$#" = 3 ] || return 1
     case "$request" in ''|*[!a-f0-9]*) return 1;; esac
     [ "${#request}" = 32 ] || return 1
-    case "$port" in 6054) answer=192.0.2.54;; 6055) answer=192.0.2.55;; *) return 1;; esac
+    case "$port" in 6054) answer=1.1.1.1;; 6055) answer=1.0.0.1;; *) return 1;; esac
     [ "$listener" = 53 ] || [ "$listener" = "$port" ] || return 1
     for protocol in udp tcp; do
         nonce=$(slc_nonce) || return 1

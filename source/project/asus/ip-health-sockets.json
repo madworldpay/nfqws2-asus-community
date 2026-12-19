@@ -1,5 +1,23 @@
 {
   "schema_version": 1,
+  "scriptless_derivatives": {
+    "php8-mod-sockets_8.4.27-1_aarch64-3.10.ipk": {
+      "size": 40312,
+      "sha256": "f574be1fc9abe3de54047416c0b8aa9b4ee6333ba478db88f4710302b3d6bb01",
+      "removed_control_scripts": {
+        "postinst": "479b2ad3cc2256e1ab537b85d6435282d658d3efdc9813253acafffad6647541",
+        "prerm": "ab335ff80d823c95cce43ef4929731b2350343f1e9c94076933cba3bd69db3e2"
+      }
+    },
+    "php8-mod-sockets_8.4.27-1_armv7-3.2.ipk": {
+      "size": 34732,
+      "sha256": "ca3105ce8491e8c57b3ca008d1b8f5bab683cd9a8cf703ad084771dcebbc2219",
+      "removed_control_scripts": {
+        "postinst": "479b2ad3cc2256e1ab537b85d6435282d658d3efdc9813253acafffad6647541",
+        "prerm": "ab335ff80d823c95cce43ef4929731b2350343f1e9c94076933cba3bd69db3e2"
+      }
+    }
+  },
   "entries": [
     {
       "abi": "armv7-2.6",

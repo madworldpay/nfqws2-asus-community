@@ -201,7 +201,11 @@ final class NfqwsDeviceProfilesRuntime
     private function processRunning():bool
     {
         if(!NfqwsPlatform::native()){
-            $r=$this->run(['/opt/etc/init.d/S51nfqws2','diagnostics'],5);$v=json_decode(implode("\n",$r['output']),true);return ($v['process_running']??false)===true;
+            // Legacy Entware routers may need several seconds to verify /proc
+            // socket identity. Allow the same bounded diagnostic on slow CPUs.
+            $r=$this->run(['/opt/etc/init.d/S51nfqws2','diagnostics'],15);
+            $v=json_decode(implode("\n",$r['output']),true);
+            return $r['status']===0&&($v['process_running']??false)===true;
         }
         $r=$this->run(['/usr/lib/nfqws2/control.sh','process-pid'],3);
         return $r['status']===0&&preg_match('/^[0-9]+$/D',implode('',$r['output']))===1;
@@ -279,7 +283,9 @@ final class NfqwsDeviceProfilesRuntime
     }
     public function check():void
     {
-        $r=$this->run(NfqwsPlatform::native()?['/usr/lib/nfqws2/control.sh','check']:['/opt/etc/init.d/S51nfqws2','diagnostics'],5);if($r['status']!==0)throw new RuntimeException('queue_unavailable');
+        $native=NfqwsPlatform::native();
+        $r=$this->run($native?['/usr/lib/nfqws2/control.sh','check']:['/opt/etc/init.d/S51nfqws2','diagnostics'],$native?5:15);
+        if($r['status']!==0)throw new RuntimeException('queue_unavailable');
         if(!NfqwsPlatform::native()){$v=json_decode(implode("\n",$r['output']),true);if(($v['process_running']??false)!==true||($v['nfqueue']['state']??null)!=='bound')throw new RuntimeException('queue_unavailable');}
         $compiled=(new NfqwsDeviceProfilesState($this->root().'/active'))->read('active.json');
         if($compiled===null)throw new RuntimeException('runtime_unavailable');

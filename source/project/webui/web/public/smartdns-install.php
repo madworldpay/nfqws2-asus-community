@@ -33,8 +33,17 @@ final class AsusSmartDnsArchive
             $f=@fopen($data,'xb');if(!$f)throw new RuntimeException('invalid_state');chmod($data,0600);return $f;
         });
         if(!$found)throw new RuntimeException('invalid_package');$seen=[];$prefix='opt/usr/local/lib/smartdns/';
-        self::walk($data,function($name,$size,$type)use($stage,$artifact,$prefix,&$seen){
-            if(!str_starts_with($name,$prefix))return null;$name=substr($name,strlen($prefix));
+        $static=$artifact['archive_binary']??null;
+        if($static!==null&&($static!=='opt/usr/sbin/smartdns'||array_keys($artifact['files'])!==['smartdns']||
+            $artifact['links']!==[]))throw new RuntimeException('invalid_package');
+        self::walk($data,function($name,$size,$type)use($stage,$artifact,$prefix,$static,&$seen){
+            if($static!==null){
+                if($name!==$static)return null;
+                $name='smartdns';
+            }else{
+                if(!str_starts_with($name,$prefix))return null;
+                $name=substr($name,strlen($prefix));
+            }
             if(!isset($artifact['files'][$name]))return null;$want=$artifact['files'][$name];
             if(isset($seen[$name])||!in_array($type,["\0",'0'],true)||$size!==$want['size'])throw new RuntimeException('invalid_package');
             $seen[$name]=true;$f=@fopen($stage.'/'.$name,'xb');if(!$f)throw new RuntimeException('invalid_state');chmod($stage.'/'.$name,0700);return $f;
@@ -71,8 +80,11 @@ final class AsusSmartDnsInstaller
         if(NfqwsPlatform::current()==='keenetic-entware'){
             require_once __DIR__.'/entware-package.php';
             $panel=NfqwsEntwarePackage::installed('nfqws2-keenetic-community');
-            if(($panel['architecture']??null)!=='aarch64-3.10'||php_uname('m')!=='aarch64')throw new RuntimeException('unsupported_abi');
-            return self::catalog()['artifacts']['aarch64'];
+            $arch=$panel['architecture']??null;$machine=php_uname('m');
+            if($arch==='aarch64-3.10'&&$machine==='aarch64')return self::catalog()['artifacts']['aarch64'];
+            if($arch==='mipsel-3.4'&&in_array($machine,['mips','mipsel'],true)&&
+                PHP_INT_SIZE===4&&pack('L',1)==="\x01\x00\x00\x00")return self::catalog()['artifacts']['mipsel'];
+            throw new RuntimeException('unsupported_abi');
         }
         $p=@proc_open([AsusDpiRuntime::BUSYBOX,'sh','-c','. /opt/lib/nfqws2-asus/abi.sh; asus_entware_primary_abi'],[0=>['file','/dev/null','r'],1=>['pipe','w'],2=>['file','/dev/null','a']],$pipes,'/',['PATH'=>'/opt/bin:/usr/bin:/bin','LANG'=>'C']);
         if(!is_resource($p))throw new RuntimeException('unsupported_abi');$abi=trim(stream_get_contents($pipes[1],64));fclose($pipes[1]);$exit=proc_close($p);
@@ -142,7 +154,10 @@ final class AsusSmartDnsInstaller
         try{$a=$this->artifact();if(!function_exists('gzopen')||!function_exists('proc_open'))throw new RuntimeException('unsupported_runtime');
             if(time()<1704067200)throw new RuntimeException('invalid_clock');
             if(!extension_loaded('openssl')||!is_readable(NfqwsPlatform::translate('/opt/etc/ssl/certs/ca-certificates.crt')))throw new RuntimeException('https_unavailable');
-            if(AsusDpiInstaller::availableMemoryKiB(file_get_contents('/proc/meminfo'))<(NfqwsPlatform::native()?16384:65536))throw new RuntimeException('insufficient_memory');
+            // The MIPSel upstream artifact is a stripped, standalone engine.
+            // Its isolated 128 MiB router test used under 5 MiB of RSS.
+            $memoryMinimum=NfqwsPlatform::native()?16384:(($a['archive_binary']??null)==='opt/usr/sbin/smartdns'?49152:65536);
+            if(AsusDpiInstaller::availableMemoryKiB(file_get_contents('/proc/meminfo'))<$memoryMinimum)throw new RuntimeException('insufficient_memory');
             if((float)@disk_free_space(NfqwsPlatform::native()?dirname($this->root):'/opt')<(NfqwsPlatform::native()?1048576+3*($a['files']['smartdns']['size']??8388608):50331648))throw new RuntimeException('insufficient_space');return ['available'=>true,'code'=>'ready'];
         }catch(Throwable $e){return ['available'=>false,'code'=>self::code($e->getMessage())];}
     }

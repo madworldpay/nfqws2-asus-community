@@ -220,7 +220,7 @@ nfqws_lab_entware_start() {
         set -f;set -- $args
         [ "$1" = --user=nobody ] && [ "$2" = "--qnum=$((41000 + slot))" ] || return 1
         expected=$(printf '%s\0' "$NFQWS_BIN" --daemon "--pidfile=$root/engine-$slot.pid" "$@" | sha256sum | awk '{print $1}')
-        "$NFQWS_BIN" --daemon "--pidfile=$root/engine-$slot.pid" "$@" 7>&- 8>&- 9>&- || return 1
+        (cd / && "$NFQWS_BIN" --daemon "--pidfile=$root/engine-$slot.pid" "$@" 7>&- 8>&- 9>&-) || return 1
         tries=0;pid=''
         while [ "$tries" -lt 20 ]; do
             pid=$(cat "$root/engine-$slot.pid" 2>/dev/null)

@@ -240,5 +240,12 @@
     "sha256": "00144e38f19ad1a82e5671310fcf854f0a27a7af3a17e2038b027336eb8caac6",
     "bytes": 9554240,
     "tar_members": 372
+  },
+  {
+    "file": "provider162-source.tar.gz",
+    "url": "https://codeload.github.com/nfqws/nfqws2-keenetic/tar.gz/65bf522639ab2bf7e295cdbac47b59177ba92805",
+    "sha256": "dc5278e86cd57d66338967cf8d5f502d25d10650bd473c3a0d7cf28fe50971c8",
+    "bytes": 69705,
+    "tar_members": 82
   }
 ]

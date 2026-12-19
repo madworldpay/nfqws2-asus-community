@@ -628,6 +628,12 @@ final class NfqwsStrategyPickerRuntime
                 return $this->status();
             }
             if($synthesis&&($selection['rounds']??1)<2&&$seedJob===null)throw new RuntimeException('invalid_request');
+            // The live selector would intercept the same trial traffic. The
+            // saved strategy is required for a measured picker baseline.
+            if(is_file(__DIR__.'/orchestrator-runtime.php')){
+                require_once __DIR__.'/orchestrator-runtime.php';
+                if(AsusLiveOrchestrator::available()&&(new AsusLiveOrchestrator())->enabled())throw new RuntimeException('busy');
+            }
             if($this->active())throw new RuntimeException('busy');
             if(($old['state']??null)==='recovery_required'&&!$this->recoveredStopArchivable($old))throw new RuntimeException('recovery_required');
             $this->preflight();$plan=$this->planSelection($selection,$old);$budget=$plan['budget'];$domains=$plan['probe_domains'];$choice=$plan['concurrency_choice'];
@@ -1358,9 +1364,11 @@ final class NfqwsStrategyPickerRuntime
         if($j['torrent_sites']??false)$entry['config']=NfqwsStrategySynthesis::torrentSites($entry['config'],$selected['components']);
         $seed=$this->store->read('winner-auto.json');
         if(($seed['id']??null)!==$j['id']||($seed['winner']??null)!==$j['winner']||!is_array($seed['files']??null))throw new RuntimeException('stale_state');
+        $files=$seed['files'];
+        if(($j['search']??null)==='synthesis')$files=$this->synthesisSavedAuto($j,$selected,$entry,$files);
         $this->service('stop');
         $source=NfqwsPlatform::settings()['config'].'/strategy-picker/'.$j['id'].'/'.$entry['id'];
-        $entry['config']=NfqwsStrategyPickerResources::retain($entry,$source,NfqwsPlatform::settings()['config'],0,$seed['files'],$this->store);
+        $entry['config']=NfqwsStrategyPickerResources::retain($entry,$source,NfqwsPlatform::settings()['config'],0,$files,$this->store);
         $raw=$this->candidate($entry);$this->config->replace($raw);
         if($j['running_before'])$this->service('start');
         $this->phase('applied',['state'=>'applied','applied_sha256'=>hash('sha256',$raw),'applied_resources_sha256'=>$this->resourcesFingerprint(),'finished_at'=>time()]);

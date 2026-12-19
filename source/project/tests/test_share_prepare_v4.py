@@ -15,7 +15,7 @@ class SharePrepareV4Tests(unittest.TestCase):
             config='NFQWS_BASE_ARGS="--blob=hello:@/opt/etc/nfqws2/blobs/hello.bin --lua-init=@/opt/etc/nfqws2/lua/custom.lua"\nMODE_LIST="--hostlist=/opt/etc/nfqws2/lists/sites.list"\nNFQWS_ARGS="--filter-tcp=443 $MODE_LIST --lua-desync=fake:blob=hello"\n'
             
             if mode=='minimal':config='NFQWS_ARGS="--filter-tcp=443"\n'
-            if mode=='destination':config='NFQWS_ARGS="--ipset-ip=162.159.0.0/16 --filter-tcp=443"\nASUS_CLIENTS4="192.168.1.201/32"\n'
+            if mode=='destination':config='NFQWS_ARGS="--ipset-ip=162.159.0.0/16 --ipset-exclude-ip=192.0.2.123/32 --filter-tcp=443"\nASUS_CLIENTS4="192.168.1.201/32"\n'
             (root/'config').write_text(config);(root/'smartdns.conf').write_text(LEGACY)
             before={str(f.relative_to(root)):f.read_bytes() for f in root.rglob('*') if f.is_file()}
             code='''require $argv[1].'/share-api.php';
@@ -74,3 +74,4 @@ class SharePrepareV4Tests(unittest.TestCase):
         v=self.call('destination');self.assertNotIn('error',v)
         s=json.loads(base64.b64decode(next(f for f in v['prepared']['files'] if f['type']=='strategy')['data_base64']))
         self.assertIn('--ipset-ip=162.159.0.0/16',s['blocks'][0]['value']);self.assertNotIn('192.168.1.201',json.dumps(s))
+        self.assertNotIn('192.0.2.123',json.dumps(s))

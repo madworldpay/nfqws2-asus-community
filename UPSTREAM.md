@@ -1,5 +1,10 @@
 # Происхождение компонентов
 
+В Build 150 пара Keenetic/Netcraze использует Community core `1.6.2+community137-1` на основе [nfqws2-keenetic v1.6.2](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2), коммит `65bf522639ab2bf7e295cdbac47b59177ba92805`. Движок остаётся на проверенном zapret2 1.0.9 и Lua поставщика 1.5.4. Архив исходников — `source/sources/provider162-source.tar.gz`. Ниже сохранены сведения о предыдущих версиях.
+
+Подбор и оркестратор используют штатный интерфейс выполнения цепочек Zapret 2. При разработке также изучалась идея автоматического подбора из [Zapret GUI 22.0.0.9](https://github.com/zapret-discordyoutube/zapretgui/releases/tag/22.0.0.9).
+
+
 Версии компонентов и их происхождение зафиксированы ниже.
 Полные уведомления: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 [Состояние выпуска](DOWNLOADS.md).
@@ -21,7 +26,7 @@
   `afd9f6a8a1be6b7ca28afc722a1be81946c41c6b`, пакет v1.3.3; MIT, исходное авторство сохранено.
 - `webui/`: https://github.com/nfqws/nfqws-keenetic-web — импорт коммита
   `c225df3`; MIT, исходное авторство сохранено. Интерфейс адаптирован для ASUS.
-- Современная пара Keenetic/Netcraze использует штатный сервис, шаблоны
+- Пара Keenetic/Netcraze в Build 130 использовала штатный сервис, шаблоны
   и ресурсы из [`nfqws2-keenetic 1.5.4`](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.5.4)
   (`c879bccdbed30c9f482dda4d625c63bd8018961c`) и движок сообщества
   на основе zapret2 1.0.9. Переходная пара сохранена на исходном 1.3.3.

@@ -179,7 +179,7 @@ def payload(public, dist, verified_vendor, *, local_strategy_picker=False):
                 raise ValueError('missing Zemidala catalog index')
             files[ZEMIDALA_OFFLINE] = zemidala_offline(offline, files[index][0])
         if not local_strategy_picker:
-            files = {name: record for name, record in files.items() if not name.startswith('strategy-picker/')}
+            files = {name: record for name, record in files.items() if not name.startswith(('strategy-picker/','orchestrator/')) and name!='orchestrator-runtime.php'}
         files[STRATEGY_PICKER_BUILD] = (b'local\n' if local_strategy_picker else b'public\n'), 0o644
         return files
     except (OSError, ValueError, TypeError) as error:

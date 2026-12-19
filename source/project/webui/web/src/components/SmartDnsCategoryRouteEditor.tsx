@@ -32,6 +32,7 @@ export const SmartDnsCategoryRouteEditor = ({
   disabled,
   atLimit,
   onChange,
+  onRestrictSpeedcheck,
 }: {
   id: string;
   route?: DnsCategoryRoute;
@@ -44,6 +45,7 @@ export const SmartDnsCategoryRouteEditor = ({
   disabled: boolean;
   atLimit?: boolean;
   onChange: (route: DnsCategoryRoute | null) => void;
+  onRestrictSpeedcheck?: () => void;
 }) => {
   const { t } = useTranslation();
   const members = memberIds ?? route?.upstreams ?? [];
@@ -144,6 +146,22 @@ export const SmartDnsCategoryRouteEditor = ({
               label={t(`smartdns.category_routes.${option}`)}
             />
           ))}
+          {route.enabled && globalSpeedcheck && onRestrictSpeedcheck &&
+            route.domains.some(({ name }) => name.trim()) && (
+              <Button
+                size="small"
+                sx={{ alignSelf: 'flex-start' }}
+                disabled={disabled}
+                onClick={onRestrictSpeedcheck}
+              >
+                {t('smartdns.category_routes.restrict_speedcheck')}
+              </Button>
+            )}
+          {route.enabled && route.suppress_aaaa && (
+            <Typography variant="caption" color="text.secondary">
+              {t('smartdns.category_routes.suppress_aaaa_scope')}
+            </Typography>
+          )}
           {memberNames && memberNames.length > 0 && (
             <Typography
               variant="caption"

@@ -1,0 +1,100 @@
+const base=new URL('../',import.meta.url), $=id=>document.getElementById(id);
+const pools=['tls','http','quic'];
+const labels={tls:'TLS / HTTPS',http:'HTTP',quic:'QUIC'};
+const referenceId='000000000000000000000000';
+const reasons={reply:'HTTP-ответ',sampled:'Ответ в выборке',complete:'Получено 64 КБ',udp_reply:'Два UDP-ответа',rst:'Сброс соединения',retrans:'Повторные отправки',redirect:'Подозрительное перенаправление',tls_alert:'Отказ TLS',silent:'Нет ответа',udp_silent:'UDP без ответа',throttled:'Замедление по выборке',partial:'Неполная выборка',short:'Короткий ответ',strategy_error:'Ошибка исполнения стратегии'};
+const errors={auth:'Войдите в панель и откройте оркестратор снова.',busy:'Роутер занят другой операцией. Завершите текущий подбор или обновление.',invalid_domain:'Укажите корректные домены без URL и портов.',invalid_request:'Выберите домены и минимум две стратегии.',incompatible_config:'В действующих настройках уже задано несовместимое управление conntrack или каталог записи Lua.',incompatible_lua:'Для оркестратора нужна установленная версия штатных Lua-файлов.',port_not_intercepted:'Порт выбранного протокола отсутствует в настройках NFQWS2.',service_failed:'Запуск оркестратора не подтверждён. Исходная конфигурация службы восстановлена.',restore_required:'Требуется проверка состояния службы.',unsupported_runtime:'Оркестратор пока недоступен на этой платформе.'};
+let csrf='',catalog=null,selected=Object.fromEntries(pools.map(p=>[p,[]])),status=null,busy=false;
+const names=new Map();
+function element(tag,value,cls){const node=document.createElement(tag);if(value!==undefined)node.textContent=value;if(cls)node.className=cls;return node;}
+async function call(cmd,extra={}){
+ const body=new URLSearchParams({cmd,...(cmd==='status'?{}:{csrf_token:csrf}),...extra});
+ const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),80000);
+ try{const response=await fetch(new URL('index.php',base),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded'},body,signal:controller.signal});if(response.status===401||response.status===403)throw new Error('auth');const data=await response.json();if(!response.ok||data.error)throw new Error(data.error||'invalid_state');return data;}finally{clearTimeout(timer);}
+}
+function showError(code){$('error').hidden=!code;$('error').textContent=code?(errors[code]||'Не удалось выполнить операцию. Проверьте состояние и повторите попытку.'):'';}
+function domains(){return [...new Set($('domains').value.toLowerCase().split(/[\s,;]+/).filter(Boolean))];}
+function selectionCount(){return pools.reduce((n,p)=>n+selected[p].length,0);}
+function setButtons(){const ready=!!catalog&&!busy,count=domains().length;$('start').disabled=!ready||!count||count>16||selectionCount()<2;$('stop').disabled=!ready||!status?.settings?.enabled;$('domains').disabled=!ready;$('automatic').disabled=!ready;$('start').textContent=status?.settings?.enabled?'Применить выбор':'Запустить';}
+function renderSelection(){const list=domains();$('selection-summary').textContent=selectionCount()?`${list.length} доменов · ${selectionCount()} вариантов подбора при сбоях`:catalog?.default_selection?.domains.length?'Выберите стратегии или восстановите автоматический выбор.':'Для подбора нужны перехватываемые порты 80 или 443 в настройках NFQWS2.';setButtons();}
+function setSelection(selection){$('domains').value=selection.domains.join('\n');for(const p of pools)selected[p]=selection.choices[p].filter(id=>catalog.pools[p].some(row=>row.id===id));initPools();renderSelection();}
+function initPools(){
+ $('pools').replaceChildren();
+ for(const pool of pools){const box=element('div',undefined,'pool'),head=element('div',undefined,'pool-head'),count=element('span',undefined,'muted'),title=element('h3',labels[pool]);head.append(title,count);const search=element('input');search.type='search';search.placeholder='Найти стратегию';search.setAttribute('aria-label','Поиск '+labels[pool]);const list=element('div',undefined,'pool-list');
+ const paint=()=>{count.textContent=selected[pool].length+' / 12';const query=search.value.toLowerCase();list.replaceChildren();const rows=catalog.pools[pool].filter(r=>(r.title+' '+r.author).toLowerCase().includes(query));rows.sort((a,b)=>Number(selected[pool].includes(b.id))-Number(selected[pool].includes(a.id)));for(const row of rows){const label=element('label',undefined,'choice'),input=element('input');input.type='checkbox';input.checked=selected[pool].includes(row.id);input.disabled=!input.checked&&selected[pool].length>=12;input.addEventListener('change',()=>{selected[pool]=input.checked?[...selected[pool],row.id]:selected[pool].filter(id=>id!==row.id);paint();renderSelection();});const content=element('span',row.title);content.append(element('small',row.author));label.append(input,content);list.append(label);}};search.addEventListener('input',paint);box.append(head,search,list);$('pools').append(box);paint();}
+}
+function render(){
+ if(!status)return;
+ const s=status.settings;
+ $('state').textContent=status.running?'Работает':s.enabled?'Не запущен':'Выключен';
+ $('state').className=status.running?'good':s.enabled?'warn':'muted';
+ $('status-detail').textContent=status.running
+   ?`${s.domains.length} выбранных доменов · ${pools.filter(p=>s.choices[p].length).map(p=>labels[p]).join(', ')}`
+   :status.service?'NFQWS2 работает с сохранённой стратегией.':'Служба NFQWS2 остановлена.';
+ if(status.observation_error)$('status-detail').textContent+=' Не удалось прочитать наблюдения.';
+ const referenceName=status.reference?.name||catalog?.reference?.name||'Текущая стратегия';
+ const strategyName=id=>id===referenceId?referenceName:names.get(id)||id;
+ const observationName=id=>id===referenceId?referenceName+' (опорная)':strategyName(id);
+ $('reference').textContent=referenceName;
+
+ const fallbackRows=status.running?(status.fallbacks||[]):[];
+ const fallbackBox=$('fallbacks');
+ fallbackBox.replaceChildren();
+ fallbackBox.hidden=!fallbackRows.length;
+ for(const fallback of fallbackRows){
+   const card=element('article',undefined,'card');
+   const title=element('h3',fallback.host);
+   title.append(element('span',labels[fallback.pool],'badge'));
+   const seconds=Math.max(0,Math.ceil(fallback.until-Date.now()/1000));
+   const retry=seconds?`Подбор при сбоях доступен через ${seconds} с`:'Подбор при сбоях доступен';
+   card.append(title,element('p',observationName(referenceId)),
+     element('p',(fallback.kind==='scope'?'С поддоменами · ':'')+retry,'muted'));
+   fallbackBox.append(card);
+ }
+
+ $('cards').replaceChildren();
+ $('empty').hidden=status.hosts.length>0;
+ $('observed').textContent=status.hosts.length?`${status.hosts.length} сочетаний сайт / протокол`:'';
+ for(const h of status.hosts){
+   const card=element('article',undefined,'card');
+   const title=element('h3',h.host);
+   title.append(element('span',labels[h.pool],'badge'));
+   card.append(title);
+   const returning=fallbackRows.some(f=>f.pool===h.pool&&f.until>Date.now()/1000&&
+     (h.host===f.host||f.kind==='scope'&&h.host.endsWith('.'+f.host)));
+   const strategy=returning?referenceId:h.strategy;
+   const current=element('p',strategyName(strategy),!returning&&h.locked?'good':'');
+   const state=returning?'Опорная · временный возврат':strategy===referenceId
+     ?(h.trial_active?'Подбор при следующем соединении':h.locked?'Опорная · подтверждена':'Опорная · проверка')
+     :(h.locked?'Закреплена':'Подбор');
+   current.append(element('span',state,'badge'));
+   card.append(current);
+   const head=element('div',undefined,'stat-line muted');
+   head.append(element('span','Стратегия'),element('span','Успех'),element('span','Сбой'),element('span','Непол.'));
+   card.append(head);
+   const rows=[...h.stats].sort((a,b)=>Number(b.id===referenceId)-Number(a.id===referenceId)
+     ||Number(b.id===strategy)-Number(a.id===strategy)||b.ok-a.ok);
+   for(const row of rows){
+     const line=element('div',undefined,'stat-line');
+     line.append(element('strong',observationName(row.id)),element('span',String(row.ok),'good'),
+       element('span',String(row.fail),'bad'),element('span',String(row.partial),'muted'));
+     card.append(line);
+   }
+   $('cards').append(card);
+ }
+ $('events').replaceChildren();
+ for(const e of [...status.events].reverse()){
+   const row=element('tr');
+   row.append(element('td',new Date(e.at*1000).toLocaleTimeString('ru-RU')),
+     element('td',e.host+' · '+labels[e.pool]),element('td',observationName(e.id)),
+     element('td',reasons[e.reason]||e.reason,e.result==='fail'?'bad':e.result==='ok'?'good':'warn'),
+     element('td',`${(e.bytes/1024).toFixed(1)} КБ · ${e.ms} мс`));
+   $('events').append(row);
+ }
+ setButtons();
+}
+async function refresh(){if(busy)return;try{status=await call('orchestratorstatus');render();}catch(e){showError(e.message);}}
+async function apply(enable){if(busy)return;busy=true;setButtons();showError('');try{let extra={};if(enable){const chosen=domains();if(!chosen.length||chosen.length>16||selectionCount()<2)throw new Error('invalid_request');extra={selection:JSON.stringify({domains:chosen,choices:selected,reference:catalog.reference.sha256})};}status=await call(enable?'orchestratorstart':'orchestratorstop',extra);render();}catch(e){showError(e.message);}finally{busy=false;setButtons();}}
+$('start').addEventListener('click',()=>apply(true));$('stop').addEventListener('click',()=>apply(false));
+$('automatic').addEventListener('click',()=>setSelection(catalog.default_selection));$('domains').addEventListener('input',renderSelection);
+(async()=>{try{const initial=await call('status');csrf=initial.csrf_token;[catalog,status]=await Promise.all([call('orchestratorcatalog'),call('orchestratorstatus')]);for(const p of pools)for(const r of catalog.pools[p])names.set(r.id,r.title);setSelection(status.settings.domains.length?status.settings:catalog.default_selection);render();setInterval(refresh,5000);}catch(e){showError(e.message);$('state').textContent='Нет связи';}})();

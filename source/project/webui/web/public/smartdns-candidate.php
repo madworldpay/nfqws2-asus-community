@@ -9,6 +9,7 @@ final class AsusSmartDnsCandidate
     private string $root;
     private int $owner;
     private int $attempt=0;
+    private bool $canReadTtl=false;
     private const BOOT_RECHECK_PAUSE=2.0;
     // Reserve all four possible 2.5s probes (UDP and truncated-reply TCP).
     private const BOOT_RECHECK_DNS_BUDGET=10.25;
@@ -71,6 +72,7 @@ final class AsusSmartDnsCandidate
         catch (Throwable $e) {throw new RuntimeException('unsupported_binary');}
         $file=$base.'/dns-probe';$f=@lstat($file);
         if (($m['schema_version']??null)!==1 || !preg_match('/^[a-f0-9]{64}$/D',$m['dns_probe_sha256']??'') || !$f || ($f['mode']&0170000)!==0100000 || $f['uid']!==0 || ($f['mode']&0022)!==0 || $f['nlink']!==1 || !hash_equals($m['dns_probe_sha256'],hash_file('sha256',$file))) throw new RuntimeException('unsupported_binary');
+        $this->canReadTtl=($m['dns_probe_ttl']??null)===true;
         return $file;
     }
     private function start(array $arguments,string $cwd,int $limit): object
@@ -170,7 +172,9 @@ final class AsusSmartDnsCandidate
                 $out[$type]=$reply;
                 continue;
             }
-            $child=$this->start([$probe,'127.0.0.1',(string)$port,$name,$type,$transport,'2500'],'/',8192);
+            $arguments=[$probe,'127.0.0.1',(string)$port,$name,$type,$transport,'2500'];
+            if ($this->canReadTtl) $arguments[]='ttl';
+            $child=$this->start($arguments,'/',8192);
             try {
                 do {
                     $this->checkpoint($engine,$deadline);$this->poll($child);

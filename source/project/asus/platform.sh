@@ -10,6 +10,14 @@ asus_model() {
         [ -z "$other" ] && other=$model
         case "$model" in
             GT-BE19000|GT-BE19000AI) printf '%s\n' "$model"; return 0 ;;
+            RT-AC87U)
+                if [ "$(nvram get buildno 2>/dev/null)" = '384.13' ] &&
+                    [ "$(nvram get extendno 2>/dev/null)" = '10' ] &&
+                    [ "$(uname -r)" = '2.6.36.4brcmarm' ]; then
+                    printf '%s\n' "$model"
+                    return 0
+                fi
+                ;;
         esac
     done
     [ -n "$other" ] || { asus_error 'Cannot identify an ASUS router OS.'; return 1; }
@@ -197,6 +205,31 @@ asus_probe_direction() (
 
 # Emit only this service's chains, suitable for iptables-restore --noflush.
 # Root PREROUTING/POSTROUTING jumps are attached separately and idempotently.
+asus_orchestrator_reply_rules() {
+    local chain=$1 ct_reply=$2 clients=$3 pair iface addr source matches
+    # The outgoing queue sees the original LAN tuple before SNAT. A reply
+    # to the same translated WAN address reaches POSTROUTING after reverse
+    # NAT, where the engine can associate it with the original connection.
+    # Keep local router connections and DNAT (including hairpin) on their
+    # original path. No packet/connection marks are added for this feature.
+    for pair in ${ASUS_REPLY_WAN4:-}; do
+        iface=${pair%%=*}; addr=${pair#*=}
+        matches="-m conntrack --ctdir $ct_reply --ctstate SNAT --ctrepldst $addr -m conntrack ! --ctstate DNAT"
+        for source in ${ASUS_REPLY_LOCAL4:-}; do
+            matches="$matches -m conntrack ! --ctorigsrc $source"
+        done
+        if [ "$chain" = pre ]; then
+            printf '%s\n' "-A nfqa_pre -i $iface $matches -j RETURN"
+        elif [ "$ASUS_CLIENT_MODE" = include ]; then
+            for source in $clients; do
+                printf '%s\n' "-A nfqa_post $matches -m conntrack --ctorigsrc $source -j nfqa_in"
+            done
+        else
+            printf '%s\n' "-A nfqa_post $matches -j nfqa_in"
+        fi
+    done
+}
+
 asus_rules() {
     local family=$1 table=$2 chain iface addr clients dest direction proto ports ct_original=ORIGINAL ct_reply=REPLY observed
     case "$family" in
@@ -222,6 +255,9 @@ asus_rules() {
             for addr in $clients; do
                 printf '%s\n' "-A nfqa_$chain -m conntrack --ctorigsrc $addr -j RETURN"
             done
+        fi
+        if [ "$family" = 4 ]; then
+            asus_orchestrator_reply_rules "$chain" "$ct_reply" "$clients"
         fi
         if [ "$chain" = post ]; then dest=out; direction='-o'; proto=$ct_original
         else dest=in; direction='-i'; proto=$ct_reply; fi

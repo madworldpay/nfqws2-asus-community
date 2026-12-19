@@ -242,11 +242,13 @@ Object.assign(words.ru,{
   measurement_saved:'Замеры сохранены. Сравнение с исходной ещё не подтверждено.',
   measurement_loading:'Загрузка замеров…',
   measurement_unavailable:'Не удалось открыть этот замер. Обновите отчёт и выберите его снова.',
+  import_unavailable:'Не удалось открыть импорт. Проверьте доступ к хранилищу браузера и повторите попытку.',
 });
 Object.assign(words.en,{
   measurement_saved:'Measurements saved. The comparison with the original is unconfirmed.',
   measurement_loading:'Loading measurements…',
   measurement_unavailable:'This measurement could not be opened. Refresh the report and select it again.',
+  import_unavailable:'Could not open Import. Check browser storage permissions and try again.',
 });
 words.ru.auth='Войдите в основную панель заново и обновите страницу.';words.en.auth='Your session expired. Sign in on the main panel and reload this page.';
 export function remainingTime(job,active,since=0,language='ru'){
@@ -530,6 +532,12 @@ if(typeof document!=='undefined'){
     if(!selection.apply||!selectedCardCurrent(job,selection))return null;
     return selection.id?{id:job.id,result:selection.id}:{id:job.id,torrent_sites:'0'};
   }
+  function selectedImport(job){
+    const ref=selectedApply(job);
+    if(!ref?.result||typeof ref.id!=='string'||!/^[a-f0-9]{32}$/.test(ref.id))return null;
+    const {round}=selectedCards.get(ref.result);
+    return savedCards.get(round)?.cards?.some(card=>card.id===ref.result&&card.can_export)?ref:null;
+  }
   function renderResultCards(job,profiles,terminal,retry){
     const focusedKey=resultControlKeys.get(document.activeElement);
     let focusReplacement=null;
@@ -566,6 +574,8 @@ if(typeof document!=='undefined'){
     }
     focusReplacement?.focus({preventScroll:true});
     $('result-actions').hidden=!terminal||!cards.length&&!retry;
+    $('import-result').disabled=!terminal||!selectedImport(job);
+    text('import-result',ru?'Открыть в импорте':'Open in Import');
     $('apply-result').disabled=selectedApply(job)===null;
     text('apply-result',ru?'Применить':'Apply');
     const archived=selectedCards.size?null:retry;
@@ -741,6 +751,19 @@ if(typeof document!=='undefined'){
     if(refinement){pending.labels=refinement.labels;pending.locale=language;pending.closedJob=refinement.closedJob;}
     text('confirmation-text',message);$('confirmation').hidden=false;render();
   }
+  $('import-result').addEventListener('click',()=>{
+    const ref=selectedImport(data?.job);
+    if(!ref)return;
+    // The panel resolves the sealed document itself and waits for explicit preview and save.
+    const key='nfqws-picker-import-v1';
+    try{
+      sessionStorage.setItem(key,JSON.stringify(ref));
+      window.location.assign(panelBase+'?picker-import=1');
+    }catch{
+      try{sessionStorage.removeItem(key);}catch{}
+      actionError='import_unavailable';render();
+    }
+  });
   $('apply-result').addEventListener('click',()=>{
     const selection=selectedApply(data?.job);
     if(selection)void action('pickerapply',selection);

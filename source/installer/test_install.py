@@ -11,8 +11,10 @@ import tempfile
 import time
 import unittest
 
-ROOT = Path(__file__).resolve().parents[2]
-INSTALLER = ROOT / 'install.sh'
+INSTALLER = Path(__file__).resolve().with_name('install.sh')
+ROOT = INSTALLER.parent.parent
+if ROOT.name == 'source':
+    ROOT = ROOT.parent
 VERSION = '1.3.2-asus6+b67'
 
 
@@ -352,6 +354,8 @@ print(digest+'  '+name)
             text=re.sub(r'(?<![\w/])/bin/busybox\b',str(self.router/'bin/busybox'),text)
         text = text.replace('/opt/', str(self.router) + '/opt/').replace(
             '/proc/', str(self.router) + '/proc/').replace('/tmp/nfqws2-asus/', str(self.router) + '/tmp/nfqws2-asus/')
+        # This is a relative member of an extracted IPK, outside the mock router.
+        text = text.replace(f'$WORK/opkg-conffiles{self.router}/opt/', '$WORK/opkg-conffiles/opt/')
         text = text.replace('PATH=', 'PATH=' + str(self.bin) + ':', 1)
         text = text.replace("'drwx------ 0'", "'drwx------ "+str(os.getuid())+"'").replace("'-rw------- 1 0'", "'-rw------- 1 "+str(os.getuid())+"'")
         # Standalone BusyBox ash prefers its built-in uname/df applets to PATH.

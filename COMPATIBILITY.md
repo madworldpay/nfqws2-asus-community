@@ -11,7 +11,7 @@
 | RT-AC68U | Asuswrt-Merlin 386.14.2 | В отзыве не указана | Работа NFQWS подтверждена пользователем сообщества |
 
 На GT-BE19000AI и RT-AC87U проверены установка и обновление, WebUI, импорт с возвратом исходного профиля,
-обработка IPv4-трафика и восстановление подтверждённого SmartDNS.
+обработка IPv4-трафика и проверки DNS. На GT-BE19000AI проверено подключение и восстановление SmartDNS. На RT-AC87U с ядром 2.6.36.4 доступна изолированная проверка SmartDNS, управляемое подключение к DNS роутера ограничено.
 Выполнены сетевые проверки DPI Detector. На GT-BE19000AI отдельно проверялись
 переключения Amnezia вместе со SmartDNS. Результат конкретного сервиса и скорость
 зависят от подключения, DNS, стратегии и пути трафика; проверяйте их со своего устройства.
@@ -19,6 +19,8 @@
 RT-AC68U / Merlin 386.14.2 добавлен по сообщению пользователя от 01.11.2026.
 Отзыв подтверждает работу NFQWS на этой связке; отдельные проверки обновления,
 SmartDNS, ARK, IPv6 и технического канала в нём не описаны.
+
+Подбор стратегий и оркестратор (бета) доступны на ASUS с Entware `aarch64-3.10`. Для RT-AC87U на Asuswrt-Merlin 384.13_10 используется общий пакет ASUS ARMv7.
 
 ## Другие устройства и прошивки
 
@@ -50,13 +52,15 @@ Merlin. При проверке иной прошивки эти части то
 
 | Архитектура Entware | Семейство | Автономный архив |
 | --- | --- | --- |
-| `aarch64-3.10` | ARM64 | [Build 130](DOWNLOADS.md#keenetic) |
-| `mipsel-3.4` | MIPS (little-endian), включая Keenetic Extra KN-1711 | [Build 130](DOWNLOADS.md#keenetic) |
+| `aarch64-3.10` | ARM64 | [Build 150](DOWNLOADS.md#keenetic) |
+| `mipsel-3.4` | MIPS (little-endian), включая Keenetic Extra KN-1711 | [Build 150](DOWNLOADS.md#keenetic) |
 | `mips-3.4` | MIPS (big-endian) | [Build 128](https://github.com/madworldpay/nfqws2-asus-community/blob/build128/DOWNLOADS.md#keenetic) |
+
+В родной админке Keenetic/Netcraze нужен компонент OPKG «Модули ядра подсистемы Netfilter». Без него NFQWS2 не сможет получать пакеты.
 
 ## OpenWrt
 
-В Build 130 для OpenWrt есть только APK для **25.12** с `DISTRIB_ARCH=aarch64_cortex-a53`.
+В Build 150 для OpenWrt есть только APK для **25.12** с `DISTRIB_ARCH=aarch64_cortex-a53`.
 Для OpenWrt 24.10 и других поддерживаемых архитектур 25.12 используйте [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
 
 На RT-AC87U с OpenWrt 24.10 ранее проверяли IPK для `arm_cortex-a9`.

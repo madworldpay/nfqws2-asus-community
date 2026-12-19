@@ -341,10 +341,13 @@ final class AsusSmartDnsStore
     /** The enabled Keenetic resolver keeps its profile even while another draft is edited. */
     public function keeneticProfile(): ?array
     {
-        return $this->locked(function () {
-            $profile=$this->read('keenetic-enabled.json',65536)['profile']??null;
-            return $profile===null ? null : AsusSmartDnsProfile::normalize($profile);
-        },false);
+        return $this->locked(fn()=>$this->enabledKeeneticProfile(),false);
+    }
+
+    private function enabledKeeneticProfile(): ?array
+    {
+        $profile=$this->read('keenetic-enabled.json',65536)['profile']??null;
+        return $profile===null ? null : AsusSmartDnsProfile::normalize($profile);
     }
     public function setKeeneticProfile(?array $profile): void
     {
@@ -1078,6 +1081,46 @@ final class AsusSmartDnsStore
             return self::profileWithWarmup($profile,$this->approvedNames($journal,$active['profile_hash']));
         },false);
     }
+    /** Local association. It is never included in an exported SmartDNS profile. */
+    public function nfqwsLink(): ?array
+    {
+        return $this->locked(function():?array {
+            $value=$this->read('nfqws-link.json',4096);
+            if ($value===null || $value===['version'=>1,'enabled'=>false]) return null;
+            if (($value['version']??null)!==1 || ($value['enabled']??null)!==true ||
+                count($value)!==5 || !self::id($value['group_id']??null) ||
+                !self::hash($value['profile_hash']??null) || !self::hash($value['config_hash']??null)) {
+                throw new RuntimeException('invalid_state');
+            }
+            return $value;
+        },false);
+    }
+
+    public function saveNfqwsLink(?array $selection): void
+    {
+        $this->locked(function()use($selection):void {
+            if ($selection===null) {
+                $this->write('nfqws-link.json',['version'=>1,'enabled'=>false],4096);
+            } else {
+                if (NfqwsPlatform::current()==='keenetic-entware') {
+                    $profile=$this->enabledKeeneticProfile();
+                    $activeHash=$profile===null?null:AsusSmartDnsProfile::hash($profile);
+                } else {
+                    $journal=$this->journal();
+                    $activeHash=($journal['job']['state']??null)==='confirmed'?
+                        ($journal['active']['profile_hash']??null):null;
+                }
+                if (count($selection)!==3 || !self::id($selection['group_id']??null) ||
+                    !self::hash($selection['profile_hash']??null) || !self::hash($selection['config_hash']??null) ||
+                    $activeHash!==$selection['profile_hash']) {
+                    throw new RuntimeException('stale_state');
+                }
+                $this->write('nfqws-link.json',['version'=>1,'enabled'=>true]+$selection,4096);
+            }
+            $this->syncDirectory();
+        });
+    }
+
     public function bootReport(): ?array
     { return $this->directory(false)===null?null:$this->read('boot-status.json',4096); }
     public static function resumeReceipt(array $intent): string

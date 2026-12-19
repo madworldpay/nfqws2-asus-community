@@ -36,6 +36,7 @@ import {
   MAX_DNS_CACHE_WARMUP_DOMAINS,
   MAX_DNS_SPEEDCHECK_DOMAINS,
   newUpstream,
+  restrictDnsSpeedcheckToCategory,
   withDnsCacheSize,
   withDnsCacheWarmupDomains,
   withDnsCategoryRoute,
@@ -256,6 +257,7 @@ export const SmartDnsProfileForm = ({
         disabled={Boolean(categoryControlsDisabled)}
         atLimit={categoryRoutes.length >= MAX_DNS_CATEGORIES}
         onChange={(route) => onChange(withDnsCategoryRoute(value, id, route))}
+        onRestrictSpeedcheck={() => onChange(restrictDnsSpeedcheckToCategory(value, id))}
       />
     );
   };

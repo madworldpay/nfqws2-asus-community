@@ -2,7 +2,7 @@
   {
     "path": "BUILD_NUMBER",
     "bytes": 4,
-    "sha256": "f5bde7eb9f6c71611dc5726e8aca3eb4eba3e386da49e0a4ed5c295a90a73a0d"
+    "sha256": "9a7f91a861f59c0cb27f0af9323d158fdab7740d5e3c8016a60f4b04c0fc41e0"
   },
   {
     "path": "LICENSE",
@@ -21,8 +21,8 @@
   },
   {
     "path": "UPSTREAM.md",
-    "bytes": 12456,
-    "sha256": "f684b1743af9235db8fd5081658b9ca37bd82f790fb25e8ed3fa88973d08c7a9"
+    "bytes": 15055,
+    "sha256": "351b445e342fb28fa0fe635d69f97b7bfdb1564dc476faf409e67da2f0a08def"
   },
   {
     "path": "VERSION",
@@ -126,8 +126,8 @@
   },
   {
     "path": "asus/build.py",
-    "bytes": 45148,
-    "sha256": "df76e93d22616b66900f5704617d6a1ca1bbe03bbbb2fe8c9928ffe41a1a8ba7"
+    "bytes": 52337,
+    "sha256": "ce951f6b59b19c71648b9ac308dd6c384cbdf1d1fa7816c2ad2442015225473d"
   },
   {
     "path": "asus/compatibility.sh",
@@ -186,8 +186,8 @@
   },
   {
     "path": "asus/device-profiles/device-profiles-runtime.php",
-    "bytes": 34444,
-    "sha256": "63634d83b491b40f340ea053f95b239060912185edb06805b4d6bb0f4dae7c8d"
+    "bytes": 34693,
+    "sha256": "dfdf368ec0bfbd439c5ea7aefe6d6c9ad9d3d466c5b99e5c648747a5d2d6b17d"
   },
   {
     "path": "asus/device-profiles/dispatcher-hook.php.inc",
@@ -346,8 +346,8 @@
   },
   {
     "path": "asus/ip-health-sockets.json",
-    "bytes": 4449,
-    "sha256": "ffc31d5aecaf3ff95dd01766742d8ff62ce09019545b47678af3ba098a11762e"
+    "bytes": 5238,
+    "sha256": "05543e0adaca718d783fd723108ee99a26be4e21ff9be87f4c79a5ee302dc735"
   },
   {
     "path": "asus/ip-health-sockets/control.sh",
@@ -466,13 +466,18 @@
   },
   {
     "path": "asus/lifecycle.sh",
-    "bytes": 14129,
-    "sha256": "384b93fcf526cb25934c01299dc7a88a27a4b0f5a3f0fed804021508cbeccb3f"
+    "bytes": 19675,
+    "sha256": "db91543a560ecd318ce59c772c74f4ec078d28da496e471abe0c6aa5d284bc55"
   },
   {
     "path": "asus/lua-upgrade.php",
     "bytes": 1266,
     "sha256": "e14550a461445ebbcbe0694198a1f72427842ed02ac91dc6436dad5c68aa8b4c"
+  },
+  {
+    "path": "asus/lua/community-orchestrator.lua",
+    "bytes": 35454,
+    "sha256": "b5ce3832fac588ac58f7f041e924d0ba485d743b48a3efede627667e21ca7cf7"
   },
   {
     "path": "asus/lua/local-flowseal-compat.lua",
@@ -520,6 +525,16 @@
     "sha256": "3b1794c9a98ab4aba20646e3937bf662474d0f6bfd5bac443e3fc7d0b3637c3c"
   },
   {
+    "path": "asus/orchestrator-args.sh",
+    "bytes": 1529,
+    "sha256": "f1a28cd14fafb1bd685e5eff444a7974f7f6896052df6cadebb18826d7cc0cac"
+  },
+  {
+    "path": "asus/orchestrator-cli.php",
+    "bytes": 635,
+    "sha256": "5140cb9fff0f56ff98c79b3b8966e43beecdae51368944c517b4099e2a490be3"
+  },
+  {
     "path": "asus/panel-static/build-component.py",
     "bytes": 6898,
     "sha256": "c152fd41eec7351845e99da0bac730ab7fc456082ab6e33c48e71b43f12e36e4"
@@ -561,8 +576,8 @@
   },
   {
     "path": "asus/platform.sh",
-    "bytes": 12821,
-    "sha256": "044478459a4fae3abbd241f1c08b764411666c5f0e2845664186d6c00e966ddf"
+    "bytes": 14493,
+    "sha256": "479fff6a03387a0157ca37bf06fe889d9ba326d470f287ac3f45ee1fddb3a9db"
   },
   {
     "path": "asus/preset_pack.py",
@@ -687,7 +702,7 @@
   {
     "path": "asus/smartdns/bin/aarch64-dns-probe",
     "bytes": 66136,
-    "sha256": "2c1de1acea01c626ed6fa8ce7c7c1a769868f60d4841ff13e4e11edf3b63e787"
+    "sha256": "cbc1f978f65746a75a90b9b000f210c0be501bd0af0fbaf5732f7b994329466f"
   },
   {
     "path": "asus/smartdns/bin/aarch64-session-owner",
@@ -697,7 +712,7 @@
   {
     "path": "asus/smartdns/bin/armv7-dns-probe",
     "bytes": 8668,
-    "sha256": "b1ae381176bcda53719658eadec128aaab835dd5d0698ca0b9da4ad7f0a718a2"
+    "sha256": "661ef6520267adc1b7b4979e12b9924f62c75a55b56019421d2afb084c600384"
   },
   {
     "path": "asus/smartdns/bin/armv7-session-owner",
@@ -712,7 +727,7 @@
   {
     "path": "asus/smartdns/bin/probes.json",
     "bytes": 843,
-    "sha256": "88c9e36e494788812ff91a60d774c7b20ede2af217e36ac9284cf5428900c738"
+    "sha256": "621ac2b682a75dbd5966de413ef5f4ebf4d932303846520ba0bd7e747c159b30"
   },
   {
     "path": "asus/smartdns/build-presets.py",
@@ -761,8 +776,8 @@
   },
   {
     "path": "asus/smartdns/dns-probe.c",
-    "bytes": 11677,
-    "sha256": "faee0fc24a8568ada99dd8b4a9bd348d242ca0e5e8e1ab14ad4ded382b17d30b"
+    "bytes": 13212,
+    "sha256": "d0e6f88fb74b78e156525d5a8d7da070f1cde382904ff6603e76e889de325944"
   },
   {
     "path": "asus/smartdns/forwarding.awk",
@@ -771,8 +786,8 @@
   },
   {
     "path": "asus/smartdns/hook-edit.awk",
-    "bytes": 1458,
-    "sha256": "f7596af1d1cf7133a2dc4dab7544f613d44d8f786b7b7166a0aac33975ade0f7"
+    "bytes": 1795,
+    "sha256": "723eae5470e167e6320e3a1f996d31824a5c3857a81164c02c95f8aa52d42297"
   },
   {
     "path": "asus/smartdns/init.sh",
@@ -783,6 +798,16 @@
     "path": "asus/smartdns/lifecycle.sh",
     "bytes": 4237,
     "sha256": "10a337452f67c3366d6b4fe6ef1848ce3581d1166ce2cfd3c36c7eff9285e00f"
+  },
+  {
+    "path": "asus/smartdns/link-cli.php",
+    "bytes": 1338,
+    "sha256": "d88d4edfcfa937e40e18e90a110dc2d5dda1049d2af15cf02436e8fc55312f3a"
+  },
+  {
+    "path": "asus/smartdns/link-supervisor.sh",
+    "bytes": 1236,
+    "sha256": "7c0828ba8754352af35a3e651ae6f74454d81e3f3315489cdb90f94c9ca41bb7"
   },
   {
     "path": "asus/smartdns/live-ack.php",
@@ -811,8 +836,8 @@
   },
   {
     "path": "asus/smartdns/live-canary.php",
-    "bytes": 1453,
-    "sha256": "f91b636a7708e7f8f01f692d1bd9b8e8b47218e12bfeac330945a4bd09897092"
+    "bytes": 1694,
+    "sha256": "d880f5d7cfa075f8ee4fc2fa2f32e66f47d1d8dfc723a4b3de88f51eda9fe5ab"
   },
   {
     "path": "asus/smartdns/live-child.sh",
@@ -861,8 +886,8 @@
   },
   {
     "path": "asus/smartdns/live-guardian.sh",
-    "bytes": 2403,
-    "sha256": "b4d71a6d425085c6e7a8c81c940fd6dbca873ca0e9f1efb3ad20b67ffd000e27"
+    "bytes": 3521,
+    "sha256": "1356943c4191764ce61b615df88816c5bb700949ff84f38483eebff432acae89"
   },
   {
     "path": "asus/smartdns/live-journal.sh",
@@ -891,8 +916,8 @@
   },
   {
     "path": "asus/smartdns/live-probes.sh",
-    "bytes": 1855,
-    "sha256": "dfd8e8a6662f6c8ceb224d56737308744f5c8814b9abb3ab5f91f3cd131ded9e"
+    "bytes": 1849,
+    "sha256": "02576fbcb15fac3b7d5bdfa209523dd7b55b5278af17dc8ca9e546e5ec19eb1b"
   },
   {
     "path": "asus/smartdns/live-promote.sh",
@@ -936,8 +961,8 @@
   },
   {
     "path": "asus/smartdns/live-runtime.sh",
-    "bytes": 4937,
-    "sha256": "fa7610049034943fbf15642b6ac98426c46106f5785c7bfc6c64b114680031c6"
+    "bytes": 4939,
+    "sha256": "71804be5fb0dd80203979c91fddcb7803dcd191f8cc9a48085a47399277087e3"
   },
   {
     "path": "asus/smartdns/live-stage.php",
@@ -971,8 +996,8 @@
   },
   {
     "path": "asus/smartdns/native-common.sh",
-    "bytes": 25161,
-    "sha256": "6c97fa93bc741a5d889a4aeb8091a5807fb2b9d81146ab01486f14434143e66d"
+    "bytes": 25153,
+    "sha256": "77d8aa45e7b91066e355f779c0149e97fb82ed6f6df7d2770916272a4d0338fd"
   },
   {
     "path": "asus/smartdns/native-state.sh",
@@ -1456,8 +1481,8 @@
   },
   {
     "path": "experimental/device-profiles/device-profiles-entware.sh",
-    "bytes": 16929,
-    "sha256": "5bd97b5b6ab47692945e8870633b653e5ef9a1550c513e025c1d212d49399f5a"
+    "bytes": 16939,
+    "sha256": "45d747b39df5dabd544f32ac1a173c69898c33de99d3a9e20837cf89036e78ee"
   },
   {
     "path": "experimental/device-profiles/device-profiles-lab.css",
@@ -1531,8 +1556,8 @@
   },
   {
     "path": "experimental/device-profiles/native_overlay.py",
-    "bytes": 3629,
-    "sha256": "e3466687f064ae4059e10009f8e762ea0667094246f15c39d6756126b4cf0ae7"
+    "bytes": 3563,
+    "sha256": "0b8b1988dec338c1b741c71644f03a7848861fcd9c78fbb95db9f4a1ec17a0ec"
   },
   {
     "path": "experimental/device-profiles/package_payload.py",
@@ -1626,8 +1651,8 @@
   },
   {
     "path": "ip-health/runtime.sh",
-    "bytes": 12298,
-    "sha256": "3a5f8113cc6e597ce06ae2f148ebfe0203a44a3fff9b8eb36619ef707669a27d"
+    "bytes": 12308,
+    "sha256": "ceb039a635f2085f0bf1d189bd31146cc75dbccf80bb30063d2143d603fa9981"
   },
   {
     "path": "ip-health/worker.php",
@@ -1656,8 +1681,8 @@
   },
   {
     "path": "keenetic/build.py",
-    "bytes": 21217,
-    "sha256": "26a6b772f1b84c4154679cb584f0e7e0b6143f82dcc68a32dc572f8967c97522"
+    "bytes": 23633,
+    "sha256": "a9d96534813a3e972789105136381b5059162cc00ca823b7647f4cdc2c0216ff"
   },
   {
     "path": "keenetic/check.php",
@@ -1720,9 +1745,14 @@
     "sha256": "abe58af0b913835f179d6d5a57357f8339f67296a51ef9314803f2d85e4ea696"
   },
   {
+    "path": "keenetic/smartdns-link-startup.sh",
+    "bytes": 1938,
+    "sha256": "7d518f244778739e9f3fc6978305d4fee71b0accbbd37d54e759bb0ffd08ac47"
+  },
+  {
     "path": "keenetic/smartdns.php",
-    "bytes": 6952,
-    "sha256": "2210312c4abf801f1e2d055525daa90cbc5ad93f56bf428d94d99562b88e44da"
+    "bytes": 11132,
+    "sha256": "93b0ad532ce8c092e1b30154565ed206b9b0037c0e9a128a14035cb62c896e31"
   },
   {
     "path": "keenetic/stock.php",
@@ -1791,8 +1821,8 @@
   },
   {
     "path": "openwrt/build.py",
-    "bytes": 33131,
-    "sha256": "8580d78195e3002f7ec68779d50fdca088dd70cc77f7f1145fa78f31cbae221d"
+    "bytes": 33943,
+    "sha256": "c0a4c276ab913ae4888cd104557c49e853a59079574e8bad0063455dbb6232b5"
   },
   {
     "path": "openwrt/config-cli.php",
@@ -1806,8 +1836,8 @@
   },
   {
     "path": "openwrt/control.sh",
-    "bytes": 5769,
-    "sha256": "63819ea43b7d4fa5c84e464ab3469bd780cc53a7a6ed8ba05308e2de90ebba15"
+    "bytes": 7870,
+    "sha256": "cfa9c753a326ba0bfe5d093934f977f6e917b9951b026b84f3e1bdb5ca5b89b2"
   },
   {
     "path": "openwrt/dnsmasq-transaction.sh",
@@ -1926,8 +1956,8 @@
   },
   {
     "path": "openwrt/nfqws2.init",
-    "bytes": 4559,
-    "sha256": "7eca1aea185171f48ae960dcceaec8f4954269c5051e71d6ab0466beced7993a"
+    "bytes": 5676,
+    "sha256": "5a90e41fe61b04540b681ae6de4daf8f9c33342e5973f322b766802f8474490f"
   },
   {
     "path": "openwrt/package-lifecycle.sh",
@@ -2016,8 +2046,8 @@
   },
   {
     "path": "openwrt/update/service-lease.sh",
-    "bytes": 1502,
-    "sha256": "9cbe57f0b0572dc176b657e147ed1a99053debabd82461bfdd9634973ec3a359"
+    "bytes": 1537,
+    "sha256": "174f7dc73c16b81acbc8c91a6a6cbf9ddae5344229209f542653db86e9231ee1"
   },
   {
     "path": "openwrt/update/worker.php",
@@ -2046,8 +2076,8 @@
   },
   {
     "path": "profile-catalog/README.md",
-    "bytes": 8453,
-    "sha256": "2dd44dbac250f58c932afd10a1fd2de34302dd5ce9b5e91e299988220a010d31"
+    "bytes": 9405,
+    "sha256": "10bafebdc7a169ab46ed425203523626ea8f32a46e214a54d4d26df98c127407"
   },
   {
     "path": "profile-catalog/addons-nginx.conf.example",
@@ -2261,8 +2291,8 @@
   },
   {
     "path": "profile-catalog/upstreams.json",
-    "bytes": 16259,
-    "sha256": "a04206d85aa0dea4c7c751bcac8fc36a7d19815f2f1ea2ecc140f229be2a9b51"
+    "bytes": 17184,
+    "sha256": "a2c8ddfb7ff049a584a8cead478609793278576f65bcfb58d5c020fb7204fc56"
   },
   {
     "path": "support-relay/README.md",
@@ -2481,8 +2511,8 @@
   },
   {
     "path": "support/smartdns-catalog.json",
-    "bytes": 4604,
-    "sha256": "46a70625321b729fb2f09cc986c1002aa8c0bffc202afe387476108261e16de0"
+    "bytes": 5277,
+    "sha256": "55c1633925da3951c869a06c4cc47864561bc08a691fe7a381c6755f5de5440b"
   },
   {
     "path": "support/smartdns-preset-bootstrap.json",
@@ -2595,6 +2625,11 @@
     "sha256": "4303bc7875430fd2fca11ab5a00b3cbcf3b3f8efe32c571ddeb4be14831da9dd"
   },
   {
+    "path": "tests/fixtures/picker-auto-resources.php",
+    "bytes": 3154,
+    "sha256": "516e4f58304e79667f3a380032a481aebca31b73c2cb5ea746105ab21b286f6b"
+  },
+  {
     "path": "tests/fixtures/picker-custom-guard-leaf.php",
     "bytes": 507,
     "sha256": "bf5dff2cbc5513b2373c793dda9b57179e34b2e9e003ae35d27589513ce4fc1c"
@@ -2608,6 +2643,11 @@
     "path": "tests/fixtures/picker-custom-guard-worker.php",
     "bytes": 3453,
     "sha256": "7b3756446aeec89d35d08888ea1bdbce58d82b0bb649cdd1e5ae0005207afadd"
+  },
+  {
+    "path": "tests/fixtures/picker-finalist-seed.php",
+    "bytes": 4575,
+    "sha256": "8f670ea3afe47beb3db65928bfac04b84ada3d6391ddd646d278150723c53891"
   },
   {
     "path": "tests/fixtures/picker-guard-recovery-master.php",
@@ -2625,9 +2665,24 @@
     "sha256": "54736ebfefea500139f7cbb181eb8c0b2de3ad59b9ed756139b7ac497eeb9006"
   },
   {
+    "path": "tests/fixtures/picker-sealed-auto-export.php",
+    "bytes": 6582,
+    "sha256": "36e052bfd9078d699ee22a37e303934177058230a5c1a9441c01712c3a15bca6"
+  },
+  {
+    "path": "tests/fixtures/picker-series-progress.php",
+    "bytes": 5744,
+    "sha256": "a4415bb3738b04d0847ac966b5fcd70a02f754c2aa954cc67e6f924b4eac5f66"
+  },
+  {
     "path": "tests/fixtures/picker-service-alias.php",
     "bytes": 5487,
     "sha256": "02be4a02f13f6fddb715ee835f88a1c13762271d484eeba2ef5a34957c849c26"
+  },
+  {
+    "path": "tests/fixtures/picker-service-coverage.php",
+    "bytes": 13045,
+    "sha256": "47bdee4d864912077523d32150df758a390a28450e6ef7c203c12ded940c3d9d"
   },
   {
     "path": "tests/fixtures/picker-synthesis-applied.php",
@@ -2906,8 +2961,8 @@
   },
   {
     "path": "tests/test_dpi_dns_context.py",
-    "bytes": 45117,
-    "sha256": "c79e1f56ef958b2b9b8a6c55b100140a434b801c1f26e365b8da83066e5762b0"
+    "bytes": 50296,
+    "sha256": "cd646cbb42060d6dc46f3ef15a54495b78ae7e8c1eb224c89e6a2b59241fbd83"
   },
   {
     "path": "tests/test_dpi_install.py",
@@ -3286,8 +3341,8 @@
   },
   {
     "path": "tests/test_ip_health_packaging.py",
-    "bytes": 6431,
-    "sha256": "c50bfaa87b8cdb2dcc6979e72db3e7db62e086e29d23d985922b64f028244c0d"
+    "bytes": 8271,
+    "sha256": "cb294afcfc78a9a6cfec77531a26a16c25e3304659ab7b6176a2a745121fd877"
   },
   {
     "path": "tests/test_ip_health_permissions.py",
@@ -3296,8 +3351,8 @@
   },
   {
     "path": "tests/test_ip_health_runtime.py",
-    "bytes": 26106,
-    "sha256": "076cf117b3dbb9b8d1d6659a446294dd0ceedf8d5e5b69623de1598a8cd01b40"
+    "bytes": 26378,
+    "sha256": "e53ed3b6981e22abed98454b8da0cb9ca4d7a0c1843ca13d461cb0e0669f1e03"
   },
   {
     "path": "tests/test_ip_health_session_browser.mjs",
@@ -3306,13 +3361,13 @@
   },
   {
     "path": "tests/test_ip_health_sockets.py",
-    "bytes": 37525,
-    "sha256": "76970cea4b75ccd6d47207399a8a8ba9724f0d4f0fd2e32369c74e668a71993c"
+    "bytes": 38272,
+    "sha256": "366052041d47b09901a51a05dbb08b3ed2d3b723507b70030f2b8d4c53924d2f"
   },
   {
     "path": "tests/test_ip_health_sockets_catalog.py",
-    "bytes": 1698,
-    "sha256": "d8428cf1ac364e1cd46010011b26e468736f492fe59d7eadd91bb57cba86b75b"
+    "bytes": 4933,
+    "sha256": "8c08dfdb9d7050758ae0f43515f6a4e369417af8950124b2ee57051edf057c6d"
   },
   {
     "path": "tests/test_ip_health_sockets_lock.py",
@@ -3326,8 +3381,8 @@
   },
   {
     "path": "tests/test_ip_health_sockets_worker.py",
-    "bytes": 7964,
-    "sha256": "79d4125b62114aec5c628c34315def12d066015d0549cfd6a17071776fac47ee"
+    "bytes": 8376,
+    "sha256": "d8da8ad3119cdd788a75464c45f0e074fad4ebf17f8bd28362e280a5df0934f2"
   },
   {
     "path": "tests/test_ip_health_worker_fds.py",
@@ -3686,8 +3741,8 @@
   },
   {
     "path": "tests/test_openwrt_smartdns_probe.py",
-    "bytes": 1325,
-    "sha256": "753af94fc26d00ff614440e49380355eb39d681e001b95fa603fc928ad371051"
+    "bytes": 6990,
+    "sha256": "cbbf0452a0d60a09010b640de3ca3f077d08dabbd0468404359e599632ff8fdb"
   },
   {
     "path": "tests/test_openwrt_smartdns_runtime.py",
@@ -4110,6 +4165,11 @@
     "sha256": "77bdf98c0874ca70139c08c254d57b45c096cc182816b47d83513a3daabac36d"
   },
   {
+    "path": "tests/test_picker_finalist_regressions.py",
+    "bytes": 1429,
+    "sha256": "2f79a69d589d7952f31bbf0a204a283a9ecbecb39935e7580b72e0a93a816025"
+  },
+  {
     "path": "tests/test_picker_guard_diagnostics.py",
     "bytes": 4086,
     "sha256": "0d93aa33e065a532c53602dd55e21bd64a14c099121308e9fc48edab761e965e"
@@ -4171,8 +4231,8 @@
   },
   {
     "path": "tests/test_picker_measured_runtime.py",
-    "bytes": 12468,
-    "sha256": "940d593f57934b700e708c971a0ed54c8d5af23cbd63e52e08f7c5a9c45ba2ee"
+    "bytes": 12506,
+    "sha256": "5dcd5a9c2eb36ea932f6301cfeba2049a6ff4de4b402c05eb81478cac86a4a22"
   },
   {
     "path": "tests/test_picker_native_retention.py",
@@ -4231,8 +4291,8 @@
   },
   {
     "path": "tests/test_platform.py",
-    "bytes": 9523,
-    "sha256": "eb678b827860e742ee8317083ce16d1f8f43d3f25d9c7d4274a74ddd67cc7b48"
+    "bytes": 11199,
+    "sha256": "5e3af777f083aa2013e90c739ef38d6a4490ed1b0073c64a577e471944740d1f"
   },
   {
     "path": "tests/test_platform_command.php",
@@ -4371,8 +4431,8 @@
   },
   {
     "path": "tests/test_service.py",
-    "bytes": 11287,
-    "sha256": "3fafed0de0c180290515183ac990031af299766a4b2fa63e33c696980abced79"
+    "bytes": 12170,
+    "sha256": "c015c20ddc8f0073abf01491781e38ed160cb952997eadf97ebd8a35f70ab1a9"
   },
   {
     "path": "tests/test_share_availability.mjs",
@@ -4446,8 +4506,8 @@
   },
   {
     "path": "tests/test_share_prepare_v4.py",
-    "bytes": 7850,
-    "sha256": "6afe76ba3b053cbaf5a3e2b7a222e5335fc35245dca1e1c166e7016f1fdc36fb"
+    "bytes": 7938,
+    "sha256": "3744c039b90d9978d180160f0b60bb0caf22231914d547633a210e6673b83f1b"
   },
   {
     "path": "tests/test_share_relay.py",
@@ -4531,8 +4591,8 @@
   },
   {
     "path": "tests/test_smartdns_config_api.py",
-    "bytes": 7904,
-    "sha256": "74d768edb30372009150161f63692d1ac15cb8e048cc9f597585090d131756ef"
+    "bytes": 10185,
+    "sha256": "631f08e72a40995bfb4aed58187a6314557771063a6e9ff1fc8c8c3e95fcb938"
   },
   {
     "path": "tests/test_smartdns_config_guard.py",
@@ -4561,13 +4621,13 @@
   },
   {
     "path": "tests/test_smartdns_dns_probe.py",
-    "bytes": 6273,
-    "sha256": "563795ab649ea2091174a3cd1318b6ba127a6b0c73f714d2a457ca585f6ac761"
+    "bytes": 10697,
+    "sha256": "5d8bf9d3c0e4169f8a2eb962a5280593332b9c751f49050b2e44c9c808d19927"
   },
   {
     "path": "tests/test_smartdns_draft_browser.mjs",
-    "bytes": 19723,
-    "sha256": "80377e781327d7f6aef2aa3dde47e4c2891cc5dfeaca0291c66ee32fd90db1ec"
+    "bytes": 25433,
+    "sha256": "80095fea5afa555967cca2c6c2924f7c7f1a14d59ea50b47c81bff6fa09c4123"
   },
   {
     "path": "tests/test_smartdns_engine_change.py",
@@ -4576,8 +4636,8 @@
   },
   {
     "path": "tests/test_smartdns_form.mjs",
-    "bytes": 1533,
-    "sha256": "244f363300b39d202e177d8d6a534715890a415e60dbc773fd341bfeb52d84de"
+    "bytes": 2583,
+    "sha256": "f7fe09a5b1c986b9ea6ff7c45c1754f23bb48e2606041313b49a1d90135a99ca"
   },
   {
     "path": "tests/test_smartdns_forward_includes.py",
@@ -4590,19 +4650,24 @@
     "sha256": "d311f2bf306a2e86a5f3cff270a71e93e048d0bd7dee2a83c23d01cc2769077e"
   },
   {
+    "path": "tests/test_smartdns_group_failover.py",
+    "bytes": 14406,
+    "sha256": "446369e0c2f4bb0d192855471b686d2a0a3fe4c6d0ccd8dc725aafd9a0575dd4"
+  },
+  {
     "path": "tests/test_smartdns_guard.py",
     "bytes": 2144,
     "sha256": "5f16a36ce28025a0dcedc6a26998af0b771400cd15b835dcf4306c75a328b3c9"
   },
   {
     "path": "tests/test_smartdns_health_watch.py",
-    "bytes": 6088,
-    "sha256": "f58cfc6b10e668de98d66339e67bc5d325dd44bf53200431bdf7683db1ffcbae"
+    "bytes": 6090,
+    "sha256": "3441b4309d15b45456c5e9f938fabef20d89bd849f3305bbdcf032a5f94d96f3"
   },
   {
     "path": "tests/test_smartdns_hook_edit.py",
-    "bytes": 2125,
-    "sha256": "3eea1043cf2d6d758301578b88f45b13af3a21dd57ced3f40ca1ccdf738e8a86"
+    "bytes": 4210,
+    "sha256": "19927ed759a6ddc191732c8213dcae22a4f0ee358f77989a7ca503ec24d828d5"
   },
   {
     "path": "tests/test_smartdns_http.py",
@@ -4611,8 +4676,18 @@
   },
   {
     "path": "tests/test_smartdns_install.py",
-    "bytes": 14030,
-    "sha256": "9df5e8eb839a73378ef69db102541ff902eb920818de68e9d28a77bf647ce717"
+    "bytes": 15409,
+    "sha256": "cc33f87853f98c94edc14c3f803cef679559a8ebc726806556b6e038c497d731"
+  },
+  {
+    "path": "tests/test_smartdns_ipset_plan.mjs",
+    "bytes": 6214,
+    "sha256": "290b68ff4329137f1d853522f3da02f9f0098beaf3bd9a8f596e038e38f617f8"
+  },
+  {
+    "path": "tests/test_smartdns_ipv6_status.py",
+    "bytes": 3009,
+    "sha256": "48a9ad146e4f7f7533a02231c0988a1796a75e83946cf7324e8fd3610b0d810d"
   },
   {
     "path": "tests/test_smartdns_jobs.py",
@@ -4623,6 +4698,26 @@
     "path": "tests/test_smartdns_lifecycle.py",
     "bytes": 13292,
     "sha256": "c8449c76967936396c97fd15a0c8329d7e227baaf0e995b81444714c1dfac89e"
+  },
+  {
+    "path": "tests/test_smartdns_link_plan.py",
+    "bytes": 10667,
+    "sha256": "1191ba62ea524e8d29066e8b89840a76ed41a339faf7cf8c9e08b51e5ec7fd48"
+  },
+  {
+    "path": "tests/test_smartdns_link_runtime.py",
+    "bytes": 6308,
+    "sha256": "efa323bd830316bb1120d807a6d3dc82e9158fdeea7a81d0c399954f34d38d79"
+  },
+  {
+    "path": "tests/test_smartdns_link_startup.py",
+    "bytes": 1888,
+    "sha256": "fbbce55c4dc6203b9e6e42ff0f9041c4a461ddf071ae85274bd8e306ef2bd30b"
+  },
+  {
+    "path": "tests/test_smartdns_live_readiness.py",
+    "bytes": 3661,
+    "sha256": "d5147d5bd98c446865ee8e25b9428ed20c6f226c7f56f185caf05fe2e42d292c"
   },
   {
     "path": "tests/test_smartdns_native_backend.py",
@@ -4681,18 +4776,18 @@
   },
   {
     "path": "tests/test_smartdns_probe.py",
-    "bytes": 5784,
-    "sha256": "42925db5bac2aa10350cbc638f0eb9e83998def248753cd18e902fba2ff94058"
+    "bytes": 10141,
+    "sha256": "040eb93d4171ef7908572050f5ec74cac27132fa40394a0c3b912cf1333c67fb"
   },
   {
     "path": "tests/test_smartdns_profile.py",
-    "bytes": 7986,
-    "sha256": "14d274d3f21c81624c3d34158ecf1e596d09d72b7bc4e93923a62f67b3e16f0e"
+    "bytes": 8569,
+    "sha256": "7f124ef891872a88b08eef38946a6f995a29c218f7ae30ca4df5ba77beae2533"
   },
   {
     "path": "tests/test_smartdns_recovery.py",
-    "bytes": 27155,
-    "sha256": "ab2f533445e006478116ea696969f06d9772c3ab22f3c6c16cefb379b56c580f"
+    "bytes": 28380,
+    "sha256": "ad954114567450bd3acd8b8081cc21dceb8ad839881f35922de36e208bdf2802"
   },
   {
     "path": "tests/test_smartdns_repair_includes.py",
@@ -4746,8 +4841,8 @@
   },
   {
     "path": "tests/test_strategy_file_export.py",
-    "bytes": 7371,
-    "sha256": "b37983443a6df84c7ac62306bea6cf822f023ca6309966aa46e4abeb43dee0b0"
+    "bytes": 8095,
+    "sha256": "55ac69b9ab12ea155407a28ae3705fdd7436e4b130cf6e7032c65cffbff83e7a"
   },
   {
     "path": "tests/test_strategy_picker.py",
@@ -4756,8 +4851,8 @@
   },
   {
     "path": "tests/test_strategy_picker_custom_ui.mjs",
-    "bytes": 56323,
-    "sha256": "1376d5e3c228595102678d1161031c3ba65d22d81fc9a9dd6f70c2fad4e670b9"
+    "bytes": 59310,
+    "sha256": "28434d85e3bac89c6538643249ff0e0b1bf3ce6d0545b7304139cae69f96ddd2"
   },
   {
     "path": "tests/test_strategy_picker_dns.py",
@@ -4816,8 +4911,8 @@
   },
   {
     "path": "tests/test_strategy_synthesis.py",
-    "bytes": 103268,
-    "sha256": "6662e19ad375185875e6761c4f7cca5552797b6aa73991846634619135e596ff"
+    "bytes": 103375,
+    "sha256": "4625459d5dc9fe7bc97e77207251bc0adf95256db5eecb48825b37873dc4443a"
   },
   {
     "path": "tests/test_strategy_tls_sni.py",
@@ -5056,8 +5151,8 @@
   },
   {
     "path": "tests/test_synthesis_native_retention.py",
-    "bytes": 14654,
-    "sha256": "0b28329b01c3a69a47117258831b50bf3c6aa67633b031ff91c968b0ce22a9ed"
+    "bytes": 14775,
+    "sha256": "79a5079d25ab27cdde02770e3a87a29b2fb85c51d485614929d7f00153ce4476"
   },
   {
     "path": "tests/test_synthesis_seeds.py",
@@ -5335,9 +5430,14 @@
     "sha256": "d9159e53e528d8f6e1978a34e0f9576e18374775158793445f71993ccbba503a"
   },
   {
+    "path": "webui/orchestrator_pool.py",
+    "bytes": 7080,
+    "sha256": "1546008bcac232b512fb301a4c9fcd3d82e36fc2826be63b7d611287ee91f003"
+  },
+  {
     "path": "webui/public_payload.py",
-    "bytes": 9585,
-    "sha256": "8a3d912cb16f88d3c25fcd8c210ff5049a45ae72c1d6024a48367fa2d4daa637"
+    "bytes": 9640,
+    "sha256": "6af7ae6f0d29a51cf4916fc072c201fe75b92e3c146f5ca4fef0c9d588e17598"
   },
   {
     "path": "webui/repository.mk",
@@ -5506,8 +5606,8 @@
   },
   {
     "path": "webui/web/public/dpi-dns-context.php",
-    "bytes": 29321,
-    "sha256": "8e8c1aa365a64a1a10e190a28cf835593cd66582a73155ff9c25f6e6c85bd2dc"
+    "bytes": 31715,
+    "sha256": "31efc5e50cc9d7a204371c5033ee86e02d2cc54f87835bcc30c9e3d98a198332"
   },
   {
     "path": "webui/web/public/dpi-install.php",
@@ -5631,8 +5731,8 @@
   },
   {
     "path": "webui/web/public/import-store.php",
-    "bytes": 17009,
-    "sha256": "ee340169b2bcef7a28e06b3d16889673c09d4defdee549a11eef37695cac72cf"
+    "bytes": 17048,
+    "sha256": "b12318cec47821bc43601280e0cf3e9c539370d36d2aeb51c1f53b34b83acdfc"
   },
   {
     "path": "webui/web/public/import-torrent-sites.php",
@@ -5646,8 +5746,8 @@
   },
   {
     "path": "webui/web/public/index.php",
-    "bytes": 46958,
-    "sha256": "9ffc12a8c7606f14c99e7f581b27cf854d975af6a227080883189ac5686769b1"
+    "bytes": 50413,
+    "sha256": "940ca80e1e7a9044408f0519cf17eeb6af1d76354462c1bc1f3f778ac76ba44b"
   },
   {
     "path": "webui/web/public/ip-health-api.php",
@@ -5766,8 +5866,8 @@
   },
   {
     "path": "webui/web/public/openwrt-dns-probe.php",
-    "bytes": 5887,
-    "sha256": "15b002b48bfced2c6281c20deab7c577bc9d780760764b89618c2816ba393152"
+    "bytes": 12484,
+    "sha256": "f54af68ae7322e35db9225d280b96e254247bbb6016079cfcde43ab886ee5d8f"
   },
   {
     "path": "webui/web/public/openwrt-dpi.php",
@@ -5796,8 +5896,8 @@
   },
   {
     "path": "webui/web/public/openwrt-smartdns-backend.php",
-    "bytes": 23103,
-    "sha256": "cbece30b888f5f753416e0bf1c4cf44f39f13204c02ecd535e0043f89d4755e4"
+    "bytes": 24216,
+    "sha256": "27efa22ce42157ee79ca76ef479f698c782b1d47d0a905e322949c39817d8815"
   },
   {
     "path": "webui/web/public/openwrt-smartdns-install.php",
@@ -5880,6 +5980,26 @@
     "sha256": "d6d53e07afe8c080ab676ee512558048a9487d755e729abd091541f850562830"
   },
   {
+    "path": "webui/web/public/orchestrator-runtime.php",
+    "bytes": 30201,
+    "sha256": "438dd45634c245001fa8eb1184cba4eac1f4dc96675271ba18829f5426ea63aa"
+  },
+  {
+    "path": "webui/web/public/orchestrator/index.html",
+    "bytes": 2951,
+    "sha256": "2afa1e8a9e84829e10b14361fc66237b894337bc0b0170720abc03b5ee30fea4"
+  },
+  {
+    "path": "webui/web/public/orchestrator/orchestrator.css",
+    "bytes": 4126,
+    "sha256": "1b689cab38dc95b7f6f48bf682a51ee66fbd166c0c21fae018107bed5885fb30"
+  },
+  {
+    "path": "webui/web/public/orchestrator/orchestrator.js",
+    "bytes": 11269,
+    "sha256": "dfd7753f12be0372be7758dad90bb6b255e623be2937654d1a849e2bbb64cc1c"
+  },
+  {
     "path": "webui/web/public/platform.php",
     "bytes": 9933,
     "sha256": "9f230bfefa19d5e9b29c269fa2ebc96eb9d5bf13d14b7ad14ea5ff46156d48bb"
@@ -5941,8 +6061,8 @@
   },
   {
     "path": "webui/web/public/share-contributions.php",
-    "bytes": 10610,
-    "sha256": "2d6606a182a59ebb3a457342b7c278114bca2385b0e73469da1f7cbe65c2f701"
+    "bytes": 10620,
+    "sha256": "bc5ea7923c55fb12ecb4187895e9bc035d2051cea4ddb8298737bb34e3381661"
   },
   {
     "path": "webui/web/public/share-dependencies.php",
@@ -5976,8 +6096,8 @@
   },
   {
     "path": "webui/web/public/share-strategy.php",
-    "bytes": 16733,
-    "sha256": "c83da38f57b9f5614aa5cc2eee31650fc7d9890b2254debf50fea49088bc7671"
+    "bytes": 17015,
+    "sha256": "d565854814a093c19f6c01f0f0c1f0b0d9b4716582e55d42493e3648977bd15f"
   },
   {
     "path": "webui/web/public/share-v4.php",
@@ -5996,13 +6116,13 @@
   },
   {
     "path": "webui/web/public/smartdns-candidate.php",
-    "bytes": 17101,
-    "sha256": "752ff748c1e411042c7c0e76d62aa2dd2b955169ff4ce059340e756694ccbbaa"
+    "bytes": 17289,
+    "sha256": "d2f013d1334840e85e9f1be8e92cf30465a1f76339fd252b6457b6a0bcd356db"
   },
   {
     "path": "webui/web/public/smartdns-config-api.php",
-    "bytes": 20281,
-    "sha256": "3bbd2ab3c798709fdd21ee17643a2a15868f65816649e91c20ac04b94fb82032"
+    "bytes": 22574,
+    "sha256": "2b069c4d6672e1b01d2d62d117cfd98aebd228a915237b28214d10e7818c1e24"
   },
   {
     "path": "webui/web/public/smartdns-config-jobs.php",
@@ -6016,8 +6136,8 @@
   },
   {
     "path": "webui/web/public/smartdns-connect.php",
-    "bytes": 18890,
-    "sha256": "59935c0535c4671d5a353f0fb191348699e4a6b635d5f551f278d9962adee5fb"
+    "bytes": 19709,
+    "sha256": "2dbc07b199ceda1f16bd20c988f907a450692f74083c0d9d375fefa5e745ecfb"
   },
   {
     "path": "webui/web/public/smartdns-engine-transition-runtime.php",
@@ -6031,8 +6151,13 @@
   },
   {
     "path": "webui/web/public/smartdns-install.php",
-    "bytes": 17630,
-    "sha256": "b5443911dd751180a9a6b34d8d69e97679dcfc67d37ae8ac43fc6d82a2f266c7"
+    "bytes": 18543,
+    "sha256": "3e7b7dffc86159da37c1cf6e7684650c5a7219f4c11dbff96e8158d207014fdc"
+  },
+  {
+    "path": "webui/web/public/smartdns-ipv6-status.php",
+    "bytes": 1535,
+    "sha256": "a3e626b9b9adbd23eb6ba7efd6460f1feac6cde844c7f3acb409326a0a6eff41"
   },
   {
     "path": "webui/web/public/smartdns-lifecycle.php",
@@ -6040,19 +6165,29 @@
     "sha256": "9053a955dd62a867a27d2b59d9f0ec6c6cabae6f74261db07fff805acfd55421"
   },
   {
+    "path": "webui/web/public/smartdns-link-plan.php",
+    "bytes": 10644,
+    "sha256": "ce683e40ed8088b94b500e380c88da2824567234e02c580c2ac257c328a20a26"
+  },
+  {
+    "path": "webui/web/public/smartdns-link-runtime.php",
+    "bytes": 23696,
+    "sha256": "1ddba5b0d58a58c0074c62dd996eb86fd7ff3052871819b673404fe5bf04976a"
+  },
+  {
     "path": "webui/web/public/smartdns-native.php",
-    "bytes": 62345,
-    "sha256": "0fbc0497bf8b19127204ea4a698e5d85cc9a44c22e39cbdf8bd43e340e6ec787"
+    "bytes": 62296,
+    "sha256": "b34c6e0855758b0ab31327a26aa5847cb1be0f171984ae3547d2ff5357bfaa36"
   },
   {
     "path": "webui/web/public/smartdns-probe.php",
-    "bytes": 11553,
-    "sha256": "6c2e0312feeef81236bbfcada9ce2900b6b550b4e86aea0d342642eaafeefc12"
+    "bytes": 15348,
+    "sha256": "ed51c1eabf2ff1bec734dd852a90d8d6f747d58ff51daf8ffa8f011c8b575da9"
   },
   {
     "path": "webui/web/public/smartdns-profile.php",
-    "bytes": 23789,
-    "sha256": "160b8b93c1556c71952fc9b848fb6d38b28389af9358aa2cf27b5b05aac09235"
+    "bytes": 23866,
+    "sha256": "08f1fb76ee084c7c5ffea57e2b2e6747dc18ea168da685ca019829bdb6890bb9"
   },
   {
     "path": "webui/web/public/smartdns-report.php",
@@ -6061,8 +6196,8 @@
   },
   {
     "path": "webui/web/public/smartdns-store.php",
-    "bytes": 71693,
-    "sha256": "e0fb8b385d750b2b685d0cc956619b7f93c957f97c5401e7d3accb1114ce08b9"
+    "bytes": 73725,
+    "sha256": "889137782e7f11d4a5f2a874403e4817c67381e78c876517e664d8962e27c295"
   },
   {
     "path": "webui/web/public/smartdns-validation.php",
@@ -6116,8 +6251,8 @@
   },
   {
     "path": "webui/web/public/strategy-picker-feature.php",
-    "bytes": 669,
-    "sha256": "8e14221fb957e2ef10bd20e9c9351e77e1097b7c01b4f8ff634a2a1bf44134e5"
+    "bytes": 672,
+    "sha256": "b9d999f6b5cd34b91228e58f4a6883cbb6d53dff26f7f48db1f1038388ab007e"
   },
   {
     "path": "webui/web/public/strategy-picker-metrics.php",
@@ -6126,13 +6261,13 @@
   },
   {
     "path": "webui/web/public/strategy-picker-native-capture.php",
-    "bytes": 17779,
-    "sha256": "758a42fd6dd8b80b9f7df4486366647e673e2cd398d6bbdbad2bcd69f74468d6"
+    "bytes": 17889,
+    "sha256": "994ae3befa40614c4dea1a15cd8e24a330b760332a0f0d141c004134c89af7a1"
   },
   {
     "path": "webui/web/public/strategy-picker-runtime.php",
-    "bytes": 117990,
-    "sha256": "c9ec37ad585172e5981493da3230a4564d25663e3592d52784add69787e80962"
+    "bytes": 118544,
+    "sha256": "73021f4ea6f758e66e0b2b13e0ab1b48d31552ac90b774eec090ebacac2dde46"
   },
   {
     "path": "webui/web/public/strategy-picker-targets.php",
@@ -6151,8 +6286,8 @@
   },
   {
     "path": "webui/web/public/strategy-picker/index.html",
-    "bytes": 10815,
-    "sha256": "e65b12f38229a8f2fc3c1d31fbb3981d81cc2f3f21720619e4184c48a3ebd8cd"
+    "bytes": 10909,
+    "sha256": "c07a4b1129cc5d39bcdb1d3a01f92f451b105a755d0a4f8baafce5f81d57b687"
   },
   {
     "path": "webui/web/public/strategy-picker/metrics.js",
@@ -6166,8 +6301,8 @@
   },
   {
     "path": "webui/web/public/strategy-picker/picker.js",
-    "bytes": 90387,
-    "sha256": "ba1498b95e361aeb1892da6011c7b326a528aa1f307f06439ee9ebf00eb86ff6"
+    "bytes": 91617,
+    "sha256": "b6437161f8524e826981cd08045c049dd19a67b8420507f6227e2cbb56a67f1d"
   },
   {
     "path": "webui/web/public/strategy-picker/supplement.js",
@@ -6181,18 +6316,18 @@
   },
   {
     "path": "webui/web/public/strategy-synthesis-export.php",
-    "bytes": 7850,
-    "sha256": "7ef8f26053ed47ce75c989be01605fa2cd512114035a21979e2aaa5fc842ce0f"
+    "bytes": 8430,
+    "sha256": "a9abcaafc90f704f525a824b87b9272a8059fb2f995a15988f7cfeaed71026cd"
   },
   {
     "path": "webui/web/public/strategy-synthesis-runtime.php",
-    "bytes": 95577,
-    "sha256": "f23f54184e2055daca3efd8b335359c966b0789d9d21d0f4d73e4ce05d220c7b"
+    "bytes": 100384,
+    "sha256": "29e7e3f0abfc8e6bb4193e08ed53e76f937fb00d000d45367f2c9c4f8b6ce354"
   },
   {
     "path": "webui/web/public/strategy-synthesis.php",
-    "bytes": 92910,
-    "sha256": "3f72c42a48ce06efc6e0fe68a4adc3bb68339e33ed621a71d57b259724644c6b"
+    "bytes": 95650,
+    "sha256": "dec7156c570a6e391ce4f583734648a38a6b3a469e3f842fdfe594924ee0bc13"
   },
   {
     "path": "webui/web/public/support-bundle.php",
@@ -6736,8 +6871,13 @@
   },
   {
     "path": "webui/web/src/api/smartDnsConfigClient.ts",
-    "bytes": 12814,
-    "sha256": "a63d6c142220ea03579d5be19040e86f88caab43e1d86a155d6d8c248b781c6b"
+    "bytes": 14425,
+    "sha256": "73297847e0ceda8da611dd31da6cd49d7d6bdaf45ad941b1b315ed2a8231c066"
+  },
+  {
+    "path": "webui/web/src/api/smartDnsIpSetPlan.ts",
+    "bytes": 6731,
+    "sha256": "1214e022499f9a5c13c286bf2bd598a7f3bdb6340aceeca088e29ba53f1090f5"
   },
   {
     "path": "webui/web/src/api/smartDnsLayout.ts",
@@ -6756,8 +6896,8 @@
   },
   {
     "path": "webui/web/src/api/smartDnsProfile.ts",
-    "bytes": 7486,
-    "sha256": "47b8da4119e6d957e18260ac920a6d9053dd8d1f00d7ec51509b53d57c127e60"
+    "bytes": 10053,
+    "sha256": "a18328395c15e40d215baefa18ab5b88dda36e48e7244e52faecc5552469f60c"
   },
   {
     "path": "webui/web/src/api/startProgress.ts",
@@ -6936,8 +7076,8 @@
   },
   {
     "path": "webui/web/src/components/KeeneticSmartDnsPanel.tsx",
-    "bytes": 5970,
-    "sha256": "04290c69a4270236be4a061855b760b458a0e03c0140f57b34985f84885c3b5d"
+    "bytes": 7493,
+    "sha256": "906323761f252d408bf9209023e8e8dbe8c26d9eda6f97d9cd51d9ea809d2c1e"
   },
   {
     "path": "webui/web/src/components/Layout.tsx",
@@ -6951,8 +7091,8 @@
   },
   {
     "path": "webui/web/src/components/MainTabs.tsx",
-    "bytes": 7768,
-    "sha256": "a141000ec306e9c28d025ebd0f0f1c10453202d8a44e1725ca7dcee160aefc7c"
+    "bytes": 8234,
+    "sha256": "da0d94ea695bd58223570d0bb92aa6c6d212a096fb32d572c41a3706a6783fc8"
   },
   {
     "path": "webui/web/src/components/MtprotoInstallDialog.tsx",
@@ -7071,13 +7211,33 @@
   },
   {
     "path": "webui/web/src/components/SmartDnsCategoryRouteEditor.tsx",
-    "bytes": 10073,
-    "sha256": "717a631f04df9b02ed75cf31e9b9b1259de096a160a7e8d741deacbab1d6ce82"
+    "bytes": 10799,
+    "sha256": "eff22009d290f7f958e8f144ebef8aba5afcacb1cefabafe0c47356c795b8d87"
   },
   {
     "path": "webui/web/src/components/SmartDnsConfigurator.tsx",
-    "bytes": 40100,
-    "sha256": "a55c04e31eda8f85dacc8306e39d93b3eee0dc58488de0c4c133500f3a67c5d2"
+    "bytes": 41882,
+    "sha256": "821e27ad86dcd120e0b469002b3ed0263c05229b5525444339898699148e6f01"
+  },
+  {
+    "path": "webui/web/src/components/SmartDnsGroupHealth.tsx",
+    "bytes": 2418,
+    "sha256": "c9094ed922c89be0c43515cb5e38b09e9370d24b5937f631d6dee54ececdf699"
+  },
+  {
+    "path": "webui/web/src/components/SmartDnsIpSetPlan.tsx",
+    "bytes": 5158,
+    "sha256": "4d95f6e2cdb35d979e89853b455d4d333cffa8371ecd161731be254fa761f427"
+  },
+  {
+    "path": "webui/web/src/components/SmartDnsIpv6Check.tsx",
+    "bytes": 1438,
+    "sha256": "712899e5c3805cb3ba65da80570f730de5d2751297ea9b9abfd491f647366958"
+  },
+  {
+    "path": "webui/web/src/components/SmartDnsLink.tsx",
+    "bytes": 3733,
+    "sha256": "1b6c37f006f61494247fe29242466e088901c1754bab67affed33b85d754b9cd"
   },
   {
     "path": "webui/web/src/components/SmartDnsPanel.tsx",
@@ -7086,13 +7246,13 @@
   },
   {
     "path": "webui/web/src/components/SmartDnsPreview.tsx",
-    "bytes": 6615,
-    "sha256": "252b49560444195e171992376910d67e1e7552acc9e606e23cd85c4b6f9ff666"
+    "bytes": 7164,
+    "sha256": "205639b748ef759271a5c25efb69a077a8d6430876423c1534119fe7b4b280e8"
   },
   {
     "path": "webui/web/src/components/SmartDnsProfileForm.tsx",
-    "bytes": 46776,
-    "sha256": "7bd20c2006c337d2dd4c419bab6fd7f5c8063ad4b10c8fe53106d9f38def6ff4"
+    "bytes": 46901,
+    "sha256": "3a6f532f38681b42a2e9bf6e16c7b1103192667a854b868b9647d953c1f43051"
   },
   {
     "path": "webui/web/src/components/SmartDnsRegionalResolvers.tsx",
@@ -7246,13 +7406,13 @@
   },
   {
     "path": "webui/web/src/translations/en.json",
-    "bytes": 116325,
-    "sha256": "2e6993952f2233521fd2b558d4db5758aa11f8a4d3ec37d8aff4a4649d12052c"
+    "bytes": 120236,
+    "sha256": "17d07901cff2ffa32fc38169e3a5749f4a8f7bb7d3e7968d66f8773afcd866c2"
   },
   {
     "path": "webui/web/src/translations/ru.json",
-    "bytes": 184152,
-    "sha256": "50e97f8014986d3d36569fb66e1a21ac5cea3fe8e059b6ca71cb0911a452ec5c"
+    "bytes": 190108,
+    "sha256": "c5b5f51789dff8687a9c57eabdf9afec5e6949117b9eb3d37b75d92822e09faa"
   },
   {
     "path": "webui/web/src/types/types.ts",

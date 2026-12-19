@@ -118,6 +118,24 @@
         },
         "version_output": "smartdns 1.2026.08.05-0921 (Release48.4)"
       }
+    },
+    "mipsel": {
+      "version": "1.2026.11.20-0147",
+      "url": "https://github.com/pymumu/smartdns/releases/download/Release48.5/smartdns.1.2026.11.20-0147.mipsel-optware-all.ipk",
+      "size": 2119532,
+      "sha256": "7dde0af43f374ac26476c8f8698b5d1a5ee96a03225fb9af2ac0e05f245e607b",
+      "elf_class": 1,
+      "elf_machine": 8,
+      "elf_data": 1,
+      "archive_binary": "opt/usr/sbin/smartdns",
+      "files": {
+        "smartdns": {
+          "size": 5797020,
+          "sha256": "55f503ad1f13e32de6353219f5c3ab4a48ba777cc965a75726a63831890fe540"
+        }
+      },
+      "links": {},
+      "version_output": "smartdns 1.2026.11.20-0147 (Release48.5)"
     }
   }
 }

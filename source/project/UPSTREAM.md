@@ -10,7 +10,7 @@
 Для новой установки SmartDNS на ASUS и поддерживаемых Keenetic/Netcraze используется официальный
 [Release48.5](https://github.com/pymumu/smartdns/releases/tag/Release48.5).
 Действующий SmartDNS [Release48.4](https://github.com/pymumu/smartdns/releases/tag/Release48.4)
-сохраняется при обновлении панели. Размеры и SHA-256 пакетов ARM/AArch64,
+сохраняется при обновлении панели. Размеры и SHA-256 пакетов ARM/AArch64/mipsel,
 движка и библиотек закреплены в `support/smartdns-catalog.json`.
 Панель загружает бинарные файлы после согласия пользователя. Штатные init/UI
 и установочные скрипты пакета не выполняются. Лицензия движка — GPLv3.
@@ -21,10 +21,13 @@
   `afd9f6a8a1be6b7ca28afc722a1be81946c41c6b`, пакет v1.3.3; MIT, исходное авторство сохранено.
 - `webui/`: https://github.com/nfqws/nfqws-keenetic-web — импорт коммита
   `c225df3`; MIT, исходное авторство сохранено. Интерфейс адаптирован для ASUS.
-- Современная пара Keenetic/Netcraze использует штатный сервис, шаблоны
-  и ресурсы из [`nfqws2-keenetic 1.5.4`](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.5.4)
-  (`c879bccdbed30c9f482dda4d625c63bd8018961c`) и движок сообщества
-  на основе zapret2 1.0.9. Переходная пара сохранена на исходном 1.3.3.
+- Современная пара Keenetic/Netcraze использует пакет Community core
+  `nfqws2-keenetic` версии `1.6.2+community137-1`. Служба, шаблоны и заводские
+  ресурсы основаны на [`nfqws2-keenetic 1.6.2`](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2)
+  (`65bf522639ab2bf7e295cdbac47b59177ba92805`) с адаптацией запуска SmartDNS.
+  В этот пакет входят общий движок zapret2 1.0.9 и Lua сборки поставщика
+  `nfqws2-keenetic 1.5.4`. Переходная пара использует core
+  `1.3.3+community108-1` на основе 1.3.3.
   Точные IPK и контрольные суммы закреплены в `keenetic/build.py`,
   движок и Lua — в `core/engine-release.json`.
   [Исходный код zapret2 1.0.9](https://github.com/bol-van/zapret2/tree/7ed891086e276c9b749825d4d4b4d4e23180a593).
@@ -48,6 +51,20 @@
   в архив исходников выпуска.
 - Точные URL и SHA256 бинарных входов зафиксированы в `asus/assets.json`.
   Сборка отказывается использовать файл с несовпадающей контрольной суммой.
+- Необязательный `php8-mod-sockets` для IP Health (PHP License 3.01) поставляется
+  для точных версий PHP 8.2.8-1, 8.4.7-1, 8.4.16-4 и 8.4.27-1. Для последней
+  версии сборщик проверяет исходный IPK, все пути в архивах и SHA256 двух
+  служебных скриптов `postinst` и `prerm`, затем создаёт IPK без этих скриптов.
+  Запись `control` и весь сжатый `data.tar.gz` сохраняются побайтно. Хеши
+  оригиналов закреплены в `asus/assets.json` и `entries` каталога
+  `asus/ip-health-sockets.json`, хеши воспроизводимых производных IPK — в
+  `scriptless_derivatives` того же каталога. Уже совместимые IPK старых версий
+  поставляются побайтно. Установщик проверяет контрольную сумму итогового
+  пакета, метаданные и два файла расширения.
+  [Entware aarch64](https://bin.entware.net/aarch64-k3.10/),
+  [Entware armv7-k3.2](https://bin.entware.net/armv7sf-k3.2/),
+  [Entware armv7-k2.6](https://bin.entware.net/armv7sf-k2.6/),
+  [исторический набор PHP 8.4.7 для armv7-k2.6](https://github.com/garycnew/garycnew.github.io/tree/2dc411761722a37daa4eeda24e8208938b15feba/Entware/armv7sf-k2.6).
 - BusyBox 1.38.0-5 из Entware armv7sf-k3.2/aarch64-k3.10 (GPL-2.0) используется как частная оболочка
   и набор утилит только этой службы. Глобальные symlink Entware не меняются.
   Это устраняет зависимость от урезанной оболочки ASUS и ошибку первой установки
@@ -78,9 +95,12 @@ ASUS browser favicon: https://www.asus.com/favicon.ico (PNG supplied by ASUS; AS
 
 DPI Detector: https://github.com/Runnin4ik/dpi-detector, MIT. Необязательные бинарники закреплены на v5.0.0-alpha.21 / a09d03b58d452c71bd63a9b3d410713dd22049f6. Оригинальное уведомление — support/dpi-detector-MIT.txt; каталог URL, SHA256 и размеров — support/dpi-catalog.json. Для `armv7-2.6` ARM-пакет содержит совместимую ARMv5TE soft-float сборку тех же неизменённых исходников; алгоритмы не менялись. Файл поставляется неисполняемыми данными и активируется после согласия с проверкой SHA256, ELF и версии. Для `armv7-3.2` и AArch64 сохранены официальные скачиваемые файлы; postinst DPI не запускает. Рецепт и инструменты: `asus/dpi/legacy/README.md` и `build.py`.
 
-В Build 108 для ASUS и нативного OpenWrt движок и Lua взяты из
+В текущих пакетах ASUS, нативного OpenWrt и современной пары Keenetic/Netcraze
+движок и общие Lua взяты из
 [zapret2 1.0.9](https://github.com/bol-van/zapret2/releases/tag/v1.0.9)
-(`7ed891086e276c9b749825d4d4b4d4e23180a593`), с патчем поставщика
+(`7ed891086e276c9b749825d4d4b4d4e23180a593`) в сборке
+[`nfqws2-keenetic 1.5.4`](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.5.4)
+(`c879bccdbed30c9f482dda4d625c63bd8018961c`) с патчем `001-tls-reasm-fastpath.patch`
 для совместимости с аппаратным ускорением. Точные хеши архива, движков,
 Lua и патчей указаны в `core/engine-release.json`.
 Повторное указание одного файла списков одного типа в одном профиле
@@ -114,10 +134,15 @@ Exception. Версии сверены по официальному журна�
 ## Нативный OpenWrt
 
 Нативные IPK/APK используют системные PHP, uhttpd и firewall4 OpenWrt.
-Комплектный SmartDNS взят из официальных пакетов OpenWrt: 1.2023.43 для
-серии 24.10 и 46.1 для 25.12 (GPL-3.0-or-later). Бинарники сохранены без
+Комплектный SmartDNS взят из официальных пакетов OpenWrt (GPL-3.0-or-later)
+версии 1.2023.43-r1 для серии 24.10 и 48.5-r1 для 25.12. Бинарники сохранены без
 изменения; пользователь включает компонент отдельно в панели. Точные входы
-и SHA256: `openwrt/smartdns-assets.json`. Соответствующие исходники, снимки
+и SHA256 указаны в `openwrt/smartdns-assets.json`. Для архитектуры
+`aarch64_cortex-a53` закреплена проверенная редакция APK 48.5-r1, соответствующая
+ранее подписанному индексу OpenWrt. Повторная сборка той же версии в актуальном
+подписанном индексе отличается в ELF только строками даты и времени сборки.
+Для воспроизведения пакета используется закреплённая копия APK с проверкой SHA-256.
+Соответствующие исходники, снимки
 рецептов и инструкция сборки включены в `source/sources/` и
 `source/recipes/openwrt-smartdns/` архива выпуска. Полные лицензии движков и
 уведомления frontend-зависимостей также входят в нативный пакет.

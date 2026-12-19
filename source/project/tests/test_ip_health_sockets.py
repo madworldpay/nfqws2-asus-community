@@ -2,6 +2,7 @@
 import copy
 import fcntl
 import hashlib
+import importlib.util
 import io
 import json
 import os
@@ -18,6 +19,8 @@ FIXTURES=Path(os.environ.get('NFQWS_SOCKETS_FIXTURES',str(ROOT/'.work/ip-health-
 TOOLS=ROOT/'.work/packaging-audit-20261012'
 OPKG=TOOLS/'opkg-x64'
 CATALOG=ROOT/'asus/ip-health-sockets.json'
+spec=importlib.util.spec_from_file_location('ip_health_sockets_builder',ROOT/'asus/build.py')
+builder=importlib.util.module_from_spec(spec);spec.loader.exec_module(builder)
 
 class SocketsPassiveStatusTests(unittest.TestCase):
     def setUp(self):
@@ -49,15 +52,19 @@ class SocketsPassiveStatusTests(unittest.TestCase):
 
 @unittest.skipUnless(OPKG.is_file() and (FIXTURES/'php8-mod-sockets_8.2.8-1_armv7-2.6.ipk').is_file(), 'verified official fixture and actual Entware opkg required')
 class IpHealthSocketsTests(unittest.TestCase):
-    def setUp(self):
+    def setUp(self,family='armv7'):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.base=Path(self.tmp.name);self.opt=self.base/'opt'
         self.state=self.opt/'var/lib/nfqws2-asus/ip-health-sockets';self.status=self.opt/'lib/opkg/status'
         for path in ['lib/opkg/info','tmp','etc/php8','lib/php8','bin','etc','share/nfqws2-asus/ip-health-sockets/ipks']:(self.opt/path).mkdir(parents=True,exist_ok=True)
         self.opt.chmod(0o755)
         self.resources=self.opt/'share/nfqws2-asus/ip-health-sockets'
-        self.catalog=json.loads(CATALOG.read_text());(self.resources/'catalog.json').write_text(json.dumps(self.catalog));(self.resources/'catalog.json').chmod(0o644)
-        for e in self.catalog['entries']:
-            shutil.copyfile(FIXTURES/e['filename'],self.resources/'ipks'/e['filename']);(self.resources/'ipks'/e['filename']).chmod(0o644)
+        packaged=builder.ip_health_sockets_payload(FIXTURES,True,family)
+        for path,(content,mode) in packaged.items():
+            target=self.opt/path.removeprefix('opt/')
+            target.write_bytes(content);target.chmod(mode)
+        self.catalog=json.loads((self.resources/'catalog.json').read_text())
+        installed_abis={'armv7-2.6','armv7-3.2'} if family=='armv7' else {'aarch64-3.10'}
+        self.assertEqual({entry['abi'] for entry in self.catalog['entries']},installed_abis)
         self.config=self.base/'opkg.conf';self.config.write_text('dest root /\narch all 100\narch armv7-2.6 200\n')
         self.opkg=self.base/'opkg';self.opkg.write_text('#!/bin/sh\nexec '+shlex.join([str(OPKG),'-f',str(self.config),'-o',str(self.base),'--tmp-dir',str(self.opt/'tmp'),'--force-postinstall'])+' "$@"\n');self.opkg.chmod(0o700)
         self.status.write_text('\n\n'.join(self.row(name,version) for name,version in [('nfqws2-asus','1.3.2-asus6+b82'),('php8','8.2.8-1'),('libc','1'),('libssp','1'),('librt','1'),('libpthread','1')])+'\n\n')
@@ -229,7 +236,9 @@ class IpHealthSocketsTests(unittest.TestCase):
         prefix='''<?php
 namespace NfqwsInventoryReadBudget;
 use \\AsusUpdateStore;
+use \\Generator;
 use \\RuntimeException;
+use \\Throwable;
 function hash_file($algorithm,$path){
     clearstatcache(true,$path);$cap=basename($path)==='status'?2097152:131072;
     if(filesize($path)>$cap){file_put_contents('''+json.dumps(str(marker))+''','attempted');throw new RuntimeException('hash_budget_exceeded');}
@@ -339,24 +348,28 @@ function hash_file($algorithm,$path){
     def test_both_modern_official_module_payloads_install_and_probe_without_php_upgrade(self):
         for abi,machine,sysroot,qemu in [('armv7-3.2','armv7l','armv7-sysroot','qemu-arm'),('aarch64-3.10','aarch64','aarch64-sysroot','qemu-aarch64')]:
             with self.subTest(abi=abi):
-                f=IpHealthSocketsTests();f.setUp()
+                f=IpHealthSocketsTests();f.setUp('aarch64-3.10' if abi=='aarch64-3.10' else 'armv7')
                 try:
                     f.options.update(abi=abi,machine=machine,php=[str(TOOLS/qemu),'-L',str(TOOLS/sysroot),str(TOOLS/sysroot/'opt/bin/php8-cgi')])
-                    # Current PHP uses actual official module bytes in a derived scriptless test IPK.
-                    # The new official archives include maintainer scripts outside this installer format;
-                    # they are not passed off as old supported archives or deployed product payloads.
-                    current=os.environ.get('NFQWS_SOCKETS_CURRENT_CATALOG')
-                    version='8.4.16-4'
-                    if current:
-                        catalog=json.loads(Path(current).read_text());row=next(e for e in catalog['entries']if e['abi']==abi)
-                        version=row['php_package_version'];(f.resources/'catalog.json').write_text(json.dumps(catalog))
-                        source=Path(os.environ['NFQWS_SOCKETS_CURRENT_IPKS'])/row['filename']
-                        self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(),row['sha256'])
-                        shutil.copyfile(source,f.resources/'ipks'/row['filename']);(f.resources/'ipks'/row['filename']).chmod(0o644)
+                    version='8.4.27-1'
+                    row=next(e for e in f.catalog['entries'] if e['abi']==abi and e['php_package_version']==version)
+                    self.assertEqual(hashlib.sha256((f.resources/'ipks'/row['filename']).read_bytes()).hexdigest(),row['sha256'])
                     f.status.write_text(f.status.read_text().replace('Version: 8.2.8-1','Version: '+version))
                     f.config.write_text('dest root /\narch all 100\narch '+abi+' 200\n')
                     before=f.foreign();job=f.prepare();self.assertEqual(f.call('apply',job),{'value':{'state':'ready','code':None}});self.assertEqual(f.foreign(),before)
+                    self.assertEqual(hashlib.sha256((f.opt/'lib/php8/sockets.so').read_bytes()).hexdigest(),row['files']['opt/lib/php8/sockets.so']['sha256'])
+                    self.assertEqual({path.suffix for path in (f.opt/'lib/opkg/info').glob('php8-mod-sockets.*')},{'.control','.list'})
                 finally:f.doCleanups()
+    def test_raw_modern_ipk_with_maintainer_scripts_is_still_refused(self):
+        self.options.update(abi='armv7-3.2',machine='armv7l')
+        self.status.write_text(self.status.read_text().replace('Version: 8.2.8-1','Version: 8.4.27-1'))
+        row=next(e for e in self.catalog['entries'] if e['abi']=='armv7-3.2' and e['php_package_version']=='8.4.27-1')
+        raw=(FIXTURES/row['filename']).read_bytes()
+        row.update(size=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+        (self.resources/'ipks'/row['filename']).write_bytes(raw)
+        (self.resources/'catalog.json').write_text(json.dumps(self.catalog))
+        self.assertEqual(self.call('prepare'),{'error':'sockets_artifact_invalid'})
+        self.assertFalse(self.installed())
     def test_stalled_installer_is_bounded_and_retains_its_partial_diagnostics(self):
         job=self.prepare();self.options['install_timeout']=1.0
         self.opkg.write_text('#!/bin/sh\nprintf "partial sockets installer diagnostic\\n"\nexec sleep 30\n')

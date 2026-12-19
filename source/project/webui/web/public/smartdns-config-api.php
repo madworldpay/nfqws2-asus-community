@@ -25,8 +25,9 @@ interface AsusSmartDnsRetryableLiveApi extends AsusSmartDnsLiveApi
 final class AsusSmartDnsConfigApi
 {
     private const INPUTS=[
-        'routercheckup'=>[], 'wanaddresses'=>[], 'smartdnsconfigstatus'=>[],
+        'routercheckup'=>[], 'wanaddresses'=>[], 'smartdnsconfigstatus'=>[], 'smartdnsipv6status'=>[],
         'smartdnsdraft'=>['profile'], 'smartdnslayout'=>['layout'],
+        'smartdnslinkstatus'=>[], 'smartdnslinksave'=>['group_id','profile_hash'],
         'smartdnscachewarmup'=>['active_profile_hash','runtime_request_id','domains'],
         'smartdnskeeneticstart'=>['profile_hash'], 'smartdnskeeneticstop'=>[],
         'smartdnsvalidate'=>['request_id','profile_hash'],
@@ -47,7 +48,7 @@ final class AsusSmartDnsConfigApi
         if (!is_array($profile) || array_is_list($profile)) throw new RuntimeException('invalid_request');
         return AsusSmartDnsProfile::normalize($profile);
     }
-    private static function layout(string $raw): array
+    public static function layout(string $raw): array
     {
         if (strlen($raw)>AsusSmartDnsStore::LAYOUT_LIMIT) throw new RuntimeException('invalid_request');
         try {$decoded=json_decode($raw,false,8,JSON_THROW_ON_ERROR);}
@@ -78,6 +79,8 @@ final class AsusSmartDnsConfigApi
         if (strlen($post['csrf_token'])>1024) throw new RuntimeException('invalid_request');
         foreach (['request_id','preview_id','runtime_request_id'] as $key) if (isset($post[$key]) && !preg_match('/^[a-f0-9]{32}$/D',$post[$key])) throw new RuntimeException('invalid_request');
         foreach (['profile_hash','baseline_hash','active_profile_hash'] as $key) if (isset($post[$key]) && !preg_match('/^[a-f0-9]{64}$/D',$post[$key])) throw new RuntimeException('invalid_request');
+        if ($cmd==='smartdnslinksave' && $post['group_id']!=='' &&
+            !preg_match('/^[a-f0-9]{32}$/D',$post['group_id'])) throw new RuntimeException('invalid_request');
         if ($cmd==='smartdnsdraft') self::profile($post['profile']);
         if ($cmd==='smartdnslayout') self::layout($post['layout']);
         if ($cmd==='smartdnscachewarmup') self::warmupNames($post['domains']);
@@ -113,7 +116,13 @@ final class AsusSmartDnsConfigApi
             } elseif (preg_match('/^(servers-file|resolv-file)\s*=\s*(.+)$/D',$line,$m)) {
                 if (!isset($known[$m[2]])) {$out['state']='partial';continue;}
                 $sources[$m[1].':'.$known[$m[2]]]=[$m[1],$known[$m[2]]];
-            } elseif (preg_match('/^(conf-file|conf-dir|conf-script|rev-server)\s*(?:=|$)/',$line)) $out['state']='partial';
+            } elseif (preg_match('/^(conf-file|conf-dir|conf-script|rev-server)\s*(?:=|$)/',$line,$m)) {
+                $out['state']='partial';
+                // Report only the same directive names rejected by the ASUS
+                // forwarding guard. Never follow, evaluate or echo arguments.
+                if (NfqwsPlatform::current()==='asus-entware' && in_array($m[1],['conf-dir','conf-script'],true)
+                    && !in_array($m[1],$out['blocked_includes']??[],true)) $out['blocked_includes'][]=$m[1];
+            }
             elseif (preg_match('/^dhcp-option(?:-force)?\s*=\s*(.+)$/D',$line,$m)) {
                 $parts=array_map('trim',explode(',',$m[1]));
                 foreach ($parts as $i=>$part) if (in_array($part,['6','option:dns-server'],true)) {
@@ -149,6 +158,11 @@ final class AsusSmartDnsConfigApi
         }
         return $out;
     }
+    private static function supportsIpv6Status(): bool
+    {
+        return function_exists('proc_open');
+    }
+
     /** Dependencies are trusted local adapters; none can be selected by HTTP. */
     public static function dispatch(array $post,array $deps=[]): array
     {
@@ -166,6 +180,14 @@ final class AsusSmartDnsConfigApi
             require_once __DIR__.'/openwrt-web.php';return $cmd==='wanaddresses'?NfqwsOpenWrtWeb::wan():NfqwsOpenWrtWeb::checkup();
         }
         if ($cmd==='wanaddresses') return (new AsusRouterWan($deps['wan_io']??new AsusReportIO()))->collect();
+        if ($cmd==='smartdnsipv6status') {
+            if (!self::supportsIpv6Status()) {
+                throw new RuntimeException('unsupported_runtime');
+            }
+            require_once __DIR__.'/smartdns-ipv6-status.php';
+            $io=$deps['ipv6_io']??(NfqwsPlatform::native()?new AsusReportIO(['opt'=>'/']):new AsusReportIO());
+            return (new NfqwsSmartDnsIpv6Status($io))->read();
+        }
         $store=$deps['store']??new AsusSmartDnsStore();
         if ($keenetic) {
             require_once __DIR__.'/keenetic-smartdns.php';
@@ -173,6 +195,20 @@ final class AsusSmartDnsConfigApi
         }
         $installer=new AsusSmartDnsInstaller();
         $backend=$deps['backend']??AsusSmartDnsNativeBackend::create($store,$installer);
+        if (in_array($cmd,['smartdnslinkstatus','smartdnslinksave'],true)) {
+            require_once __DIR__.'/smartdns-link-runtime.php';
+            if (!NfqwsSmartDnsLinkRuntime::supported()) {
+                throw new RuntimeException('unsupported_runtime');
+            }
+            $link=new NfqwsSmartDnsLinkRuntime($store,$backend);
+            if ($cmd==='smartdnslinkstatus') return $link->state();
+            require_once __DIR__.'/update-guard.php';
+            $lease=(new AsusUpdateGuard(new AsusUpdateStore()))->mutationLease();
+            try {
+                $link->select($post['group_id']===''?null:$post['group_id'],$post['profile_hash']);
+                return $link->state();
+            } finally {flock($lease,LOCK_UN);fclose($lease);}
+        }
         $jobs=new AsusSmartDnsConfigJobs($store,$backend,$deps['jobs_deps']??[]);
         if ($live===null && $backend instanceof AsusSmartDnsNativeBackend && AsusSmartDnsNativeBackend::pilotEnabled()) {
             require_once AsusDpiStore::optPath('/lib/nfqws2-asus/smartdns').'/live-api.php';
@@ -197,6 +233,9 @@ final class AsusSmartDnsConfigApi
             $view=['status'=>$status,'draft'=>AsusImportTransaction::readPortableDraft($store),'active_profile'=>$store->portableActive(),'confirmed_profile'=>$intent['profile']??null,
                 'routing'=>$routing,'resume_code'=>$resume,'dns'=>self::dnsContext($deps['dns_io']??new AsusReportIO())];
             if ($live instanceof AsusSmartDnsManagedLiveApi) $view['warmup_supported']=true;
+            if (self::supportsIpv6Status()) $view['ipv6_status_supported']=true;
+            require_once __DIR__.'/smartdns-link-runtime.php';
+            if (NfqwsSmartDnsLinkRuntime::supported()) $view['smartdns_link_supported']=true;
             // An unreadable layout must not hide the status of the DNS service.
             try {$view['layout']=$store->layout();}catch (RuntimeException $e) {}
             if ($live instanceof AsusSmartDnsLiveApi) {
@@ -295,7 +334,7 @@ final class AsusSmartDnsConfigApi
     {
         if ($e instanceof AsusSmartDnsProfileError) return ['error'=>'invalid_profile','field'=>$e->field];
         $codes=['busy','invalid_request','invalid_state','invalid_configuration','invalid_profile','consent_required','request_conflict',
-            'not_installed','unsupported_runtime','unsupported_binary','unsupported_abi','insufficient_memory','insufficient_space','invalid_clock',
+            'invalid_link_group','unsupported_link_strategy','not_installed','unsupported_runtime','unsupported_binary','unsupported_abi','insufficient_memory','insufficient_space','invalid_clock',
             'stale_draft','stale_preview','stale_baseline','stale_state','restore_required','baseline_unavailable','guard_unavailable','recovery_unavailable',
             'native_fallback_unavailable','primary_dns_unverified','existing_dns_rules','hook_permissions','hook_conflict','dns_restart_failed','dns_validation_failed',
             'runtime_stop_failed','port_busy','timed_out','interrupted','output_limit','validation_failed','connection_failed','storage_unavailable','launch_failed'];

@@ -14,4 +14,4 @@
 
 Храните отчёты у себя. Они могут содержать сведения о сети. Для заметки в каталоге достаточно короткой подсказки, где вы используете стратегию.
 
-[Меню DPI Detector](../SCREENSHOTS.md#build99-detector) · [Каталог стратегий](../PRESETS.md)
+[Меню DPI Detector](../SCREENSHOTS-ARCHIVE.md#build99-detector) · [Каталог стратегий](../PRESETS.md)

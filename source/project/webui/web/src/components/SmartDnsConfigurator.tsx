@@ -41,6 +41,9 @@ import {
 import { newSupportSubmissionId } from '@/api/supportReport';
 
 import { InlineHelp } from '@/components/InlineHelp';
+import { SmartDnsGroupHealth } from '@/components/SmartDnsGroupHealth';
+import { SmartDnsIpv6Check } from '@/components/SmartDnsIpv6Check';
+import { SmartDnsLink } from '@/components/SmartDnsLink';
 import { SmartDnsPreview } from '@/components/SmartDnsPreview';
 import { SmartDnsProfileForm } from '@/components/SmartDnsProfileForm';
 import { smartDnsUpstreamCheckLabel } from '@/components/smartDnsUpstreamCheck';
@@ -117,6 +120,8 @@ export const SmartDnsConfigurator = ({
   const [dnsObservation, setDns] = useState<ConfigView['dns']>();
   const [activeProfile, setActiveProfile] = useState<Profile | null>(null);
   const [warmupSupported, setWarmupSupported] = useState(false);
+  const [ipv6StatusSupported, setIpv6StatusSupported] = useState(false);
+  const [smartDnsLinkSupported, setSmartDnsLinkSupported] = useState(false);
   const [warmupSaved, setWarmupSaved] = useState<
     ActiveObservation & { profileHash: string; domains: string[] }
   >();
@@ -175,6 +180,8 @@ export const SmartDnsConfigurator = ({
       setDns(data.dns);
       setActiveProfile(data.active_profile);
       setWarmupSupported(data.warmup_supported === true);
+      setIpv6StatusSupported(data.ipv6_status_supported === true);
+      setSmartDnsLinkSupported(data.smartdns_link_supported === true);
       const activeHash = smartDnsVerifiedActiveHash(data);
       const base =
         data.live_capability?.active_profile_hash === activeHash
@@ -669,6 +676,18 @@ export const SmartDnsConfigurator = ({
   const checkedPreview = checkedLivePreview || checkedLegacyPreview;
   const cardObservation = liveChanged ? null : checkedActivePreview;
   const checkInDetails = liveChanged ? activeCheck : undefined;
+  const activeGroupHealth =
+    freshStatus &&
+    !busy &&
+    activeProfile &&
+    checkedActivePreview &&
+    checkedActivePreview.profile_hash === liveBase ? (
+      <SmartDnsGroupHealth
+        preview={checkedActivePreview}
+        profile={activeProfile}
+        layout={liveChanged ? undefined : layout}
+      />
+    ) : null;
   const draftReadyToApply =
     !dirty.current && checkedLivePreview?.dns_answered === true;
   const liveConflict = liveOperation?.state === 'conflict';
@@ -697,6 +716,12 @@ export const SmartDnsConfigurator = ({
   ].includes(status?.state || '') ? status?.request_id : null;
   const canRetryRestore = freshStatus && status?.state === 'conflict';
   const alertCode = pollError || error || status?.code;
+  const blockedIncludes =
+    dns?.state === 'partial' && Array.isArray(dns.blocked_includes)
+      ? (['conf-dir', 'conf-script'] as const).filter((name) =>
+          dns.blocked_includes?.includes(name),
+        )
+      : [];
   return (
     <Stack spacing={2}>
       <Divider />
@@ -836,6 +861,7 @@ export const SmartDnsConfigurator = ({
                     {t('smartdns.check_active')}
                   </Button>
                 )}
+                {checkInDetails && activeGroupHealth}
               </>
             )}
           {dns && dns.conditional_servers.length > 0 && (
@@ -1001,9 +1027,14 @@ export const SmartDnsConfigurator = ({
           </Stack>
         </Alert>
       )}
+      {blockedIncludes.length > 0 && (
+        <Alert severity="warning">
+          {t('smartdns.dynamic_sources', { sources: blockedIncludes.join(', ') })}
+        </Alert>
+      )}
       {statusUnavailable ? (
         <Alert severity="warning">{t('smartdns.request_error')}</Alert>
-      ) : alertCode && (
+      ) : alertCode && !(blockedIncludes.length && alertCode === 'existing_dns_rules') && (
         <Alert severity="info">{explanation(alertCode)}</Alert>
       )}
       {freshStatus && alertCode === 'hook_permissions' && !connected && (
@@ -1061,6 +1092,16 @@ export const SmartDnsConfigurator = ({
         editor.profile.records.length === 0 && (
           <Alert severity="info">{t('smartdns.first_profile')}</Alert>
         )}
+      {ipv6StatusSupported && <SmartDnsIpv6Check csrf={csrf} />}
+      {smartDnsLinkSupported && verifiedActiveHash && confirmedCategoryProfile && (
+        <SmartDnsLink
+          key={verifiedActiveHash}
+          csrf={csrf}
+          activeHash={verifiedActiveHash}
+          profile={confirmedCategoryProfile}
+          layout={layout}
+        />
+      )}
       <SmartDnsProfileForm
         value={editor.profile}
         activeProfile={confirmedCategoryProfile}
@@ -1119,10 +1160,12 @@ export const SmartDnsConfigurator = ({
           {t(activeEdit ? 'smartdns.live.edited' : 'smartdns.edited')}
         </Typography>
       )}
+      {!liveChanged && activeGroupHealth}
       {freshStatus && checkedPreview && !dirty.current && (
         <SmartDnsPreview
           profile={editor.profile}
           preview={checkedPreview}
+          layout={layout}
           liveEdit={Boolean(checkedLivePreview)}
           disabled={busy || external || livePending}
           onApply={() =>

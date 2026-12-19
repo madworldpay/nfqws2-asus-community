@@ -84237,3 +84237,6 @@ BusyBox 1.38.0-5 (GPL-2.0): official upstream 1.38.0 source and Entware e5da3bb3
 lighttpd/mod_cgi 1.4.85-1 (BSD-3-Clause): official upstream source and Entware feed ba369d808393304d947df07b4c8d193b19de1513 are included.
 nfqws2-keenetic provider 1.4.2 (MIT), commit a28981462217a3776eed3dbabbd838b35a82add3: scripts/default resources; community engine remains zapret2 1.0.8. Original notices retained.
 Native optional MTProto source: Flowseal tg-ws-proxy 1.12.0, commit 3fc8b9ee984fc36f52d59b2323735dc8d681864d; exact dependency selection and original notices are retained in the installer/project sources.
+
+Build 150 provider update
+nfqws2-keenetic 1.6.2 (MIT), commit 65bf522639ab2bf7e295cdbac47b59177ba92805: service and default resources; the complete upstream archive and original license are retained in source/sources/provider162-source.tar.gz. The verified zapret2 1.0.9 engine and corresponding Lua inputs are retained.

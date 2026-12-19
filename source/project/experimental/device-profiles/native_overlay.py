@@ -24,13 +24,11 @@ def patch_native(files):
     replace('init','    if [ -x /usr/lib/nfqws2/ip-health/service.sh ]; then',
             '    nfqws_lab_instances || return 1\n'
             '    if [ -x /usr/lib/nfqws2/ip-health/service.sh ]; then')
-    replace('init','    "$NFQWS_CONTROL" check-started || { stop; return 1; }',
-            '    "$NFQWS_CONTROL" check-started || { stop; return 1; }\n'
-            '    nfqws_lab_check || { stop; return 1; }')
-    replace('control','    file=$(mktemp "$NFQWS_RUN/launch.XXXXXX") || exit 1',
-            '    # NFQWS_DEVICE_PROFILES_EXPERIMENT\n'
-            '    nfqws_lab_preflight || exit 1\n'
-            '    file=$(mktemp "$NFQWS_RUN/launch.XXXXXX") || exit 1')
+    link_start = '    if [ -n "${NFQWS_LINK_TOKEN:-}" ] && [ -x /usr/lib/nfqws2/smartdns/link-supervisor.sh ]; then'
+    replace('init', link_start, '    nfqws_lab_check || { stop; return 1; }\n' + link_start)
+    launch = '    nfqws_write_launch "$args" "$hash" \'\''
+    replace('control', launch, '    # NFQWS_DEVICE_PROFILES_EXPERIMENT\n'
+            '    nfqws_lab_preflight || exit 1\n' + launch)
     replace('firewall','# Native firewall4 integration. Never flush or edit another application\'s table.',
             '# Native firewall4 integration. Never flush or edit another application\'s table.\n'
             '# NFQWS_DEVICE_PROFILES_EXPERIMENT\n'
