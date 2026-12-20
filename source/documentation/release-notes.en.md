@@ -1,4 +1,4 @@
-# NFQWS2 COMMUNITY · Build 150
+# NFQWS2 COMMUNITY · Build 151
 
 ## Install or update with one command
 
@@ -25,23 +25,19 @@ Paste the whole block into the router’s SSH shell. Set up Entware first on ASU
 
 ## What's new
 
-- **Strategy picker (beta, ASUS AArch64).** Compare ready-made strategies or generate new ones. Select sites, start the check, wait for the results and save your preferred strategy.
-- **Orchestrator (beta, ASUS AArch64).** On repeated failures, it tries alternative strategies for a selected site and remembers a working result. Choose sites and start. Stop to return to the main settings.
-- **SmartDNS.** Group sites, check DNS servers and add a backup. On supported routers SmartDNS can pass site addresses to NFQWS2 and update them automatically.
-- **Strategy transfer.** Export the active strategy, lists, address exclusions and required files to one JSON file. Import it on another router. SmartDNS is optional.
-- **Bug fixes.** Service startup, updates and diagnostics improved on different platforms. RT-AC87U with Merlin 384.13_10 uses the ASUS ARMv7 package.
+- **Strategy picker (beta).** All five packages can now compare ready-made strategies and generate a new one. Install DPI Detector, open Strategy picker, choose sites and start. After checking, save or apply your preferred result.
+- **Orchestrator (beta).** Now included in every Build 151 package. Choose sites and start the orchestrator. It keeps running in the background and tries alternative ready-made strategies on repeated failures. Select Stop to restore the main strategy.
+- **Bug fixes.** Both features now work with the ASUS ARMv7, OpenWrt, Keenetic and Netcraze integrations. Fixed orchestrator startup on slower ASUS routers and after upgrading older Keenetic and Netcraze releases. Fixed DPI Detector installation on older ASUS ARMv7 routers.
 
-The catalog contains 255 strategies. Since Build 130, 0 strategies have been added and 0 updated, across all authors.
+The catalog contains 255 strategies. Since Build 150, 0 were added and 0 updated across all authors.
 
-Happy New Year in advance! Thank you to everyone using, testing and supporting the project.
-
-[Strategy tools guide](https://github.com/madworldpay/nfqws2-asus-community/blob/build150/docs/LOCAL-STRATEGY-PICKER.en.md) · [SmartDNS guide](https://github.com/madworldpay/nfqws2-asus-community/blob/build150/SMARTDNS.en.md)
+[Strategy picker and orchestrator guide](https://github.com/madworldpay/nfqws2-asus-community/blob/build151/docs/LOCAL-STRATEGY-PICKER.en.md)
 
 ## Update options
 
-- [Panel update](https://github.com/madworldpay/nfqws2-asus-community/blob/build150/PACKAGE-UPDATES.en.md#panel-update)
-- [Manual installation](https://github.com/madworldpay/nfqws2-asus-community/blob/build150/PACKAGE-UPDATES.en.md#manual-install)
-- [Transfer with SCP or WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build150/PACKAGE-UPDATES.en.md#scp)
-- [Choose a package](https://github.com/madworldpay/nfqws2-asus-community/blob/build150/DOWNLOADS.en.md)
+- [Panel update](https://github.com/madworldpay/nfqws2-asus-community/blob/build151/PACKAGE-UPDATES.en.md#panel-update)
+- [Manual installation](https://github.com/madworldpay/nfqws2-asus-community/blob/build151/PACKAGE-UPDATES.en.md#manual-install)
+- [Transfer with SCP or WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build151/PACKAGE-UPDATES.en.md#scp)
+- [Choose a package](https://github.com/madworldpay/nfqws2-asus-community/blob/build151/DOWNLOADS.en.md)
 
 [Telegram community chat](https://t.me/nfqws2AsusCommunityChat)

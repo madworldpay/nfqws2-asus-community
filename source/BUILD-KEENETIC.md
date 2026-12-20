@@ -1,6 +1,6 @@
 # Building Keenetic and Netcraze packages
 
-Build 150 pairs panel `1.6.2+b150-5` with core `1.6.2+community137-1`. Its rollback uses published Build 130 with panel `1.5.4+b130-5` and core `1.5.4+community129-1`. The two release targets are `aarch64-3.10` and `mipsel-3.4`. For big-endian `mips-3.4` use the [Build 128 archive](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128) or the current universal installer.
+Build 151 pairs panel `1.6.2+b151-5` with core `1.6.2+community151-1`. Its rollback uses published Build 150 with panel `1.6.2+b150-5` and core `1.6.2+community137-1`. The two release targets are `aarch64-3.10` and `mipsel-3.4`. For big-endian `mips-3.4` use the [Build 128 archive](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128) or the current universal installer.
 
 The current provider source is in `sources/provider162-source.tar.gz`, the web source in `sources/web314-source.tar.gz`. The engine is zapret2 1.0.9. Its exact binary input retains the original generation number 129.
 
@@ -11,7 +11,7 @@ cd project/webui/web
 node .yarn/releases/yarn-4.12.0.cjs install --immutable
 node .yarn/releases/yarn-4.12.0.cjs vite build --base=/nfqws-community/
 cd ../..
-python3 -B keenetic/build.py --cache ../vendor --dist webui/web/dist --output ../packages --arch aarch64-3.10 --arch mipsel-3.4
+python3 -B keenetic/build.py --cache ../vendor --dist webui/web/dist --output ../packages --arch aarch64-3.10 --arch mipsel-3.4 --strategy-tools-beta
 ```
 
 The signing key stays outside the source distribution. See [migration and rollback checks](project/docs/KEENETIC-PAIR-UPDATE.md).

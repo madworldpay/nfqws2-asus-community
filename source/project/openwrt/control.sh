@@ -14,16 +14,26 @@ esac
 [ ! -f "$NFQWS_LIB/ip-health/runtime.sh" ] || . "$NFQWS_LIB/ip-health/runtime.sh" || exit 1
 
 nfqws_write_launch() {
-    local file
+    local file observed=0
+    case " $1 " in *' --lua-desync=community_orchestrator_reference '*) observed=1;; esac
     file=$(mktemp "$NFQWS_RUN/launch.XXXXXX") || return 1
     if ! {
         printf "NFQWS_LAUNCH_ARGS='" &&
         printf '%s' "$1" | sed "s/'/'\\\\''/g" &&
-        printf "'\nNFQWS_LAUNCH_CONFIG_HASH='%s'\nNFQWS_LINK_TOKEN='%s'\n" "$2" "$3"
+        printf "'\nNFQWS_LAUNCH_CONFIG_HASH='%s'\nNFQWS_LINK_TOKEN='%s'\nNFQWS_OBSERVE_REPLIES='%s'\n" "$2" "$3" "$observed"
     } > "$file"; then
         rm -f "$file";return 1
     fi
     mv "$file" "$NFQWS_RUN/launch.env"
+}
+
+nfqws_native_orchestrator_prepare() {
+    ASUS_ORCHESTRATOR_BASE_ARGS=;ASUS_ORCHESTRATOR_PROFILE_ARGS=;ASUS_ORCHESTRATOR_REFERENCE_ARGS=
+    command -v nfqws_orchestrator_load >/dev/null 2>&1 || return 0
+    nfqws_orchestrator_load /usr/bin/php-cgi "$NFQWS_LIB/orchestrator-cli.php" /etc/nfqws2/nfqws2.conf || nfqws_orchestrator_clear
+    if [ -n "$ASUS_ORCHESTRATOR_REFERENCE_ARGS" ] && ! nfqws_orchestrator_local4 >/dev/null; then
+        nfqws_orchestrator_clear
+    fi
 }
 
 nfqws_link_cli() (
@@ -65,11 +75,23 @@ nfqws_preflight() (
     . "$NFQWS_LIB/args.sh" || exit 1
     ISP_INTERFACE=$NFQWS_WAN
     NFQWS_SMARTDNS_LINK_ARGS=
+    nfqws_native_orchestrator_prepare
     args=$(_startup_args) || exit 1
+    if [ "${#args}" -gt 131072 ] && [ -n "$ASUS_ORCHESTRATOR_PROFILE_ARGS" ]; then
+        nfqws_orchestrator_clear
+        args=$(_startup_args) || exit 1
+    fi
     [ "${#args}" -le 131072 ] || { echo engine_arguments_limit >&2; exit 1; }
     set -- $args
     # The engine checks options and file access before service/firewall changes.
-    "$NFQWS_BIN" --dry-run "$@" > "$NFQWS_RUN/preflight.log" 2>&1 || { tail -n 8 "$NFQWS_RUN/preflight.log" >&2; exit 1; }
+    if ! "$NFQWS_BIN" --dry-run "$@" > "$NFQWS_RUN/preflight.log" 2>&1; then
+        [ -n "$ASUS_ORCHESTRATOR_PROFILE_ARGS" ] || { tail -n 8 "$NFQWS_RUN/preflight.log" >&2; exit 1; }
+        nfqws_orchestrator_clear
+        args=$(_startup_args) || exit 1
+        [ "${#args}" -le 131072 ] || exit 1
+        set -- $args
+        "$NFQWS_BIN" --dry-run "$@" > "$NFQWS_RUN/preflight.log" 2>&1 || { tail -n 8 "$NFQWS_RUN/preflight.log" >&2; exit 1; }
+    fi
     # Quote only, never interpolate a shell program from strategy text.
     nfqws_write_launch "$args" "$hash" ''
 )
@@ -91,6 +113,11 @@ nfqws_prepare_link() (
     . "$NFQWS_LIB/args.sh" || { nfqws_link_cli retire "$token"; exit 0; }
     ISP_INTERFACE=$(nfqws_uplinks) || ISP_INTERFACE=
     NFQWS_SMARTDNS_LINK_ARGS=$link
+    ASUS_ORCHESTRATOR_BASE_ARGS=;ASUS_ORCHESTRATOR_PROFILE_ARGS=;ASUS_ORCHESTRATOR_REFERENCE_ARGS=
+    if [ "${NFQWS_OBSERVE_REPLIES:-0}" = 1 ]; then
+        nfqws_native_orchestrator_prepare
+        [ -n "$ASUS_ORCHESTRATOR_REFERENCE_ARGS" ] || { nfqws_link_cli retire "$token"; exit 0; }
+    fi
     args=$(_startup_args) || args=
     set -- $args
     if [ -z "$args" ] || [ "${#args}" -gt 131072 ] ||
@@ -103,6 +130,13 @@ nfqws_prepare_link() (
 
 nfqws_capture() {
     nfqws_load_config || return 1
+    NFQWS_OBSERVE_REPLIES=0
+    if [ -f "$NFQWS_RUN/launch.env" ] && [ ! -L "$NFQWS_RUN/launch.env" ]; then
+        . "$NFQWS_RUN/launch.env" || return 1
+    fi
+    if [ "${NFQWS_OBSERVE_REPLIES:-0}" = 1 ]; then
+        NFQWS_ORCH_LOCAL4=$(nfqws_orchestrator_local4) || return 1
+    fi
     # Kernel packages come from the running firmware's feed.
     modprobe nft_queue 2>/dev/null || return 1
     modprobe nfnetlink_queue 2>/dev/null || return 1

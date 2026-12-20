@@ -314,17 +314,8 @@ asus_start() {
         fi
     fi
     ASUS_ORCHESTRATOR_BASE_ARGS=;ASUS_ORCHESTRATOR_PROFILE_ARGS=;ASUS_ORCHESTRATOR_REFERENCE_ARGS=
-    if [ -f /opt/lib/nfqws2-asus/orchestrator-cli.php ] && [ ! -L /opt/lib/nfqws2-asus/orchestrator-cli.php ]; then
-        local orchestration remaining newline='
-'
-        orchestration=$(unset REQUEST_METHOD QUERY_STRING CONTENT_TYPE CONTENT_LENGTH SCRIPT_FILENAME
-            /opt/bin/php-cgi -n -d register_argc_argv=1 -q -f /opt/lib/nfqws2-asus/orchestrator-cli.php -- plan "$RUN_DIR/runtime.conf" 7>&- 8>&- 9>&-) || orchestration=
-        case "$orchestration" in
-            *"$newline"*"$newline"*) ASUS_ORCHESTRATOR_BASE_ARGS=${orchestration%%"$newline"*}
-                remaining=${orchestration#*"$newline"}
-                ASUS_ORCHESTRATOR_PROFILE_ARGS=${remaining%%"$newline"*}
-                ASUS_ORCHESTRATOR_REFERENCE_ARGS=${remaining#*"$newline"} ;;
-        esac
+    if command -v nfqws_orchestrator_load >/dev/null 2>&1; then
+        nfqws_orchestrator_load /opt/bin/php-cgi /opt/lib/nfqws2-asus/orchestrator-cli.php "$RUN_DIR/runtime.conf" || nfqws_orchestrator_clear
     fi
     if [ -n "$ASUS_ORCHESTRATOR_REFERENCE_ARGS" ] && ! asus_orchestrator_reply_addresses; then
         # A failed optional observation must leave the saved strategy usable.

@@ -9,7 +9,8 @@ const names=new Map();
 function element(tag,value,cls){const node=document.createElement(tag);if(value!==undefined)node.textContent=value;if(cls)node.className=cls;return node;}
 async function call(cmd,extra={}){
  const body=new URLSearchParams({cmd,...(cmd==='status'?{}:{csrf_token:csrf}),...extra});
- const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),80000);
+ const controller=new AbortController();const changing=cmd==='orchestratorstart'||cmd==='orchestratorstop';
+ const timer=setTimeout(()=>controller.abort(),changing?300000:80000);
  try{const response=await fetch(new URL('index.php',base),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded'},body,signal:controller.signal});if(response.status===401||response.status===403)throw new Error('auth');const data=await response.json();if(!response.ok||data.error)throw new Error(data.error||'invalid_state');return data;}finally{clearTimeout(timer);}
 }
 function showError(code){$('error').hidden=!code;$('error').textContent=code?(errors[code]||'Не удалось выполнить операцию. Проверьте состояние и повторите попытку.'):'';}

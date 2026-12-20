@@ -2,36 +2,23 @@
 
 # NFQWS2 COMMUNITY
 
-[Русский](README.md)
+[Русский](README.md) · [Telegram community chat](https://t.me/nfqws2AsusCommunityChat)
 
-[Latest release](https://github.com/madworldpay/nfqws2-asus-community/releases/latest) · [Choose a package](DOWNLOADS.en.md) · [Guides](#project-guides) · [Telegram chat](https://t.me/nfqws2AsusCommunityChat) · [Donate](#project-support)
+<img align="right" width="172" src="images/nfqws2-asus-community.png" alt="NFQWS2 COMMUNITY">
 
-<details>
-<summary>All project links</summary>
+**DPI bypass directly on your home router.**
 
-**Install** · [Choose a package](DOWNLOADS.en.md) · [Quick start](QUICKSTART.en.md) · [ASUS / Entware](INSTALL.en.md#asus-entware) · [Keenetic and Netcraze](INSTALL.en.md#keenetic) · [OpenWrt](OPENWRT.en.md) · [Changelog](CHANGELOG.md)
-
-**Panel** · [Import](IMPORT.en.md) · [Strategies](PRESETS.en.md) · [Strategy tools](docs/LOCAL-STRATEGY-PICKER.en.md) · [Device profiles](docs/DEVICE-PROFILES.en.md) · [SmartDNS](SMARTDNS.en.md) · [MTProto](#telegram-proxy-guide) · [DPI Detector](DPI-DETECTOR.en.md)
-
-**Guides** · [Compatibility](COMPATIBILITY.en.md) · [Updates](PACKAGE-UPDATES.en.md) · [Troubleshooting](DIAGNOSTICS.en.md) · [Screenshots](SCREENSHOTS.en.md#build150)
-
-**Contact** · [Message Frank](https://t.me/Profy13) · [Report an issue](https://github.com/madworldpay/nfqws2-asus-community/issues)
-
-**Donate** · [YooMoney](https://yoomoney.ru/to/4100119670967911) · [Boosty](https://boosty.to/madworldpay/donate) · [TRON (USDT)](#wallet-tron) · [Ethereum](#wallet-ethereum) · [Solana](#wallet-solana) · [Bitcoin](#wallet-bitcoin)
-
-</details>
-
-![NFQWS2 COMMUNITY](images/nfqws2-asus-community.png)
+A web panel for ASUS with Asuswrt-Merlin, OpenWrt, Keenetic and Netcraze. Choose ready-made strategies, manage lists, find settings for your ISP and check the services you use. NFQWS2 processes traffic directly on the router without a VPN tunnel.
 
 [![Latest release](https://img.shields.io/github/v/release/madworldpay/nfqws2-asus-community?label=release)](https://github.com/madworldpay/nfqws2-asus-community/releases/latest)
 [![GitHub Stars](https://img.shields.io/github/stars/madworldpay/nfqws2-asus-community?style=flat&logo=github)](https://github.com/madworldpay/nfqws2-asus-community/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange)](LICENSE)
-[![YooMoney](https://img.shields.io/badge/YooMoney-4100119670967911-8B3FFD)](https://yoomoney.ru/to/4100119670967911)
-[![Boosty · support](https://img.shields.io/badge/Boosty-support-F15F2C)](https://boosty.to/madworldpay/donate)
-[![CloudTips](https://img.shields.io/badge/CloudTips-2F65F8)](https://pay.cloudtips.ru/p/0fc92e97)
-[![Crypto wallets](https://img.shields.io/badge/Crypto%20wallets-6D5BD0)](#crypto-wallets)
 
-NFQWS2 COMMUNITY is a router web panel for ASUSWRT-Merlin, OpenWrt, Keenetic and Netcraze. It uses Entware on ASUS, Keenetic and Netcraze and native packages on OpenWrt. NFQWS2 processes traffic directly on the router without a VPN tunnel.
+**Build 151** — 255 ready-made strategies, improved SmartDNS, strategy generator and orchestrator (beta in all five release packages), and cross-platform settings transfer and updates.
+
+[Install or update](#install-command) · [Download a package](DOWNLOADS.en.md) · [What's new in Build 151](CHANGELOG.md#build151) · [Guides](#project-guides) · [Support the project](#project-support)
+
+<br clear="all">
 
 ## Quick start
 
@@ -39,7 +26,11 @@ NFQWS2 COMMUNITY is a router web panel for ASUSWRT-Merlin, OpenWrt, Keenetic and
 
 ### Install or update with one command
 
-Paste the whole block into the router’s SSH shell. Set up Entware first on ASUS, Keenetic and Netcraze. For Keenetic and Netcraze, use an external ext4 USB drive and enable OPKG → Kernel modules for Netfilter in the router’s own settings. OpenWrt uses its native package manager.
+Paste the whole block into the router’s SSH shell. The installer detects your platform and selects a compatible package.
+
+- **ASUS** — [set up Entware](INSTALL.en.md#asus-entware) first.
+- **Keenetic and Netcraze** — install Entware on an external ext4 USB drive and enable OPKG → Kernel modules for Netfilter in the router’s own settings. [Guide](INSTALL.en.md#keenetic).
+- **OpenWrt** — native packages are used. [Guide](OPENWRT.en.md).
 
 ```sh
 (
@@ -60,57 +51,108 @@ Paste the whole block into the router’s SSH shell. Set up Entware first on ASU
 )
 ```
 
-Build 150 offers five downloads. Choose one file for your firmware and architecture. OpenWrt 24.10, other OpenWrt 25.12 architectures, and big-endian MIPS Keenetic devices can use [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
+### Already installed?
 
-[Manual downloads](DOWNLOADS.en.md) · [Panel update](PACKAGE-UPDATES.en.md#panel-update) · [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp)
+Open the panel, select **Check for updates**, then **Install update**. [Panel update steps](PACKAGE-UPDATES.en.md#panel-update). On Keenetic and Netcraze with Build 130, [prepare the update first](PACKAGE-UPDATES.en.md#keenetic-130-to-150), then [update to Build 151](PACKAGE-UPDATES.en.md#keenetic-150-to-151). Use the command above if the panel is unavailable. To transfer a package from your computer, use [manual installation](PACKAGE-UPDATES.en.md#manual-install) and [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp).
+
+### Build 151 compatibility
+
+| Platform | Architecture and format | Generator and orchestrator |
+| --- | --- | --- |
+| ASUS with Entware | AArch64 (`aarch64-3.10`), IPK | ✅ Available (beta) |
+| ASUS with Entware | ARMv7 (`armv7-2.6` or `armv7-3.2`), IPK | ✅ Available (beta) |
+| OpenWrt 25.12 | `aarch64_cortex-a53`, APK | ✅ Available (beta) |
+| Keenetic / Netcraze with Entware | `aarch64-3.10`, single offline archive | ✅ Available (beta) |
+| Keenetic / Netcraze with Entware | `mipsel-3.4`, single offline archive | ✅ Available (beta) |
+
+For RT-AC87U running Asuswrt-Merlin 384.13_10, use the ASUS ARMv7 package. For Keenetic Extra KN-1711, use the `mipsel-3.4` archive.
+
+OpenWrt 24.10, other OpenWrt 25.12 architectures, and big-endian MIPS Keenetic / Netcraze devices can use [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
+
+**[Choose and download a package](DOWNLOADS.en.md)** · [Supported devices and firmware](COMPATIBILITY.en.md)
 
 <a id="inside-the-panel"></a>
 
-## Build 150 panel
+## Build 151 panel
 
-Open the address printed by the installer. On Keenetic and Netcraze the path ends in `/nfqws-community/`. Start with the features you need. SmartDNS is optional.
+1. Open the address printed by the installer. On Keenetic and Netcraze the path ends in `/nfqws-community/`.
+2. Follow the panel's getting-started steps, open the strategy catalog and choose a suitable strategy.
+3. Save your changes, start NFQWS2 and check the sites you use on your phone, computer or TV.
 
-[![Overview of the Build 130 panel](images/screenshots/build130-overview-light-en.png)](SCREENSHOTS.en.md#build130)
-
-[New Build 150 screenshots](SCREENSHOTS.en.md#build150) · [Mobile screenshots](SCREENSHOTS.en.md#mobile) · [Release notes](release-notes.en.md)
+[Using the panel](USAGE.en.md) · [All screenshots](SCREENSHOTS.en.md) · [Mobile screenshots](SCREENSHOTS.en.md#mobile)
 
 <a id="panel-capabilities"></a>
 
+## Features
+
+### 255 ready-made strategies
+
+The package includes general and ISP-specific strategies, including Zemidala, Flowseal, nfqws-menu and Zapret2 Magisk presets. The catalog is available after installation even when GitHub is inaccessible.
+
+Open **Import strategies → Strategies**, find a suitable strategy, select **Apply**, then start or restart NFQWS2. You can restore the stock strategy in the panel settings.
+
+[Strategy catalog](PRESETS.en.md) · [How to choose and apply a strategy](IMPORT.en.md#zapret2) · [Catalog and export screenshots](SCREENSHOTS.en.md#import-export)
+
 ### Strategy picker (beta)
 
-Let the router check different ways to reach the sites you need. Compare ready-made strategies or ask the panel to create a new one. When the check finishes, save and apply your preferred result.
+Find a strategy that works with your connection. The built-in generator assembles new variants from compatible combinations. You can also ask the router to compare ready-made strategies. Install DPI Detector from the panel if it is not already installed.
 
-1. Open **Strategy picker (beta)** and choose the services you want to check.
-2. Select **Start** and wait for the results.
-3. Choose a result, test video playback or the features you need, and save your strategy.
+1. Open **Strategy picker (beta)** and choose to compare ready-made strategies or create a new strategy.
+2. Select the services you need, start the picker and let all checks finish.
+3. Choose a result, test video playback or the features you need, and give the player time to buffer.
+4. Apply or save a working strategy. You can also use promising results for another round.
+
+The picker restores the starting strategy when it finishes. You choose which result to keep.
 
 ### Orchestrator (beta)
 
-If a selected site sometimes becomes unavailable, the orchestrator can try other ready-made strategies and remember a working one. This helps when your ISP's network conditions change.
+Helps when selected sites fail repeatedly. Apply your main strategy, and the orchestrator can try other ready-made chains for new connections and remember successful ones.
 
-Open **Orchestrator (beta)**, choose sites and select **Start**. Select **Stop** to return to the main settings.
+1. Open **Orchestrator (beta)**.
+2. Under **Edit sites and strategies**, choose the sites. Start with automatic candidate selection.
+3. Select **Start** and use your sites as usual. The orchestrator keeps running in the background. Select **Stop** to restore your main strategy.
 
-Both features are available in the ASUS AArch64 beta package. [Strategy picker and orchestrator guide](docs/LOCAL-STRATEGY-PICKER.en.md).
+The picker and orchestrator are included in all five Build 151 packages in the compatibility table. Both are experimental, and results depend on the ISP and device. [Detailed guide](docs/LOCAL-STRATEGY-PICKER.en.md).
+
+| Strategy picker · Build 150 | Orchestrator · Build 150 (Russian UI) |
+| --- | --- |
+| [![Picker settings](images/screenshots/build150-picker-en.png)](images/screenshots/build150-picker-en.png) | [![Orchestrator settings](images/screenshots/build150-orchestrator-ru.png)](images/screenshots/build150-orchestrator-ru.png) |
 
 ### SmartDNS
 
-Create groups of sites and assign suitable DNS servers to them. Check DNS answers, add a backup server and see the addresses returned for each site. On supported routers, SmartDNS can pass those addresses automatically to NFQWS2, reducing the need to update lists manually.
+Choose DNS servers for selected sites and for other queries, including encrypted DNS (DoH and DoT). This helps obtain the addresses you need and use DNS together with NFQWS2.
 
-Open **SmartDNS**, add a group of sites and check the settings. Enable SmartDNS and, if needed, configure **Link DNS group to strategy**. [Guide](SMARTDNS.en.md).
+1. Open **SmartDNS**, add servers and create a DNS category for the sites you need.
+2. Check the DNS answers, add a backup server if needed, and enable SmartDNS.
+3. On supported routers, link the DNS group to the strategy. New addresses are added automatically, and expired addresses are removed.
+
+SmartDNS is optional. ASUS and OpenWrt provide a DNS setup wizard; on ARM64 Keenetic and Netcraze, select SmartDNS in the router's DNS settings separately. [Setup, verification and restoring your previous DNS](SMARTDNS.en.md).
 
 ### Assign a strategy to a device
 
-1. Open **Devices** on ASUS with Entware or OpenWrt. Search by name, IP or MAC and select a device.
-2. Pick a strategy. You can browse the catalog before selecting a device. Repeat for other devices or select **«Общая стратегия»** (Shared strategy) to restore the shared settings.
-3. **«Применить»** saves your selection. To activate it immediately, choose **«Перезапустить NFQWS2»** (restart) or **«Запустить NFQWS2»** (start). Either action also saves your selection.
+For example, you can choose separate strategies for your TV, computer or phone. Available on ASUS with Entware and OpenWrt.
 
-[Device profiles and limits](docs/DEVICE-PROFILES.en.md)
+1. In **Devices**, find your device by name, IP or MAC.
+2. Choose a strategy or select **Shared strategy** to return to the main settings.
+3. Select **Apply**. The NFQWS2 start and restart buttons also save and activate your choice.
+
+[Device profiles and limits](docs/DEVICE-PROFILES.en.md) · [Screenshots](SCREENSHOTS.en.md#devices)
 
 ### Import and export
 
-Use **Export to file** to download your saved strategy, lists, address exclusions and required resources in one JSON file. Use **Import strategies → From file → Apply** on the other router. SmartDNS is optional. Choose **Include SmartDNS settings** when exporting and **Import SmartDNS as a draft** on the receiving router. The current DNS service keeps running with its existing settings. [Transfer guide](IMPORT.en.md).
+Transfer your strategy between ASUS, OpenWrt, Keenetic and Netcraze in one JSON file. It includes lists, explicit address exclusions and the strategy's required resources.
 
-[Import guide](IMPORT.en.md) · [SmartDNS](SMARTDNS.en.md) · [Diagnostics](DIAGNOSTICS.en.md)
+- On the source router, save your changes and select **Export to file**.
+- On the other router, open **Import strategies → From file**, choose the JSON, select **Apply** and restart NFQWS2.
+- SmartDNS can be transferred if needed. Select **Include SmartDNS settings** when exporting and **Import SmartDNS as a draft** when importing. Connect the DNS profile separately when ready.
+
+[Strategy transfer guide](IMPORT.en.md) · [Screenshots](SCREENSHOTS.en.md#import-export)
+
+### DPI Detector
+
+Check site accessibility and DNS on your own connection. The **DPI Detector** button opens the original diagnostic terminal and a separate service check. Download TXT results for comparing strategies.
+
+[How to run checks and read the results](DPI-DETECTOR.en.md)
 
 ### Unavailable IPs on ASUS
 
@@ -128,20 +170,46 @@ Next to Restart, open **Scheduled restart** to restart a running NFQWS2 service 
 
 On an ASUS router with Entware, sign in to the panel with an administrator password, open **MTProto for Telegram** and choose **Install on this router**. The panel offers a connection link once Telegram replies through the new proxy. A separate Linux server can use the downloadable script. For Docker, choose the terminal command or the Portainer stack. Access from outside your home requires an externally reachable address and port.
 
+<details>
+<summary>Detailed MTProto installation</summary>
+
 Run the command on the selected device. For Portainer choose **Docker → Portainer**, then **Stacks → Add stack → Web editor → Deploy the stack**; choose **Docker → Terminal** for the script. Without Docker, use a free TCP port from 1024–65535 and run as root: ASUS requires Entware, while Linux requires systemd, Python 3.8+ and python3-venv. The installer does not open the firewall; configure port access separately. A link using the router’s local IP works within its network; CGNAT prevents direct incoming access through the provider’s address without an additional solution.
 
 Save the link and configuration before closing the dialog: the panel does not retain the generated key. **Another secret** changes only the proposed installation text. Use the displayed diagnostic command for an installed proxy, and test messages and media in Telegram after installation.
+
+</details>
+
+<a id="project-guides"></a>
+
+## Documentation
+
+| Task | Guide |
+| --- | --- |
+| Install or remove | [Quick start](QUICKSTART.en.md) · [Installation and removal](INSTALL.en.md) |
+| Download a package and install manually | [Packages](DOWNLOADS.en.md) · [Manual installation](MANUAL-INSTALL.en.md) |
+| Configure the application and devices | [Using the panel](USAGE.en.md) · [Device profiles](docs/DEVICE-PROFILES.en.md) |
+| Find or transfer a strategy | [Strategy catalog](PRESETS.en.md) · [Strategy tools](docs/LOCAL-STRATEGY-PICKER.en.md) · [Import and export](IMPORT.en.md) |
+| Configure DNS | [SmartDNS](SMARTDNS.en.md) |
+| Update the application | [Updates](PACKAGE-UPDATES.en.md) |
+| Troubleshoot a problem | [Diagnostics](DIAGNOSTICS.en.md) · [DPI Detector](DPI-DETECTOR.en.md) |
+| Check compatibility | [ASUS / Entware](COMPATIBILITY.en.md) · [Keenetic and Netcraze](COMPATIBILITY.en.md#keenetic) · [OpenWrt](OPENWRT.en.md) |
+| See the interface and release history | [Screenshots](SCREENSHOTS.en.md) · [Changelog](CHANGELOG.md) · [Release notes](release-notes.en.md) |
+| Help the project | [Contributing](CONTRIBUTING.en.md) |
+
+Discuss settings with other users in the [community chat](https://t.me/nfqws2AsusCommunityChat). For bug reports, use [GitHub Issues](https://github.com/madworldpay/nfqws2-asus-community/issues). [Message Frank](https://t.me/Profy13).
 
 <a id="project-support"></a>
 
 ## Support the project
 
-If you would like to support NFQWS2_ASUS development, any contribution is welcome.
+If you would like to support NFQWS2 COMMUNITY development, any contribution is welcome.
 Donations help pay for AI tokens used in development, and your support motivates
 me to keep releasing updates. Thank you for using the project!
 
 [![YooMoney](https://img.shields.io/badge/YooMoney-4100119670967911-8B3FFD)](https://yoomoney.ru/to/4100119670967911)
 [![Boosty · support](https://img.shields.io/badge/Boosty-support-F15F2C)](https://boosty.to/madworldpay/donate)
+[![CloudTips](https://img.shields.io/badge/CloudTips-2F65F8)](https://pay.cloudtips.ru/p/0fc92e97)
+[![Crypto wallets](https://img.shields.io/badge/Crypto%20wallets-6D5BD0)](#crypto-wallets)
 · [Message Frank about other ways to donate](https://t.me/Profy13)
 
 <a id="crypto-wallets"></a>
@@ -185,22 +253,5 @@ bottom of the panel provides temporary router access after prior arrangements
 with the Administrator. Paste the link they provide and connect. A panel password is
 required. You can disconnect at any time; access ends at expiry or reboot.
 The channel lets the Administrator run commands as root. Its expiry is set by the invitation and reconnection does not extend it. Disconnecting ends access; completed configuration changes remain. This does not submit a request for permanent or 24/7 support.
-
-<a id="project-guides"></a>
-
-## Documentation
-
-Start with your task; each guide contains its main steps on the page itself.
-
-| Task | Guide |
-| --- | --- |
-| Install or remove | [Quick start](QUICKSTART.en.md) · [Installation and removal](INSTALL.en.md) |
-| Choose a file for manual installation | [Packages](DOWNLOADS.en.md) · [IPK installation](MANUAL-INSTALL.en.md) |
-| Configure the application | [Panel and devices](USAGE.en.md) · [Import and profile sharing](IMPORT.en.md) |
-| Choose a ready-made strategy or DNS | [Profile catalog](PRESETS.en.md) · [SmartDNS](SMARTDNS.en.md) |
-| Update the application | [Updates](PACKAGE-UPDATES.en.md) |
-| Troubleshoot a problem | [Diagnostics](DIAGNOSTICS.en.md) · [DPI Detector](DPI-DETECTOR.en.md) |
-| Check compatibility | [ASUS / Entware](COMPATIBILITY.en.md) · [Keenetic and Netcraze](COMPATIBILITY.en.md#keenetic) · [OpenWrt](OPENWRT.en.md) |
-| Share a result | [Contributing](CONTRIBUTING.en.md) |
 
 [Русский](README.md)

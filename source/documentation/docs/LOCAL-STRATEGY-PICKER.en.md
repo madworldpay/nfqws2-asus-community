@@ -1,8 +1,10 @@
 # Strategy picker and orchestrator (beta)
 
-These features are available in the ASUS Entware `aarch64-3.10` package. They help you find settings for your connection and keep strategies that work.
+Both features are available in the five Build 151 packages. They support ASUS AArch64 and ARMv7, OpenWrt 25.12 `aarch64_cortex-a53`, and Keenetic/Netcraze `aarch64-3.10` and `mipsel-3.4`. They help you find settings for your connection and keep strategies that work.
 
 ## Strategy picker
+
+Install DPI Detector from the panel if it is not already installed. Checking strategies can take longer on less powerful routers.
 
 1. Open **Strategy picker (beta)**.
 2. Choose to compare ready-made strategies or create a new strategy, select the services and start the check.
@@ -13,6 +15,8 @@ These features are available in the ASUS Entware `aarch64-3.10` package. They he
 The picker restores the starting strategy when it finishes. You choose which result to use.
 
 ## Orchestrator
+
+The orchestrator keeps running after you close its page.
 
 1. Apply a working main strategy first.
 2. Open **Orchestrator (beta)** and choose the sites under **Edit sites and strategies**. Start with automatic candidate selection.

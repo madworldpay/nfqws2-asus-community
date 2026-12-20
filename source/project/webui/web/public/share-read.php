@@ -41,7 +41,12 @@ final class AsusShareRead
         $stockAuto=$this->keeneticAutoList&&$this->mutableFiles&&$this->boundary!==null
             &&$path===$this->boundary.'/etc/nfqws2/lists/auto.list'&&$s['uid']===1001&&$s['gid']===1001
             &&in_array($s['mode']&07777,[0644,0664,0666],true);
-        return ($stockAuto||in_array($s['uid'],[$this->owner,65534],true))&&($this->mutableFiles||($s['mode']&0002)===0)?$s:null;
+        // The vendor daemon may use its dedicated Entware account. Only
+        // learning lists in the service's known namespaces can use that UID.
+        $engineList=!$stockAuto&&$this->keeneticAutoList&&$this->mutableFiles&&$this->boundary!==null&&($s['mode']&0002)===0&&class_exists('NfqwsPlatform',false)&&
+            preg_match('~^'.preg_quote($this->boundary,'~').'/etc/nfqws2/(?:lists/|strategy-picker/[0-9a-f]{32}/(?:stock|saved-[0-9a-f]{16})/lists/)[A-Za-z0-9_.-]{1,128}$~D',$path)&&
+            $s['uid']===NfqwsPlatform::engineUid();
+        return ($stockAuto||$engineList||in_array($s['uid'],[$this->owner,65534],true))&&($this->mutableFiles||($s['mode']&0002)===0)?$s:null;
     }
     private static function same(array $a,array $b): bool
     {

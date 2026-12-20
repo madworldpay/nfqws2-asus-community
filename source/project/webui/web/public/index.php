@@ -259,8 +259,9 @@ function main(): void
     if($_GET['orchestrator']!=='1'||!is_file(__DIR__.'/orchestrator-runtime.php')){http_response_code(404);exit();}
     require_once __DIR__.'/orchestrator-runtime.php';
     if(!AsusLiveOrchestrator::available()){http_response_code(404);exit();}
-    $path=__DIR__.'/orchestrator/index.html';$html=(string)file_get_contents($path);
-    foreach(['orchestrator.css','orchestrator.js']as $asset)$html=str_replace('orchestrator/'.$asset,'orchestrator/'.$asset.'?v='.hash_file('sha256',__DIR__.'/orchestrator/'.$asset),$html);
+    $dir=NfqwsPlatform::strategyAssets().'/orchestrator';
+    $path=$dir.'/index.html';$html=(string)file_get_contents($path);
+    foreach(['orchestrator.css','orchestrator.js']as $asset)$html=str_replace('orchestrator/'.$asset,'orchestrator/'.$asset.'?v='.hash_file('sha256',$dir.'/'.$asset),$html);
     header('Content-Type: text/html; charset=utf-8');echo $html;exit();
   }
   if ($pickerPage) {
@@ -271,7 +272,7 @@ function main(): void
       header('Content-Type: application/json; charset=utf-8');
       http_response_code(400);echo json_encode(['error'=>'invalid_request']);exit();
     }
-    $dir=__DIR__.'/strategy-picker';$d=@lstat($dir);
+    $dir=NfqwsPlatform::strategyAssets().'/strategy-picker';$d=@lstat($dir);
     if (!$d || is_link($dir) || !is_dir($dir) || $d['uid']!==0 || ($d['mode']&0022)!==0) {
       throw new RuntimeException('invalid_picker_assets');
     }
@@ -374,7 +375,7 @@ function main(): void
         foreach($value['pools']as &$rows)foreach($rows as &$row)$row=array_intersect_key($row,array_flip(['id','title','author','source_url','pass']));unset($rows,$row);
       }elseif($cmd==='orchestratorstatus')$value=$runtime->status();
       else{
-        ignore_user_abort(true);set_time_limit(90);
+        ignore_user_abort(true);set_time_limit(300);
         $selection=[];
         if($cmd==='orchestratorstart'){
           if(!is_string($_POST['selection'])||strlen($_POST['selection'])>16384)throw new RuntimeException('invalid_request');

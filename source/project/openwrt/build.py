@@ -143,7 +143,7 @@ def dpi_terminal_payload(engine):
     return {'usr/lib/nfqws2/dpi-terminal':(helper.payload_for(engine),0o755)}
 
 
-def payload_files(target,engine,source=None):
+def payload_files(target,engine,source=None,*,local_strategy_picker=False):
     platform.validate_engine(engine,target)
     files={'usr/bin/nfqws2':(engine,0o755),
         'usr/share/nfqws2/defaults/nfqws2.conf':(native_defaults(),0o600),
@@ -172,6 +172,12 @@ def payload_files(target,engine,source=None):
     tcp_default='  args="$args $NFQWS_ARGS $NFQWS_EXTRA_ARGS"'
     if startup.count(tcp_default)!=1:raise RuntimeError('Shared TCP strategy insertion point missing')
     startup=startup.replace(tcp_default,'  args="$args ${NFQWS_SMARTDNS_LINK_ARGS:-}"\n'+tcp_default)
+    if local_strategy_picker:
+        startup=public_payload.instrument_strategy_startup(startup,
+            '  local args="--user=$USER --qnum=$NFQUEUE_NUM $fastpath_workaround $NFQWS_BASE_ARGS"')
+        cli=(ROOT/'asus/orchestrator-cli.php').read_bytes().replace(b'/opt/share/nfqws-asus-web/',b'/usr/share/nfqws2-web/')
+        files['usr/lib/nfqws2/orchestrator-cli.php']=(cli,0o644)
+        files['usr/share/nfqws2/defaults/lua/community-orchestrator.lua']=((ROOT/'asus/lua/community-orchestrator.lua').read_bytes(),0o644)
     files['usr/lib/nfqws2/args.sh']=((startup+'\n').encode(),0o644)
     for path in sorted((ROOT/'core/etc/nfqws2/lists').iterdir()):
         if path.is_file():files['usr/share/nfqws2/defaults/lists/'+path.name]=(path.read_bytes(),0o644)
@@ -354,12 +360,12 @@ def write_files(root,files):
         path.write_bytes(data);path.chmod(mode)
 
 
-def web_payload(dist=None):
+def web_payload(dist=None,*,local_strategy_picker=False):
     dist=Path(dist)if dist is not None else ROOT/'webui/web/dist'
     for name in ['index.html','index.php','asus.php','platform.php','openwrt-web.php','resource-paths.php']:
         if not (dist/name).is_file():raise RuntimeError('Build the shared production frontend before native packaging')
     public = ROOT/'webui/web/public'
-    verified = public_payload.payload(public, dist, idna_payload.payload(public))
+    verified = public_payload.payload(public, dist, idna_payload.payload(public),local_strategy_picker=local_strategy_picker)
     verified.pop('community/rabbit-respect-once.webp', None)
     files = {'usr/share/nfqws2-web/'+name: value for name, value in verified.items()}
     modules=ROOT/'webui/web/node_modules';notices=[]
@@ -391,13 +397,16 @@ def package_hook(target,action,upgrade=False):
     return (text+lifecycle).encode()
 
 
-def build_native(series,package_arch,cache,output,offline=False,upx=None,release=1,sign_key=None):
+def build_native(series,package_arch,cache,output,offline=False,upx=None,release=1,sign_key=None,*,local_strategy_picker=False):
     target=native_metadata(series,package_arch,release);output=Path(output).resolve();output.mkdir(parents=True,exist_ok=True)
     source=source_payload(cache,offline);engine=prepare_engine(target,source,upx)
     with tempfile.TemporaryDirectory(prefix='nfqws-native-package-')as td:
-        payload = payload_files(target,engine,source) | web_payload() | smartdns_payload(target,cache,offline)
+        payload = payload_files(target,engine,source,local_strategy_picker=local_strategy_picker) | web_payload(local_strategy_picker=local_strategy_picker) | smartdns_payload(target,cache,offline)
         public_payload.add_strategy_package_inputs(payload, 'usr/share/nfqws2-web', 'usr/share/nfqws2',
-                                           'usr/share/nfqws2/defaults/lua', target['application_build'])
+            'usr/share/nfqws2/defaults/lua', target['application_build'],local_strategy_picker=local_strategy_picker)
+        if local_strategy_picker:
+            public_payload.add_orchestrator_pool(payload, 'usr/share/nfqws2-web', 'usr/share/nfqws2',
+                'usr/share/nfqws2/defaults/lua', target['application_build'])
         payload = device_profiles.integrate(payload, 'openwrt')
         stage=Path(td)/'payload';write_files(stage,payload)
         hooks={key:package_hook(target,action)for key,action in [('preinst','preinstall'),('postinst','postinstall'),('prerm','preremove'),('postrm','postremove')]}
@@ -470,8 +479,9 @@ def main():
     p.add_argument('--release',default=(ROOT/'BUILD_NUMBER').read_text().strip(),type=int,
                    help='Native package release number. Defaults to BUILD_NUMBER.')
     p.add_argument('--sign-key',type=Path,help='Private signing key for native APK creation; keep outside source/output')
+    p.add_argument('--strategy-tools-beta',action='store_true',help='Include the beta strategy picker and orchestrator')
     args=p.parse_args()
-    try:print(build_native(args.series,args.arch,args.cache,args.output,args.offline,args.upx,args.release,args.sign_key))
+    try:print(build_native(args.series,args.arch,args.cache,args.output,args.offline,args.upx,args.release,args.sign_key,local_strategy_picker=args.strategy_tools_beta))
     except subprocess.CalledProcessError as e:
         raise SystemExit((e.stdout or b'').decode(errors='replace')+(e.stderr or b'').decode(errors='replace'))
     except (RuntimeError,ValueError)as e:raise SystemExit(str(e))

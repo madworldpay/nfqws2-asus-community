@@ -25,6 +25,13 @@ CORE_SHA256 = {
     'mips-3.4': '6063e49c4cb797b5a2c6c27c7989e6296e9f2d804a16443d51a04ff2ee6f306c',
     'mipsel-3.4': '9fc0b80cf438960866919eba831a40c19deb63b2042c7fb28037539ced5fc5d1',
 }
+STRATEGY_CORE_GENERATION = 151
+STRATEGY_CORE_VERSION = f'{STOCK_VERSION}+community{STRATEGY_CORE_GENERATION}-1'
+STRATEGY_CORE_SHA256 = {
+    'aarch64-3.10': 'c2fee9e09c7a44dcdab1340d405db828278e6d9110a7ce2ac3b3d7a8ba23dba8',
+    'mips-3.4': '47d74a2777c53629dac46797740887d16a469366b505ad81757e31d75070110c',
+    'mipsel-3.4': 'e340acda1a051d28ec6c75d003c9a0090d2795a5c8f917b1fabf759be876789e',
+}
 BRIDGE_STOCK_VERSION = '1.3.3'
 BRIDGE_REVISION = 3
 BRIDGE_CORE_VERSION = '1.3.3+community108-1'
@@ -120,7 +127,7 @@ def ipk(controls, files, *, omit_directories):
     })
 
 
-def link_service(raw):
+def link_service(raw, *, local_strategy_picker=False):
     if digest(raw) != 'edefcbf228e6d10d76af43cb773a7a58c5732725406db522383ff2017b2e1854':
         raise ValueError('Unexpected upstream Keenetic startup script')
     service = raw.decode()
@@ -148,10 +155,100 @@ def link_service(raw):
         if service.count(before) != 1:
             raise ValueError('Keenetic startup hook point changed')
         service = service.replace(before, after, 1)
+    if local_strategy_picker:
+        service = strategy_service(service)
     return service.encode()
 
 
-def core_package(cache, arch, checksum, engine, binary):
+def strategy_service(service):
+    """Integrate the common live planner with the pinned stock service."""
+    def patch(before, after):
+        nonlocal service
+        if service.count(before) != 1:
+            raise ValueError('Keenetic strategy hook point changed')
+        service = service.replace(before, after, 1)
+
+    # The shared strategy editor emits complete profiles separated by --new.
+    # The stock argument assembler already handles them in each of these three
+    # strategy blocks. Retain the guards on global and shared-only arguments.
+    for key in ('NFQWS_ARGS', 'NFQWS_ARGS_QUIC', 'NFQWS_ARGS_UDP'):
+        patch(f'  case "${key}" in\n'
+              '    *--new*)\n'
+              f'      echo "Using --new in {key} is not allowed. Use NFQWS_ARGS_CUSTOM instead"\n'
+              '      return 1\n      ;;\n  esac\n', '')
+
+    patch('COMMUNITY_CONFIG_HASH=$(/opt/bin/busybox sha256sum < "$CONFFILE") || COMMUNITY_CONFIG_HASH=\n',
+          'case "$1" in start|restart)\n'
+          '  if [ -f /opt/share/nfqws-asus-web/strategy-picker-runtime.php ]; then\n'
+          '    /opt/bin/php-cgi -n -d register_argc_argv=1 -q -f /opt/share/nfqws-asus-web/strategy-picker-runtime.php -- boot || exit $?\n'
+          '  fi;;\nesac\n'
+          'COMMUNITY_CONFIG_HASH=$(/opt/bin/busybox sha256sum < "$CONFFILE") || COMMUNITY_CONFIG_HASH=\n')
+    match = re.search(r'^_startup_args\(\) \{.*?^\}', service, re.M | re.S)
+    if not match:
+        raise ValueError('Keenetic startup arguments missing')
+    before = match.group()
+    final = '  echo "$args ${COMMUNITY_LINK_ARGS:-} $NFQWS_ARGS $NFQWS_EXTRA_ARGS"'
+    if before.count(final) != 1:
+        raise ValueError('Keenetic final argument line changed')
+    startup = before.replace(final, '  args="$args ${COMMUNITY_LINK_ARGS:-} $NFQWS_ARGS $NFQWS_EXTRA_ARGS"\n  echo "$args"')
+    startup = entware.public_payload.instrument_strategy_startup(startup,
+        '  local args="--qnum=$NFQUEUE_NUM $fastpath_workaround $NFQWS_BASE_ARGS"')
+    # The private planner may select verified current factory Lua for an
+    # orchestrator run on migrated routers. Ordinary starts keep the user's
+    # resolved arguments and the original unpacked Lua files exactly as saved.
+    base = '  local args="--qnum=$NFQUEUE_NUM $fastpath_workaround $NFQWS_BASE_ARGS ${ASUS_ORCHESTRATOR_BASE_ARGS:-}"'
+    if startup.count(base)!=1:
+        raise ValueError('Keenetic orchestrator launch arguments changed')
+    startup = (HERE/'orchestrator-stock.sh').read_text()+'\n'+startup.replace(base,
+        '  local base_args="$NFQWS_BASE_ARGS" orchestrator_args="${ASUS_ORCHESTRATOR_BASE_ARGS:-}"\n'
+        '  case "$orchestrator_args" in\n'
+        '    "use-factory-stock "*)\n'
+        '      orchestrator_args=${orchestrator_args#use-factory-stock }\n'
+        '      base_args=$(nfqws_keenetic_factory_lua_args "$base_args") || return 1;;\n'
+        '  esac\n'
+        '  local args="--qnum=$NFQUEUE_NUM $fastpath_workaround $base_args $orchestrator_args"',1)
+    patch(before, startup)
+
+    patch('  community_link_prepare "$identity"\n',
+          '  nfqws_orchestrator_load /opt/bin/php-cgi /opt/lib/nfqws2-asus/orchestrator-cli.php "$CONFFILE" || nfqws_orchestrator_clear\n'
+          '  if [ -n "$ASUS_ORCHESTRATOR_PROFILE_ARGS" ] &&\n'
+          '     ! (set -f; "$NFQWS_BIN" --dry-run "$identity" $(_startup_args)) >/dev/null 2>&1; then\n'
+          '    nfqws_orchestrator_clear\n  fi\n'
+          '  community_link_prepare "$identity"\n')
+    old = ('  if ! $NFQWS_BIN --daemon --pidfile=$PIDFILE "$identity" $(_startup_args); then\n'
+           '    if [ -z "$COMMUNITY_LINK_TOKEN" ] || is_running; then\n'
+           "      echo 'NFQWS2 daemon exited with an error, firewall rules not installed' >&2\n"
+           '      return 1\n    fi\n'
+           '    community_link_retire\n    COMMUNITY_LINK_ARGS=\n    COMMUNITY_LINK_TOKEN=\n'
+           '    $NFQWS_BIN --daemon --pidfile=$PIDFILE "$identity" $(_startup_args) || return 1\n  fi\n')
+    new = ('  if ! (set -f; "$NFQWS_BIN" --daemon --pidfile="$PIDFILE" "$identity" $(_startup_args)); then\n'
+           '    is_running && return 1\n'
+           '    local launched=0\n'
+           '    if [ -n "$ASUS_ORCHESTRATOR_PROFILE_ARGS" ]; then\n'
+           '      nfqws_orchestrator_clear\n'
+           '      if (set -f; "$NFQWS_BIN" --daemon --pidfile="$PIDFILE" "$identity" $(_startup_args)); then launched=1; fi\n'
+           '    fi\n'
+           '    if [ "$launched" = 0 ]; then\n'
+           '      if [ -z "$COMMUNITY_LINK_TOKEN" ] || is_running; then\n'
+           "        echo 'NFQWS2 daemon exited with an error, firewall rules not installed' >&2\n"
+           '        return 1\n      fi\n'
+           '      community_link_retire\n      COMMUNITY_LINK_ARGS=\n      COMMUNITY_LINK_TOKEN=\n'
+           '      (set -f; "$NFQWS_BIN" --daemon --pidfile="$PIDFILE" "$identity" $(_startup_args)) || return 1\n'
+           '    fi\n  fi\n')
+    patch(old,new)
+    # The ordinary stock stop removes its pidfile before the engine has
+    # actually exited. The repeated picker must not launch against that queue.
+    patch('  kill -15 "$PID_SAVED" || return 1\n  rm -f "$PIDFILE" || return 1\n',
+          '  kill -15 "$PID_SAVED" || return 1\n'
+          '  local attempt\n'
+          '  for attempt in 1 2 3 4 5 6 7 8 9 10; do\n'
+          '    is_running || break\n    sleep 1\n  done\n'
+          '  is_running && return 1\n'
+          '  rm -f "$PIDFILE" || return 1\n')
+    return service
+
+
+def make_core_package(cache, arch, checksum, engine, binary, *, local_strategy_picker=False):
     template = cache/f'{CORE_PACKAGE}_{STOCK_VERSION}_{arch}.ipk'
     controls, files, directories = vendor_package(template, checksum)
     control, mode = controls['control']
@@ -160,13 +257,14 @@ def core_package(cache, arch, checksum, engine, binary):
     for field in (b'Package: '+CORE_PACKAGE.encode(), old_version, b'Architecture: '+arch.encode()):
         if lines.count(field) != 1:
             raise ValueError('Unexpected vendor core metadata: '+field.decode())
-    control = control.replace(old_version+b'\n', b'Version: '+CORE_VERSION.encode()+b'\n', 1)
+    core_version = STRATEGY_CORE_VERSION if local_strategy_picker else CORE_VERSION
+    control = control.replace(old_version+b'\n', b'Version: '+core_version.encode()+b'\n', 1)
     control = control.replace(b'Description: ', b'Maintainer: NFQWS2 Community\nDescription: ', 1)
     controls = {'control': (control, mode), 'conffiles': controls['conffiles']}
 
     # Keep the upstream service and defaults, with a bounded optional link hook.
     init = 'opt/etc/init.d/S51nfqws2'
-    files[init] = link_service(files[init][0]), files[init][1]
+    files[init] = link_service(files[init][0],local_strategy_picker=local_strategy_picker), files[init][1]
     # Compressed Lua paths belong to the engine package as a set.
     lua = {CORE_CONFIG+name+'.gz': raw for name, raw in engine.items() if name.startswith('lua/')}
     if set(lua) != {path for path in files if path.startswith(CORE_CONFIG+'lua/')}:
@@ -194,13 +292,33 @@ def core_package(cache, arch, checksum, engine, binary):
     # update transaction, and package removal never prompts to delete data.
     controls['postinst'] = controls['postrm'] = b'#!/bin/sh\nexit 0\n', 0o755
     package = ipk(controls, files, omit_directories=directories)
-    if digest(package) != CORE_SHA256[arch]:
-        raise ValueError('Published Keenetic core changed: '+arch)
     return files, package
 
 
-def panel(dist):
-    files = entware.web_payload(dist)
+def core_package(cache, arch, checksum, engine, binary, *, local_strategy_picker=False):
+    files, package = make_core_package(cache, arch, checksum, engine, binary,local_strategy_picker=local_strategy_picker)
+    expected = STRATEGY_CORE_SHA256 if local_strategy_picker else CORE_SHA256
+    if digest(package) != expected.get(arch):
+        raise ValueError('Pinned Keenetic core changed: '+arch)
+    return files, package
+
+
+def add_keenetic_orchestrator_stock(files):
+    """Adapt the private planner without changing the other platform packages."""
+    path=WEB+'/orchestrator-runtime.php'
+    raw, mode=files[path]
+    before=b"        foreach($catalog['stock']as $name=>$digest)if(hash('sha256',self::packageBytes(NfqwsPlatform::settings()['config'].'/lua/'.$name,262144))!==$digest)throw new RuntimeException('incompatible_lua');"
+    after=(b"        require_once __DIR__.'/keenetic-orchestrator-stock.php';\n"
+           b"        if(NfqwsKeeneticOrchestratorStock::needsFactory($catalog['stock'],static fn(string $path):string=>hash('sha256',self::packageBytes($path,262144))))\n"
+           b"            $result['base']='use-factory-stock '.$result['base'];")
+    if raw.count(before)!=1:
+        raise ValueError('Keenetic orchestrator Lua verification hook changed')
+    files[path]=raw.replace(before,after,1),mode
+    files[WEB+'/keenetic-orchestrator-stock.php']=entware.local('keenetic/orchestrator-stock.php')
+
+
+def panel(dist, *, local_strategy_picker=False):
+    files = entware.web_payload(dist,local_strategy_picker=local_strategy_picker)
     if b'<base href="/nfqws-community/">' not in files[WEB+'/index.html'][0]:
         raise ValueError('Build the frontend with --base=/nfqws-community/')
     result = {}
@@ -248,6 +366,8 @@ def panel(dist):
     result[LIB+'/smartdns/worker.sh'] = worker.replace(b'bb=/opt/libexec/nfqws2-asus/busybox', b'bb=/opt/bin/busybox'), 0o755
     result[LIB+'/smartdns/worker.php'] = entware.local('asus/smartdns/worker.php')
     result[LIB+'/smartdns/link-cli.php'] = entware.local('asus/smartdns/link-cli.php')
+    if local_strategy_picker:
+        result[LIB+'/orchestrator-cli.php'] = entware.local('asus/orchestrator-cli.php')
     supervisor, mode = entware.local('asus/smartdns/link-supervisor.sh', True)
     result[LIB+'/smartdns/link-supervisor.sh'] = supervisor.replace(
         b'/opt/libexec/nfqws2-asus/busybox', b'/opt/bin/busybox'), mode
@@ -303,14 +423,17 @@ def render_layout(template, stock, version):
 
 def build(args):
     _, vendor_web, _=vendor_package(args.cache/WEB_STOCK, WEB_SHA)
-    common=select_bridge_artwork(panel(args.dist), args.bridge)
+    local_strategy_picker=getattr(args,'strategy_tools_beta',False)
+    if args.bridge and local_strategy_picker: raise ValueError('Strategy tools require the current core')
+    common=select_bridge_artwork(panel(args.dist,local_strategy_picker=local_strategy_picker), args.bridge)
     detector=json.loads((PROJECT/'openwrt/dpi-assets.json').read_bytes())
     number=(PROJECT/'BUILD_NUMBER').read_text().strip()
     if not number.isdecimal() or int(number)<1:
         raise ValueError('Invalid community build number')
-    if not args.bridge and int(number) < CORE_GENERATION:
+    generation=STRATEGY_CORE_GENERATION if local_strategy_picker else CORE_GENERATION
+    if not args.bridge and int(number) < generation:
         raise ValueError('Panel build predates its Keenetic core')
-    core_version=BRIDGE_CORE_VERSION if args.bridge else CORE_VERSION
+    core_version=BRIDGE_CORE_VERSION if args.bridge else (STRATEGY_CORE_VERSION if local_strategy_picker else CORE_VERSION)
     version=(f'{BRIDGE_STOCK_VERSION}+b{number}-{BRIDGE_REVISION}' if args.bridge
              else f'{STOCK_VERSION}+b{number}-{PACKAGE_REVISION}')
     engine_spec=importlib.util.spec_from_file_location('nfqws_engine_release', PROJECT/'core/engine_release.py')
@@ -332,7 +455,7 @@ def build(args):
                 raise ValueError('Retained Keenetic engine differs: '+arch)
             core=None
         else:
-            stock, core=core_package(args.cache, arch, checksum, engine, binary)
+            stock, core=core_package(args.cache, arch, checksum, engine, binary,local_strategy_picker=local_strategy_picker)
         if stock.keys()&vendor_web.keys():
             raise ValueError('Core payload collides with the vendor web package')
         files=dict(common)
@@ -357,7 +480,9 @@ def build(args):
             resources[key]={'bytes':len(raw),'sha256':digest(raw)}
         factory_index=''.join(f'{checksum}  {path}\n' for path,checksum in sorted(core_factory))
         files[SHARE+'/keenetic-core-factory.sha256']=factory_index.encode(),0o644
-        for name in ('local-guarded-ts.lua', 'local-tls13-stun.lua', 'local-flowseal-compat.lua'):
+        local_lua=['local-guarded-ts.lua', 'local-tls13-stun.lua', 'local-flowseal-compat.lua']
+        if local_strategy_picker: local_lua.append('community-orchestrator.lua')
+        for name in local_lua:
             raw, _ = entware.local('asus/lua/'+name)
             key = 'lua/'+name
             files[SHARE+'/factory/'+key] = raw, 0o644
@@ -377,7 +502,10 @@ def build(args):
         files[SHARE+'/keenetic-dpi-artifact.json']=document({'schema_version':1,'arch':arch,'engine':family,
             'version':detector['version'],'artifact':artifact})
         files.update(entware.dpi_terminal_payload(family))
-        entware.public_payload.add_strategy_package_inputs(files, WEB, SHARE, SHARE+'/factory/lua', number)
+        entware.public_payload.add_strategy_package_inputs(files, WEB, SHARE, SHARE+'/factory/lua', number,local_strategy_picker=local_strategy_picker)
+        if local_strategy_picker:
+            entware.public_payload.add_orchestrator_pool(files, WEB, SHARE, SHARE+'/factory/lua', number)
+            add_keenetic_orchestrator_stock(files)
         if not args.bridge:
             files[LIB+'/keenetic-pair-bootstrap.php'] = entware.local('keenetic/pair-bootstrap.php')
             files[SHARE+'/smartdns-link-core.sha256'] = (
@@ -411,6 +539,7 @@ if __name__=='__main__':
     for arg in ('cache','dist','output'):
         parser.add_argument('--'+arg,required=True,type=Path)
     parser.add_argument('--arch',action='append',choices=TARGETS)
+    parser.add_argument('--strategy-tools-beta',action='store_true',help='Include the beta strategy picker and orchestrator')
     parser.add_argument('--bridge', action='store_true',
                         help='Build only the companion panel compatible with the Build 110 core')
     build(parser.parse_args())

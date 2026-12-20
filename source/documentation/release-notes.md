@@ -1,4 +1,4 @@
-# NFQWS2 COMMUNITY · Build 150
+# NFQWS2 COMMUNITY · Build 151
 
 ## Установка и обновление одной командой
 
@@ -25,23 +25,19 @@
 
 ## Что нового
 
-- **Подбор стратегий (бета, ASUS AArch64).** Панель сравнивает готовые варианты или составляет новые. Откройте «Подбор стратегий», выберите нужные сайты, запустите проверку и дождитесь результата. Вы сами выбираете и сохраняете подходящий вариант.
-- **Оркестратор (бета, ASUS AArch64).** При повторных сбоях пробует другие стратегии для выбранного сайта и запоминает удачный вариант. Откройте «Оркестратор», выберите сайты и нажмите «Запустить». Кнопка «Остановить» возвращает основные настройки.
-- **SmartDNS.** Можно создать группу сайтов, проверить DNS-серверы и добавить резервный. На поддерживаемых роутерах SmartDNS передаёт адреса сайтов в NFQWS2 и автоматически обновляет их. Настройте это во вкладке SmartDNS.
-- **Перенос стратегий.** «Экспорт в файл» сохраняет действующую стратегию вместе со списками, исключениями адресов и нужными файлами. Импортируйте этот JSON на другом роутере. SmartDNS переносится по желанию.
-- **Багфиксы.** Исправлены запуск NFQWS2, обновления, диагностика и работа на разных прошивках. Для RT-AC87U с Merlin 384.13_10 используется пакет ASUS ARMv7.
+- **Подбор стратегий (бета).** Во всех пяти пакетах панель теперь может сравнивать готовые стратегии и создавать новую. Установите DPI Detector, откройте «Подбор стратегий», выберите нужные сайты и запустите проверку. После проверки можно сохранить или применить подходящий вариант.
+- **Оркестратор (бета).** Теперь доступен во всех пяти пакетах. Выберите сайты и запустите оркестратор. Он продолжит работать в фоне, при сбоях пробуя другие готовые стратегии. Нажмите «Остановить», чтобы вернуть основную стратегию.
+- **Багфиксы.** Адаптированы обе функции для ASUS ARMv7, OpenWrt, Keenetic и Netcraze. Исправлен запуск оркестратора на медленных ASUS и после обновления со старой версии на Keenetic и Netcraze. Исправлена установка DPI Detector на старых ASUS ARMv7.
 
-В каталоге 255 стратегий. После Build 130 новых и обновлённых стратегий нет (0 у всех авторов).
+В каталоге 255 стратегий. После Build 150 добавлено 0, обновлено 0 (по всем авторам).
 
-С наступающим Новым годом! Спасибо всем, кто пользуется проектом, тестирует его и помогает сообществу.
-
-[Подбор и оркестратор](https://github.com/madworldpay/nfqws2-asus-community/blob/build150/docs/LOCAL-STRATEGY-PICKER.md) · [Инструкция SmartDNS](https://github.com/madworldpay/nfqws2-asus-community/blob/build150/SMARTDNS.md)
+[Подбор и оркестратор](https://github.com/madworldpay/nfqws2-asus-community/blob/build151/docs/LOCAL-STRATEGY-PICKER.md)
 
 ## Как обновиться
 
-- [Через кнопку панели](https://github.com/madworldpay/nfqws2-asus-community/blob/build150/PACKAGE-UPDATES.md#panel-update)
-- [Вручную](https://github.com/madworldpay/nfqws2-asus-community/blob/build150/PACKAGE-UPDATES.md#manual-install)
-- [Передать пакет по SCP или WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build150/PACKAGE-UPDATES.md#scp)
-- [Выбрать файл для своего роутера](https://github.com/madworldpay/nfqws2-asus-community/blob/build150/DOWNLOADS.md)
+- [Через кнопку панели](https://github.com/madworldpay/nfqws2-asus-community/blob/build151/PACKAGE-UPDATES.md#panel-update)
+- [Вручную](https://github.com/madworldpay/nfqws2-asus-community/blob/build151/PACKAGE-UPDATES.md#manual-install)
+- [Передать пакет по SCP или WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build151/PACKAGE-UPDATES.md#scp)
+- [Выбрать файл для своего роутера](https://github.com/madworldpay/nfqws2-asus-community/blob/build151/DOWNLOADS.md)
 
 [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat)

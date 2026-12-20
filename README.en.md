@@ -14,9 +14,9 @@ A web panel for ASUS with Asuswrt-Merlin, OpenWrt, Keenetic and Netcraze. Choose
 [![GitHub Stars](https://img.shields.io/github/stars/madworldpay/nfqws2-asus-community?style=flat&logo=github)](https://github.com/madworldpay/nfqws2-asus-community/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange)](LICENSE)
 
-**Build 150** — 255 ready-made strategies, improved SmartDNS, strategy generator and orchestrator (ASUS AArch64 beta), and cross-platform settings transfer and updates.
+**Build 151** — 255 ready-made strategies, improved SmartDNS, strategy generator and orchestrator (beta in all five release packages), and cross-platform settings transfer and updates.
 
-[Install or update](#install-command) · [Download a package](DOWNLOADS.en.md) · [What's new in Build 150](CHANGELOG.md#build150) · [Guides](#project-guides) · [Support the project](#project-support)
+[Install or update](#install-command) · [Download a package](DOWNLOADS.en.md) · [What's new in Build 151](CHANGELOG.md#build151) · [Guides](#project-guides) · [Support the project](#project-support)
 
 <br clear="all">
 
@@ -53,17 +53,17 @@ Paste the whole block into the router’s SSH shell. The installer detects your 
 
 ### Already installed?
 
-Open the panel, select **Check for updates**, then **Install update**. [Panel update steps](PACKAGE-UPDATES.en.md#panel-update). On Keenetic and Netcraze with Build 130, [prepare the update first](PACKAGE-UPDATES.en.md#keenetic-130-to-150). Use the command above if the panel is unavailable. To transfer a package from your computer, use [manual installation](PACKAGE-UPDATES.en.md#manual-install) and [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp).
+Open the panel, select **Check for updates**, then **Install update**. [Panel update steps](PACKAGE-UPDATES.en.md#panel-update). On Keenetic and Netcraze with Build 130, [prepare the update first](PACKAGE-UPDATES.en.md#keenetic-130-to-150), then [update to Build 151](PACKAGE-UPDATES.en.md#keenetic-150-to-151). Use the command above if the panel is unavailable. To transfer a package from your computer, use [manual installation](PACKAGE-UPDATES.en.md#manual-install) and [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp).
 
-### Build 150 compatibility
+### Build 151 compatibility
 
 | Platform | Architecture and format | Generator and orchestrator |
 | --- | --- | --- |
 | ASUS with Entware | AArch64 (`aarch64-3.10`), IPK | ✅ Available (beta) |
-| ASUS with Entware | ARMv7 (`armv7-2.6` or `armv7-3.2`), IPK | Not yet available |
-| OpenWrt 25.12 | `aarch64_cortex-a53`, APK | Not yet available |
-| Keenetic / Netcraze with Entware | `aarch64-3.10`, single offline archive | Not yet available |
-| Keenetic / Netcraze with Entware | `mipsel-3.4`, single offline archive | Not yet available |
+| ASUS with Entware | ARMv7 (`armv7-2.6` or `armv7-3.2`), IPK | ✅ Available (beta) |
+| OpenWrt 25.12 | `aarch64_cortex-a53`, APK | ✅ Available (beta) |
+| Keenetic / Netcraze with Entware | `aarch64-3.10`, single offline archive | ✅ Available (beta) |
+| Keenetic / Netcraze with Entware | `mipsel-3.4`, single offline archive | ✅ Available (beta) |
 
 For RT-AC87U running Asuswrt-Merlin 384.13_10, use the ASUS ARMv7 package. For Keenetic Extra KN-1711, use the `mipsel-3.4` archive.
 
@@ -73,7 +73,7 @@ OpenWrt 24.10, other OpenWrt 25.12 architectures, and big-endian MIPS Keenetic /
 
 <a id="inside-the-panel"></a>
 
-## Build 150 panel
+## Build 151 panel
 
 1. Open the address printed by the installer. On Keenetic and Netcraze the path ends in `/nfqws-community/`.
 2. Follow the panel's getting-started steps, open the strategy catalog and choose a suitable strategy.
@@ -95,7 +95,7 @@ Open **Import strategies → Strategies**, find a suitable strategy, select **Ap
 
 ### Strategy picker (beta)
 
-Find a strategy that works with your connection. The built-in generator assembles new variants from compatible combinations. You can also ask the router to compare ready-made strategies.
+Find a strategy that works with your connection. The built-in generator assembles new variants from compatible combinations. You can also ask the router to compare ready-made strategies. Install DPI Detector from the panel if it is not already installed.
 
 1. Open **Strategy picker (beta)** and choose to compare ready-made strategies or create a new strategy.
 2. Select the services you need, start the picker and let all checks finish.
@@ -110,9 +110,9 @@ Helps when selected sites fail repeatedly. Apply your main strategy, and the orc
 
 1. Open **Orchestrator (beta)**.
 2. Under **Edit sites and strategies**, choose the sites. Start with automatic candidate selection.
-3. Select **Start** and use your sites as usual. Select **Stop** to return to your main settings.
+3. Select **Start** and use your sites as usual. The orchestrator keeps running in the background. Select **Stop** to restore your main strategy.
 
-The picker and orchestrator are available on ASUS AArch64 with Entware `aarch64-3.10`. Both are experimental, and results depend on the ISP and device. [Detailed guide](docs/LOCAL-STRATEGY-PICKER.en.md).
+The picker and orchestrator are included in all five Build 151 packages in the compatibility table. Both are experimental, and results depend on the ISP and device. [Detailed guide](docs/LOCAL-STRATEGY-PICKER.en.md).
 
 | Strategy picker · Build 150 | Orchestrator · Build 150 (Russian UI) |
 | --- | --- |

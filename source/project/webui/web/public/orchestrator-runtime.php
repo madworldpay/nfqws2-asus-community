@@ -11,8 +11,6 @@ final class AsusLiveOrchestrator
     private const METHODS=['tls'=>['fake','multisplit','multidisorder','fakedsplit','fakeddisorder','hostfakesplit','pass'],
         'http'=>['fake','multisplit','multidisorder','hostfakesplit','http_hostcase','http_methodeol','http_domcase','pass'],
         'quic'=>['fake','pass']];
-    private const RUNTIME='/opt/var/lib/nfqws2-orchestrator';
-    private const LUA='/opt/etc/nfqws2/lua/community-orchestrator.lua';
     private const REFERENCE_ID='000000000000000000000000';
     private const ACTIVE_SENTINEL="^nfqws2-orchestrator-inactive.invalid\n";
     private const STATE_LIMIT=524288;
@@ -20,9 +18,36 @@ final class AsusLiveOrchestrator
         'discord.com','discord.gg','discordapp.net','discordapp.com','instagram.com','cdninstagram.com'];
     private AsusImportStore $store;
 
+    private static function runtimeDirectory(?string $profile=null):string
+    {
+        if(($profile??NfqwsPlatform::current())==='openwrt')return '/tmp/nfqws2-orchestrator';
+        // An explicitly supplied platform compiles a portable plan. On the
+        // router, select the persistent path that the dropped UID can reach.
+        return $profile===null?self::entwareRuntimeDirectory('/opt'):'/opt/var/lib/nfqws2-orchestrator';
+    }
+    private static function entwareRuntimeDirectory(string $root):string
+    {
+        $var=$root.'/var';$legacy=$var.'/lib/nfqws2-orchestrator';
+        $alternate=$var.'/nfqws2-orchestrator';$top=$root.'/nfqws2-orchestrator';
+        clearstatcache(true);
+        $parent=@stat($var);
+        if(@lstat($top)!==false||!$parent||($parent['mode']&0001)===0)return $top;
+        $parent=@stat($var.'/lib');
+        if(@lstat($alternate)!==false||!$parent||($parent['mode']&0001)===0)return $alternate;
+        return $legacy;
+    }
+    private static function configFile(?string $profile=null):string
+    {return NfqwsPlatform::settings($profile)['config'].'/nfqws2.conf';}
+    private static function luaFile(?string $profile=null):string
+    {return NfqwsPlatform::settings($profile)['config'].'/lua/community-orchestrator.lua';}
+    private static function factoryLua():string
+    {return NfqwsPlatform::settings()['share'].(NfqwsPlatform::native()?'/defaults/lua/':'/factory/lua/').'community-orchestrator.lua';}
+    private static function engineOwner(int $uid):bool
+    {return in_array($uid,[0,NfqwsPlatform::engineUid()],true);}
+
     public static function available():bool
     {
-        return nfqwsStrategyPickerAvailable()&&is_file('/opt/share/nfqws2-asus/orchestrator-pool.json')&&is_file(self::LUA);
+        return nfqwsStrategyPickerAvailable()&&is_file(NfqwsPlatform::settings()['share'].'/orchestrator-pool.json')&&is_file(self::luaFile());
     }
     public function __construct()
     {
@@ -73,9 +98,10 @@ final class AsusLiveOrchestrator
             throw new RuntimeException('source_changed');
         return NfqwsPlatform::reader()->bytes($resolved,$limit);
     }
-    public static function catalogValue(string $raw):array
+    public static function catalogValue(string $raw,?string $profile=null):array
     {
         $value=json_decode($raw,true,64,JSON_THROW_ON_ERROR);
+        $blobRoot=preg_quote(NfqwsPlatform::settings($profile)['share'].'/defaults/blobs/','~');
         if(!is_array($value)||($value['schema_version']??null)!==1||!is_int($value['build']??null)||
            !is_array($value['stock']??null)||array_keys($value['stock'])!==['zapret-antidpi.lua','zapret-auto.lua','zapret-lib.lua']||
            !is_array($value['pools']??null)||array_keys($value['pools'])!==['tls','http','quic'])throw new RuntimeException('catalog_invalid');
@@ -94,7 +120,7 @@ final class AsusLiveOrchestrator
                 }
                 foreach($row['blobs']as $alias=>$path){
                     if(!preg_match('/^orch_[a-f0-9]{20}$/D',$alias)||!is_string($path)||
-                       !preg_match('~^(?:@/opt/share/nfqws2-asus/defaults/blobs/[A-Za-z0-9_.-]+|0x(?:[a-f0-9]{2}){1,128})$~D',$path))throw new RuntimeException('catalog_invalid');
+                       !preg_match('~^(?:@'.$blobRoot.'[A-Za-z0-9_.-]+|0x(?:[a-f0-9]{2}){1,128})$~D',$path))throw new RuntimeException('catalog_invalid');
                 }
                 $seen[$id]=true;
             }
@@ -103,7 +129,7 @@ final class AsusLiveOrchestrator
     }
     public function catalog():array
     {
-        return self::catalogValue(self::packageBytes('/opt/share/nfqws2-asus/orchestrator-pool.json',self::STATE_LIMIT));
+        return self::catalogValue(self::packageBytes(NfqwsPlatform::settings()['share'].'/orchestrator-pool.json',self::STATE_LIMIT));
     }
     private static function signature(array $actions):string
     {
@@ -180,13 +206,13 @@ final class AsusLiveOrchestrator
     }
     public function defaults(array $catalog):array
     {
-        $current=AsusImportConfig::parse(self::packageBytes('/opt/etc/nfqws2/nfqws2.conf',262144));
+        $current=AsusImportConfig::parse(self::packageBytes(self::configFile(),262144));
         return self::automaticSelection($catalog,$current);
     }
     public function reference():array
     {
         require_once __DIR__.'/import-transaction.php';
-        $raw=self::packageBytes('/opt/etc/nfqws2/nfqws2.conf',262144);
+        $raw=self::packageBytes(self::configFile(),262144);
         return ['name'=>(new AsusImportTransaction())->strategyTitle()??'Текущая стратегия',
                 'sha256'=>hash('sha256',$raw)];
     }
@@ -201,40 +227,69 @@ final class AsusLiveOrchestrator
             throw new RuntimeException('invalid_state');
         return $value;
     }
-    private static function hostFile(string $run,string $pool,string $kind='fallback'):string
+    private static function hostFile(string $run,string $pool,string $kind='fallback',?string $profile=null):string
     {
         if(!preg_match('/^[a-f0-9]{32}$/D',$run)||!isset(self::PROTOCOLS[$pool])||!in_array($kind,['fallback','active'],true))throw new RuntimeException('invalid_state');
-        return self::RUNTIME.'/'.$kind.'-'.$run.'-'.$pool.'.list';
+        return self::runtimeDirectory($profile).'/'.$kind.'-'.$run.'-'.$pool.'.list';
     }
     private static function fallbackDirectory():void
     {
-        $directory=self::RUNTIME;clearstatcache(true,$directory);
+        $directory=self::runtimeDirectory();clearstatcache(true,$directory);
         if(@lstat($directory)===false){
             $parent=realpath(dirname($directory));
             if($parent===false||!NfqwsPlatform::reader()->directory($parent)||!@mkdir($directory,0700))
                 throw new RuntimeException('storage_unavailable');
         }
         clearstatcache(true,$directory);$d=@lstat($directory);
-        if(!$d||($d['mode']&0170000)!==0040000||($d['mode']&0022)!==0||!in_array($d['uid'],[0,65534],true))throw new RuntimeException('invalid_state');
+        if(!$d||($d['mode']&0170000)!==0040000||($d['mode']&0022)!==0||!self::engineOwner($d['uid']))throw new RuntimeException('invalid_state');
         if(($d['mode']&0777)!==0700&&!@chmod($directory,0700))throw new RuntimeException('storage_unavailable');
+    }
+    /** Read only an existing bounded file from a verified runtime directory. */
+    private static function runtimeFile(string $directory,string $name,int $limit):?string
+    {
+        $path=$directory.'/'.$name;clearstatcache(true);
+        $d=@lstat($directory);$before=@lstat($path);
+        if(!$d||($d['mode']&0170000)!==0040000||!self::engineOwner($d['uid'])||($d['mode']&0022)!==0||
+           !$before||($before['mode']&0170000)!==0100000||!self::engineOwner($before['uid'])||
+           ($before['mode']&0022)!==0||$before['nlink']!==1||$before['size']>$limit)return null;
+        $f=@fopen($path,'rb');if(!$f)return null;
+        try{
+            $opened=fstat($f);if(!$opened||$opened['ino']!==$before['ino']||$opened['dev']!==$before['dev'])return null;
+            $raw=stream_get_contents($f,$limit+1);$after=fstat($f);clearstatcache(true,$path);$named=@lstat($path);
+            if(!is_string($raw)||strlen($raw)!==$before['size']||!$after||!$named)return null;
+            foreach(['dev','ino','size','uid','mode','nlink','mtime','ctime']as $key)if($after[$key]!==$before[$key]||$named[$key]!==$before[$key])return null;
+            return $raw;
+        }finally{fclose($f);}
+    }
+    private static function createRuntimeFile(string $path,string $content):void
+    {
+        $handle=@fopen($path,'xb');if(!$handle)throw new RuntimeException('storage_unavailable');
+        try{$ok=fwrite($handle,$content)===strlen($content)&&fflush($handle);}
+        finally{fclose($handle);}
+        if(!$ok||!@chmod($path,0644)){@unlink($path);throw new RuntimeException('storage_unavailable');}
     }
     private static function fallbackFiles(array $settings):void
     {
         self::fallbackDirectory();
+        $directory=self::runtimeDirectory();$legacy=self::runtimeDirectory('asus-entware');
+        // A previous Entware layout may be private to root. Keep its learned
+        // history for rollback and copy only the known files into the new path.
+        $migrate=!NfqwsPlatform::native()&&$directory!==$legacy;
+        if($migrate&&@lstat($directory.'/community-orchestrator.tsv')===false){
+            $raw=self::runtimeFile($legacy,'community-orchestrator.tsv',self::STATE_LIMIT);
+            if($raw!==null)self::createRuntimeFile($directory.'/community-orchestrator.tsv',$raw);
+        }
         foreach(self::PROTOCOLS as $pool=>$_){
             if(!$settings['choices'][$pool])continue;
             foreach(['fallback','active'] as $kind){
                 $path=self::hostFile($settings['run'],$pool,$kind);clearstatcache(true,$path);
                 $f=@lstat($path);
                 if($f===false){
-                    $handle=@fopen($path,'xb');if(!$handle)throw new RuntimeException('storage_unavailable');
-                    if($kind==='active'&&fwrite($handle,self::ACTIVE_SENTINEL)!==strlen(self::ACTIVE_SENTINEL)){
-                        fclose($handle);@unlink($path);throw new RuntimeException('storage_unavailable');
-                    }
-                    fclose($handle);if(!@chmod($path,0644))throw new RuntimeException('storage_unavailable');
+                    $raw=$migrate?self::runtimeFile($legacy,basename($path),65536):null;
+                    self::createRuntimeFile($path,$raw??($kind==='active'?self::ACTIVE_SENTINEL:''));
                     clearstatcache(true,$path);$f=@lstat($path);
                 }
-                if(!$f||($f['mode']&0170000)!==0100000||!in_array($f['uid'],[0,65534],true)||($f['mode']&0022)!==0||$f['nlink']!==1||$f['size']>65536)
+                if(!$f||($f['mode']&0170000)!==0100000||!self::engineOwner($f['uid'])||($f['mode']&0022)!==0||$f['nlink']!==1||$f['size']>65536)
                     throw new RuntimeException('invalid_state');
             }
         }
@@ -243,12 +298,12 @@ final class AsusLiveOrchestrator
     {
         if(!$settings['enabled'])return;
         $this->store->remove($settings['run'].'.draft');
-        if(@lstat(self::RUNTIME)===false)return;
+        if(@lstat(self::runtimeDirectory())===false)return;
         self::fallbackDirectory();
         foreach(self::PROTOCOLS as $pool=>$_){
             foreach(['fallback','active'] as $kind)foreach(['','.tmp'] as $suffix){
                 $path=self::hostFile($settings['run'],$pool,$kind).$suffix;clearstatcache(true,$path);$f=@lstat($path);
-                if($f&&($f['mode']&0170000)===0100000&&in_array($f['uid'],[0,65534],true)&&$f['nlink']===1)@unlink($path);
+                if($f&&($f['mode']&0170000)===0100000&&self::engineOwner($f['uid'])&&$f['nlink']===1)@unlink($path);
             }
         }
     }
@@ -258,12 +313,13 @@ final class AsusLiveOrchestrator
         return false;
     }
     /** Pure compiler: only package data and bounded explicit target names. */
-    public static function compile(array $settings,array $catalog,array $current):array
+    public static function compile(array $settings,array $catalog,array $current,?string $profile=null):array
     {
         if(!$settings['enabled'])return ['base'=>'','profiles'=>'','reference'=>''];
         self::selection($settings['domains'],$settings['choices']);$base=$current['NFQWS_BASE_ARGS']??'';
         if(preg_match('/(?:^|\s)--(?:writable(?:=|\s|$)|ctrack-disable=1\b)/D',$base))throw new RuntimeException('incompatible_config');
-        foreach(array_keys($catalog['stock'])as $name)if(!preg_match('~(?:^|\s)--lua-init=@/opt/etc/nfqws2/lua/'.preg_quote($name,'~').'(?:\s|$)~D',$base))throw new RuntimeException('incompatible_lua');
+        $luaRoot=preg_quote(NfqwsPlatform::settings($profile)['config'].'/lua/','~');
+        foreach(array_keys($catalog['stock'])as $name)if(!preg_match('~(?:^|\s)--lua-init=@'.$luaRoot.preg_quote($name,'~').'(?:\s|$)~D',$base))throw new RuntimeException('incompatible_lua');
         $definitions=[];$profiles=[];$reference=[];$scope=implode(',',$settings['domains']);
         foreach(self::PROTOCOLS as $pool=>[$transport,$port,$payload]){
             $ids=$settings['choices'][$pool];if(!$ids)continue;
@@ -275,12 +331,12 @@ final class AsusLiveOrchestrator
                 foreach($row['actions']as $action)$actions[]='--lua-desync='.$action.':strategy='.$id;
             }
             $profiles[]=implode(' ',array_merge(['--filter-'.$transport.'='.$port,'--filter-l7='.$pool,
-                '--hostlist='.self::hostFile($settings['run'],$pool,'active'),'--hostlist-exclude='.self::hostFile($settings['run'],$pool),'--in-range=a','--out-range=a','--payload=all',
+                '--hostlist='.self::hostFile($settings['run'],$pool,'active',$profile),'--hostlist-exclude='.self::hostFile($settings['run'],$pool,'fallback',$profile),'--in-range=a','--out-range=a','--payload=all',
                 '--lua-desync=community_orchestrator:pool='.$pool.':scope='.$scope.':run='.$settings['run'],'--in-range=x','--out-range=a','--payload='.$payload],$actions,['--new']));
             $reference[]=implode(' ',['--filter-'.$transport.'='.$port,'--filter-l7='.$pool,
                 '--hostlist-domains='.$scope,'--in-range=a','--out-range=a','--payload=all','--lua-desync=community_orchestrator_reference']);
         }
-        $args=['--writable='.self::RUNTIME,'--lua-init=@'.self::LUA,'--lua-init=community_orchestrator_begin([['.$settings['run'].']],[['.$scope.']])'];
+        $args=['--writable='.self::runtimeDirectory($profile),'--lua-init=@'.self::luaFile($profile),'--lua-init=community_orchestrator_begin([['.$settings['run'].']],[['.$scope.']])'];
         foreach($definitions as $alias=>$source)$args[]='--blob='.$alias.':'.$source;
         return ['base'=>implode(' ',$args),'profiles'=>implode(' ',$profiles),'reference'=>implode(' --new ',$reference),'definitions'=>$definitions];
     }
@@ -288,7 +344,7 @@ final class AsusLiveOrchestrator
     {
         $settings=$this->settings();if(!$settings['enabled'])return ['base'=>'','profiles'=>'','reference'=>''];
         $catalog=$this->catalog();
-        if($path==='/tmp/nfqws2-asus/runtime.conf'){
+        if(NfqwsPlatform::current()==='asus-entware'&&$path==='/tmp/nfqws2-asus/runtime.conf'){
             // Some ASUS /tmp mounts are intentionally non-sticky. Pin the
             // root-owned, private service directory itself and verify it again
             // after reading, as well as the runtime file's identity.
@@ -296,14 +352,14 @@ final class AsusLiveOrchestrator
             if(!$d||($d['mode']&0170777)!==0040700||$d['uid']!==0||!$f||($f['mode']&0170777)!==0100600||$f['uid']!==0)throw new RuntimeException('source_changed');
             $raw=(new AsusShareRead(0,$directory,$directory))->bytes($path,262144);
         }
-        elseif($path==='/opt/etc/nfqws2/nfqws2.conf')$raw=self::packageBytes($path,262144);
+        elseif($path===self::configFile())$raw=self::packageBytes($path,262144);
         else throw new RuntimeException('invalid_config_path');
         $reference=$this->savedReference($settings);
         if($reference!==null&&!hash_equals($reference['sha256'],hash('sha256',$raw)))throw new RuntimeException('source_changed');
         $current=AsusImportConfig::parse($raw);
         $result=self::compile($settings,$catalog,$current);
-        foreach($catalog['stock']as $name=>$digest)if(hash('sha256',self::packageBytes('/opt/etc/nfqws2/lua/'.$name,262144))!==$digest)throw new RuntimeException('incompatible_lua');
-        if(!hash_equals(hash('sha256',self::packageBytes(self::LUA,262144)),hash('sha256',self::packageBytes('/opt/share/nfqws2-asus/factory/lua/community-orchestrator.lua',262144))))throw new RuntimeException('incompatible_lua');
+        foreach($catalog['stock']as $name=>$digest)if(hash('sha256',self::packageBytes(NfqwsPlatform::settings()['config'].'/lua/'.$name,262144))!==$digest)throw new RuntimeException('incompatible_lua');
+        if(!hash_equals(hash('sha256',self::packageBytes(self::luaFile(),262144)),hash('sha256',self::packageBytes(self::factoryLua(),262144))))throw new RuntimeException('incompatible_lua');
         foreach($result['definitions']as $alias=>$source){
             $raw=$source[0]==='@'?self::packageBytes(substr($source,1),65536):hex2bin(substr($source,2));
             if(!is_string($raw)||!hash_equals(substr($alias,5),substr(hash('sha256',$raw),0,20)))throw new RuntimeException('source_changed');
@@ -313,7 +369,13 @@ final class AsusLiveOrchestrator
     }
     private static function effective(string $run):bool
     {
-        $pid=trim((string)@file_get_contents('/tmp/nfqws2-asus/pid',false,null,0,32));
+        if(NfqwsPlatform::native()){
+            $process=NfqwsPlatform::run(['/usr/lib/nfqws2/control.sh','process-pid'],5);
+            $pid=$process['status']===0?($process['output'][0]??''):'';
+        }else{
+            $file=NfqwsPlatform::current()==='keenetic-entware'?'/opt/var/run/nfqws2.pid':'/tmp/nfqws2-asus/pid';
+            $pid=trim((string)@file_get_contents($file,false,null,0,32));
+        }
         if(!preg_match('/^[1-9][0-9]{0,9}$/D',$pid))return false;
         $raw=@file_get_contents('/proc/'.$pid.'/cmdline',false,null,0,131072);
         return is_string($raw)&&preg_match('/(?:^|\x00)--lua-desync=community_orchestrator:pool=(?:tls|http|quic)(?::scope=[a-z0-9.,-]+)?:run='.preg_quote($run,'/').'\x00/D',$raw)===1;
@@ -368,22 +430,20 @@ final class AsusLiveOrchestrator
     }
     private function readObservations(array $settings):array
     {
-        $directory=self::RUNTIME;$path=$directory.'/community-orchestrator.tsv';clearstatcache(true);
-        $d=@lstat($directory);$before=@lstat($path);
-        if(!$d||($d['mode']&0170000)!==0040000||!in_array($d['uid'],[0,65534],true)||($d['mode']&0022)!==0||
-           !$before||($before['mode']&0170000)!==0100000||!in_array($before['uid'],[0,65534],true)||$before['nlink']!==1||$before['size']>self::STATE_LIMIT)
-            return ['hosts'=>[],'events'=>[],'fallbacks'=>[]];
-        $f=@fopen($path,'rb');if(!$f)return ['hosts'=>[],'events'=>[],'fallbacks'=>[]];
-        try{$opened=fstat($f);if(!$opened||$opened['ino']!==$before['ino']||$opened['dev']!==$before['dev'])return ['hosts'=>[],'events'=>[],'fallbacks'=>[]];
-            $raw=stream_get_contents($f,self::STATE_LIMIT+1);$after=fstat($f);if(!is_string($raw)||$after['size']!==$opened['size'])return ['hosts'=>[],'events'=>[],'fallbacks'=>[]];
-            return self::observations($raw,$settings);
-        }finally{fclose($f);}
+        $directory=self::runtimeDirectory();$legacy=self::runtimeDirectory('asus-entware');
+        $raw=self::runtimeFile($directory,'community-orchestrator.tsv',self::STATE_LIMIT);
+        if($raw===null&&!NfqwsPlatform::native()&&$directory!==$legacy)$raw=self::runtimeFile($legacy,'community-orchestrator.tsv',self::STATE_LIMIT);
+        return $raw===null?['hosts'=>[],'events'=>[],'fallbacks'=>[]]:self::observations($raw,$settings);
     }
     public function enabled():bool{return $this->settings()['enabled'];}
     public function status():array
     {
         $s=$this->settings();
-        $result=['settings'=>$s,'running'=>self::effective($s['run']),'service'=>NfqwsPlatform::serviceStatus()['service'],
+        return $this->describe($s,NfqwsPlatform::serviceStatus()['service']);
+    }
+    private function describe(array $s,bool $service):array
+    {
+        $result=['settings'=>$s,'running'=>self::effective($s['run']),'service'=>$service,
             'reference'=>$this->savedReference($s)??$this->reference()];
         // A telemetry failure must not undo an otherwise successful service
         // change, especially the return to the saved strategy.
@@ -391,9 +451,27 @@ final class AsusLiveOrchestrator
         catch(Throwable $e){$observations=['hosts'=>[],'events'=>[],'fallbacks'=>[],'observation_error'=>true];}
         return $result+$observations;
     }
+    private static function serviceRunning():bool
+    {
+        // A slow firewall reconcile can make the status query temporarily
+        // inconclusive. Only a confirmed stopped state counts as stopped.
+        $state=NfqwsPlatform::serviceStatus();
+        if($state['status']!==0){
+            usleep(250000);
+            $state=NfqwsPlatform::serviceStatus();
+        }
+        if($state['status']!==0)throw new RuntimeException('service_failed');
+        return $state['service'];
+    }
     private static function service(string $action):void
     {
-        $result=NfqwsPlatform::run(NfqwsPlatform::serviceCommand($action),35);
+        $command=NfqwsPlatform::serviceCommand($action);
+        // The legacy ASUS scheduler can hold the core lease briefly. The
+        // existing service lock wait keeps the restart within our deadline.
+        if(NfqwsPlatform::current()==='asus-entware'){
+            $command=array_merge([NfqwsPlatform::busybox(),'env','NFQWS_CORE_LOCK_WAIT=1'],$command);
+        }
+        $result=NfqwsPlatform::run($command,90);
         if($result['status']!==0)throw new RuntimeException('service_failed');
     }
     /** A settings-only transaction, using the existing panel and package leases. */
@@ -411,31 +489,32 @@ final class AsusLiveOrchestrator
                 if(in_array($picker['state']??null,['preparing','running','restoring','applying','recovery_required'],true))throw new RuntimeException('busy');
             }
             return $this->store->locked(function()use($enable,$selection){
-                $old=$this->settings();$running=NfqwsPlatform::serviceStatus()['service'];
-                if(!$enable&&!$old['enabled'])return $this->status();
+                $old=$this->settings();$running=self::serviceRunning();
+                if(!$enable&&!$old['enabled'])return $this->describe($old,$running);
                 $next=$old;$next['enabled']=$enable;$next['run']=bin2hex(random_bytes(16));$reference=null;
                 if($enable){
                     $reference=$this->reference();
                     if(isset($selection['reference'])&&(!is_string($selection['reference'])||!hash_equals($reference['sha256'],$selection['reference'])))throw new RuntimeException('source_changed');
                     $selection=self::selection($selection['domains']??null,$selection['choices']??null);if(!$selection['domains'])throw new RuntimeException('invalid_request');
                     $next['domains']=$selection['domains'];$next['choices']=$selection['choices'];$next['was_running']=$old['enabled']?$old['was_running']:$running;
-                    $catalog=$this->catalog();self::compile($next,$catalog,AsusImportConfig::parse(self::packageBytes('/opt/etc/nfqws2/nfqws2.conf',262144)));
+                    $catalog=$this->catalog();self::compile($next,$catalog,AsusImportConfig::parse(self::packageBytes(self::configFile(),262144)));
                 }
                 $encoded=json_encode($next,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);$previous=$this->store->read('state.json',32768);
                 $attempted=false;
                 try{
                     if($reference!==null)$this->store->write($next['run'].'.draft',json_encode($reference,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),4096);
                     $this->store->write('state.json',$encoded,32768);
-                    if($enable)$this->plan('/opt/etc/nfqws2/nfqws2.conf');
+                    if($enable)$this->plan(self::configFile());
                     $wanted=$enable||($old['was_running']&&$running);$attempted=true;
                     self::service($wanted?($running?'restart':'start'):'stop');
-                    if(NfqwsPlatform::serviceStatus()['service']!==$wanted||self::effective($next['run'])!==$enable||(!$enable&&self::effective($old['run'])))throw new RuntimeException('service_failed');
-                    $result=$this->status();
+                    $actual=self::serviceRunning();
+                    if($actual!==$wanted||self::effective($next['run'])!==$enable||(!$enable&&self::effective($old['run'])))throw new RuntimeException('service_failed');
+                    $result=$this->describe($next,$actual);
                 }catch(Throwable $e){
                     if($previous===null)$this->store->remove('state.json');else $this->store->write('state.json',$previous,32768);
                     if(!$attempted){try{$this->retireRun($next);}catch(Throwable $ignored){}throw $e;}
-                    try{self::service($running?'restart':'stop');}catch(Throwable $restore){throw new RuntimeException('restore_required');}
-                    if(NfqwsPlatform::serviceStatus()['service']!==$running||($old['enabled']&&$running&&!self::effective($old['run'])))throw new RuntimeException('restore_required');
+                    try{self::service($running?'restart':'stop');$restored=self::serviceRunning();}catch(Throwable $restore){throw new RuntimeException('restore_required');}
+                    if($restored!==$running||($old['enabled']&&$running&&!self::effective($old['run'])))throw new RuntimeException('restore_required');
                     try{$this->retireRun($next);}catch(Throwable $ignored){}
                     throw $e;
                 }

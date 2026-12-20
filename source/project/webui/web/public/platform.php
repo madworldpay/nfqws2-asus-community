@@ -81,6 +81,28 @@ final class NfqwsPlatform
             default => throw new RuntimeException('invalid_platform_profile'),
         };
     }
+    /** Match the stock Keenetic launcher's dedicated account selection. */
+    public static function engineUid(?string $profile = null): int
+    {
+        $profile ??= self::current();
+        if ($profile !== 'keenetic-entware' || !is_executable('/bin/ndmc') || !is_executable('/opt/bin/busybox')) return 65534;
+        static $uid = null;
+        if ($uid !== null) return $uid;
+        $uid = 65534;
+        $user = self::run(['/opt/bin/busybox','id','-u','nfqws2'],3);
+        $group = self::run(['/opt/bin/busybox','id','-g','nfqws2'],3);
+        foreach ([$user,$group] as $entry) {
+            if ($entry['status'] !== 0 || count($entry['output']) !== 1 ||
+                !preg_match('/^[0-9]{1,9}$/D',$entry['output'][0])) return $uid;
+        }
+        $value = (int)$user['output'][0];
+        if ($value !== 0 && $value !== 65534) $uid = $value;
+        return $uid;
+    }
+    public static function strategyAssets(): string
+    {
+        return self::current() === 'keenetic-entware' ? '/opt/share/www/nfqws/nfqws-community' : __DIR__;
+    }
     public static function serviceCommand(string $action,?string $profile=null):array
     {
         if(!in_array($action,['start','stop','restart','status','check','diagnostics'],true))throw new RuntimeException('invalid_service_action');

@@ -63,7 +63,7 @@ final class NfqwsDeviceProfilesLibrary
                     $keys=is_array($binding[$part])?array_keys($binding[$part]):[];sort($keys);if($keys!==$wanted)throw new RuntimeException('source_changed');
                     foreach($binding[$part]as $value)if(!is_int($value)||$value<0)throw new RuntimeException('source_changed');
                 }
-                $file=$binding['identity'];$owner=in_array($name,$row['mutable_files'],true)&&$this->owner===0?65534:$this->owner;
+                $file=$binding['identity'];$owner=in_array($name,$row['mutable_files'],true)&&$this->owner===0?NfqwsPlatform::engineUid():$this->owner;
                 if($file['mode']!==0100644||$file['uid']!==$owner||$file['nlink']!==1||$file['size']>262144||
                     $binding['parent']['mode']!==0040755||$binding['parent']['uid']!==$this->owner)throw new RuntimeException('source_changed');
             }
@@ -344,9 +344,9 @@ final class NfqwsDeviceProfilesLibrary
                         $this->reader->bytes($path,262144)!==$bytes)throw new RuntimeException('source_changed');
                     $created[$path]['pin']=$written;
                     if(!chmod($path,0644))throw new RuntimeException('storage_unavailable');
-                    if(isset($mutable[$name])&&$this->owner===0&&!chown($path,65534))throw new RuntimeException('storage_unavailable');
+                    if(isset($mutable[$name])&&$this->owner===0&&!chown($path,NfqwsPlatform::engineUid()))throw new RuntimeException('storage_unavailable');
                     if(!fsync($f))throw new RuntimeException('storage_unavailable');$pin=array_intersect_key(fstat($f),$fields);$expected=$written;
-                    $expected['mode']=0100644;$expected['uid']=isset($mutable[$name])&&$this->owner===0?65534:$this->owner;$expected['ctime']=$pin['ctime'];
+                    $expected['mode']=0100644;$expected['uid']=isset($mutable[$name])&&$this->owner===0?NfqwsPlatform::engineUid():$this->owner;$expected['ctime']=$pin['ctime'];
                     if($pin!==$expected||array_intersect_key($this->reader->stat($path)??[],$fields)!==$pin||$this->reader->bytes($path,262144)!==$bytes)throw new RuntimeException('source_changed');
                     $created[$path]['pin']=$pin;
                     if(!$this->reader->directory(dirname($path)))throw new RuntimeException('source_changed');clearstatcache(true,dirname($path));$ds=lstat(dirname($path));

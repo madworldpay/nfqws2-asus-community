@@ -1011,7 +1011,7 @@ final class NfqwsStrategyPickerResources
         foreach($copies as [$to,$raw,$mutable]){
             $mask=umask(0077);try{$f=fopen($to,'xb');}finally{umask($mask);}
             try{if(!$f||fwrite($f,$raw)!==strlen($raw)||!fflush($f)||!chmod($to,0644))throw new RuntimeException('insufficient_space');
-                if($mutable&&$owner===0&&!chown($to,65534))throw new RuntimeException('storage_unavailable');
+                if($mutable&&$owner===0&&!chown($to,NfqwsPlatform::engineUid()))throw new RuntimeException('storage_unavailable');
                 if(!fsync($f))throw new RuntimeException('storage_unavailable');$published=array_intersect_key(fstat($f),$fields);
                 if(array_intersect_key($reader->stat($to)??[],$fields)!==$published||$reader->bytes($to,262144)!==$raw)throw new RuntimeException('source_changed');
                 $df=fopen(dirname($to),'r');try{if(!$df||!fsync($df))throw new RuntimeException('storage_unavailable');}finally{if(is_resource($df))fclose($df);}

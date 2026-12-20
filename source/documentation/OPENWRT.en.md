@@ -1,6 +1,6 @@
 # OpenWrt: installation and compatibility
 
-**Build 150** only provides an [APK for OpenWrt 25.12](DOWNLOADS.en.md) with `DISTRIB_ARCH=aarch64_cortex-a53`.
+**Build 151** only provides an [APK for OpenWrt 25.12](DOWNLOADS.en.md) with `DISTRIB_ARCH=aarch64_cortex-a53`.
 Use [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128) for the other 25.12 architectures in the table and all listed 24.10 targets.
 OpenWrt 24.10 requires an IPK even on `aarch64_cortex-a53`.
 
@@ -44,10 +44,10 @@ If Samba/ksmbd is already configured on OpenWrt, open the USB share in File Expl
 for example as `\\192.168.1.1\USB`, and copy the file normally.
 On Linux and macOS, use `smb://192.168.1.1/USB`. Find the router's local path in
 **LuCI → System → Mount Points** and the share settings.
-If the USB drive is mounted at `/mnt/usb`, run this command in the router’s SSH shell to copy the Build 150 APK. The destination filename matches the manual update instructions.
+If the USB drive is mounted at `/mnt/usb`, run this command in the router’s SSH shell to copy the Build 151 APK. The destination filename matches the manual update instructions.
 
 ```sh
-cp "/mnt/usb/nfqws2-native_1.3.2-r150_aarch64_cortex-a53.apk" /tmp/nfqws2-native.apk
+cp "/mnt/usb/nfqws2-native_1.3.2-r151_aarch64_cortex-a53.apk" /tmp/nfqws2-native.apk
 ```
 
 `USB`, `/mnt/usb` and the filename are examples; the share must point to
@@ -58,7 +58,7 @@ the drive containing your copied package. A file transfer does not install anyth
 1. Open the address printed by the installer, `http://router-IP:90`. The default login uses the OpenWrt `root` account. A separate panel password can be set through **Change password**.
 2. Keep automatic WAN discovery or choose an OpenWrt logical interface such as `wan` or `wan6`. PPPoE devices are resolved through `netifd`.
 3. Select devices and a strategy. In **Only listed devices**, `192.168.1.20` and `192.168.1.30`, one per line, select two devices. `192.168.1.0/24` selects that entire subnet. Reserve individual device addresses in **LuCI → Network → DHCP and DNS → Static leases**.
-4. Open **Import strategies** and choose a catalog strategy or select **From file** to load your own JSON. In Build 150, review your selection and click **Apply**. The panel adapts supported file paths to OpenWrt and keeps this router’s WAN settings and device selection.
+4. Open **Import strategies** and choose a catalog strategy or select **From file** to load your own JSON. In Build 151, review your selection and click **Apply**. The panel adapts supported file paths to OpenWrt and keeps this router’s WAN settings and device selection.
 5. For domain-specific DNS, open SmartDNS, prepare a profile, test the connection and confirm it. The original `dnsmasq` configuration is retained; without confirmation, the previous DNS is restored.
 6. Start NFQWS2. Check increasing packet counters, then test websites, video playback and voice from a selected client.
 
@@ -68,7 +68,7 @@ in place. NFQWS2 settings live in `/etc/nfqws2/`; panel settings live in
 software flow offloading can bypass NFQUEUE; the panel checks for this and
 explains the necessary action.
 
-In Build 150, save your changes and select **Export to file** to download the JSON.
+In Build 151, save your changes and select **Export to file** to download the JSON.
 To include SmartDNS, open the arrow next to the button and select **Include SmartDNS settings** before exporting.
 On the other router, you can [import those settings as a draft](IMPORT.en.md) without changing the active DNS settings.
 

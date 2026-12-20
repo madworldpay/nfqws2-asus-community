@@ -46,6 +46,25 @@ NFQWS_WAN='pppoe-wan eth0.20'
         self.assertEqual(r.stdout.count('ct original ip6 saddr != @clients6 return'), 2)
         self.assertNotIn('ip daddr !=', r.stdout)
 
+    def test_orchestrator_queues_forwarded_snat_reply_once_after_reverse_nat(self):
+        extra = ("ASUS_CLIENT_MODE=include; ASUS_CLIENTS4='192.168.87.10'; "
+                 "NFQWS_OBSERVE_REPLIES=1; NFQWS_ORCH_LOCAL4='192.168.87.1 198.51.100.2'")
+        result = self.run_sh(self.config(extra)+'nfqws_render_rules')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        before, after = result.stdout.split(' chain orchestrator_reply {', 1)
+        after = after.split(' chain postrouting {', 1)[0]
+        match = ('iifname @uplinks meta nfproto ipv4 ct direction reply '
+                 'ct status & (snat | dnat) == snat ct original ip saddr != @orchestrator_local4')
+        self.assertIn(match+' return', before)
+        self.assertIn(match+' jump reply', after)
+        self.assertIn('priority dstnat + 1', after)
+        self.assertIn('192.168.87.1, 198.51.100.2', before)
+        self.assertEqual(result.stdout.count('ct original ip saddr != @clients4 return'), 2)
+        self.assertNotIn('orchestrator_reply',self.run_sh(self.config()+'nfqws_render_rules').stdout)
+        invalid = self.run_sh(self.config("NFQWS_OBSERVE_REPLIES=1; NFQWS_ORCH_LOCAL4='1.2.3.4;reboot'")+'nfqws_render_rules')
+        self.assertNotEqual(invalid.returncode,0)
+        self.assertEqual(invalid.stdout,'')
+
     def test_exclusion_and_disabled_ipv6_do_not_queue_other_family(self):
         r = self.run_sh(self.config("ASUS_CLIENT_MODE=exclude; ASUS_CLIENTS4='192.168.87.10'; IPV6_ENABLED=0")+'nfqws_render_rules')
         self.assertEqual(r.returncode, 0, r.stderr)

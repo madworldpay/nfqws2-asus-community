@@ -24,17 +24,19 @@ def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def compile_pool(files, web_root, shared_root, build_number):
+def compile_pool(files, web_root, shared_root, build_number, lua_root=None):
     pack = web_root + '/zapret2-pack/'
     read = lambda name: json.loads(files[pack+name][0])
     resources, catalog = read('resources.json'), read('catalog.json')
     metadata = {entry['id']: entry for entry in catalog['entries']}
     bundled = {}
     prefix = shared_root + '/defaults/blobs/'
-    for path, (raw, _) in files.items():
+    # Pick a reproducible name when several bundled files have identical bytes.
+    for path, (raw, _) in sorted(files.items()):
         if path.startswith(prefix) and re.fullmatch(r'[A-Za-z0-9_.-]+',path[len(prefix):]):
             bundled.setdefault(digest(raw),'/'+path)
-    stock = {name:digest(files[shared_root+'/factory/lua/'+name][0]) for name in sorted(STOCK)}
+    lua_root = lua_root or shared_root+'/factory/lua'
+    stock = {name:digest(files[lua_root+'/'+name][0]) for name in sorted(STOCK)}
     result = {'schema_version':1,'build':int(build_number),'stock':stock,'pools':{}}
     for protocol,(collection,selector,payload) in PROTOCOLS.items():
         seen=set();candidates=[]

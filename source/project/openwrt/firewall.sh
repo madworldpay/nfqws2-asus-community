@@ -37,6 +37,12 @@ nfqws_validate_rules() {
     done
     for addr in $ASUS_CLIENTS4; do nfqws_client_valid 4 "$addr" || return 1; done
     for addr in $ASUS_CLIENTS6; do nfqws_client_valid 6 "$addr" || return 1; done
+    case "${NFQWS_OBSERVE_REPLIES:-0}" in
+        0) ;;
+        1) [ "${#NFQWS_ORCH_LOCAL4}" -le 16384 ] || return 1
+           for addr in $NFQWS_ORCH_LOCAL4; do nfqws_client_valid 4 "$addr" || return 1; done;;
+        *) return 1;;
+    esac
 }
 
 nfqws_client_set() {
@@ -75,9 +81,23 @@ nfqws_render_rules() (
     printf ' }; }\n'
     nfqws_client_set clients4 ipv4_addr "$ASUS_CLIENTS4"
     nfqws_client_set clients6 ipv6_addr "$ASUS_CLIENTS6"
+    local reverse_nat='iifname @uplinks meta nfproto ipv4 ct direction reply ct status & (snat | dnat) == snat ct original ip saddr != @orchestrator_local4'
+    if [ "${NFQWS_OBSERVE_REPLIES:-0}" = 1 ]; then
+        nfqws_client_set orchestrator_local4 ipv4_addr "$NFQWS_ORCH_LOCAL4"
+    fi
     printf ' chain prerouting {\n  type filter hook prerouting priority mangle; policy accept;\n'
     printf '  meta mark & 0x40000000 != 0 return\n'
+    if [ "${NFQWS_OBSERVE_REPLIES:-0}" = 1 ]; then
+        printf '  %s return\n' "$reverse_nat"
+    fi
     printf '  iifname @uplinks ct direction reply jump reply\n }\n'
+    if [ "${NFQWS_OBSERVE_REPLIES:-0}" = 1 ]; then
+        # Reverse SNAT maps the destination back to the original LAN tuple
+        # at dstnat priority. Queue these replies once, just after that hook.
+        printf ' chain orchestrator_reply {\n  type filter hook prerouting priority dstnat + 1; policy accept;\n'
+        printf '  meta mark & 0x40000000 != 0 return\n'
+        printf '  %s jump reply\n }\n' "$reverse_nat"
+    fi
     printf ' chain postrouting {\n  type filter hook postrouting priority mangle; policy accept;\n'
     printf '  meta mark & 0x40000000 != 0 return\n'
     printf '  oifname @uplinks ct direction original jump original\n }\n'

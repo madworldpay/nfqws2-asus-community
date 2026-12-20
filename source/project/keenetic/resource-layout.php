@@ -61,6 +61,7 @@ function layoutFactory(string $opt): array
     $copies = [];
     $names = ['zapret-lib.lua', 'zapret-antidpi.lua', 'zapret-auto.lua', 'local-guarded-ts.lua',
         'local-tls13-stun.lua', 'local-flowseal-compat.lua'];
+    if (isset($baseline['resources']['lua/community-orchestrator.lua'])) $names[] = 'community-orchestrator.lua';
     foreach ($names as $name) {
         $key = "lua/$name";
         $source = "$share/factory/$key";

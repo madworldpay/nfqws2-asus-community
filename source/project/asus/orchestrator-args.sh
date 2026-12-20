@@ -1,3 +1,34 @@
+nfqws_orchestrator_clear() {
+    ASUS_ORCHESTRATOR_BASE_ARGS=
+    ASUS_ORCHESTRATOR_PROFILE_ARGS=
+    ASUS_ORCHESTRATOR_REFERENCE_ARGS=
+}
+
+# The fixed, package-owned planner emits exactly three argument lines.
+nfqws_orchestrator_load() {
+    local php=$1 planner=$2 config=$3 result remaining newline='
+'
+    nfqws_orchestrator_clear
+    [ -f "$planner" ] && [ ! -L "$planner" ] || return 0
+    result=$(unset REQUEST_METHOD QUERY_STRING CONTENT_TYPE CONTENT_LENGTH SCRIPT_FILENAME
+        "$php" -n -d register_argc_argv=1 -q -f "$planner" -- plan "$config" 7>&- 8>&- 9>&-) || return 1
+    [ -n "$result" ] || return 0
+    case "$result" in
+        *"$newline"*"$newline"*)
+            ASUS_ORCHESTRATOR_BASE_ARGS=${result%%"$newline"*}
+            remaining=${result#*"$newline"}
+            ASUS_ORCHESTRATOR_PROFILE_ARGS=${remaining%%"$newline"*}
+            ASUS_ORCHESTRATOR_REFERENCE_ARGS=${remaining#*"$newline"}
+            ;;
+        *) return 1;;
+    esac
+    if [ -z "$ASUS_ORCHESTRATOR_BASE_ARGS" ] || [ -z "$ASUS_ORCHESTRATOR_PROFILE_ARGS" ] || [ -z "$ASUS_ORCHESTRATOR_REFERENCE_ARGS" ]; then
+        nfqws_orchestrator_clear
+        return 1
+    fi
+    case "$ASUS_ORCHESTRATOR_REFERENCE_ARGS" in *"$newline"*) nfqws_orchestrator_clear; return 1;; esac
+}
+
 # Add an observation before the original Lua instances of each reference
 # profile. Restore the engine's per-profile defaults immediately afterward.
 asus_orchestrator_reference_args() (

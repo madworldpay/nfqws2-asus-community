@@ -168,6 +168,64 @@ class PublicPickerPackageTests(unittest.TestCase):
                 if family == 'keenetic':
                     self.assertNotIn(f'{builder.PUBLIC}/{MODE_FILE}', files)
 
+    def test_orchestrator_pool_is_independent_of_duplicate_blob_insertion_order(self):
+        module = load_module('orchestrator_pool', 'webui/orchestrator_pool.py')
+        files = {}
+        resources = {}
+        for i, name in enumerate(sorted(module.STOCK), 1):
+            raw = b'-- ' + name.encode()
+            files[f'{LUA_ROOT}/{name}'] = (raw, 0o644)
+            resources[str(i)] = {'kind': 'lua', 'name': name, 'sha256': module.digest(raw)}
+        blob = b'fixture blob'
+        resources['4'] = {'kind': 'blobs', 'sha256': module.digest(blob)}
+        files[f'{SHARED_ROOT}/defaults/blobs/z.bin'] = (blob, 0o644)
+        files[f'{SHARED_ROOT}/defaults/blobs/a.bin'] = (blob, 0o644)
+        pack = f'{WEB_ROOT}/zapret2-pack/'
+        documents = {
+            'resources.json': resources,
+            'catalog.json': {'entries': [{'id': 'example', 'title': 'Fixture',
+                'attribution': 'fixture', 'source_url': 'https://example.com'}]},
+            'tcp.json': {'example': {'config':
+                'NFQWS_ARGS_CUSTOM="--filter-tcp=443 --lua-desync=fake:blob=payload"\n'
+                'NFQWS_BASE_ARGS="--lua-init=@RESOURCE_1 --lua-init=@RESOURCE_2 '
+                '--lua-init=@RESOURCE_3 --blob=payload:@RESOURCE_4"\n',
+                'resources': ['1', '2', '3', '4']}},
+        }
+        template = documents['tcp.json']['example']
+        for collection, selector in (('http80.json', '--filter-tcp=80'), ('udp.json', '--filter-udp=443')):
+            documents[collection] = {'example': {**template, 'config': template['config'].replace('--filter-tcp=443', selector)}}
+        files.update({pack + name: (json.dumps(value).encode(), 0o644)
+                      for name, value in documents.items()})
+        result = module.compile_pool(files, WEB_ROOT, SHARED_ROOT, 151, LUA_ROOT)
+        reversed_files = dict(reversed(list(files.items())))
+        self.assertEqual(result, module.compile_pool(reversed_files, WEB_ROOT, SHARED_ROOT, 151, LUA_ROOT))
+        tls = json.loads(result)['pools']['tls']
+        selected = next(row for row in tls if row['source_id'] == 'example')
+        self.assertEqual(list(selected['blobs'].values()), [f'@/{SHARED_ROOT}/defaults/blobs/a.bin'])
+
+    def test_beta_platform_payloads_include_both_tool_pages(self):
+        dist = copy_public(self.root / 'dist')
+        (dist / 'index.html').write_text(
+            '<html lang="ru"><head><base href="/nfqws-community/">'
+            '<title>NFQWS2 ASUS</title></head><body></body></html>', encoding='utf-8')
+        for family, build, private_root in (
+            ('asus','web_payload','opt/share/nfqws-asus-web'),
+            ('openwrt','web_payload','usr/share/nfqws2-web'),
+            ('keenetic','panel','opt/share/nfqws-asus-web'),
+        ):
+            with self.subTest(platform=family):
+                builder=load_module(f'beta_picker_packaging_{family}',f'{family}/build.py')
+                if family in ('openwrt','keenetic') and not (ROOT/'webui/web/node_modules').is_dir():
+                    self.skipTest('Frontend dependency licenses are required')
+                files=getattr(builder,build)(dist,local_strategy_picker=True)
+                self.assertEqual(files[f'{private_root}/{MODE_FILE}'],(b'local\n',0o644))
+                self.assertIn(f'{private_root}/orchestrator-runtime.php',files)
+                public_root=builder.PUBLIC if family=='keenetic' else private_root
+                for relative in ('strategy-picker/index.html','strategy-picker/picker.js',
+                                 'orchestrator/index.html','orchestrator/orchestrator.js'):
+                    self.assertIn(f'{public_root}/{relative}',files)
+                    if family=='keenetic':self.assertNotIn(f'{private_root}/{relative}',files)
+
 
 if __name__ == '__main__':
     unittest.main()

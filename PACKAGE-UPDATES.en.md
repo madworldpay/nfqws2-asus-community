@@ -224,7 +224,13 @@ Log in to Entware over SSH. To use the panel button, stage the matching packages
 )
 ```
 
-If the router cannot reach GitHub, extract the [Build 150 archive](DOWNLOADS.en.md#keenetic) into a separate directory on the USB drive and run `sh ./install.sh --stage-panel-update "$PWD"` from the extracted directory. In the panel choose Check for updates, Prepare package and Install update. Verify that the panel shows Build 150.
+If the router cannot reach GitHub, extract the [Build 150 archive](https://github.com/madworldpay/nfqws2-asus-community/blob/build150/DOWNLOADS.en.md#keenetic) into a separate directory on the USB drive and run `sh ./install.sh --stage-panel-update "$PWD"` from the extracted directory. In the panel choose Check for updates, Prepare package and Install update. Verify that the panel shows Build 150.
+
+<a id="keenetic-150-to-151"></a>
+
+### Keenetic / Netcraze · Build 150 → 151
+
+On a connected router, start with the regular panel update button. If the router cannot reach GitHub, extract the [Build 151 archive](DOWNLOADS.en.md#keenetic) for its architecture into a separate directory on the USB drive and run `sh ./install.sh --stage-panel-update "$PWD"` from that directory. In the panel, check for updates, prepare the package and install it. Confirm that it reports Build 151.
 
 <a id="keenetic-114-to-128"></a>
 
@@ -296,7 +302,7 @@ After installing the IPK or APK, check the panel version, settings and prior ser
 
 ### Keenetic and Netcraze
 
-For an offline update from Build 130 to Build 150, [download one archive for your Entware architecture](DOWNLOADS.en.md#keenetic). The archive contains the files needed for this router and for a rollback. Verify it against the release's `SHA256SUMS`, transfer it to the router, and extract it into a new private directory over Entware SSH. Enter the extracted folder and run:
+For an offline update from Build 150 to Build 151, [download one archive for your Entware architecture](DOWNLOADS.en.md#keenetic). The archive contains the files needed for this router and for a rollback. Verify it against the release's `SHA256SUMS`, transfer it to the router, and extract it into a new private directory over Entware SSH. Enter the extracted folder and run:
 
 ```sh
 sh ./keenetic-offline-install.sh

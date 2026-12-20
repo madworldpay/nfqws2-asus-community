@@ -586,8 +586,6 @@ def add_lua_factory_resources(payload):
 
 
 def build_one(cache, output, offline, arch, build_number=None, web_dist=None, *, local_strategy_picker=False):
-    if local_strategy_picker and arch != 'aarch64-3.10':
-        raise ValueError('The experimental strategy tools are only available for ASUS AArch64')
     target = TARGETS[arch]
     nfq = asset(target['engine_asset'], cache, offline)
     core = {}
@@ -653,6 +651,18 @@ def build_one(cache, output, offline, arch, build_number=None, web_dist=None, *,
         (json.dumps(baseline, sort_keys=True, separators=(',', ':')) + '\n').encode(), 0o644)
     for name in ['guard.sh', 'probe.sh', 'drop.sh', 'stop.sh', 'worker.php', 'cli.php', 'paths.sh']:
         core['opt/lib/nfqws2-asus/dpi/'+name] = local('asus/dpi/'+name)
+    if family == 'armv7':
+        # Resolve the unified ARM BusyBox while the guardian is still root.
+        # The dispatcher cannot read a private opkg.conf after switching to nobody.
+        path = 'opt/lib/nfqws2-asus/dpi/paths.sh'
+        data, mode = core[path]
+        dispatcher = b'bb=/opt/libexec/nfqws2-asus/busybox\n'
+        resolved = (b'. /opt/lib/nfqws2-asus/abi.sh || exit 1\n'
+                    b'dpi_abi=$(asus_resolve_package_abi armv7) || exit 1\n'
+                    b'bb=/opt/libexec/nfqws2-asus/$dpi_abi/busybox\n')
+        if data.count(dispatcher) != 1:
+            raise RuntimeError('Unexpected DPI BusyBox path')
+        core[path] = data.replace(dispatcher, resolved), mode
     core['opt/bin/nfqws2-dpi'] = local('asus/dpi/cli.sh', True)
     core['opt/lib/nfqws2-asus/mtproto/install.sh'] = mtproto_router_installer()
     core['opt/lib/nfqws2-asus/mtproto/worker.php'] = local('asus/mtproto/worker.php')
@@ -742,20 +752,8 @@ def build_one(cache, output, offline, arch, build_number=None, web_dist=None, *,
     startup = startup.replace(tcp_default,
                               '  args="$args ${ASUS_SMARTDNS_LINK_ARGS:-}"\n'+tcp_default)
     if local_strategy_picker:
-        base='  local args="--user=$USER --qnum=$NFQUEUE_NUM $fastpath_workaround $NFQWS_BASE_ARGS"'
-        custom='  # Custom args'
-        if startup.count(base)!=1 or startup.count(custom)!=1:
-            raise RuntimeError('Pinned live orchestrator insertion points missing')
-        startup=startup.replace(base,base[:-1]+' ${ASUS_ORCHESTRATOR_BASE_ARGS:-}"')
-        startup=startup.replace(custom,'  args="$args ${ASUS_ORCHESTRATOR_PROFILE_ARGS:-}"\n\n'+custom)
-        ending='  echo "$args"\n}'
-        if startup.count(ending)!=1:
-            raise RuntimeError('Pinned reference observation insertion point missing')
-        startup=startup.replace(ending,
-            '  if [ -n "${ASUS_ORCHESTRATOR_REFERENCE_ARGS:-}" ]; then\n'
-            '    args=$(asus_orchestrator_reference_args "$args" "$ASUS_ORCHESTRATOR_REFERENCE_ARGS")\n'
-            '  fi\n  echo "$args"\n}')
-        startup=(ROOT/'asus/orchestrator-args.sh').read_text()+'\n'+startup
+        startup = public_payload.instrument_strategy_startup(startup,
+            '  local args="--user=$USER --qnum=$NFQUEUE_NUM $fastpath_workaround $NFQWS_BASE_ARGS"')
     core['opt/lib/nfqws2-asus/args.sh'] = ('#!/bin/sh\n'+startup+'\n').encode(), 0o644
     core['opt/etc/init.d/S51nfqws2'] = local('asus/S51nfqws2', True)
     for name in ['runtime.sh', 'worker.php', 'monitor.lua', 'dns.lua', 'control.sh']:
@@ -824,11 +822,8 @@ def build_one(cache, output, offline, arch, build_number=None, web_dist=None, *,
         local_strategy_picker=local_strategy_picker,
     )
     if local_strategy_picker:
-        spec = importlib.util.spec_from_file_location('nfqws_orchestrator_pool', ROOT/'webui/orchestrator_pool.py')
-        module = importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-        compiled = module.compile_pool(payload, 'opt/share/nfqws-asus-web', 'opt/share/nfqws2-asus',
-                                       build_number if build_number is not None else (ROOT/'BUILD_NUMBER').read_text())
-        payload['opt/share/nfqws2-asus/orchestrator-pool.json'] = compiled, 0o644
+        public_payload.add_orchestrator_pool(payload, 'opt/share/nfqws-asus-web', 'opt/share/nfqws2-asus',
+            'opt/share/nfqws2-asus/factory/lua', build_number if build_number is not None else (ROOT/'BUILD_NUMBER').read_text())
     payload = device_profiles.integrate(payload, 'asus-entware', ROOT / 'asus/device-profiles')
     if arch == 'aarch64-3.10':
         add_core_component_payload(payload)
@@ -844,8 +839,6 @@ def build_one(cache, output, offline, arch, build_number=None, web_dist=None, *,
 def build(cache, output, offline, architectures=None, build_number=None, web_dist=None, *, local_strategy_picker=False):
     package_version(build_number)  # Reject invalid identity before producing either IPK.
     targets = list(architectures or TARGETS)
-    if local_strategy_picker and targets != ['aarch64-3.10']:
-        raise ValueError('Select --arch aarch64-3.10 for the experimental strategy tools')
     for arch in targets:
         build_one(cache, output, offline, arch, build_number, web_dist,
                   local_strategy_picker=local_strategy_picker)
@@ -862,7 +855,7 @@ if __name__ == '__main__':
     parser.add_argument('--build-number', help='Explicit release build number; defaults to BUILD_NUMBER')
     parser.add_argument('--web-dist', type=Path, help='Production frontend directory for this package')
     parser.add_argument('--local-strategy-picker', '--strategy-tools-beta', action='store_true',
-                        help='Include the beta strategy picker and orchestrator on ASUS AArch64')
+                        help='Include the beta strategy picker and orchestrator on ASUS')
     cli = parser.parse_args()
     build(cli.cache.resolve(), cli.output.resolve(), cli.offline, cli.arch, cli.build_number, cli.web_dist,
           local_strategy_picker=cli.local_strategy_picker)

@@ -7,9 +7,21 @@
       "url": "https://t.me/bypassblock",
       "feed": "https://t.me/s/bypassblock",
       "review_before_build": true,
-      "last_reviewed_on": "2026-12-18",
-      "last_visible_post": 2377,
+      "last_reviewed_on": "2026-12-20",
+      "last_visible_post": 2378,
       "scope": "Zapret releases, DPI experiments, strategy leads and upstream links; verify original code and measurements before adopting changes"
+    },
+    {
+      "id": "zapretgui-orchestrator",
+      "kind": "application_source",
+      "url": "https://github.com/zapret-discordyoutube/zapretgui",
+      "releases": "https://github.com/zapret-discordyoutube/zapretgui/releases",
+      "review_before_build": true,
+      "last_reviewed_on": "2026-12-20",
+      "reviewed_stable_release": "22.0.0.1",
+      "reviewed_prerelease": "22.0.1.15",
+      "reviewed_commit": "4a807f5f41e3383819c5b6a1e3b3ecf18c4bf4ef",
+      "scope": "Orchestrator observation, strategy selection and search, confidence of blocking classification and lifecycle portability to router NFQUEUE"
     },
     {
       "id": "smarttube-playback",
@@ -19,6 +31,10 @@
       "reviewed_release": "32.97s",
       "reviewed_dependency_commit": "ea0e04ad45427eff455eb1f2eb1323c697be4e6a",
       "last_reviewed_on": "2026-12-18",
+      "last_source_check_on": "2026-12-20",
+      "latest_observed_release": "32.99s",
+      "latest_observed_commit": "011d23ab120d2d031f813a864bd58e04ed718b06",
+      "latest_observed_dependency_commit": "6ba3952f51fd811dcc2efd421bcc68a0c4158584",
       "scope": "YouTube playback client fallback, network engines, delivery formats and buffering tests"
     }
   ],
@@ -77,8 +93,9 @@
         "package_build_freshness_authority": false,
         "unchanged_configs": 1
       },
-      "latest_common_directory_observed_commit": "dbb5c3cc20456dd6a7027ee3f3fa16861332729f",
-      "latest_repository_observed_commit": "dbb5c3cc20456dd6a7027ee3f3fa16861332729f",
+      "latest_common_directory_observed_commit": "56225a0be9b8003998995cf393527f09629c21a9",
+      "latest_repository_observed_commit": "2b28676637c702cf91fddf173d79f0eb6518799b",
+      "last_source_check_on": "2026-12-20",
       "latest_repository_reviewed_commit": "3a2557bbddf6ddb2416c8e7d0ea17a1ec48c2ff9",
       "latest_reviewed_commit": "b84df16095e837a4ae35b0a6495b010b79572789",
       "latest_reviewed_on": "2026-11-15",

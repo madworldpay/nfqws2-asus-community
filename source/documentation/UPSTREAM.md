@@ -1,6 +1,6 @@
 # Происхождение компонентов
 
-В Build 150 пара Keenetic/Netcraze использует Community core `1.6.2+community137-1` на основе [nfqws2-keenetic v1.6.2](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2), коммит `65bf522639ab2bf7e295cdbac47b59177ba92805`. Движок остаётся на проверенном zapret2 1.0.9 и Lua поставщика 1.5.4. Архив исходников — `source/sources/provider162-source.tar.gz`. Ниже сохранены сведения о предыдущих версиях.
+В Build 151 пара Keenetic/Netcraze использует Community core `1.6.2+community151-1` на основе [nfqws2-keenetic v1.6.2](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2), коммит `65bf522639ab2bf7e295cdbac47b59177ba92805`. Движок остаётся на проверенном zapret2 1.0.9 и Lua поставщика 1.5.4. Архив исходников — `source/sources/provider162-source.tar.gz`. Ниже сохранены сведения о предыдущих версиях.
 
 Подбор и оркестратор используют штатный интерфейс выполнения цепочек Zapret 2. При разработке также изучалась идея автоматического подбора из [Zapret GUI 22.0.0.9](https://github.com/zapret-discordyoutube/zapretgui/releases/tag/22.0.0.9).
 

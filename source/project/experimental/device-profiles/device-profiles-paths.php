@@ -10,7 +10,8 @@ final class NfqwsDeviceProfilesPaths
     {
         if(!class_exists('AsusShareRead',false))require_once __DIR__.'/share-read.php';
         $base=realpath($alias);if($base===false)throw new RuntimeException('storage_unavailable');
-        $this->base=rtrim($base,'/');$this->reader=new AsusShareRead($owner,$this->base,$alias,true);
+        $this->base=rtrim($base,'/');$this->reader=new AsusShareRead($owner,$this->base,$alias,true,
+            $alias==='/opt'&&NfqwsPlatform::current()==='keenetic-entware');
         if(!$this->reader->directory($this->base))throw new RuntimeException('storage_unavailable');
     }
     public function canonical(string $path):string

@@ -1,9 +1,9 @@
 <?php
 
-/** The signed ASUS AArch64 package may enable the beta strategy tools. */
+/** Only a signed package that includes the platform strategy tools may enable them. */
 function nfqwsStrategyPickerAvailable(): bool
 {
-    if (NfqwsPlatform::current() !== 'asus-entware') return false;
+    NfqwsPlatform::settings();
     $directory = @lstat(__DIR__);
     if (!$directory || $directory['uid'] !== 0 || ($directory['mode'] & 0022) !== 0) return false;
 

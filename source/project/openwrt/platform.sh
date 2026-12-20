@@ -58,6 +58,18 @@ nfqws_runtime_directory() {
     [ -d "$run" ] && [ "$(LC_ALL=C ls -dn "$run" | awk '{print $1,$3}')" = 'drwx------ 0' ]
 }
 
+# Keep router-originated connections on their existing receive path. The
+# orchestrator only needs forwarded IPv4 replies after reverse NAT.
+nfqws_orchestrator_local4() {
+    local addresses
+    addresses=$(ip -4 addr show) || return 1
+    printf '%s\n' "$addresses" | awk '
+        $1=="inet" {a=$2;sub(/\/.*/,"",a);if(split(a,v,/[.]/)!=4){bad=1;next}
+            for(i=1;i<=4;i++)if(v[i]!~/^[0-9]+$/||v[i]+0>255)bad=1
+            if(!seen[a]++)print a}
+        END{if(bad)exit 1}'
+}
+
 nfqws_load_config() {
     local file lib=${NFQWS_LIB:-/usr/lib/nfqws2} run=${NFQWS_RUN:-/var/run/nfqws2-native}
     if [ -f /usr/share/nfqws2-web/strategy-picker-runtime.php ]; then

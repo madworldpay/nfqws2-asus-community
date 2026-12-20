@@ -93,6 +93,30 @@ def add_strategy_package_inputs(files, web_root, shared_root, lua_root, build_nu
         bind_package_stock_lua(files, web_root, lua_root)
 
 
+def add_orchestrator_pool(files, web_root, shared_root, lua_root, build_number):
+    here = Path(__file__).resolve().parent
+    spec = importlib.util.spec_from_file_location('nfqws_orchestrator_pool', here/'orchestrator_pool.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    compiled = module.compile_pool(files, web_root, shared_root, build_number, lua_root)
+    files[shared_root+'/orchestrator-pool.json'] = compiled, 0o644
+
+
+def instrument_strategy_startup(startup, base):
+    """Use the same profile ordering and observation hooks on each platform."""
+    custom = '  # Custom args'
+    ending = '  echo "$args"\n}'
+    if startup.count(base) != 1 or startup.count(custom) != 1 or startup.count(ending) != 1:
+        raise RuntimeError('Pinned live orchestrator insertion points missing')
+    startup = startup.replace(base, base[:-1]+' ${ASUS_ORCHESTRATOR_BASE_ARGS:-}"')
+    startup = startup.replace(custom, '  args="$args ${ASUS_ORCHESTRATOR_PROFILE_ARGS:-}"\n\n'+custom)
+    startup = startup.replace(ending,
+        '  if [ -n "${ASUS_ORCHESTRATOR_REFERENCE_ARGS:-}" ]; then\n'
+        '    args=$(asus_orchestrator_reference_args "$args" "$ASUS_ORCHESTRATOR_REFERENCE_ARGS")\n'
+        '  fi\n  echo "$args"\n}')
+    return (Path(__file__).resolve().parent.parent/'asus/orchestrator-args.sh').read_text()+'\n'+startup
+
+
 def zemidala_offline(source, catalog):
     source = Path(source)
     if source.is_symlink() or not source.is_file():
