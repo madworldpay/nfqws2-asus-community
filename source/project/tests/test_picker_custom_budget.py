@@ -58,7 +58,7 @@ class CustomBudgetTests(unittest.TestCase):
         self.assertEqual(r,['invalid_request','accepted','invalid_request','accepted',
                             'accepted','invalid_request'])
 
-    def guard(self, deadline, free_at=None):
+    def guard(self, deadline, free_at=None, scenario='normal'):
         # Keep the production guard method byte-for-byte. Only its environment,
         # process handles, mutation writer and sleep/uptime are isolated doubles.
         code=r'''
@@ -68,18 +68,40 @@ class CustomBudgetTests(unittest.TestCase):
         $end=strpos($source,'    public function recoverBoot():bool',$begin);
         if($begin===false||$end===false)throw new RuntimeException('fixture_source');
         $method=substr($source,$begin,$end-$begin);
+        $stopBegin=strpos($source,'    private function stopRequested(array $job):bool');
+        $stopEnd=strpos($source,'    /** Do not switch strategies',$stopBegin);
+        if($stopBegin===false||$stopEnd===false)throw new RuntimeException('fixture_stop');
+        $method.=substr($source,$stopBegin,$stopEnd-$stopBegin);
         $prefix=<<<'PHP'
         namespace CompositeGuardClock;
         use \RuntimeException;use \Throwable;use \NfqwsStrategyPickerBudget;
         class AsusUpdateStore {public static float $now=0;public static function uptime():float{return self::$now;}}
-        function sleep($seconds){if($GLOBALS['unlimited_fixture']??false){if(AsusUpdateStore::$now===0.0)AsusUpdateStore::$now=172800;else{AsusUpdateStore::$now+=$seconds;$GLOBALS['guard_fixture']->store->j['state']='completed';}}else AsusUpdateStore::$now+=$seconds;return 0;}
+        function sleep($seconds){
+          $store=$GLOBALS['guard_fixture']->store;
+          if($GLOBALS['unlimited_fixture']??false){
+            if(AsusUpdateStore::$now===0.0)AsusUpdateStore::$now=172800;
+            else{AsusUpdateStore::$now+=$seconds;$store->j['state']='completed';}
+          }else AsusUpdateStore::$now+=$seconds;
+          if($store->scenario!=='normal'){
+            if(AsusUpdateStore::$now===20.0){
+              $store->j['state']='restoring';$store->j['phase']='restoring';
+              if($store->scenario!=='stuck_verified')$store->j['actuator_intent']=['action'=>'stop'];
+            }
+            if($store->scenario==='slow_restore'&&AsusUpdateStore::$now===180.0){
+              unset($store->j['actuator_intent']);
+              $store->j['state']='cancelled';$store->j['restored']=true;
+            }
+          }
+          return 0;
+        }
         class AsusUpdateGuard {public function __construct($store){}public function mutationLease(){return tmpfile();}}
         class AsusImportTransaction {public function writer($callback){return $callback();}}
         class Store {
-          public array $j;public array $guard;public function __construct(public ?int $freeAt){}
+          public array $j;public array $guard;public function __construct(public ?int $freeAt,public string $scenario){}
           public function read($name='state.json',&$pin=null){$pin=['model'=>'stable-'.$name];return $name==='actor-guard.json'?$this->guard:$this->j;}
           public function write($value,$name='state.json'){if($name==='state.json')$this->j=$value;elseif($name==='actor-guard.json')$this->guard=$value;}
           public function path($name){return '/nonexistent/composite-clock-fixture/'.$name;}
+          public function browserState($job){return $this->scenario!=='normal'&&AsusUpdateStore::$now>=2?'closed':'present';}
           public function lock(){if($this->freeAt===null||AsusUpdateStore::$now<$this->freeAt)throw new RuntimeException('busy');return tmpfile();}
         }
         class Guard {
@@ -96,10 +118,10 @@ class CustomBudgetTests(unittest.TestCase):
           private function diagnoseGuard($id,$e){$this->diagnostics[]=$e->getMessage();}
           private function phase($phase,$extra){$this->store->j=array_replace($this->store->j,['phase'=>$phase],$extra);}
           private static function error($e){return $e->getMessage();}
-          private function fail($code,$id){$this->phase('complete',['state'=>'failed','code'=>$code,'restored'=>true]);}
+          private function fail($code,$id){$this->phase('complete',['state'=>$code==='cancelled'?'cancelled':'failed','code'=>$code,'restored'=>true]);}
         PHP;
         eval($prefix.$method.'}');
-        $s=new CompositeGuardClock\Store($argv[3]==='null'?null:(int)$argv[3]);
+        $s=new CompositeGuardClock\Store($argv[3]==='null'?null:(int)$argv[3],$argv[4]);
         $s->j=['id'=>str_repeat('a',32),'state'=>'running','phase'=>'discovering',
           'deadline'=>$argv[2]==='unlimited'?null:(int)$argv[2],'restored'=>false];if($argv[2]==='unlimited'){$s->j['started_uptime']=0;$GLOBALS['unlimited_fixture']=true;}
         $g=new CompositeGuardClock\Guard($s);$GLOBALS['guard_fixture']=$g;$g->guard($s->j['id']);
@@ -107,7 +129,7 @@ class CustomBudgetTests(unittest.TestCase):
           'kills'=>$g->kills,'diagnostics'=>$g->diagnostics]);
         '''
         r=subprocess.run([PHP,'-n','-r',code,str(PUBLIC),str(deadline),
-                          'null'if free_at is None else str(free_at)],capture_output=True,text=True,timeout=8)
+                          'null'if free_at is None else str(free_at),scenario],capture_output=True,text=True,timeout=8)
         self.assertEqual(r.returncode,0,r.stderr+r.stdout)
         self.assertEqual(r.stderr,'')
         return json.loads(r.stdout)
@@ -141,6 +163,30 @@ class CustomBudgetTests(unittest.TestCase):
         self.assertFalse(r['job']['restored'])
         self.assertEqual(r['job']['code'],'busy')
         self.assertGreaterEqual(r['now'],50180)
+
+    def test_guard_stays_alive_during_slow_cancel_restore_with_registered_actuator(self):
+        r=self.guard(3600,0,'slow_restore')
+        self.assertEqual(r['job']['state'],'cancelled')
+        self.assertTrue(r['job']['restored'])
+        self.assertEqual(r['now'],180)
+        self.assertEqual(r['kills'],0)
+        self.assertEqual(r['diagnostics'],[])
+
+    def test_guard_does_not_wait_forever_for_stuck_restoration(self):
+        r=self.guard(3600,0,'stuck_verified')
+        self.assertEqual(r['now'],320)
+        self.assertEqual(r['job']['state'],'cancelled')
+        self.assertTrue(r['job']['restored'])
+        self.assertEqual(r['kills'],1)
+        self.assertEqual(r['diagnostics'],[])
+
+    def test_guard_still_refuses_recovery_with_unresolved_actuator_after_grace(self):
+        r=self.guard(3600,0,'stuck_actuator')
+        self.assertEqual(r['now'],320)
+        self.assertEqual(r['job']['state'],'recovery_required')
+        self.assertFalse(r['job']['restored'])
+        self.assertEqual(r['kills'],0)
+        self.assertEqual(r['diagnostics'],['recovery_required'])
 
 
 if __name__=='__main__':unittest.main()

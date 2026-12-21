@@ -1,4 +1,4 @@
-# NFQWS2 COMMUNITY · Build 151
+# NFQWS2 COMMUNITY · Build 152
 
 ## Install or update with one command
 
@@ -23,21 +23,17 @@ Paste the whole block into the router’s SSH shell. Set up Entware first on ASU
 )
 ```
 
-## What's new
+## What’s new
 
-- **Strategy picker (beta).** All five packages can now compare ready-made strategies and generate a new one. Install DPI Detector, open Strategy picker, choose sites and start. After checking, save or apply your preferred result.
-- **Orchestrator (beta).** Now included in every Build 151 package. Choose sites and start the orchestrator. It keeps running in the background and tries alternative ready-made strategies on repeated failures. Select Stop to restore the main strategy.
-- **Bug fixes.** Both features now work with the ASUS ARMv7, OpenWrt, Keenetic and Netcraze integrations. Fixed orchestrator startup on slower ASUS routers and after upgrading older Keenetic and Netcraze releases. Fixed DPI Detector installation on older ASUS ARMv7 routers.
+- **Bug fixes.** SmartDNS now displays the current DNS correctly when a profile is active, including after switching ports. Cancelling the strategy generator now allows slow routers to finish restoring the original strategy.
 
-The catalog contains 255 strategies. Since Build 150, 0 were added and 0 updated across all authors.
-
-[Strategy picker and orchestrator guide](https://github.com/madworldpay/nfqws2-asus-community/blob/build151/docs/LOCAL-STRATEGY-PICKER.en.md)
+255 strategies in the catalog. Added 0, updated 0 since Build 151 (all authors).
 
 ## Update options
 
-- [Panel update](https://github.com/madworldpay/nfqws2-asus-community/blob/build151/PACKAGE-UPDATES.en.md#panel-update)
-- [Manual installation](https://github.com/madworldpay/nfqws2-asus-community/blob/build151/PACKAGE-UPDATES.en.md#manual-install)
-- [Transfer with SCP or WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build151/PACKAGE-UPDATES.en.md#scp)
-- [Choose a package](https://github.com/madworldpay/nfqws2-asus-community/blob/build151/DOWNLOADS.en.md)
+- [Panel update](https://github.com/madworldpay/nfqws2-asus-community/blob/build152/PACKAGE-UPDATES.en.md#panel-update)
+- [Manual installation](https://github.com/madworldpay/nfqws2-asus-community/blob/build152/PACKAGE-UPDATES.en.md#manual-install)
+- [Transfer with SCP or WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build152/PACKAGE-UPDATES.en.md#scp)
+- [Choose a package](https://github.com/madworldpay/nfqws2-asus-community/blob/build152/DOWNLOADS.en.md)
 
 [Telegram community chat](https://t.me/nfqws2AsusCommunityChat)

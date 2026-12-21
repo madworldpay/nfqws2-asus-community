@@ -99,7 +99,7 @@ final class AsusRouterCheckup
         foreach (['dns_udp'=>'udp','dns_udp6'=>'udp6','dns_tcp'=>'tcp','dns_tcp6'=>'tcp6'] as $source=>$protocol) {
             $r = $this->io->read($source,65536);
             foreach (explode("\n",$r['value']) as $line) if (preg_match('/^\s*\d+: [0-9A-Fa-f]+:([0-9A-Fa-f]{4}) /',$line,$m)) {
-                $port = hexdec($m[1]); if (in_array($port,[53,6053,6054],true)) $ports[$protocol.':'.$port] = ['protocol'=>$protocol, 'port'=>$port];
+                $port = hexdec($m[1]); if (in_array($port,[53,6053,6054,6055],true)) $ports[$protocol.':'.$port] = ['protocol'=>$protocol, 'port'=>$port];
             }
         }
         $items[] = self::item('ports','info',['listeners'=>array_values($ports)],'port_is_not_process_ownership');

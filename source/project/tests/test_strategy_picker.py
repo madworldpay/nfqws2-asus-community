@@ -11,6 +11,20 @@ class PickerTests(unittest.TestCase):
         self.assertEqual(r.stderr,'')
         return json.loads(r.stdout)
 
+    def test_guard_allows_bounded_restoration_after_cancellation_grace(self):
+        result = self.php(r"""$stop=100.0;$restoring=189.0;
+        $checks=[
+            NfqwsStrategyPickerBudget::guardWorkerMayFinish(1000,null,null),
+            NfqwsStrategyPickerBudget::guardWorkerMayFinish(189.9,$stop,null),
+            NfqwsStrategyPickerBudget::guardWorkerMayFinish(190,$stop,null),
+            // A slow worker is restoring when the ordinary 90 s grace expires.
+            NfqwsStrategyPickerBudget::guardWorkerMayFinish(201,$stop,$restoring),
+            NfqwsStrategyPickerBudget::guardWorkerMayFinish(488.9,$stop,$restoring),
+            NfqwsStrategyPickerBudget::guardWorkerMayFinish(489,$stop,$restoring),
+            NfqwsStrategyPickerBudget::guardWorkerMayFinish(489,null,$restoring),
+        ];echo json_encode($checks);""")
+        self.assertEqual(result, [True, True, False, True, True, False, False])
+
     def test_start_binding_covers_main_resource_count_above_the_share_picker_limit(self):
         result = self.php(r"""require $argv[1].'/strategy-picker-runtime.php';
         $root=$argv[2].'/resources';mkdir($root);mkdir($root.'/blobs');

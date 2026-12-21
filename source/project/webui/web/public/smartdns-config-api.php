@@ -88,7 +88,7 @@ final class AsusSmartDnsConfigApi
     /** Current generated router/DHCP configuration, separate from an edited profile.
      * Native paths come only from the verified primary instance; no DNS queries.
      */
-    private static function dnsContext(AsusReportIO $io): array
+    private static function dnsContext(AsusReportIO $io,?array $managedState=null,?AsusDpiDnsFiles $managedFiles=null): array
     {
         $out=['state'=>'unknown','default_servers'=>[],'conditional_servers'=>[],'dhcp_dns'=>[],
             'client_overrides_observed'=>false,'connectivity_tested'=>false];
@@ -114,6 +114,22 @@ final class AsusSmartDnsConfigApi
                 $key=str_starts_with($m[1],'/')?'conditional_servers':'default_servers';
                 if (count($out[$key])<32) $out[$key][]=$m[1];else $out['state']='partial';
             } elseif (preg_match('/^(servers-file|resolv-file)\s*=\s*(.+)$/D',$line,$m)) {
+                if (!$native && $m[1]==='servers-file' && $m[2]===AsusSmartDnsHook::LIVE_SERVERS_FILE &&
+                    ($managedState['schema']??null)==='2' &&
+                    in_array($managedState['phase']??null,['confirmed','awaiting_confirmation'],true) &&
+                    in_array($managedState['runtime_port']??null,['6054','6055'],true) &&
+                    is_string($managedState['runtime_pointer']??null)) {
+                    try {
+                        require_once __DIR__.'/dpi-dns-context.php';
+                        $managedFiles??=new AsusDpiDnsFiles();
+                        $pointer=$managedFiles->asusLivePointer($managedState['runtime_port'],$managedState['runtime_pointer']);
+                        if (!AsusSmartDnsHook::isForwarded($read['value'],$pointer)) throw new RuntimeException('dns_context_unknown');
+                        $managedFiles->verify();
+                        if (count($out['default_servers'])<32) $out['default_servers'][]='127.0.0.1#'.$managedState['runtime_port'];
+                        else $out['state']='partial';
+                    } catch (Throwable $e) {$out['state']='partial';}
+                    continue;
+                }
                 if (!isset($known[$m[2]])) {$out['state']='partial';continue;}
                 $sources[$m[1].':'.$known[$m[2]]]=[$m[1],$known[$m[2]]];
             } elseif (preg_match('/^(conf-file|conf-dir|conf-script|rev-server)\s*(?:=|$)/',$line,$m)) {
@@ -230,8 +246,12 @@ final class AsusSmartDnsConfigApi
                 if ($status['state']==='confirmed' && $routing!=='managed') $resume=$routing==='external'?'routing_lost':'routing_unknown';
                 elseif (!in_array($status['state'],['confirmed','validating','applying','awaiting_confirmation','rolling_back'],true)) $resume='resume_required';
             }
+            $managedState=null;
+            if ($routing==='managed' && $backend instanceof AsusSmartDnsNativeBackend) {
+                try {$managedState=$backend->state();}catch (Throwable $error) {}
+            }
             $view=['status'=>$status,'draft'=>AsusImportTransaction::readPortableDraft($store),'active_profile'=>$store->portableActive(),'confirmed_profile'=>$intent['profile']??null,
-                'routing'=>$routing,'resume_code'=>$resume,'dns'=>self::dnsContext($deps['dns_io']??new AsusReportIO())];
+                'routing'=>$routing,'resume_code'=>$resume,'dns'=>self::dnsContext($deps['dns_io']??new AsusReportIO(),$managedState)];
             if ($live instanceof AsusSmartDnsManagedLiveApi) $view['warmup_supported']=true;
             if (self::supportsIpv6Status()) $view['ipv6_status_supported']=true;
             require_once __DIR__.'/smartdns-link-runtime.php';

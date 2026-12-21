@@ -1,4 +1,4 @@
-# NFQWS2 COMMUNITY · Build 151
+# NFQWS2 COMMUNITY · Build 152
 
 ## Установка и обновление одной командой
 
@@ -25,19 +25,15 @@
 
 ## Что нового
 
-- **Подбор стратегий (бета).** Во всех пяти пакетах панель теперь может сравнивать готовые стратегии и создавать новую. Установите DPI Detector, откройте «Подбор стратегий», выберите нужные сайты и запустите проверку. После проверки можно сохранить или применить подходящий вариант.
-- **Оркестратор (бета).** Теперь доступен во всех пяти пакетах. Выберите сайты и запустите оркестратор. Он продолжит работать в фоне, при сбоях пробуя другие готовые стратегии. Нажмите «Остановить», чтобы вернуть основную стратегию.
-- **Багфиксы.** Адаптированы обе функции для ASUS ARMv7, OpenWrt, Keenetic и Netcraze. Исправлен запуск оркестратора на медленных ASUS и после обновления со старой версии на Keenetic и Netcraze. Исправлена установка DPI Detector на старых ASUS ARMv7.
+- **Багфиксы.** Исправлено отображение текущего DNS SmartDNS при активном профиле, в том числе после смены порта. Генератор корректно завершает долгий возврат исходной стратегии при отмене.
 
-В каталоге 255 стратегий. После Build 150 добавлено 0, обновлено 0 (по всем авторам).
-
-[Подбор и оркестратор](https://github.com/madworldpay/nfqws2-asus-community/blob/build151/docs/LOCAL-STRATEGY-PICKER.md)
+В каталоге 255 стратегий. После Build 151 добавлено 0, обновлено 0 (по всем авторам).
 
 ## Как обновиться
 
-- [Через кнопку панели](https://github.com/madworldpay/nfqws2-asus-community/blob/build151/PACKAGE-UPDATES.md#panel-update)
-- [Вручную](https://github.com/madworldpay/nfqws2-asus-community/blob/build151/PACKAGE-UPDATES.md#manual-install)
-- [Передать пакет по SCP или WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build151/PACKAGE-UPDATES.md#scp)
-- [Выбрать файл для своего роутера](https://github.com/madworldpay/nfqws2-asus-community/blob/build151/DOWNLOADS.md)
+- [Через кнопку панели](https://github.com/madworldpay/nfqws2-asus-community/blob/build152/PACKAGE-UPDATES.md#panel-update)
+- [Вручную](https://github.com/madworldpay/nfqws2-asus-community/blob/build152/PACKAGE-UPDATES.md#manual-install)
+- [Передать пакет по SCP или WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build152/PACKAGE-UPDATES.md#scp)
+- [Выбрать файл для своего роутера](https://github.com/madworldpay/nfqws2-asus-community/blob/build152/DOWNLOADS.md)
 
 [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat)

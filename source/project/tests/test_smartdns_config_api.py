@@ -1,5 +1,6 @@
 """Closed HTTP inputs cannot become shell arguments, paths or hidden defaults."""
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -47,6 +48,54 @@ class SmartDnsConfigApiTests(unittest.TestCase):
                     })
                     self.assertEqual(config.read_text(),source)
                     self.assertFalse((root/'executed').exists())
+
+    def test_dns_context_recognizes_only_the_verified_live_smartdns_pointer(self):
+        code = r'''require $argv[1].'/smartdns-config-api.php';
+        require_once $argv[1].'/dpi-dns-context.php';
+        $io = new AsusReportIO(['tmp'=>$argv[2]]);
+        $files = new AsusDpiDnsFiles(['/tmp'=>$argv[2]],(int)$argv[3]);
+        $state = json_decode($argv[4],true,8,JSON_THROW_ON_ERROR);
+        echo json_encode((new ReflectionMethod(AsusSmartDnsConfigApi::class,'dnsContext'))->invoke(null,$io,$state,$files));'''
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            (root/'etc').mkdir(mode=0o700)
+            pointer = root/'nfqws2-smartdns-forward/servers.conf'
+            pointer.parent.mkdir(mode=0o700)
+            config = root/'etc/dnsmasq.conf'
+            managed = 'no-resolv\nservers-file=/tmp/nfqws2-smartdns-forward/servers.conf\nserver=/lan/192.0.2.53\n'
+
+            def read(state):
+                result = subprocess.run([PHP,'-n','-r',code,str(PUBLIC),work,str(os.getuid()),json.dumps(state)],
+                                        timeout=5,capture_output=True,text=True,check=True)
+                self.assertEqual(result.stderr,'')
+                return json.loads(result.stdout)
+
+            for port in (6054,6055):
+                with self.subTest(port=port):
+                    config.write_text(managed)
+                    payload = f'server=127.0.0.1#{port}\n'.encode()
+                    pointer.write_bytes(payload)
+                    pointer.chmod(0o644)
+                    stat = pointer.stat()
+                    state = {'schema':'2','phase':'confirmed','runtime_port':str(port),
+                             'runtime_pointer':f'{stat.st_dev}:{stat.st_ino}:{hashlib.sha256(payload).hexdigest()}'}
+                    good = read(state)
+                    self.assertEqual(good['state'],'available')
+                    self.assertEqual(good['default_servers'],[f'127.0.0.1#{port}'])
+                    self.assertEqual(good['conditional_servers'],['/lan/192.0.2.53'])
+                    for invalid in (None, dict(state,runtime_pointer='0:1:'+'0'*64),dict(state,phase='rolled_back')):
+                        bad = read(invalid)
+                        self.assertEqual(bad['state'],'partial')
+                        self.assertEqual(bad['default_servers'],[])
+                    pointer.write_text('server=192.0.2.99\n')
+                    bad = read(state)
+                    self.assertEqual(bad['state'],'partial')
+                    self.assertEqual(bad['default_servers'],[])
+                    pointer.write_bytes(payload)
+                    config.write_text(managed+'server=192.0.2.54\n')
+                    bad = read(state)
+                    self.assertEqual(bad['state'],'partial')
+                    self.assertEqual(bad['default_servers'],['192.0.2.54'])
 
     def validate(self,rows):
         code=r'''$f=$argv[1].'/smartdns-config-api.php';if(!is_file($f)){echo json_encode(['error'=>'missing_config_api']);exit;}

@@ -116,6 +116,12 @@ class RouterCheckupTests(unittest.TestCase):
         v = self.collect({'proc/net/netfilter/nfnetlink_queue':'300 0 0 2 65535 0 0 0 1\n'})
         self.assertFalse(self.item(v,'nfqueue')['facts']['bound'])
 
+    def test_both_managed_smartdns_listener_ports_are_reported(self):
+        text = '  0: 0100007F:17A6 00000000:0000 07\n  1: 0100007F:17A7 00000000:0000 07\n  2: 0100007F:0016 00000000:0000 07\n'
+        v = self.collect({'proc/net/udp':text,'proc/net/tcp':text})
+        self.assertEqual({(item['protocol'],item['port']) for item in self.item(v,'ports')['facts']['listeners']},
+                         {('udp',6054),('udp',6055),('tcp',6054),('tcp',6055)})
+
     def test_installer_memory_reserve_does_not_block_an_installed_engine(self):
         v = self.collect({'proc/meminfo':'MemTotal: 262144 kB\nMemAvailable: 40000 kB\n'},installed=True)
         self.assertFalse(v['readiness']['smartdns_install']['ready'])

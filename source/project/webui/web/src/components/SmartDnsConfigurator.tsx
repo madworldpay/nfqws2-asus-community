@@ -808,7 +808,7 @@ export const SmartDnsConfigurator = ({
               (routing === 'managed' &&
                 dns?.state === 'available' &&
                 dns.default_servers.length === 1 &&
-                dns.default_servers[0] === '127.0.0.1#6054' &&
+                ['127.0.0.1#6054', '127.0.0.1#6055'].includes(dns.default_servers[0]) &&
                 JSON.stringify(activeProfile.upstreams) !==
                   JSON.stringify(editor.profile.upstreams))) && (
               <>

@@ -335,6 +335,9 @@ final class NfqwsStrategyPickerBudget
     public const CUSTOM_LEAF_SECONDS=90;
     public const RESTORE_SECONDS=120;
     public const STOP_GRACE_SECONDS=90;
+    // The verified restoration can require a stop, a start and several
+    // bounded service checks on a slow router. Keep its guard alive separately.
+    public const RESTORE_GRACE_SECONDS=300;
     public const RECOVERY_LOCK_SECONDS=90;
     private const MAX_CUSTOM_SECONDS=14400;
     /** Null is a source-created job with no overall duration cutoff.
@@ -378,11 +381,16 @@ final class NfqwsStrategyPickerBudget
             'max_hosts'=>$hosts,'leaf_seconds'=>self::CUSTOM_LEAF_SECONDS,'restore_seconds'=>self::RESTORE_SECONDS,
             'minimum_exploratory_trials'=>1,'minimum_series_seconds'=>$minimum]]);
     }
+    public static function guardWorkerMayFinish(float $now,?float $stopSince,?float $restoringSince):bool
+    {
+        if($restoringSince!==null)return $now-$restoringSince<self::RESTORE_GRACE_SECONDS;
+        return $stopSince===null||$now-$stopSince<self::STOP_GRACE_SECONDS;
+    }
     public static function guardIterations():int
     {
         // Each healthy/contended iteration sleeps at least one second. Keep
-        // both independent recovery windows beyond the longest admitted job.
-        return self::MAX_CUSTOM_SECONDS+self::STOP_GRACE_SECONDS+self::RECOVERY_LOCK_SECONDS+10+1;
+        // the cancellation, restoration and recovery windows beyond the longest admitted job.
+        return self::MAX_CUSTOM_SECONDS+self::STOP_GRACE_SECONDS+self::RESTORE_GRACE_SECONDS+self::RECOVERY_LOCK_SECONDS+10+1;
     }
     public static function coverDomains(array $budget,int $count):array
     {

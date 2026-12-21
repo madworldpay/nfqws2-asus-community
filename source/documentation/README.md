@@ -14,9 +14,9 @@
 [![GitHub Stars](https://img.shields.io/github/stars/madworldpay/nfqws2-asus-community?style=flat&logo=github)](https://github.com/madworldpay/nfqws2-asus-community/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange)](LICENSE)
 
-**Build 151** — 255 готовых стратегий, улучшенный SmartDNS, генератор стратегий и оркестратор (бета во всех пяти пакетах выпуска), обновление и перенос настроек между платформами.
+**Build 152** — 255 готовых стратегий, улучшенный SmartDNS, генератор стратегий и оркестратор (бета во всех пяти пакетах выпуска), обновление и перенос настроек между платформами.
 
-[Установить или обновить](#install-command) · [Скачать пакет](DOWNLOADS.md) · [Что нового в Build 151](CHANGELOG.md#build151) · [Документация](#project-guides) · [Поддержать проект](#project-support)
+[Установить или обновить](#install-command) · [Скачать пакет](DOWNLOADS.md) · [Что нового в Build 152](CHANGELOG.md#build152) · [Документация](#project-guides) · [Поддержать проект](#project-support)
 
 <br clear="all">
 
@@ -53,9 +53,9 @@
 
 ### Если программа уже установлена
 
-Откройте панель и нажмите **«Проверить обновления»**, затем **«Установить обновление»**. [Шаги обновления через панель](PACKAGE-UPDATES.md#panel-update). Для Keenetic и Netcraze с Build 130 сначала [установите Build 150](PACKAGE-UPDATES.md#keenetic-130-to-150), затем [Build 151](PACKAGE-UPDATES.md#keenetic-150-to-151). Если панель недоступна, воспользуйтесь командой выше. Для загрузки с компьютера используйте [ручную установку](PACKAGE-UPDATES.md#manual-install) и [SCP / WinSCP](PACKAGE-UPDATES.md#scp).
+Откройте панель и нажмите **«Проверить обновления»**, затем **«Установить обновление»**. [Шаги обновления через панель](PACKAGE-UPDATES.md#panel-update). Для Keenetic и Netcraze с Build 130 сначала [установите Build 150](PACKAGE-UPDATES.md#keenetic-130-to-150), затем [Build 151](PACKAGE-UPDATES.md#keenetic-150-to-151) и [Build 152](PACKAGE-UPDATES.md#keenetic-151-to-152). Если панель недоступна, воспользуйтесь командой выше. Для загрузки с компьютера используйте [ручную установку](PACKAGE-UPDATES.md#manual-install) и [SCP / WinSCP](PACKAGE-UPDATES.md#scp).
 
-### Совместимость с Build 151
+### Совместимость с Build 152
 
 | Платформа | Архитектура и формат | Генератор и оркестратор |
 | --- | --- | --- |
@@ -73,7 +73,7 @@
 
 <a id="внутри-панели"></a>
 
-## Панель Build 151
+## Панель Build 152
 
 1. Откройте адрес из вывода установщика. На Keenetic и Netcraze путь панели заканчивается на `/nfqws-community/`.
 2. В меню **«С чего начать»** пройдите настройку. Откройте каталог стратегий и выберите подходящий вариант.
@@ -112,7 +112,7 @@
 2. В **«Изменить сайты и стратегии»** укажите сайты. Для начала используйте **«Автоматический выбор»** кандидатов.
 3. Нажмите **«Запустить»** и пользуйтесь сервисами как обычно. Оркестратор продолжит работать в фоне. Кнопка **«Остановить»** возвращает основную стратегию.
 
-Подбор и оркестратор доступны во всех пяти пакетах Build 151 из таблицы совместимости. Обе функции экспериментальные, результат зависит от провайдера и устройства. [Подробная инструкция](docs/LOCAL-STRATEGY-PICKER.md).
+Подбор и оркестратор доступны во всех пяти пакетах Build 152 из таблицы совместимости. Обе функции экспериментальные, результат зависит от провайдера и устройства. [Подробная инструкция](docs/LOCAL-STRATEGY-PICKER.md).
 
 | Подбор стратегий · Build 150 | Оркестратор · Build 150 |
 | --- | --- |
@@ -193,7 +193,7 @@ SmartDNS подключается по желанию. На ASUS и OpenWrt ес
 | Обновить программу | [Обновление](PACKAGE-UPDATES.md) |
 | Разобраться с проблемой | [Диагностика](DIAGNOSTICS.md) · [DPI Detector](DPI-DETECTOR.md) |
 | Проверить совместимость | [ASUS / Entware](COMPATIBILITY.md) · [Keenetic и Netcraze](COMPATIBILITY.md#keenetic) · [OpenWrt](OPENWRT.md) |
-| Посмотреть интерфейс и историю изменений | [Скриншоты](SCREENSHOTS.md) · [Изменения](CHANGELOG.md) · [Примечания к выпуску](release-notes.md) |
+| Посмотреть интерфейс и историю изменений | [Скриншоты](SCREENSHOTS.md) · [Изменения](CHANGELOG.md) · [Примечания к выпуску](source/documentation/release-notes.md) |
 | Помочь проекту | [Как помочь](CONTRIBUTING.md) |
 
 Обсудить настройки с другими пользователями можно в [чате сообщества](https://t.me/nfqws2AsusCommunityChat). Для ошибок используйте [GitHub Issues](https://github.com/madworldpay/nfqws2-asus-community/issues). [Написать Фрэнку](https://t.me/Profy13).

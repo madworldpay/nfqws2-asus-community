@@ -1238,16 +1238,26 @@ final class NfqwsStrategyPickerRuntime
                 if($actual!==$guardIdentity||$actualPin!==$guardPin)throw new RuntimeException('source_changed');
                 $this->config->raw(true);
             };
-            $stopSince=null;$recoverySince=null;
+            $stopSince=null;$restoringSince=null;$recoverySince=null;
             for($i=0;;$i++){
                 $j=$this->store->read();if(($j['id']??null)!==$id||!in_array($j['state'],self::ACTIVE,true))return;
-                $actor=$this->actor('work',$id);$deadline=NfqwsStrategyPickerBudget::overallDeadline($j);$expired=$deadline!==null&&AsusUpdateStore::uptime()>=$deadline;$cancel=$this->stopRequested($j);
-                if($expired||$cancel)$stopSince??=AsusUpdateStore::uptime();
-                if($actor!==null&&(!$expired&&!$cancel||AsusUpdateStore::uptime()-$stopSince<NfqwsStrategyPickerBudget::STOP_GRACE_SECONDS)){
+                $actor=$this->actor('work',$id);$now=AsusUpdateStore::uptime();
+                $deadline=NfqwsStrategyPickerBudget::overallDeadline($j);$expired=$deadline!==null&&$now>=$deadline;$cancel=$this->stopRequested($j);
+                if($expired||$cancel)$stopSince??=$now;
+                if($j['state']==='restoring')$restoringSince??=$now;else $restoringSince=null;
+                if($actor!==null&&NfqwsStrategyPickerBudget::guardWorkerMayFinish($now,$stopSince,$restoringSince)){
                     $recoverySince=null;
                     sleep(1);continue;
                 }
                 if($actor===null&&$i<10){sleep(1);continue;}
+                // The worker may have entered its bounded restoration while
+                // the guard was checking cancellation. Let that phase finish.
+                if($actor!==null&&$restoringSince===null){
+                    $current=$this->store->read();
+                    if(($current['id']??null)===$id&&($current['state']??null)==='restoring'){
+                        $restoringSince=AsusUpdateStore::uptime();$recoverySince=null;sleep(1);continue;
+                    }
+                }
                 $verify();if($actor!==null)self::killTree($actor);$verify();
                 $recoverySince??=AsusUpdateStore::uptime();
                 $current=$this->store->read();if(($current['id']??null)!==$id||!in_array($current['state']??null,self::ACTIVE,true))return;

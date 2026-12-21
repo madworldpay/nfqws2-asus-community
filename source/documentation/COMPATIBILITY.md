@@ -20,7 +20,7 @@ RT-AC68U / Merlin 386.14.2 добавлен по сообщению пользо
 Отзыв подтверждает работу NFQWS на этой связке; отдельные проверки обновления,
 SmartDNS, ARK, IPv6 и технического канала в нём не описаны.
 
-Подбор стратегий и оркестратор (бета) входят в пакеты Build 151 для ASUS AArch64 и ARMv7, OpenWrt 25.12 `aarch64_cortex-a53`, Keenetic / Netcraze `aarch64-3.10` и `mipsel-3.4`. Для подбора нужен установленный DPI Detector. Для RT-AC87U на Asuswrt-Merlin 384.13_10 используется общий пакет ASUS ARMv7.
+Подбор стратегий и оркестратор (бета) входят в пакеты Build 152 для ASUS AArch64 и ARMv7, OpenWrt 25.12 `aarch64_cortex-a53`, Keenetic / Netcraze `aarch64-3.10` и `mipsel-3.4`. Для подбора нужен установленный DPI Detector. Для RT-AC87U на Asuswrt-Merlin 384.13_10 используется общий пакет ASUS ARMv7.
 
 ## Другие устройства и прошивки
 
@@ -52,15 +52,15 @@ Merlin. При проверке иной прошивки эти части то
 
 | Архитектура Entware | Семейство | Автономный архив |
 | --- | --- | --- |
-| `aarch64-3.10` | ARM64 | [Build 151](DOWNLOADS.md#keenetic) |
-| `mipsel-3.4` | MIPS (little-endian), включая Keenetic Extra KN-1711 | [Build 151](DOWNLOADS.md#keenetic) |
+| `aarch64-3.10` | ARM64 | [Build 152](DOWNLOADS.md#keenetic) |
+| `mipsel-3.4` | MIPS (little-endian), включая Keenetic Extra KN-1711 | [Build 152](DOWNLOADS.md#keenetic) |
 | `mips-3.4` | MIPS (big-endian) | [Build 128](https://github.com/madworldpay/nfqws2-asus-community/blob/build128/DOWNLOADS.md#keenetic) |
 
 В родной админке Keenetic/Netcraze нужен компонент OPKG «Модули ядра подсистемы Netfilter». Без него NFQWS2 не сможет получать пакеты.
 
 ## OpenWrt
 
-В Build 151 для OpenWrt есть только APK для **25.12** с `DISTRIB_ARCH=aarch64_cortex-a53`.
+В Build 152 для OpenWrt есть только APK для **25.12** с `DISTRIB_ARCH=aarch64_cortex-a53`.
 Для OpenWrt 24.10 и других поддерживаемых архитектур 25.12 используйте [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
 
 На RT-AC87U с OpenWrt 24.10 ранее проверяли IPK для `arm_cortex-a9`.

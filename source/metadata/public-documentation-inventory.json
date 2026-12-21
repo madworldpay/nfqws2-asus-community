@@ -6,18 +6,18 @@
   },
   {
     "path": "CHANGELOG.md",
-    "bytes": 88608,
-    "sha256": "b50ce4056a04b690db5d667d4399635c12b8867777e123b872ddf7634dfaf20e"
+    "bytes": 89157,
+    "sha256": "db6387c75704ce01077a0ef544863b7281b7e9f0ee22ac8719792737a617048c"
   },
   {
     "path": "COMPATIBILITY.en.md",
     "bytes": 4125,
-    "sha256": "22218ce62241d9adc653d8898d80379050de1e76c69e69390c4bcc7cede2a0d3"
+    "sha256": "a50216e572a73e296277997fc79fac204c5196f4f994fe653cec6a4a7539259b"
   },
   {
     "path": "COMPATIBILITY.md",
     "bytes": 5969,
-    "sha256": "24e03e5da75130ecbf0ae0db675e70f7b4f95919752f0e37f85c154995bd54f1"
+    "sha256": "5c5c1a3c2784ddb8ab59d7ab35531b7d22ad063eac81bceee72a4f82fca16703"
   },
   {
     "path": "CONTRIBUTING.en.md",
@@ -52,12 +52,12 @@
   {
     "path": "DOWNLOADS.en.md",
     "bytes": 2353,
-    "sha256": "9b0c180f97b72c87096fddea7472019969f66ddfade3c1bbb71007d3d49ab137"
+    "sha256": "b77f884d6cc7fa1b32085fbd81a300ef070c6d3438bfdb5ebd8e15ede1c7a88d"
   },
   {
     "path": "DOWNLOADS.md",
     "bytes": 2901,
-    "sha256": "05920db44818a9af72524ef0f39685b51ac809b1a8e86428c166a37acbf74f4b"
+    "sha256": "b14993ab9398a3a2db04bb9cd241964336dce6d57b53e522bda2a005e82048a0"
   },
   {
     "path": "DPI-DETECTOR.en.md",
@@ -112,22 +112,22 @@
   {
     "path": "OPENWRT.en.md",
     "bytes": 8121,
-    "sha256": "b05ef1f415e4ff01976b36475b4027db59981964c96d6a4b51c7bdde90311e7a"
+    "sha256": "9d319cbcc4b531232fb46c325e8e7e3232f414957d8ecf841efbaf2afd62325c"
   },
   {
     "path": "OPENWRT.md",
     "bytes": 12817,
-    "sha256": "2eb7da00dd6c5e6bcb35d70aaee9c9798838bcd1eb582bbfad5b1bcbaa7b2f38"
+    "sha256": "551f0ef88cce68694caf16e0be5e267728c94571263a08de96d527a2dbee0c44"
   },
   {
     "path": "PACKAGE-UPDATES.en.md",
-    "bytes": 22676,
-    "sha256": "73474fa5824b90dd49ab3aed760ea41ddcd8d6e82bb505e63533ac5fa626d240"
+    "bytes": 23193,
+    "sha256": "24e504cc5a57420f90512f1942b15f1a945b5965d3f8052534b34bfb5c218f08"
   },
   {
     "path": "PACKAGE-UPDATES.md",
-    "bytes": 40080,
-    "sha256": "7e08f25402aeed4f19fb240483f1de40c8f0e4768bf9f141276b6dec3500c063"
+    "bytes": 40819,
+    "sha256": "9529a33b3f8065d90685d648c868e09d92d2b47d8cf40900dc98f4a3d25dff42"
   },
   {
     "path": "PRESETS.en.md",
@@ -142,22 +142,22 @@
   {
     "path": "QUICKSTART.en.md",
     "bytes": 6325,
-    "sha256": "637b382d1005c868235eb378d708fe9d4da132ef619d606cd8ef7d8746474b16"
+    "sha256": "151358761194923c10e9cb6b6af412c2d3208f3d7e0ef139a672cdb40e24cea5"
   },
   {
     "path": "QUICKSTART.md",
     "bytes": 9898,
-    "sha256": "73a4e912711e544453a56c5bc4615f741801835c4e5604beb846ad7eecf4b86d"
+    "sha256": "792b10bed94bb3c66fb402c05add7aa326fed0b79c23537648b1c718287d81ef"
   },
   {
     "path": "README.en.md",
-    "bytes": 16329,
-    "sha256": "b40995b69cf6272a5b96c8072d3ff3eb52531404b7118cddb7a19b9d7c930d57"
+    "bytes": 16400,
+    "sha256": "7df90f40aa23b26839430db4272717a2950475cec1b1de0846c5ec367522b4f2"
   },
   {
     "path": "README.md",
-    "bytes": 23448,
-    "sha256": "20ef9e1b05bbd77b81a8bd634d699043cb5006da6cd97be82263a69870286750"
+    "bytes": 23524,
+    "sha256": "3b9f36aeb2971c6241ef1df53df834b33884408a4c9523666538aff18cbee639"
   },
   {
     "path": "ROADMAP.en.md",
@@ -212,12 +212,12 @@
   {
     "path": "UPSTREAM.en.md",
     "bytes": 9968,
-    "sha256": "4d19e09269244b5c5670d4ac8c4d1f7ea75f229ce79aa76f51dcf1111b0def0c"
+    "sha256": "f81b7038f5e242f60355b250e8a7b5444e6f3dbe67150ebf26f22b54220a4643"
   },
   {
     "path": "UPSTREAM.md",
     "bytes": 13308,
-    "sha256": "e703908c30cedcd6354934bf9bb9814c5430085656a1fa7dcff2fe5618e14402"
+    "sha256": "b7d816864279d41556d8172b8e647ab3ded2ecd50350b772b16171d416807627"
   },
   {
     "path": "USAGE.en.md",
@@ -257,12 +257,12 @@
   {
     "path": "docs/LOCAL-STRATEGY-PICKER.en.md",
     "bytes": 1603,
-    "sha256": "6b9bdcff496406945d2fb01beb236c8e6a0904ddc565bbcb9fb4e125daaf1faa"
+    "sha256": "83c0ac213fa7c8599077f8a27cc59fb111751acb29678412eaaf11d9fd9e3a79"
   },
   {
     "path": "docs/LOCAL-STRATEGY-PICKER.md",
     "bytes": 3107,
-    "sha256": "a795dc46789436e72a1b42ff25538e64efb46f8f77e8ca112a135edefb0c05ae"
+    "sha256": "593bb3ddf24fb7baeba20bb1e87b21e376acbd081123a41ee099464035c11cd7"
   },
   {
     "path": "images/cloud-catalog.jpg",
@@ -856,13 +856,13 @@
   },
   {
     "path": "release-notes.en.md",
-    "bytes": 2615,
-    "sha256": "228049045cafa592d0b9f2ab1b366b4ede32b91a75eed82d26a538c57c9ae77c"
+    "bytes": 1921,
+    "sha256": "af61dc51a04bdd30228e92ea5a5b793d39bc35c0a0e0a26670b8091c5654ed71"
   },
   {
     "path": "release-notes.md",
-    "bytes": 3519,
-    "sha256": "3b662c79362ceb8e87330cd00684b388a970e8d5dad47c5ca38e0fa9c76951c0"
+    "bytes": 2405,
+    "sha256": "5d36ddd4e1cf21cc6404104a10b3872142bfd2c1d0a8d6154f029d371c1d8bbd"
   },
   {
     "path": "status.svg",
