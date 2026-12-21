@@ -177,6 +177,7 @@ def payload_files(target,engine,source=None,*,local_strategy_picker=False):
             '  local args="--user=$USER --qnum=$NFQUEUE_NUM $fastpath_workaround $NFQWS_BASE_ARGS"')
         cli=(ROOT/'asus/orchestrator-cli.php').read_bytes().replace(b'/opt/share/nfqws-asus-web/',b'/usr/share/nfqws2-web/')
         files['usr/lib/nfqws2/orchestrator-cli.php']=(cli,0o644)
+        files.update(public_payload.strategy_automation_payload('openwrt'))
         files['usr/share/nfqws2/defaults/lua/community-orchestrator.lua']=((ROOT/'asus/lua/community-orchestrator.lua').read_bytes(),0o644)
     files['usr/lib/nfqws2/args.sh']=((startup+'\n').encode(),0o644)
     for path in sorted((ROOT/'core/etc/nfqws2/lists').iterdir()):

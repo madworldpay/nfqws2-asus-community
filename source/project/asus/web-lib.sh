@@ -110,6 +110,11 @@ web_technical_channel() {
     /opt/bin/php-cgi -d register_argc_argv=1 -q -f /opt/lib/nfqws2-asus/technical-channel/worker.php -- "$action" lifecycle 8>&- 9>&-
 }
 
+web_automation_schedule() {
+    [ -x /opt/lib/nfqws2-asus/strategy-automation-runner.sh ] || return 0
+    cru a nfqws_strategy_automation '* * * * * /opt/lib/nfqws2-asus/strategy-automation-runner.sh tick >/dev/null 2>&1' 8>&- 9>&-
+}
+
 web_start() {
     local tries=0
     web_technical_channel recover || return 1
@@ -117,6 +122,7 @@ web_start() {
     web_kill || return 1
     asus_model >/dev/null || return 1
     cru a nfqws_web_asus '* * * * * /opt/etc/init.d/S81nfqws-asus-web reconcile >/dev/null 2>&1' 8>&- 9>&- || return 1
+    web_automation_schedule || asus_error 'Strategy automation scheduler unavailable'
     touch "$WEB_RUN/enabled"
     WEB_BIND=$(web_lan) || { echo 'Web panel waiting for a valid LAN IPv4 address.'; return 0; }
     mkdir -p "$WEB_RUN/sessions" || return 1
@@ -146,6 +152,13 @@ web_stop() {
     if ! command -v asus_update_transaction >/dev/null 2>&1 || ! asus_update_transaction web-stop; then
         web_technical_channel stop || return 1
     fi
+    cru d nfqws_strategy_automation 8>&- 9>&- >/dev/null 2>&1
+    if [ -x /opt/lib/nfqws2-asus/strategy-automation-runner.sh ]; then
+        if ! /opt/lib/nfqws2-asus/strategy-automation-runner.sh clear-vpn 8>&- 9>&-; then
+            web_automation_schedule || asus_error 'Strategy automation scheduler unavailable'
+            return 1
+        fi
+    fi
     cru d nfqws_web_asus 8>&- 9>&- >/dev/null 2>&1
     rm -f "$WEB_RUN/enabled"
     web_kill
@@ -153,6 +166,9 @@ web_stop() {
 
 web_reconcile() {
     [ -f "$WEB_RUN/enabled" ] || return 0
+    if [ -x /opt/lib/nfqws2-asus/strategy-automation-runner.sh ] && ! cru l 8>&- 9>&- | grep -q 'nfqws_strategy_automation'; then
+        web_automation_schedule || asus_error 'Strategy automation scheduler unavailable'
+    fi
     WEB_BIND=$(web_lan) || { web_kill; return $?; }
     if ! web_running || [ "$WEB_BIND" != "$(cat "$WEB_RUN/bind" 2>/dev/null)" ]; then
         web_kill && web_start

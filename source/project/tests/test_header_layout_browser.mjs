@@ -22,13 +22,17 @@ const calls = [];
 const bundle = await build({ stdin: { resolveDir: web, loader: 'tsx', contents: `
   import React from 'react'; import {createRoot} from 'react-dom/client';
   import {QueryClientProvider} from '@tanstack/react-query';
-  import {createRootRoute,createRouter,RouterProvider} from '@tanstack/react-router';
+  import {createRootRoute,createRoute,createRouter,RouterProvider,Outlet,useNavigate} from '@tanstack/react-router';
   import {queryClient} from './src/api/client'; import {App} from './src/components/App';
+  import {DpiTerminalDialog} from './src/components/DpiTerminalDialog';
   import {Layout} from './src/components/Layout'; import {useAppStore} from './src/store/useAppStore';
   useAppStore.setState({auth:true});
   function Panel() { return <App showFilesTabs={false}/>; }
-  const routeTree=createRootRoute({component:Panel});
-  const router=createRouter({routeTree});
+  function DpiPage(){const navigate=useNavigate();return <App showFilesTabs={false}><DpiTerminalDialog embedded csrfToken='fixture' onClose={()=>void navigate({to:'/'})}/></App>;}
+  const root=createRootRoute({component:Outlet});
+  const index=createRoute({getParentRoute:()=>root,path:'/',component:Panel});
+  const tools=createRoute({getParentRoute:()=>root,path:'/tools/$tool',component:DpiPage});
+  const router=createRouter({routeTree:root.addChildren([index,tools])});
   createRoot(document.getElementById('root')).render(<QueryClientProvider client={queryClient}><Layout><RouterProvider router={router}/></Layout></QueryClientProvider>);
 ` }, bundle: true, platform: 'browser', format: 'iife', write: false, outfile: '/fixture.js', jsx: 'automatic', external: ['/community/*'], loader: { '.py': 'text', '.sh': 'text' },
 tsconfig: web + '/tsconfig.app.json', logLevel: 'silent', define: { 'process.env.APP_VERSION': '"0.1.4"' } });
@@ -367,12 +371,12 @@ try {
       await tab(tabRow, labels.settings).waitFor();
       await tab(tabRow, labels.lists).waitFor();
       await tabRow.getByRole('tab', { name: /^SmartDNS/ }).waitFor();
-      const pickerLinks = tabRow.locator('a[href*="strategy-picker=1"]');
+      const pickerLinks = tabRow.locator('a[href="/tools/strategy-picker"]');
       assert.equal(await pickerLinks.count(), localPicker && platform === 'asus-entware' ? 1 : 0, `${label}: strategy picker availability`);
       if (localPicker && platform === 'asus-entware') {
-        const ipTab = tab(tabRow, ru ? 'Недоступные IP' : 'Unavailable IPs');
-        const picker = tabRow.getByRole('tab').last();
-        assert.equal(await ipTab.evaluate(node => node.nextElementSibling?.getAttribute('href')), await picker.getAttribute('href'), `${label}: strategy picker follows IP health`);
+        const logs = tab(tabRow, ru ? 'Журнал событий' : 'Logs');
+        assert.equal(await logs.evaluate(node => node.nextElementSibling?.getAttribute('href')), '/tools/strategy-picker', `${label}: strategy picker follows logs`);
+        assert.equal(await pickerLinks.evaluate(node => node.nextElementSibling?.getAttribute('href')), '/tools/orchestrator', `${label}: orchestrator follows strategy picker`);
       }
 
       if (phone) {
@@ -448,10 +452,12 @@ try {
           await proxyDialog.waitFor({ state: 'hidden' });
           await sidebarDpi.click();
         }
-        const dpiDialog = page.getByRole('dialog', { name: 'DPI Detector' });
-        await dpiDialog.waitFor();
-        await dpiDialog.locator('button[aria-label="Закрыть"]').click();
-        await dpiDialog.waitFor({ state: 'hidden' });
+        const dpiSection = page.getByRole('region', { name: 'DPI Detector' });
+        await dpiSection.waitFor();
+        await page.locator('header').waitFor({state:'visible'});
+        assert.equal(await page.getByRole('dialog', {name:'DPI Detector'}).count(),0);
+        await dpiSection.locator('button[aria-label="Закрыть"]').click();
+        await dpiSection.waitFor({ state: 'hidden' });
       }
 
       assert.equal(await header.locator('.rabbit-build-sprite').count(), 0, `${label}: the header contains no status artwork`);

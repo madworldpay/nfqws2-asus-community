@@ -20,6 +20,7 @@ import {
   type ProfileCatalog,
 } from '@/api/profileCatalogClient';
 import { shareRequest } from '@/api/shareClient';
+import type { StatusResponse } from '@/api/schema';
 
 import {
   catalogDescription,
@@ -131,12 +132,16 @@ export function ImportStrategies({
   csrf,
   disabled,
   active,
+  activeStrategy,
+  onActiveMissing,
   onSelectLocal,
   onSelectProfile,
 }: {
   csrf: string;
   disabled: boolean;
   active: boolean;
+  activeStrategy?: { title: string; ref?: StatusResponse['strategy_ref'] };
+  onActiveMissing?: VoidFunction;
   onSelectLocal: (id: string, title: string) => void;
   onSelectProfile: (profile: CatalogProfile) => void;
 }) {
@@ -148,6 +153,7 @@ export function ImportStrategies({
   const [editing, setEditing] = useState<string | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const selectedScroll = useRef(0);
+  const locatedActive = useRef(false);
   useLayoutEffect(() => {
     if (active && listRef.current) {
       listRef.current.scrollTop = selectedScroll.current;
@@ -209,6 +215,40 @@ export function ImportStrategies({
       select: () => onSelectLocal(entry.id, entry.title),
     })),
   ];
+  const lookupReady = activeStrategy && (
+    activeStrategy.ref?.source === 'package' ? Boolean(packaged) :
+      activeStrategy.ref?.source === 'library' ? Boolean(library) :
+        Boolean(packaged && library)
+  );
+  const wantedNumber = activeStrategy?.ref
+    ? strategyNumber(activeStrategy.ref.source === 'package' ? 'cloud' : 'library', activeStrategy.ref.id)
+    : undefined;
+  const matchingRows = lookupReady ? rows.filter((row) => wantedNumber
+    ? row.number === wantedNumber
+    : row.title.trim() === activeStrategy.title) : [];
+  const activeRow = matchingRows.length === 1 ? matchingRows[0] : undefined;
+  const activeSection = activeRow?.group === 'provider' ? 'providers' : 'complete';
+  const ambiguous = matchingRows.length > 1;
+  useEffect(() => {
+    if (!active || !lookupReady || locatedActive.current) return;
+    if (!matchingRows.length) {
+      locatedActive.current = true;
+      onActiveMissing?.();
+    } else if (ambiguous) {
+      locatedActive.current = true;
+      setQuery(activeStrategy!.title);
+    } else {
+      setSection(activeSection);
+    }
+  }, [active, activeSection, activeStrategy, ambiguous, lookupReady, matchingRows.length, onActiveMissing]);
+  useLayoutEffect(() => {
+    if (!active || !activeRow || locatedActive.current || section !== activeSection) return;
+    const row = listRef.current?.querySelector<HTMLElement>('[data-active-catalog-row]');
+    if (!row) return;
+    row.scrollIntoView({ block: 'center', inline: 'nearest' });
+    selectedScroll.current = listRef.current?.scrollTop ?? 0;
+    locatedActive.current = true;
+  }, [active, activeRow, activeSection, section]);
   const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   const shownGroups: readonly Group[] = words.length
     ? Object.values(sections).flat()
@@ -323,6 +363,9 @@ export function ImportStrategies({
           {t('import.strategies.package_unavailable')}
         </Alert>
       )}
+      {ambiguous && (
+        <Alert severity="info">{t('import.strategies.active_ambiguous')}</Alert>
+      )}
       {notesFailed && (
         <Alert severity="warning">{t('import.notes.unavailable')}</Alert>
       )}
@@ -392,6 +435,9 @@ export function ImportStrategies({
                       >
                         <ListItemButton
                           component="button"
+                          data-active-catalog-row={row.number === activeRow?.number ? '' : undefined}
+                          aria-current={row.number === activeRow?.number ? 'true' : undefined}
+                          selected={row.number === activeRow?.number}
                           disabled={disabled || row.disabled}
                           onClick={() => {
                             selectedScroll.current = listRef.current?.scrollTop ?? 0;

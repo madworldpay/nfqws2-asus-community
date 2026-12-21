@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
+import { panelBase } from '@/api/panelPaths.js';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import {
   Accordion,
   AccordionDetails,
   AccordionSummary,
+  Box,
   Button,
   Chip,
   Dialog,
@@ -35,10 +37,12 @@ export const RequirementsDialog = ({
   onClose,
   onOpenSmartDns,
   onOpenArk,
+  embedded = false,
 }: {
   onClose: VoidFunction;
   onOpenSmartDns?: VoidFunction;
   onOpenArk?: VoidFunction;
+  embedded?: boolean;
 }) => {
   const { t } = useTranslation();
   const { csrfToken, platform, isReady } = useStatus();
@@ -89,8 +93,8 @@ export const RequirementsDialog = ({
   });
   const ark = checkup?.items.find((item) => item.id === 'ark')?.facts;
   const arkAbsent = ark?.present === false && ark.loaded === false;
-  return (
-    <Dialog open maxWidth="sm" fullWidth onClose={onClose}>
+  const content = (
+    <>
       <DialogTitle>{t('requirements.title')}</DialogTitle>
       <DialogContent>
         <Typography variant="body2">{t('requirements.intro')}</Typography>
@@ -190,7 +194,7 @@ export const RequirementsDialog = ({
                   {t(`requirements.device_profiles.${item}`)}
                 </Typography>
               ))}
-              <Link href="/device-profiles-lab/device-profiles-lab.html">
+              <Link href={panelBase === '/' ? '/tools/devices' : panelBase + '#/tools/devices'}>
                 {t('requirements.device_profiles.open')}
               </Link>
             </Stack>
@@ -287,6 +291,16 @@ export const RequirementsDialog = ({
       <DialogActions>
         <Button onClick={onClose}>{t('common.close')}</Button>
       </DialogActions>
+    </>
+  );
+  if (embedded) return (
+    <Box component="section" sx={{ minWidth: 0, width: '100%', maxWidth: 800, mx: 'auto', alignSelf: 'flex-start', py: 1 }}>
+      {content}
+    </Box>
+  );
+  return (
+    <Dialog open maxWidth="sm" fullWidth onClose={onClose}>
+      {content}
     </Dialog>
   );
 };

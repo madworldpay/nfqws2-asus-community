@@ -58,3 +58,19 @@ main>:not(#results-section){max-width:956px;margin-inline:auto}
 .result-complete{color:#8fe0b6}
 #round-help{margin-top:8px;font-size:13px}
 #round-help summary{cursor:pointer}
+
+:root[data-panel-embedded]{background:transparent}
+:root[data-panel-embedded] [data-panel-home]{display:none}
+:root[data-panel-embedded] header{justify-content:flex-end}
+:root[data-theme=light]{color-scheme:light;color:#183047;background:#dcdee2}
+:root[data-theme=light][data-panel-embedded]{background:transparent}
+:root[data-theme=light] section{background:#e6e6e6;border-color:#a6b8c9}
+:root[data-theme=light] :is(button,input,select,textarea,#pool-value){background:#dde0e5;color:#142f48;border-color:#8ba3bb;accent-color:#245b89}
+:root[data-theme=light] :is(button:hover:enabled,.result-filter-buttons [aria-pressed=true]){background:#c7daee;border-color:#15558c}
+:root[data-theme=light] :is(a,.focused,.assembled-final h3 strong,#repeat-hint){color:#15558c}
+:root[data-theme=light] :is(small,#extended-help,footer,#goal-help,#search-help,#matrix,#metric-freshness,.pool-reference,#pool-reference-help,#result-column-count,.result-table thead,.result-table .totals-title,#selected-result-numbers){color:#415771}
+:root[data-theme=light] :is(#error,#custom-errors,#pool-error,.live-metrics.stale #metric-freshness){color:#a42734}
+:root[data-theme=light] #tradeoffs{color:#714610;background:#f3e7d4;border-color:#a77533}
+:root[data-theme=light] .result-complete{color:#176442}
+:root[data-theme=light] :is(fieldset,#results>.result,.result-table thead,.result-table tbody,.result-actions,.live-metrics){border-color:#a6b8c9}
+:root[data-theme=light] :is(input,button,select,textarea):focus-visible{outline-color:#15558c}

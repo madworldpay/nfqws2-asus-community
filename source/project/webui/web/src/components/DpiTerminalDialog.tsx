@@ -275,10 +275,12 @@ export const DpiTerminalDialog = ({
   csrfToken,
   onClose,
   initialSiteTargets,
+  embedded = false,
 }: {
   csrfToken: string;
   onClose: VoidFunction;
   initialSiteTargets?: string[];
+  embedded?: boolean;
 }) => {
   const { t, langcode } = useTranslation();
   const fullScreen = useMediaQuery('(max-width:599.95px)');
@@ -416,29 +418,8 @@ export const DpiTerminalDialog = ({
             ? t('dpi_terminal.reports_not_removed')
             : t('dpi_terminal.request_failed');
   const ready = info?.available && info.installed && !installing && !removing;
-  return (
-    <Dialog
-      open
-      onClose={(_event, reason) => {
-        if (!removing && reason !== 'escapeKeyDown') onClose();
-      }}
-      fullScreen={fullScreen}
-      fullWidth
-      maxWidth="lg"
-      aria-labelledby="dpi-terminal-title"
-      aria-describedby={
-        view === 'native' ? 'dpi-terminal-description' : undefined
-      }
-      slotProps={{
-        paper: {
-          sx: {
-            m: { xs: 0, sm: 2 },
-            height: { xs: '100%', sm: 'auto' },
-            maxHeight: { xs: '100%', sm: 'calc(100% - 32px)' },
-          },
-        },
-      }}
-    >
+  const content = (
+    <>
       <DialogTitle
         sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1.25 }}
       >
@@ -767,6 +748,38 @@ export const DpiTerminalDialog = ({
           )}
         </DialogContent>
       </Dialog>
+    </>
+  );
+  if (embedded) return (
+    <Box component="section" aria-labelledby="dpi-terminal-title"
+      sx={{ minWidth: 0, width: '100%', maxWidth: 1200, mx: 'auto', alignSelf: 'flex-start', py: 1 }}>
+      {content}
+    </Box>
+  );
+  return (
+    <Dialog
+      open
+      onClose={(_event, reason) => {
+        if (!removing && reason !== 'escapeKeyDown') onClose();
+      }}
+      fullScreen={fullScreen}
+      fullWidth
+      maxWidth="lg"
+      aria-labelledby="dpi-terminal-title"
+      aria-describedby={
+        view === 'native' ? 'dpi-terminal-description' : undefined
+      }
+      slotProps={{
+        paper: {
+          sx: {
+            m: { xs: 0, sm: 2 },
+            height: { xs: '100%', sm: 'auto' },
+            maxHeight: { xs: '100%', sm: 'calc(100% - 32px)' },
+          },
+        },
+      }}
+    >
+      {content}
     </Dialog>
   );
 };

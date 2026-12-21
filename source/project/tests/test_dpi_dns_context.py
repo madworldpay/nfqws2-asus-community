@@ -860,6 +860,100 @@ class DpiDnsContextTests(unittest.TestCase):
         self.assertEqual(p.stderr, '')
         self.assertEqual(json.loads(p.stdout), [True, True, True, False, False, False] * 2)
 
+    def keenetic_fixture(self, encrypted=False):
+        self.write('/tmp/ndnproxymain.pid', '123\n')
+        self.write('/tmp/ndnproxymain.conf', 'dns_server = 9.9.9.9:53\n')
+        self.write('/tmp/ndnproxyhostmap.conf', 'PRIVATE_CANARY.example 192.0.2.1\n')
+        self.write('/tmp/ndnproxysafe.conf', '')
+        self.proxies = {}
+        if encrypted:
+            self.write('/tmp/ndnproxymain.conf',
+                       'dns_server = 127.0.0.1:40500\ndns_server = 127.0.0.1:40508\n')
+            self.write('/tmp/run/dotproxy-0-0.yml',
+                       'listen_addresses:\n  - 127.0.0.1@40500\nupstream_recursive_servers:\n  - address_data: 9.9.9.9\n')
+            self.proxies = {
+                456: {'port': 40500, 'name': 'stubby',
+                      'argv': ['/usr/sbin/stubby', '-C', '/tmp/run/dotproxy-0-0.yml']},
+                789: {'port': 40508, 'name': 'https_dns_proxy',
+                      'argv': ['/usr/sbin/https_dns_proxy', '-a', '127.0.0.1', '-p', '40508',
+                               '-r', 'https://PRIVATE_CANARY.example/dns-query']},
+            }
+
+    def collect_keenetic(self, deny_port=0, race=False):
+        code = r'''require $argv[1].'/dpi-dns-context.php';require $argv[2];
+        $root=$argv[3];$roots=[];foreach(['opt','etc','tmp','jffs']as $name)$roots['/'.$name]=$root.'/'.$name;
+        $files=new AsusDpiDnsFiles($roots,(int)$argv[4]);
+        if($argv[7]==='race')$files=new class($roots,(int)$argv[4])extends AsusDpiDnsFiles{
+            private bool $changed=false;
+            public function read(string $path,bool $resolver=false,bool $optional=false):?string{
+                $raw=parent::read($path,$resolver,$optional);
+                if(!$this->changed&&$path==='/tmp/ndnproxymain.conf'){
+                    $this->changed=true;file_put_contents($this->path($path),"dns_server = 1.1.1.1:53\n");
+                }
+                return $raw;
+            }
+        };
+        $proxies=json_decode($argv[5],true);$primary=(int)file_get_contents($root.'/tmp/ndnproxymain.pid');
+        $deps=['files'=>$files,'actor'=>function($pid,$exe)use($primary,$proxies){
+            $args=$pid===$primary?['/usr/sbin/ndnproxy','-c','/var/ndnproxymain.conf','-p','/var/ndnproxymain.pid',
+                    '-f','/var/ndnproxyhostmap.conf','-s','/var/ndnproxysafe.conf']:($proxies[$pid]['argv']??[]);
+            if(($args[0]??null)!==$exe)throw new RuntimeException('PRIVATE_CANARY');
+            return ['identity'=>['pid'=>$pid,'exe'=>$exe,'starttime'=>'1'],'argv'=>$args];
+        },'primary_ports'=>fn($pid)=>$pid===$primary,'companion'=>fn()=>null,
+        'proxy_processes'=>fn()=>array_map(fn($p)=>$p['name'],$proxies),
+        'proxy_ports'=>fn($pid,$port)=>$port!==(int)$argv[6]&&$proxies[$pid]['port']===$port];
+        echo json_encode(NfqwsKeeneticDpiDnsContext::observe($deps));'''
+        result = subprocess.run([PHP, '-n', '-r', code, str(PUBLIC),
+                                 str(ROOT / 'keenetic/dpi-dns-context.php'), str(self.root),
+                                 str(os.getuid()), json.dumps(self.proxies), str(deny_port), 'race' if race else 'none'],
+                                capture_output=True, text=True, timeout=8)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(result.stderr, '')
+        self.assertNotIn('PRIVATE_CANARY', result.stdout)
+        return json.loads(result.stdout)
+
+    def test_keenetic_native_resolver_fingerprint_is_stable_across_process_restart(self):
+        self.keenetic_fixture()
+        first = self.collect_keenetic()
+        self.known(first['context'])
+        self.assertIsNone(first['failure'])
+        self.write('/tmp/ndnproxymain.pid', '432\n')
+        self.assertEqual(first, self.collect_keenetic())
+        self.write('/tmp/ndnproxymain.conf', 'dns_server = 1.1.1.1:53\n')
+        changed = self.collect_keenetic()
+        self.known(changed['context'])
+        self.assertNotEqual(first, changed)
+
+    def test_keenetic_native_encrypted_resolver_fingerprint_tracks_both_proxy_types(self):
+        self.keenetic_fixture(encrypted=True)
+        first = self.collect_keenetic()
+        self.known(first['context'])
+        self.assertIsNone(first['failure'])
+        self.assertEqual(first, self.collect_keenetic())
+        self.write('/tmp/run/dotproxy-0-0.yml',
+                   'listen_addresses:\n  - 127.0.0.1@40500\nupstream_recursive_servers:\n  - address_data: 1.1.1.1\n')
+        changed = self.collect_keenetic()
+        self.known(changed['context'])
+        self.assertNotEqual(first, changed)
+        self.proxies[789]['argv'][-1] = 'https://other.invalid/dns-query'
+        last = self.collect_keenetic()
+        self.known(last['context'])
+        self.assertNotEqual(changed, last)
+
+    def test_keenetic_unverified_local_dns_proxy_is_incomparable(self):
+        self.keenetic_fixture(encrypted=True)
+        value = self.collect_keenetic(deny_port=40500)
+        self.assertEqual(value['context'], UNKNOWN)
+        self.assertEqual(value['failure']['stage'], 'keenetic_proxies')
+        del self.proxies[456]
+        self.assertEqual(self.collect_keenetic()['context'], UNKNOWN)
+
+    def test_keenetic_dns_change_during_collection_is_incomparable(self):
+        self.keenetic_fixture()
+        value = self.collect_keenetic(race=True)
+        self.assertEqual(value['context'], UNKNOWN)
+        self.assertEqual(value['failure']['stage'], 'keenetic_verify')
+
 
 if __name__ == '__main__':
     unittest.main()

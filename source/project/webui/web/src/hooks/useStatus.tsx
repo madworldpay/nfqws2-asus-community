@@ -31,12 +31,14 @@ export const useVersionCheck = (url: string, enabled = true) => {
 type UseStatusResult = {
   platform: NonNullable<StatusResponse['platform']>;
   strategyPicker: boolean;
+  strategyAutomation: boolean;
   authUnavailable?: boolean;
   status: boolean;
   nfqws2: boolean;
   service: boolean;
   arkLoaded?: boolean | null;
   strategyTitle?: string;
+  strategyRef?: StatusResponse['strategy_ref'];
   version?: Version;
   packageVersion?: string;
   buildNumber?: string;
@@ -76,11 +78,17 @@ export const useStatus = (): UseStatusResult => {
             ? status.platform
             : 'asus-entware',
         strategyPicker: status.strategy_picker === true,
+        strategyAutomation: status.strategy_automation === true,
         status: true,
         nfqws2: status.nfqws2,
         service: status.service,
         strategyTitle: typeof status.strategy_title === 'string'
           ? status.strategy_title.trim() || undefined
+          : undefined,
+        strategyRef: typeof status.strategy_ref?.id === 'string' &&
+          ((status.strategy_ref.source === 'library' && /^[a-f0-9]{24}$/.test(status.strategy_ref.id)) ||
+            (status.strategy_ref.source === 'package' && /^[a-z0-9][a-z0-9-]{0,63}$/.test(status.strategy_ref.id)))
+          ? status.strategy_ref
           : undefined,
         arkLoaded:
           typeof status.ark_loaded === 'boolean' ? status.ark_loaded : null,
@@ -102,6 +110,7 @@ export const useStatus = (): UseStatusResult => {
     return {
       platform: 'asus-entware',
       strategyPicker: false,
+      strategyAutomation: false,
       authUnavailable: isError && isAuthUnconfigured(error),
       status: isError || isPending,
       nfqws2: true,

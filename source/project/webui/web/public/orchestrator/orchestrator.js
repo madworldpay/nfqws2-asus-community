@@ -96,6 +96,12 @@ function render(){
 }
 async function refresh(){if(busy)return;try{status=await call('orchestratorstatus');render();}catch(e){showError(e.message);}}
 async function apply(enable){if(busy)return;busy=true;setButtons();showError('');try{let extra={};if(enable){const chosen=domains();if(!chosen.length||chosen.length>16||selectionCount()<2)throw new Error('invalid_request');extra={selection:JSON.stringify({domains:chosen,choices:selected,reference:catalog.reference.sha256})};}status=await call(enable?'orchestratorstart':'orchestratorstop',extra);render();}catch(e){showError(e.message);}finally{busy=false;setButtons();}}
+if (window.top===window && new URLSearchParams(location.search).get('orchestrator')==='1' &&
+    !new URLSearchParams(location.search).has('standalone')) {
+  location.replace(base.pathname+(base.pathname==='/'?'tools/orchestrator':'#/tools/orchestrator'));
+} else {
 $('start').addEventListener('click',()=>apply(true));$('stop').addEventListener('click',()=>apply(false));
 $('automatic').addEventListener('click',()=>setSelection(catalog.default_selection));$('domains').addEventListener('input',renderSelection);
 (async()=>{try{const initial=await call('status');csrf=initial.csrf_token;[catalog,status]=await Promise.all([call('orchestratorcatalog'),call('orchestratorstatus')]);for(const p of pools)for(const r of catalog.pools[p])names.set(r.id,r.title);setSelection(status.settings.domains.length?status.settings:catalog.default_selection);render();setInterval(refresh,5000);}catch(e){showError(e.message);$('state').textContent='Нет связи';}})();
+
+}

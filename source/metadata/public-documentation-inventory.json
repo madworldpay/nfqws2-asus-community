@@ -6,18 +6,18 @@
   },
   {
     "path": "CHANGELOG.md",
-    "bytes": 89157,
-    "sha256": "db6387c75704ce01077a0ef544863b7281b7e9f0ee22ac8719792737a617048c"
+    "bytes": 90563,
+    "sha256": "3a82ea1875979214f8f21d7d7fa59e0f07f2db2463a7cbe7a956edb281dd601e"
   },
   {
     "path": "COMPATIBILITY.en.md",
     "bytes": 4125,
-    "sha256": "a50216e572a73e296277997fc79fac204c5196f4f994fe653cec6a4a7539259b"
+    "sha256": "e310726fb8529baa270a40e4d40b5725e6475744ad7092f497488c011d56a528"
   },
   {
     "path": "COMPATIBILITY.md",
     "bytes": 5969,
-    "sha256": "5c5c1a3c2784ddb8ab59d7ab35531b7d22ad063eac81bceee72a4f82fca16703"
+    "sha256": "548e7fe930924cbc82319c3b25d1e7f969b6813bdd2b55c07a546ad09228472e"
   },
   {
     "path": "CONTRIBUTING.en.md",
@@ -52,12 +52,12 @@
   {
     "path": "DOWNLOADS.en.md",
     "bytes": 2353,
-    "sha256": "b77f884d6cc7fa1b32085fbd81a300ef070c6d3438bfdb5ebd8e15ede1c7a88d"
+    "sha256": "2682b5e966fc147b9a4c7a8b76f6510b9086bba1a53ef6a4c7df210f30c97db4"
   },
   {
     "path": "DOWNLOADS.md",
     "bytes": 2901,
-    "sha256": "b14993ab9398a3a2db04bb9cd241964336dce6d57b53e522bda2a005e82048a0"
+    "sha256": "b3b7171c87fd53c441c8c3ffa94c7e468dd17d6f8ae9740195e09973475e9c4c"
   },
   {
     "path": "DPI-DETECTOR.en.md",
@@ -112,52 +112,52 @@
   {
     "path": "OPENWRT.en.md",
     "bytes": 8121,
-    "sha256": "9d319cbcc4b531232fb46c325e8e7e3232f414957d8ecf841efbaf2afd62325c"
+    "sha256": "af5b928d57df7c6b1da399aa66a09741f4b59dfd2d95a376daa3ec7c1a2c72b6"
   },
   {
     "path": "OPENWRT.md",
     "bytes": 12817,
-    "sha256": "551f0ef88cce68694caf16e0be5e267728c94571263a08de96d527a2dbee0c44"
+    "sha256": "51ec0ebcf1c01c8f482f89d4b7eca60a9ee796b9db206e9281fae5bba8af8c69"
   },
   {
     "path": "PACKAGE-UPDATES.en.md",
-    "bytes": 23193,
-    "sha256": "24e504cc5a57420f90512f1942b15f1a945b5965d3f8052534b34bfb5c218f08"
+    "bytes": 23824,
+    "sha256": "360b0bf204a6fab447bf6f0d08158db551208d16f4aeec74523018bf1b555e55"
   },
   {
     "path": "PACKAGE-UPDATES.md",
-    "bytes": 40819,
-    "sha256": "9529a33b3f8065d90685d648c868e09d92d2b47d8cf40900dc98f4a3d25dff42"
+    "bytes": 41701,
+    "sha256": "e980aaafe380b23e2d0a3164b96870981ba2aadf2a01c68cf3b6510f9f981367"
   },
   {
     "path": "PRESETS.en.md",
-    "bytes": 1979,
-    "sha256": "1ecb9a30edb74f739ca03fa1f6142b0a74dc8b78880c89eeff49dc0919709c49"
+    "bytes": 2145,
+    "sha256": "91937840674fabbfd2ed77576af687b5feaa4fc8222818dd67a9bdbc5a267968"
   },
   {
     "path": "PRESETS.md",
-    "bytes": 3662,
-    "sha256": "107ef33b90a4c0edc6c6ff7e0841d07ef62765db4bb74f5e8e8aa2ee34076517"
+    "bytes": 3876,
+    "sha256": "63fbc06d1541730f6516cf347a6ea41fc002089b6156191f932020dd95281e20"
   },
   {
     "path": "QUICKSTART.en.md",
     "bytes": 6325,
-    "sha256": "151358761194923c10e9cb6b6af412c2d3208f3d7e0ef139a672cdb40e24cea5"
+    "sha256": "dbcd39baf5e4f5c93b6a465fb529c242cc27e3bb6f45cc7d754a2c7d9f5b5d64"
   },
   {
     "path": "QUICKSTART.md",
     "bytes": 9898,
-    "sha256": "792b10bed94bb3c66fb402c05add7aa326fed0b79c23537648b1c718287d81ef"
+    "sha256": "d1d9900c01d5cb0b3111472865cf9d08c75c28288ea08d5f238cd290ff1c22a5"
   },
   {
     "path": "README.en.md",
-    "bytes": 16400,
-    "sha256": "7df90f40aa23b26839430db4272717a2950475cec1b1de0846c5ec367522b4f2"
+    "bytes": 17181,
+    "sha256": "753fd48f537fa31841098bdb75d532e0de90bda7c599f7ea53d1c2c35c24fcdd"
   },
   {
     "path": "README.md",
-    "bytes": 23524,
-    "sha256": "3b9f36aeb2971c6241ef1df53df834b33884408a4c9523666538aff18cbee639"
+    "bytes": 24654,
+    "sha256": "6216605d624cb0eae251087601fa144e4858372d9dd44f8943e47c65942150cc"
   },
   {
     "path": "ROADMAP.en.md",
@@ -191,8 +191,8 @@
   },
   {
     "path": "SHA256SUMS",
-    "bytes": 15576,
-    "sha256": "06576970b279d220e20d470b75a38cb47441816409ab932347ecdd805eeef729"
+    "bytes": 17856,
+    "sha256": "cc3dcb2d405317a77a4e1a2dee75a686660057d35915dca4529eb9bc39774fd9"
   },
   {
     "path": "SMARTDNS.en.md",
@@ -212,12 +212,12 @@
   {
     "path": "UPSTREAM.en.md",
     "bytes": 9968,
-    "sha256": "f81b7038f5e242f60355b250e8a7b5444e6f3dbe67150ebf26f22b54220a4643"
+    "sha256": "8fa10665c50c1b9865fb043763cd1bf5bcf310a472f140933aafd6635edea38f"
   },
   {
     "path": "UPSTREAM.md",
     "bytes": 13308,
-    "sha256": "b7d816864279d41556d8172b8e647ab3ded2ecd50350b772b16171d416807627"
+    "sha256": "6bab38ec05beca5a5cca31b564ed1a01eb0a9fd693b8c0fbda99020c93232e75"
   },
   {
     "path": "USAGE.en.md",
@@ -232,7 +232,7 @@
   {
     "path": "build.svg",
     "bytes": 409,
-    "sha256": "99513ae98acc40bc5cef9dd5645a563f7ebb8a7f7e9cc34cc141911382282788"
+    "sha256": "60e098672017016f85f4a3393bfc58087c751654c43d521cebd3a7bc2355aa02"
   },
   {
     "path": "docs/DETECTOR-COMPARISON.en.md",
@@ -257,12 +257,22 @@
   {
     "path": "docs/LOCAL-STRATEGY-PICKER.en.md",
     "bytes": 1603,
-    "sha256": "83c0ac213fa7c8599077f8a27cc59fb111751acb29678412eaaf11d9fd9e3a79"
+    "sha256": "cd9f2bbc52a79684b55c285a9d6d2f4d0b25676a5be7bc264556e4a59486c092"
   },
   {
     "path": "docs/LOCAL-STRATEGY-PICKER.md",
     "bytes": 3107,
-    "sha256": "593bb3ddf24fb7baeba20bb1e87b21e376acbd081123a41ee099464035c11cd7"
+    "sha256": "dea8b0a0a30d3d59994035b27be454ca359fa22dd1f9751666c3269df844aa47"
+  },
+  {
+    "path": "docs/STRATEGY-AUTOMATION.en.md",
+    "bytes": 3882,
+    "sha256": "2f1a36329af14d172f9cd60888e41a138f1483393191b57f2947d586f04540e3"
+  },
+  {
+    "path": "docs/STRATEGY-AUTOMATION.md",
+    "bytes": 7098,
+    "sha256": "5136903e544646ad30b734a6036bf351fc1f117e18cc12f6d3e2de1dde29b7e3"
   },
   {
     "path": "images/cloud-catalog.jpg",
@@ -856,13 +866,13 @@
   },
   {
     "path": "release-notes.en.md",
-    "bytes": 1921,
-    "sha256": "af61dc51a04bdd30228e92ea5a5b793d39bc35c0a0e0a26670b8091c5654ed71"
+    "bytes": 2923,
+    "sha256": "812fb9bfc0eda8010c4518e9283aa9e655e83a3c880f228576f1f1565e673fb1"
   },
   {
     "path": "release-notes.md",
-    "bytes": 2405,
-    "sha256": "5d36ddd4e1cf21cc6404104a10b3872142bfd2c1d0a8d6154f029d371c1d8bbd"
+    "bytes": 3698,
+    "sha256": "bd3e8e02d8c4ea7651d546c6212fa390de2f0f8bbc9bfa17405e76a4bb14c950"
   },
   {
     "path": "status.svg",

@@ -11,4 +11,8 @@ if [ -n "$root" ]; then
 else
     php=/opt/bin/php-cgi
 fi
-exec "$php" -n -q -f "$root/opt/lib/nfqws2-asus/keenetic-resource-layout.php"
+"$php" -n -q -f "$root/opt/lib/nfqws2-asus/keenetic-resource-layout.php"
+automation=/opt/etc/init.d/S98nfqws-community-automation
+if [ -z "$root" ] && [ -x "$automation" ]; then
+    "$automation" start || echo 'Strategy automation scheduler unavailable' >&2
+fi

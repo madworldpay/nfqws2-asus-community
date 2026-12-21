@@ -51,7 +51,7 @@ final class AsusImportApi
     /** A local resource bundle or a partial import must not rename the active strategy.
      * The browser never supplies a trusted title. Only match the signed package
      * index or the exact two generated offline documents after proof validation. */
-    private function packagedTitle(array $documents,array $selection): ?string
+    private function packagedStrategy(array $documents,array $selection): ?array
     {
         if (!$selection['blocks'] || !in_array(count($documents),[1,2],true)) return null;
         try {
@@ -72,7 +72,7 @@ final class AsusImportApi
                 $digest=hash('sha256',$documents[0]);
                 foreach ($source->catalog(true)['profiles'] as $entry) {
                     if ($entry['min_build']<=$source->build() && $entry['size']===strlen($documents[0]) &&
-                        hash_equals($entry['sha256'],$digest)) return $entry['title'];
+                        hash_equals($entry['sha256'],$digest)) return ['title'=>$entry['title'],'ref'=>['source'=>'package','id'=>$entry['id']]];
                 }
                 return null;
             }
@@ -84,7 +84,7 @@ final class AsusImportApi
                     !empty($entry['unavailable']) || !empty($entry['resident'])) continue;
                 if (($entry['collection']??null)==='zemidala' &&
                     !is_file(__DIR__.'/zapret2-pack/zemidala-offline.json')) continue;
-                if (AsusZapret2Pack::documents($entry['id'],$this->catalog)===$documents) return $entry['title'];
+                if (AsusZapret2Pack::documents($entry['id'],$this->catalog)===$documents) return ['title'=>$entry['title'],'ref'=>['source'=>'library','id'=>$entry['id']]];
             }
         } catch (Throwable) {
             // Optional display data cannot turn a verified import into a failed update.
@@ -177,7 +177,9 @@ final class AsusImportApi
         return $this->mutation(function()use($post,$documents,$selection,$payload,$digest){
             $old=$this->tx->receipt($post['request_id'],$payload);if($old!==null)return $old;
             $p=$this->tx->prepare($documents,$selection,$this->catalogScope($documents,$selection),$this->addonSources($selection));if(!hash_equals($p['digest'],$digest))throw new RuntimeException('stale_preview');
-            $p['strategy_title']=$this->packagedTitle($documents,$selection);
+            $strategy=$this->packagedStrategy($documents,$selection);
+            $p['strategy_title']=$strategy['title']??null;
+            $p['strategy_ref']=$strategy['ref']??null;
             return $this->tx->apply($p,$post['request_id'],$payload);
         });
     }

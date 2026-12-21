@@ -262,7 +262,11 @@ export function remainingTime(job,active,since=0,language='ru'){
   return language==='ru'?`Примерно до конца подбора: ${minutes} мин. Оценка уточняется по результатам проверок.`:
     `About ${minutes} min until the search finishes. The estimate updates as checks complete.`;
 }
-if(typeof document!=='undefined'){
+if(typeof document!=='undefined' && window.top===window &&
+    new URLSearchParams(location.search).get('strategy-picker')==='1' &&
+    !new URLSearchParams(location.search).has('standalone')) {
+  location.replace(panelBase+(panelBase==='/'?'tools/strategy-picker':'#/tools/strategy-picker'));
+} else if(typeof document!=='undefined'){
   let csrf='',data=null,busy=false,language='ru',actionError='',pending=null,goalLoaded=false,customLoaded=false,customErrors=[],pageActive=true;const $=id=>document.getElementById(id);const t=key=>Object.hasOwn(words[language],key)?words[language][key]:words[language].details_unavailable;
   let poolLoaded=false,roundsLoaded=false,draftPlan=null,timingJob=null,timingReceived=0;$('pool-value').value='100';$('rounds-value').value='2';
   let resultJob=null,resultRound=null;
@@ -758,7 +762,7 @@ if(typeof document!=='undefined'){
     const key='nfqws-picker-import-v1';
     try{
       sessionStorage.setItem(key,JSON.stringify(ref));
-      window.location.assign(panelBase+'?picker-import=1');
+      (window.top??window).location.assign(panelBase+'?picker-import=1');
     }catch{
       try{sessionStorage.removeItem(key);}catch{}
       actionError='import_unavailable';render();
@@ -854,7 +858,7 @@ if(typeof document!=='undefined'){
       if(!pageActive||$('custom-sites').value!==input)return;
       if(!validTargetPreview(preview)){customErrors=preview.errors||[{line:0,code:'invalid_hostname'}];return;}
       sessionStorage.setItem('nfqws-site-check-targets-v1',JSON.stringify(preview.hosts));
-      window.location.assign(panelBase+'?site-check=1');
+      (window.top??window).location.assign(panelBase+'?site-check=1');
     }catch(e){actionError=e.message;}finally{busy=false;render();}
   });
   const labels={ru:{title:'Подбор стратегий (бета)',intro:'Роутер проверит варианты и вернёт исходные настройки. Вы сами решите, применять ли найденную стратегию.','device-title':'Состояние роутера','start-title':'Настройки подбора','goal-title':'Какие сервисы важны','goal-all-label':'Все сервисы','goal-selected-label':'Выбранные сервисы','goal-help':'Выбранные сервисы влияют на итог. Роутер проверит и другие сайты, чтобы заметить ухудшения.',warning:'Во время проверки интернет может ненадолго прерваться. Если закрыть вкладку или уйти со страницы, роутер остановит подбор и начнёт возвращать исходные настройки. При потере связи это может занять несколько минут. Чтобы проверить результат, снова откройте подбор.','extended-label':'Проверить ещё варианты, если готовые стратегии не помогут','extended-help':'Роутер попробует дополнительные настройки соединения. Правила для отдельных сервисов и игр сохранятся.','results-title':'Сравнение',explanation:'Каждую стратегию проверили дважды. В таблице показано, сколько проверок прошло успешно. Проверка DNS не влияет на сравнение.',note:'После применения проверьте видео, голосовые звонки и другие нужные функции в самих приложениях. Роутер измеряет только доступность сайтов.','confirm-submit':'Продолжить','confirm-dismiss':'Отмена'},en:{title:'Strategy selection (beta)',intro:'The router tests strategies and restores your previous settings. You decide whether to apply the suggested strategy.','device-title':'Router status','start-title':'Search settings','goal-title':'Which services matter','goal-all-label':'All services','goal-selected-label':'Selected services','goal-help':'Selected services have priority in the results. The router also checks other sites to spot any decline.',warning:'Your connection may briefly drop during testing. Closing the tab or leaving this page stops the search and starts restoring your previous settings. If the connection drops, this can take a few minutes. Reopen the search to check the result.','extended-label':'Try more options if the ready-made strategies do not help','extended-help':'The router tries more connection settings and keeps your rules for individual services and games.','results-title':'Comparison',explanation:'Each strategy was measured twice. The table shows how many checks passed. DNS is checked separately and has no effect on the comparison.',note:'After applying, check playback, calls, and other features you need in the apps themselves. The router only checks whether sites are reachable.','confirm-submit':'Continue','confirm-dismiss':'Cancel'}};
@@ -889,7 +893,7 @@ if(typeof document!=='undefined'){
   });
   let authenticated=false;
   document.addEventListener('visibilitychange',()=>{if(pageActive)reportWindow('open');});
-  window.addEventListener('pagehide',()=>{
+  function leavePicker(){
     pageActive=false;
     if(ownedWindow){
       reportWindow('closed');
@@ -897,7 +901,9 @@ if(typeof document!=='undefined'){
       forgetWindow();
     }
     pending=null;savedCards.clear();$('confirmation').hidden=true;poller.stop();
-  });
+  }
+  window.addEventListener('pagehide',leavePicker);
+  window.addEventListener('nfqws-panel-leave',leavePicker);
   window.addEventListener('pageshow',()=>{pageActive=true;if(authenticated)poller.start();});
   void (async()=>{try{const s=await call('status');csrf=s.csrf_token;authenticated=true;poller.start();}catch(e){text('error',t(e.message));}})();
 }

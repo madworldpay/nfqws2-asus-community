@@ -14,7 +14,7 @@ Test browsing, video playback, seeking and voice on the intended device. You can
 
 Both Дом.ру v2 and the original DOM.RU remain available. To switch back, select the original strategy in the catalog and apply it.
 
-Revision 5 of Ростелеком · Дальний Восток includes additional SmartDNS rules for Telegram and WhatsApp. Import preserves your local AUTO list.
+Revision 6 of Ростелеком · Дальний Восток (Rostelecom · Far East) is included in Build 153. Its SmartDNS profile contains 16 external servers. Import preserves your local DNS and learned AUTO list. Author: `nfqws2-asus-community`. [Apply the updated strategy](docs/STRATEGY-AUTOMATION.en.md#catalog-update).
 
 ## Add-ons and checks
 

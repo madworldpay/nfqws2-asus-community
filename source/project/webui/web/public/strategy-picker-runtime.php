@@ -1322,6 +1322,21 @@ final class NfqwsStrategyPickerRuntime
             $this->launchPair($id);return $this->status();
         });}finally{foreach([$lock,$lease]as $f){flock($f,LOCK_UN);fclose($f);}}
     }
+    /** Scheduled work can consume only the committed, sealed winning measurement. */
+    public function automationWinner(string $id): ?array
+    {
+        $job=$this->store->read();
+        if(($job['id']??null)!==$id||($job['state']??null)!=='completed'||!($job['restored']??false)||
+            !is_string($job['winner']??null)||($job['search']??null)!=='synthesis') return null;
+        $winner=$this->synthesisVerifiedProfile($job['winner'],true);
+        $control=array_values(array_filter($job['profiles'],fn($profile)=>($profile['source']??null)==='current'&&
+            ($profile['sample_type']??null)==='repeated'));
+        if(count($control)!==1) return null;
+        $sealed=$this->synthesisCheckRecordedProfile($job,$winner);
+        if($sealed===null||!self::synthesisMeasuredExportable($sealed['job'],$sealed['item'])) return null;
+        return ['result'=>$sealed['item']['id'],'baseline'=>$control[0]['runs'],'candidate'=>$winner['runs']];
+    }
+
     private function applyMeasured(string $id,string $result):array
     {
         $selected=$this->synthesisMeasuredSelection($id,$result);

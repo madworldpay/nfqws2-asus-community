@@ -29,16 +29,17 @@ import { useTranslation } from '@/hooks/useTranslation';
 export function App({
   children,
   showFilesTabs = true,
+  hasUnsavedChanges,
 }: {
   children?: ReactNode;
   showFilesTabs?: boolean;
+  hasUnsavedChanges?: () => boolean;
 }) {
   const { auth, needSave } = useAppStore();
   const [rabbitSlot, setRabbitSlot] = useState<HTMLDivElement | null>(null);
   const [sidebarVersionSlot, setSidebarVersionSlot] = useState<HTMLDivElement | null>(null);
   const [sidebarHelpSlot, setSidebarHelpSlot] = useState<HTMLDivElement | null>(null);
   const [sidebarFooterSlot, setSidebarFooterSlot] = useState<HTMLDivElement | null>(null);
-  const [dpiTerminalOpen, setDpiTerminalOpen] = useState(false);
 
   const { t, langcode } = useTranslation();
   const desktop = useMediaQuery('(min-width:1000px) and (min-height:601px)');
@@ -54,17 +55,16 @@ export function App({
   const collapseLabel = langcode === 'ru' ? 'Свернуть меню' : 'Collapse menu';
   const sidebarLabel = sidebarOpen ? collapseLabel : expandLabel;
 
-  const { isPending, status, authUnavailable, isReady, csrfToken, authenticated, anonym } = useStatus();
+  const { isPending, status, authUnavailable } = useStatus();
   const nfqwsInstalled = isPending || status;
-  const showDpiInNavigation = (sidebarVisible || phone) && auth && isReady && csrfToken && (authenticated || anonym);
 
   const {
     proceed,
     reset,
     status: blockStatus,
   } = useBlocker<AnyRouter, true>({
-    shouldBlockFn: () => needSave,
-    enableBeforeUnload: () => needSave,
+    shouldBlockFn: () => needSave || Boolean(hasUnsavedChanges?.()),
+    enableBeforeUnload: () => needSave || Boolean(hasUnsavedChanges?.()),
     withResolver: true,
   });
 
@@ -81,7 +81,10 @@ export function App({
             : '"header" "nav" "files" "content" "footer"',
         gridTemplateColumns: desktop ? `${sidebarOpen ? 248 : 52}px minmax(0, 1fr)` : 'minmax(0, 1fr)',
         gridTemplateRows: desktop || phone ? 'auto auto minmax(0, 1fr) auto' : 'auto auto auto minmax(0, 1fr) auto',
-        '& > header': { gridArea: 'header', minWidth: 0 },
+        '& > header': {
+          gridArea: 'header', minWidth: 0, position: 'sticky', top: 0,
+          alignSelf: 'start', zIndex: (theme) => theme.zIndex.appBar,
+        },
       }}
     >
       <Header
@@ -99,8 +102,6 @@ export function App({
           </IconButton>
         ) : undefined}
         onCloseCompactMenu={closeMobileMenu}
-        dpiTerminalOpen={dpiTerminalOpen}
-        setDpiTerminalOpen={setDpiTerminalOpen}
       />
       {desktop ? <Box
         component="nav"
@@ -145,8 +146,6 @@ export function App({
           <MainTabs
             inPanelNavigation
             vertical
-            dpiTerminalOpen={dpiTerminalOpen}
-            onOpenDpiTerminal={showDpiInNavigation ? () => setDpiTerminalOpen(true) : undefined}
           />
         </Box>
         {sidebarVisible && (
@@ -175,12 +174,7 @@ export function App({
             <MainTabs
               inPanelNavigation
               vertical
-              dpiTerminalOpen={dpiTerminalOpen}
               onNavigate={closeMobileMenu}
-              onOpenDpiTerminal={showDpiInNavigation ? () => {
-                closeMobileMenu();
-                setDpiTerminalOpen(true);
-              } : undefined}
             />
             <Box ref={setSidebarHelpSlot} sx={{ px: 1, py: 0.75 }} />
             <Box ref={setSidebarFooterSlot} sx={{ mt: 'auto', p: 1, borderTop: '1px solid', borderColor: 'divider' }} />

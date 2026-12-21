@@ -2,6 +2,19 @@
 
 [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat)
 
+<a id="build153"></a>
+
+## Build 153
+
+- [Активная стратегия в шапке](docs/STRATEGY-AUTOMATION.md#active-strategy) — нажмите на название, чтобы найти её в импорте или сохранить в файл.
+- [Общая навигация](docs/STRATEGY-AUTOMATION.md#navigation) — вкладки и верхние кнопки доступны при работе с инструментами.
+- [Резервный VPN](docs/STRATEGY-AUTOMATION.md#reserve-vpn) — использование существующего подключения для подтверждённо недоступных адресов сайтов.
+- [Автопроверка стратегии](docs/STRATEGY-AUTOMATION.md#automatic-check) — настраиваемый период, по умолчанию 30 дней.
+- [Автоматическое применение улучшений](docs/STRATEGY-AUTOMATION.md#auto-apply) — по желанию, с проверкой и возвратом при ухудшении.
+- [Ростелеком · Дальний Восток](docs/STRATEGY-AUTOMATION.md#catalog-update) — обновлена стратегия провайдера.
+- Багфиксы.
+- В каталоге 255 стратегий. После Build 152 добавлено 0, обновлено 1 (автор `nfqws2-asus-community`).
+
 <a id="build152"></a>
 
 ## Build 152

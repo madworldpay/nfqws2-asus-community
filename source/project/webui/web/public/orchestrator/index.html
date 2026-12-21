@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Оркестратор · NFQWS2</title><link rel="stylesheet" href="orchestrator/orchestrator.css"></head>
 <body><main>
-<header><a href="./">← NFQWS2</a><a href="index.php?strategy-picker=1">Подбор стратегий</a></header>
+<header><a href="./" target="_top" data-panel-home>← NFQWS2</a><a href="index.php?strategy-picker=1" target="_top">Подбор стратегий</a></header>
 <h1>Оркестратор (бета)</h1>
 <p class="lead">Для выбранных сайтов сначала используется сохранённая стратегия. При повторных сбоях начинается автоматический подбор для следующих соединений.</p>
 <section><div class="state-line"><h2>Состояние</h2><strong id="state" role="status">Загрузка…</strong></div><p id="status-detail" class="muted"></p><p id="error" role="alert" hidden></p>
-<div class="state-line"><span>Опорная стратегия <strong id="reference">—</strong></span><a href="./">Выбрать стратегию в панели</a></div><p class="muted">Выберите и примените нужную стратегию в панели перед запуском.</p>
+<div class="state-line"><span>Опорная стратегия <strong id="reference">—</strong></span><a href="./" target="_top">Выбрать стратегию в панели</a></div><p class="muted">Выберите и примените нужную стратегию в панели перед запуском.</p>
 <div class="actions"><button id="start" type="button" disabled>Запустить</button><button id="stop" type="button" class="secondary" disabled>Остановить</button></div></section>
 <section><h2>Сайты и стратегии</h2><p id="selection-summary" class="muted" aria-live="polite"></p><details><summary>Изменить сайты и стратегии</summary><div class="actions"><button id="automatic" type="button" class="secondary" disabled>Автоматический выбор</button></div><label for="domains">Домены</label><textarea id="domains" rows="3" placeholder="youtube.com&#10;discord.com" disabled></textarea><p class="muted">До 16 доменов, включая их поддомены. До 12 стратегий для каждого протокола.</p><div id="pools" class="pool-grid"></div></details></section>
 <section><div class="state-line"><h2>Соединения</h2><span id="observed" class="muted"></span></div><div id="fallbacks" class="cards" hidden></div><p id="empty" class="muted">После запуска откройте выбранные сайты.</p><div id="cards" class="cards"></div></section>

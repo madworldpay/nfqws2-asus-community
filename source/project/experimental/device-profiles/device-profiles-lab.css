@@ -793,3 +793,6 @@ footer {
 :root[data-theme=light] :is(button,select,input):is(:hover,:focus-visible):not(:disabled){outline:2px solid #15558c;outline-offset:-2px;background:#c7daee;color:#113c60}
 :root[data-theme=light] :is(.back-link,.quick-arrow,.quick-strategy,summary){color:var(--accent)}
 :root[data-theme=light] :is(.quick-option[aria-pressed=true],.quick-row[data-pending=true]){background:#c7daee}
+
+:root[data-panel-embedded]{background:transparent}
+:root[data-panel-embedded] [data-panel-home]{display:none}

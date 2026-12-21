@@ -14,9 +14,9 @@ A web panel for ASUS with Asuswrt-Merlin, OpenWrt, Keenetic and Netcraze. Choose
 [![GitHub Stars](https://img.shields.io/github/stars/madworldpay/nfqws2-asus-community?style=flat&logo=github)](https://github.com/madworldpay/nfqws2-asus-community/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange)](LICENSE)
 
-**Build 152** — 255 ready-made strategies, improved SmartDNS, strategy generator and orchestrator (beta in all five release packages), and cross-platform settings transfer and updates.
+**Build 153** — 255 ready-made strategies, a clickable active strategy, shared navigation, reserve VPN and automatic strategy checks. Strategy picker, orchestrator, SmartDNS and cross-platform import/export are also available.
 
-[Install or update](#install-command) · [Download a package](DOWNLOADS.en.md) · [What's new in Build 152](CHANGELOG.md#build152) · [Guides](#project-guides) · [Support the project](#project-support)
+[Install or update](#install-command) · [Download a package](DOWNLOADS.en.md) · [What's new in Build 153](CHANGELOG.md#build153) · [Guides](#project-guides) · [Support the project](#project-support)
 
 <br clear="all">
 
@@ -53,9 +53,9 @@ Paste the whole block into the router’s SSH shell. The installer detects your 
 
 ### Already installed?
 
-Open the panel, select **Check for updates**, then **Install update**. [Panel update steps](PACKAGE-UPDATES.en.md#panel-update). On Keenetic and Netcraze with Build 130, [prepare the update first](PACKAGE-UPDATES.en.md#keenetic-130-to-150), then [Build 151](PACKAGE-UPDATES.en.md#keenetic-150-to-151), and [Build 152](PACKAGE-UPDATES.en.md#keenetic-151-to-152). Use the command above if the panel is unavailable. To transfer a package from your computer, use [manual installation](PACKAGE-UPDATES.en.md#manual-install) and [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp).
+Open the panel, select **Check for updates**, then **Install update**. [Panel update steps](PACKAGE-UPDATES.en.md#panel-update). On Keenetic and Netcraze with Build 130, [prepare the update first](PACKAGE-UPDATES.en.md#keenetic-130-to-150), then [Build 151](PACKAGE-UPDATES.en.md#keenetic-150-to-151), [Build 152](PACKAGE-UPDATES.en.md#keenetic-151-to-152), then [Build 153](PACKAGE-UPDATES.en.md#keenetic-152-to-153). Use the command above if the panel is unavailable. To transfer a package from your computer, use [manual installation](PACKAGE-UPDATES.en.md#manual-install) and [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp).
 
-### Build 152 compatibility
+### Build 153 compatibility
 
 | Platform | Architecture and format | Generator and orchestrator |
 | --- | --- | --- |
@@ -73,7 +73,7 @@ OpenWrt 24.10, other OpenWrt 25.12 architectures, and big-endian MIPS Keenetic /
 
 <a id="inside-the-panel"></a>
 
-## Build 152 panel
+## Build 153 panel
 
 1. Open the address printed by the installer. On Keenetic and Netcraze the path ends in `/nfqws-community/`.
 2. Follow the panel's getting-started steps, open the strategy catalog and choose a suitable strategy.
@@ -118,7 +118,7 @@ Helps when selected sites fail repeatedly. Apply your main strategy, and the orc
 2. Under **Edit sites and strategies**, choose the sites. Start with automatic candidate selection.
 3. Select **Start** and use your sites as usual. The orchestrator keeps running in the background. Select **Stop** to restore your main strategy.
 
-The picker and orchestrator are included in all five Build 152 packages in the compatibility table. Both are experimental, and results depend on the ISP and device. [Detailed guide](docs/LOCAL-STRATEGY-PICKER.en.md).
+The picker and orchestrator are included in all five Build 153 packages in the compatibility table. Both are experimental, and results depend on the ISP and device. [Detailed guide](docs/LOCAL-STRATEGY-PICKER.en.md).
 
 | Strategy picker · Build 150 | Orchestrator · Build 150 (Russian UI) |
 | --- | --- |
@@ -194,6 +194,7 @@ Save the link and configuration before closing the dialog: the panel does not re
 | Install or remove | [Quick start](QUICKSTART.en.md) · [Installation and removal](INSTALL.en.md) |
 | Download a package and install manually | [Packages](DOWNLOADS.en.md) · [Manual installation](MANUAL-INSTALL.en.md) |
 | Configure the application and devices | [Using the panel](USAGE.en.md) · [Device profiles](docs/DEVICE-PROFILES.en.md) |
+| Configure automation and reserve VPN | [Active strategy and automation](docs/STRATEGY-AUTOMATION.en.md) |
 | Find or transfer a strategy | [Strategy catalog](PRESETS.en.md) · [Strategy tools](docs/LOCAL-STRATEGY-PICKER.en.md) · [Import and export](IMPORT.en.md) |
 | Configure DNS | [SmartDNS](SMARTDNS.en.md) |
 | Update the application | [Updates](PACKAGE-UPDATES.en.md) |

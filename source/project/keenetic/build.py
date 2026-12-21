@@ -317,6 +317,41 @@ def add_keenetic_orchestrator_stock(files):
     files[WEB+'/keenetic-orchestrator-stock.php']=entware.local('keenetic/orchestrator-stock.php')
 
 
+def add_keenetic_dns_context(files):
+    """Use the native KeeneticOS resolver when recording DPI test conditions."""
+    path = WEB+'/dpi-dns-context.php'
+    raw, mode = files[path]
+    before = b"            $platform=$deps['platform']??NfqwsPlatform::current();if(!in_array($platform,['asus-entware','openwrt'],true))throw new RuntimeException('dns_context_unknown');"
+    after = (b"            $platform=$deps['platform']??NfqwsPlatform::current();\n"
+             b"            if($platform==='keenetic-entware'){\n"
+             b"                require_once __DIR__.'/dpi-runtime.php';\n"
+             b"                require_once __DIR__.'/keenetic-smartdns.php';\n"
+             b"                require_once __DIR__.'/keenetic-dpi-dns-context.php';\n"
+             b"                return NfqwsKeeneticDpiDnsContext::observe($deps);\n"
+             b"            }\n"
+             b"            if(!in_array($platform,['asus-entware','openwrt'],true))throw new RuntimeException('dns_context_unknown');")
+    if raw.count(before) != 1:
+        raise ValueError('Keenetic DNS context hook changed')
+    files[path] = raw.replace(before, after, 1), mode
+    files[WEB+'/keenetic-dpi-dns-context.php'] = entware.local('keenetic/dpi-dns-context.php')
+
+
+def add_keenetic_mips_package_status(files, arch):
+    """Use the stable local opkg database on memory-constrained MIPS devices."""
+    if arch not in ('mips-3.4', 'mipsel-3.4'):
+        return
+    path = WEB+'/entware-package.php'
+    raw, mode = files[path]
+    before = b"        $result = NfqwsPlatform::run(['/opt/bin/opkg', 'status', $name], 5);"
+    after = (b"        require_once __DIR__.'/keenetic-package-status.php';\n"
+             b"        $installed=NfqwsKeeneticPackageStatus::installed($name);\n"
+             b"        if($installed!==null)return $installed;\n"+before)
+    if raw.count(before) != 1:
+        raise ValueError('Keenetic MIPS package lookup hook changed')
+    files[path] = raw.replace(before, after, 1), mode
+    files[WEB+'/keenetic-package-status.php'] = entware.local('keenetic/entware-package-status.php')
+
+
 def panel(dist, *, local_strategy_picker=False):
     files = entware.web_payload(dist,local_strategy_picker=local_strategy_picker)
     if b'<base href="/nfqws-community/">' not in files[WEB+'/index.html'][0]:
@@ -343,6 +378,7 @@ def panel(dist, *, local_strategy_picker=False):
     result[PUBLIC+'/brand.php'] = (HERE/'brand.php').read_bytes(), 0o644
     result[WEB+'/keenetic-stock.php'] = (HERE/'stock.php').read_bytes(), 0o644
     result[WEB+'/keenetic-smartdns.php'] = (HERE/'smartdns.php').read_bytes(), 0o644
+    add_keenetic_dns_context(result)
     result[LIB+'/keenetic-pair-service.sh'] = entware.local('keenetic/pair-service.sh', True)
     result[WEB+'/platform-profile.json'] = (b'{"schema_version":1,"platform":"keenetic-entware"}\n', 0o644)
     manifest = json.loads(files[WEB+'/manifest.json'][0])
@@ -459,6 +495,7 @@ def build(args):
         if stock.keys()&vendor_web.keys():
             raise ValueError('Core payload collides with the vendor web package')
         files=dict(common)
+        add_keenetic_mips_package_status(files, arch)
         index = PUBLIC+'/index.html'
         page, mode = files[index]
         files[index] = page.replace(b'<html ', f'<html data-entware-arch="{arch}" '.encode(), 1), mode
@@ -506,6 +543,8 @@ def build(args):
         if local_strategy_picker:
             entware.public_payload.add_orchestrator_pool(files, WEB, SHARE, SHARE+'/factory/lua', number)
             add_keenetic_orchestrator_stock(files)
+            files.update(entware.public_payload.strategy_automation_payload('keenetic-entware'))
+            files['opt/etc/init.d/S98nfqws-community-automation']=entware.local('keenetic/strategy-automation-init.sh',True)
         if not args.bridge:
             files[LIB+'/keenetic-pair-bootstrap.php'] = entware.local('keenetic/pair-bootstrap.php')
             files[SHARE+'/smartdns-link-core.sha256'] = (
@@ -522,6 +561,8 @@ def build(args):
             'Description: Community panel for the stock KeeneticOS nfqws2 service\n').encode()
         controls={'control':(control,0o644),'preinst':entware.local('keenetic/preinst',True),
                   'postinst':entware.local('keenetic/postinst',True)}
+        if local_strategy_picker:
+            controls['prerm']=entware.local('keenetic/panel-prerm',True)
         package=ipk(controls, files, omit_directories=SHARED_DIRS)
         if not args.bridge:
             verify_update_payload(package, files[LIB+'/keenetic-resource-layout.php'])

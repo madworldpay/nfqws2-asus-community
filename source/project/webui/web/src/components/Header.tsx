@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import CloudDoneIcon from '@mui/icons-material/CloudDone';
 import CloudOffIcon from '@mui/icons-material/CloudOff';
@@ -16,20 +16,23 @@ import {
   Box,
   Button,
   Checkbox,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   FormControlLabel,
   IconButton,
-  LinearProgress,
   Snackbar,
   Link,
   Stack,
   Tooltip,
   Typography,
 } from '@mui/material';
-import { Link as RouterLink, useNavigate } from '@tanstack/react-router';
+import { Link as RouterLink, useLocation, useNavigate } from '@tanstack/react-router';
 
 import { API } from '@/api/client';
 import type { MeasuredImport } from '@/api/importClient';
-import { type ServiceActionRequest } from '@/api/schema';
+import type { ServiceActionRequest, StatusResponse } from '@/api/schema';
 import {
   exportStrategy,
   ShareError,
@@ -37,13 +40,11 @@ import {
   type DownloadShareInput,
 } from '@/api/shareClient';
 
-import { ArkDialog } from '@/components/ArkDialog';
 import { CommunityActions } from '@/components/CommunityActions';
 import { CurrentVersion } from '@/components/CurrentVersion';
 import { ImportDialog } from '@/components/ImportDialog';
 import { OutputLogDialog } from '@/components/OutputLogDialog';
 import { PasswordDialog } from '@/components/PasswordDialog';
-import { RequirementsDialog } from '@/components/RequirementsDialog';
 import { RestartScheduleDialog } from '@/components/RestartScheduleDialog';
 import { ArtifactShareDialog } from '@/components/ShareDialog';
 import { Trans } from '@/components/Trans';
@@ -52,12 +53,7 @@ import { useAppStore } from '@/store/useAppStore';
 
 import { useStatus } from '@/hooks/useStatus';
 import { useTranslation } from '@/hooks/useTranslation';
-
-const DpiTerminalDialog = lazy(() =>
-  import('@/components/DpiTerminalDialog').then((module) => ({
-    default: module.DpiTerminalDialog,
-  })),
-);
+import { readSiteCheckTargets } from '@/utils/siteCheckHandoff';
 
 const platformDisplay = {
   'asus-entware': 'nfqws2-asus',
@@ -71,24 +67,22 @@ export const Header = ({
   sidebarHelpSlot,
   compactMenu,
   onCloseCompactMenu,
-  dpiTerminalOpen: controlledDpiTerminalOpen,
-  setDpiTerminalOpen: setControlledDpiTerminalOpen,
 }: {
   rabbitSlot?: HTMLDivElement | null;
   sidebarVersionSlot?: HTMLDivElement | null;
   sidebarHelpSlot?: HTMLDivElement | null;
   compactMenu?: ReactNode;
   onCloseCompactMenu?: VoidFunction;
-  dpiTerminalOpen?: boolean;
-  setDpiTerminalOpen?: (open: boolean) => void;
 } = {}) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   const {
     service,
     arkLoaded,
     strategyTitle,
+    strategyRef,
     platform,
     strategyPicker,
     authenticated,
@@ -105,12 +99,12 @@ export const Header = ({
 
   const [output, setOutput] = useState<boolean | string>(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
-  const [arkOpen, setArkOpen] = useState(false);
-  const [requirementsOpen, setRequirementsOpen] = useState(false);
   const exporting = useRef(false);
   const [mobileDns, setMobileDns] = useState(false);
   const [exportBusy, setExportBusy] = useState(false);
   const [exportError, setExportError] = useState('');
+  const [unsavedStrategy, setUnsavedStrategy] = useState(false);
+  const [unsavedStrategyDns, setUnsavedStrategyDns] = useState(false);
   const [downloadShare, setDownloadShare] = useState<DownloadShareInput | null>(
     null,
   );
@@ -138,7 +132,7 @@ export const Header = ({
     return () => window.removeEventListener('nfqws-share-download', open);
   }, [canControlService, csrfToken]);
 
-  const [importOpen, setImportOpen] = useState<true | MeasuredImport | null>(
+  const [importOpen, setImportOpen] = useState<true | MeasuredImport | { activeTitle: string; ref?: StatusResponse['strategy_ref'] } | null>(
     null,
   );
   useEffect(() => {
@@ -169,42 +163,13 @@ export const Header = ({
     }
   }, [canControlService, csrfToken, needSave, strategyPicker]);
   const [scheduleOpen, setScheduleOpen] = useState(false);
-  const [localDpiTerminalOpen, setLocalDpiTerminalOpen] = useState(false);
-  const dpiTerminalOpen = controlledDpiTerminalOpen ?? localDpiTerminalOpen;
-  const setDpiTerminalOpen = setControlledDpiTerminalOpen ?? setLocalDpiTerminalOpen;
-  const [siteCheckTargets, setSiteCheckTargets] = useState<
-    string[] | undefined
-  >();
   useEffect(() => {
-    if (
-      !canControlService ||
-      !csrfToken ||
-      !new URLSearchParams(window.location.search).has('site-check')
-    )
-      return;
-    try {
-      const raw = sessionStorage.getItem('nfqws-site-check-targets-v1');
-      sessionStorage.removeItem('nfqws-site-check-targets-v1');
-      if (!raw || raw.length > 4096) return;
-      const targets: unknown = JSON.parse(raw);
-      if (
-        !Array.isArray(targets) ||
-        targets.length < 1 ||
-        targets.length > 10 ||
-        targets.some(
-          (value) =>
-            typeof value !== 'string' ||
-            value.length > 253 ||
-            !/^[a-z0-9.-]+$/.test(value),
-        )
-      )
-        return;
-      setSiteCheckTargets(targets);
-      setDpiTerminalOpen(true);
-    } catch {
-      /* The handoff contains optional input, never job or permission state. */
+    if (!canControlService || !csrfToken || pathname === '/tools/dpi-detector' ||
+      !new URLSearchParams(window.location.search).has('site-check')) return;
+    if (readSiteCheckTargets()) {
+      void navigate({ to: '/tools/$tool', params: { tool: 'dpi-detector' }, replace: true });
     }
-  }, [canControlService, csrfToken, setDpiTerminalOpen]);
+  }, [canControlService, csrfToken, navigate, pathname]);
 
   const [actionPending, setActionPending] = useState(false);
   const actionInFlight = useRef(false);
@@ -241,27 +206,6 @@ export const Header = ({
 
   const pendingImport = useAppStore((state) => state.importRestartPending);
   const compact = Boolean(compactMenu);
-  const strategyName = auth && service && !pendingImport && strategyTitle ? (
-    <Typography
-      component="span"
-      variant="body2"
-      dir="auto"
-      data-active-strategy
-      title={strategyTitle}
-      sx={{
-        fontWeight: 500,
-        minWidth: 0,
-        maxWidth: compact ? '55%' : 'min(28vw, 260px)',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
-        whiteSpace: 'nowrap',
-        textTransform: 'none',
-        ...(compact ? { ml: 'auto', pl: 1 } : { textAlign: 'right' }),
-      }}
-    >
-      {strategyTitle}
-    </Typography>
-  ) : null;
   const menuTools = compact || Boolean(sidebarHelpSlot && sidebarVersionSlot);
   const sidebarToolbar = !compact && menuTools;
   const openMenuDialog = (open: () => void) => {
@@ -269,6 +213,55 @@ export const Header = ({
     open();
   };
   const openImport = () => setImportOpen(true);
+  const openTool = (tool: string) => openMenuDialog(() => {
+    void navigate({ to: '/tools/$tool', params: { tool } });
+  });
+  const offerStrategyExport = () => {
+    setImportOpen(null);
+    setUnsavedStrategyDns(false);
+    setUnsavedStrategy(true);
+  };
+  const activeLabel = strategyTitle || t('community.current_strategy');
+  const strategyName = canControlService && csrfToken && service && !pendingImport ? (
+    <Typography
+      component="button"
+      type="button"
+      variant="caption"
+      dir="auto"
+      data-active-strategy
+      aria-haspopup="dialog"
+      aria-label={`${t('community.active_strategy')}: ${activeLabel}`}
+      title={activeLabel}
+      disabled={needSave || actionPending || exportBusy}
+      onClick={() => {
+        if (strategyTitle) setImportOpen({ activeTitle: strategyTitle, ref: strategyRef });
+        else offerStrategyExport();
+      }}
+      sx={{
+        display: 'block',
+        border: 0,
+        background: 'none',
+        p: 0,
+        color: 'text.secondary',
+        fontWeight: 500,
+        fontSize: '0.75rem',
+        lineHeight: 1.15,
+        minWidth: 0,
+        maxWidth: compact ? '100%' : 200,
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+        textTransform: 'none',
+        textAlign: 'start',
+        cursor: 'pointer',
+        '&:not(:disabled):hover': { color: 'primary.main', textDecoration: 'underline' },
+        '&:focus-visible': { outline: '1px solid', outlineColor: 'primary.main' },
+        '&:disabled': { cursor: 'default' },
+      }}
+    >
+      {activeLabel}
+    </Typography>
+  ) : null;
   const saveStrategy = async (smartDns = false) => {
     setMobileDns(false);
     if (exporting.current) return;
@@ -306,7 +299,8 @@ export const Header = ({
       <Button
         variant={menuTools ? 'text' : 'outlined'}
         size="small"
-        onClick={() => openMenuDialog(() => setRequirementsOpen(true))}
+        onClick={() => openTool('requirements')}
+        aria-current={pathname === '/tools/requirements' ? 'page' : undefined}
         startIcon={<HelpOutlineIcon />}
         sx={menuTools ? undefined : {
           borderWidth: 2,
@@ -321,7 +315,8 @@ export const Header = ({
           variant={menuTools ? 'text' : 'outlined'}
           size="small"
           startIcon={menuTools ? <ShieldOutlinedIcon /> : undefined}
-          onClick={() => openMenuDialog(() => setArkOpen(true))}
+          onClick={() => openTool('ark')}
+          aria-current={pathname === '/tools/ark' ? 'page' : undefined}
         >
           <Trans i18nKey="ark.title" />
         </Button>
@@ -358,7 +353,6 @@ export const Header = ({
         <Button size="small" aria-label={t('community.export')} disabled={exportBusy} startIcon={<FileDownloadOutlinedIcon />}
           onClick={() => openMenuDialog(() => void saveStrategy(mobileDns))}>
           {t('community.export_short')}
-          {strategyName}
         </Button>
         </>
       )}
@@ -435,67 +429,51 @@ export const Header = ({
           columnGap={sidebarToolbar ? 2.25 : 1}
         >
           {compactMenu}
-          <Link
-            component={RouterLink}
-            underline="none"
-            to="/"
-            sx={{
-              display: 'inline-flex',
-              gap: 1.3,
-              alignItems: 'center',
-              direction: 'row',
-              userSelect: 'none',
-              flexShrink: compact ? 1 : 0,
-              minWidth: 0,
-              ...(compact && { marginRight: 'auto' }),
-            }}
-          >
-            <Typography
-              component="h2"
-              fontFamily={'Roboto, sans-serif'}
-              textTransform="uppercase"
-              color="primary.main"
-              fontSize="1.1875rem"
-              fontWeight={650}
-              letterSpacing="0.035em"
-              lineHeight={1}
+          <Box sx={{
+            display: 'flex', flexDirection: 'column', justifyContent: 'center',
+            flexShrink: compact ? 1 : 0, minWidth: 0, gap: 0.25,
+            ...(compact && { marginRight: 'auto' }),
+          }}>
+            <Link
+              component={RouterLink}
+              underline="none"
+              to="/"
               sx={{
-                ...(compact && { overflow: 'hidden', textOverflow: 'ellipsis' }),
-                '@media (max-width: 475px)': {
-                  fontSize: '0.85em',
-                },
+                display: 'inline-flex', gap: 1.3, alignItems: 'center',
+                userSelect: 'none', minWidth: 0,
               }}
             >
-              NFQWS2 COMMUNITY
-            </Typography>
-
-            {auth && service && (
-              <CloudDoneIcon
+              <Typography
+                component="h2"
+                fontFamily={'Roboto, sans-serif'}
+                textTransform="uppercase"
+                color="primary.main"
+                fontSize="1.1875rem"
+                fontWeight={650}
+                letterSpacing="0.035em"
+                lineHeight={1}
                 sx={{
-                  fontSize: '1.25em',
-                  color: 'success.main',
-                  alignSelf: 'center',
-                  opacity: 0.9,
-                  '@media (max-width: 475px)': {
-                    fontSize: '1em',
-                  },
+                  ...(compact && { overflow: 'hidden', textOverflow: 'ellipsis' }),
+                  '@media (max-width: 475px)': { fontSize: '0.85em' },
                 }}
-              />
-            )}
-            {auth && !service && (
-              <CloudOffIcon
-                sx={{
-                  fontSize: '1.25em',
-                  color: 'error.main',
-                  alignSelf: 'center',
-                  opacity: 0.9,
-                  '@media (max-width: 475px)': {
-                    fontSize: '1em',
-                  },
-                }}
-              />
-            )}
-          </Link>
+              >
+                NFQWS2 COMMUNITY
+              </Typography>
+              {auth && service && (
+                <CloudDoneIcon sx={{
+                  flexShrink: 0, fontSize: '1.25em', color: 'success.main', opacity: 0.9,
+                  '@media (max-width: 475px)': { fontSize: '1em' },
+                }} />
+              )}
+              {auth && !service && (
+                <CloudOffIcon sx={{
+                  flexShrink: 0, fontSize: '1.25em', color: 'error.main', opacity: 0.9,
+                  '@media (max-width: 475px)': { fontSize: '1em' },
+                }} />
+              )}
+            </Link>
+            {strategyName}
+          </Box>
           {compact ? (
             <Stack direction="row" spacing={0.5} sx={{ flexShrink: 0 }}>
               {auth && (
@@ -529,8 +507,7 @@ export const Header = ({
             justifyContent="flex-end"
             sx={sidebarToolbar ? {
               display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(0, 1fr)',
-              flexBasis: strategyName ? 'min(100%, 1020px)' : 'min(100%, 773px)',
-              ...(strategyName && { gridTemplateColumns: 'minmax(0, 2fr)' }),
+              flexBasis: 'min(100%, 773px)',
               flexGrow: 0, gap: 0.75, minWidth: 0,
               justifyContent: 'stretch',
               '& .MuiButton-root, & .MuiIconButton-root': {
@@ -552,14 +529,12 @@ export const Header = ({
                 variant="outlined"
                 size="small"
                 startIcon={<TerminalIcon />}
-                aria-haspopup="dialog"
-                aria-expanded={dpiTerminalOpen}
-                onClick={() => setDpiTerminalOpen(true)}
+                aria-current={pathname === '/tools/dpi-detector' ? 'page' : undefined}
+                onClick={() => openTool('dpi-detector')}
               >
                 {t('dpi_terminal.title')}
               </Button>
             )}
-            {strategyName}
             {auth && (
               <CommunityActions
                 inToolbar={sidebarToolbar}
@@ -693,7 +668,7 @@ export const Header = ({
               <Button
                 color="inherit"
                 size="small"
-                onClick={() => setArkOpen(true)}
+                onClick={() => openTool('ark')}
               >
                 {t('ark.title')}
               </Button>
@@ -718,20 +693,6 @@ export const Header = ({
           }}
         />
       )}
-      {canControlService && csrfToken && dpiTerminalOpen && (
-        <Suspense
-          fallback={<LinearProgress aria-label={t('dpi_terminal.loading')} />}
-        >
-          <DpiTerminalDialog
-            csrfToken={csrfToken}
-            initialSiteTargets={siteCheckTargets}
-            onClose={() => {
-              setDpiTerminalOpen(false);
-              setSiteCheckTargets(undefined);
-            }}
-          />
-        </Suspense>
-      )}
       {downloadShare && csrfToken && (
         <ArtifactShareDialog
           input={downloadShare}
@@ -745,28 +706,38 @@ export const Header = ({
           onClose={() => setScheduleOpen(false)}
         />
       )}
-      {requirementsOpen && (
-        <RequirementsDialog
-          onClose={() => setRequirementsOpen(false)}
-          onOpenSmartDns={() => {
-            setRequirementsOpen(false);
-            void navigate({ to: '/smartdns' });
-          }}
-          onOpenArk={() => {
-            setRequirementsOpen(false);
-            setArkOpen(true);
-          }}
-        />
-      )}
-      {auth && arkOpen && <ArkDialog onClose={() => setArkOpen(false)} />}
       <Snackbar open={Boolean(exportError)} onClose={() => setExportError('')}>
         <Alert severity="error" onClose={() => setExportError('')}>{exportError}</Alert>
       </Snackbar>
       {auth && importOpen && (
         <ImportDialog
           onClose={() => setImportOpen(null)}
-          measured={importOpen === true ? undefined : importOpen}
+          measured={importOpen !== true && 'id' in importOpen ? importOpen : undefined}
+          activeStrategy={importOpen !== true && 'activeTitle' in importOpen
+            ? { title: importOpen.activeTitle, ref: importOpen.ref } : undefined}
+          onActiveMissing={offerStrategyExport}
         />
+      )}
+      {unsavedStrategy && auth && (
+        <Dialog open fullWidth maxWidth="xs" onClose={() => setUnsavedStrategy(false)}
+          aria-labelledby="unsaved-strategy-title">
+          <DialogTitle id="unsaved-strategy-title">{t('community.export')}</DialogTitle>
+          <DialogContent>
+            <Typography>{t('community.active_strategy_missing')}</Typography>
+            <FormControlLabel
+              label={t('community.export_dns')}
+              control={<Checkbox checked={unsavedStrategyDns}
+                onChange={(_, checked) => setUnsavedStrategyDns(checked)} />}
+            />
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setUnsavedStrategy(false)}>{t('common.cancel')}</Button>
+            <Button variant="contained" disabled={exportBusy}
+              onClick={() => { setUnsavedStrategy(false); void saveStrategy(unsavedStrategyDns); }}>
+              {t('community.export')}
+            </Button>
+          </DialogActions>
+        </Dialog>
       )}
       {auth && passwordOpen && (
         <PasswordDialog onClose={() => setPasswordOpen(false)} />

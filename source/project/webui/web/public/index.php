@@ -353,6 +353,47 @@ function main(): void
     exit();
   }
 
+  if (in_array($_POST['cmd'],['automationstatus','automationsave','automationcheck','automationcancel'],true)) {
+    header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
+    $lease=null;
+    try {
+      if(!is_file(__DIR__.'/strategy-automation.php')||!is_file(__DIR__.'/orchestrator-runtime.php'))
+        throw new RuntimeException('unsupported_runtime');
+      require_once __DIR__.'/strategy-automation.php';require_once __DIR__.'/support-report.php';
+      if(!AsusStrategyAutomation::available())throw new RuntimeException('unsupported_runtime');
+      $cmd=$_POST['cmd'];$keys=array_keys($_POST);sort($keys);
+      $expected=$cmd==='automationsave'?['auto_apply','cmd','csrf_token','monthly','revision','vpn']:['cmd','csrf_token'];
+      if($cmd==='automationsave'&&array_key_exists('interval_days',$_POST)){$expected[]='interval_days';sort($expected);}
+      if($keys!==$expected||!is_string($_POST['csrf_token']??null))throw new RuntimeException('invalid_request');
+      if(!hash_equals($_SESSION['csrf_token'],$_POST['csrf_token'])||!asusReportSameOrigin()){
+        http_response_code(403);echo json_encode(['error'=>'csrf_failed']);exit();
+      }
+      if($cmd==='automationsave'&&(!is_string($_POST['revision'])||!preg_match('/^[a-f0-9]{32}$/D',$_POST['revision'])||
+        !in_array($_POST['monthly'],['0','1'],true)||!in_array($_POST['auto_apply'],['0','1'],true)||
+        (array_key_exists('interval_days',$_POST)&&(!is_string($_POST['interval_days'])||!preg_match('/^[1-9][0-9]{0,3}$/D',$_POST['interval_days'])))||
+        !is_string($_POST['vpn'])||strlen($_POST['vpn'])>64))throw new RuntimeException('invalid_request');
+      session_write_close();
+      if($cmd!=='automationstatus'){
+        ignore_user_abort(true);
+        $lease=(new AsusUpdateGuard(new AsusUpdateStore()))->mutationLease();
+      }
+      $runtime=new AsusStrategyAutomation();
+      $value=match($cmd){
+        'automationstatus'=>$runtime->status(),
+        'automationsave'=>$runtime->save($_POST['revision'],$_POST['monthly']==='1',$_POST['auto_apply']==='1',$_POST['vpn']===''?null:$_POST['vpn'],isset($_POST['interval_days'])?(int)$_POST['interval_days']:null),
+        'automationcheck'=>$runtime->request(),
+        'automationcancel'=>$runtime->cancel(),
+      };
+      echo json_encode($value,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
+    } catch (Throwable $e) {
+      $code=$e->getMessage();$known=['unsupported_runtime','invalid_request','invalid_state','busy','source_changed','vpn_unavailable','vpn_recovery_required','storage_unavailable','unsupported_scheduler'];
+      if(!in_array($code,$known,true))$code='invalid_state';
+      http_response_code(in_array($code,['busy','source_changed'],true)?409:($code==='invalid_request'?400:503));
+      echo json_encode(['error'=>$code]);
+    } finally {if(is_resource($lease)){flock($lease,LOCK_UN);fclose($lease);}}
+    exit();
+  }
+
   if (is_file(__DIR__.'/strategy-picker-api.php')) {
     require_once __DIR__.'/strategy-picker-api.php';
     nfqwsStrategyPickerDispatch($_POST,$_SESSION['csrf_token']);
@@ -819,11 +860,15 @@ function main(): void
       $status = nfqwsServiceStatus();
       $response = array('status' => $status['status'], 'service' => $status['service'], 'ark_loaded' => nfqwsArkLoaded(), 'nfqws2' => NFQWS2, 'platform'=>NfqwsPlatform::current(), 'version' => nfqwsInstalledVersion(), 'anonym' => !$authEnabled, 'authenticated' => $authEnabled && $sessionValid, 'csrf_token' => $_SESSION['csrf_token'], 'username' => $sessionValid ? $_SESSION['auth_username'] : $auth['username']);
       $response['strategy_picker'] = nfqwsStrategyPickerAvailable();
+      $response['strategy_automation'] = nfqwsStrategyAutomationAvailable();
       if ($status['service'] && (!$authEnabled || $sessionValid)) {
         try {
           require_once __DIR__.'/import-transaction.php';
-          $currentTitle=(new AsusImportTransaction())->strategyTitle();
-          if ($currentTitle!==null) $response['strategy_title']=$currentTitle;
+          $strategy=(new AsusImportTransaction())->activeStrategy();
+          if ($strategy!==null) {
+            $response['strategy_title']=$strategy['title'];
+            if (isset($strategy['ref'])) $response['strategy_ref']=$strategy['ref'];
+          }
         } catch (Throwable) { /* Keep basic service status available. */ }
       }
       break;

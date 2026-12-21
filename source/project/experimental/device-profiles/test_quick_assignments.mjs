@@ -61,7 +61,7 @@ try {
   });
   const click=selector=>page.locator(selector).click();
   const screenshot=async name=>{if(process.env.PREVIEWS)await page.screenshot({path:process.env.PREVIEWS+'/devices-'+name+'-'+theme+'.png',animations:'disabled'});};
-  await page.goto('http://127.0.0.1/device-profiles-lab/device-profiles-lab.html');
+  await page.goto('http://127.0.0.1/device-profiles-lab/device-profiles-lab.html?standalone=1');
   await page.locator('#quick-devices button').first().waitFor();
   await click('#catalog-load');
   await page.locator('#quick-count').filter({hasText:String(count+2)}).waitFor();

@@ -26,8 +26,8 @@ $net=0;
 $catalog=new AsusProfileCatalogTransport($v['key'],function()use(&$net){$net++;throw new RuntimeException('network disabled');},
     $r.'/catalog',$u,fn()=>1000,129,'/unused',$r.'/package');
 $api=new AsusImportApi($tx,fn()=>null,$dns,$catalog);
-$method=new ReflectionMethod(AsusImportApi::class,'packagedTitle');
-$lookup=fn($docs,$sel)=>$method->invoke($api,$docs,$sel);
+$method=new ReflectionMethod(AsusImportApi::class,'packagedStrategy');
+$lookup=fn($docs,$sel)=>$method->invoke($api,$docs,$sel)['title']??null;
 $out=[];
 """
 
@@ -100,6 +100,24 @@ file_put_contents($config,"# operator edit\n",FILE_APPEND);$out[]=$tx->strategyT
         title = 'Тест • Подписанный профиль'
         self.assertEqual(actual,[True,None,'committed',None,None,title,None,title,None])
 
+    def test_running_catalog_reference_and_legacy_title(self):
+        actual = self.invoke(r"""
+$post=['cmd'=>'importprepare','csrf_token'=>'fixture','documents'=>json_encode([$v['document']]),
+       'selection'=>json_encode($v['selection'])];
+$key=str_repeat('f',64);$preview=$api->handle($post,$key,1000);
+$post['cmd']='importapply';$post['proof']=$preview['proof'];$post['request_id']=str_repeat('c',32);
+$api->handle($post,$key,1000);$workers=[42=>'789'];
+$out[]=$tx->activeStrategy();
+$store=new AsusImportStore($r.'/journal',$u);$state=$store->state();
+unset($state['current']['strategy_ref']);$store->save($state);$out[]=$tx->activeStrategy();
+file_put_contents($config,"# changed\n",FILE_APPEND);$out[]=$tx->activeStrategy();
+""")
+        title = 'Тест • Подписанный профиль'
+        self.assertEqual(actual[0]['title'], title)
+        self.assertEqual(actual[0]['ref']['source'], 'package')
+        self.assertEqual(actual[0]['ref']['id'], catalog_tests.ProfileCatalogTests().manifest()['profiles'][0]['id'])
+        self.assertEqual(actual[1:], [{'title': title}, None])
+
     def test_unmatched_and_partial_documents_get_no_name(self):
         self.assertEqual(self.invoke("""
 $d=[$v['document']];$s=$v['selection'];
@@ -123,7 +141,7 @@ foreach(AsusZapret2Pack::catalog()['entries'] as $entry) {
     $s=['blocks'=>$rows(array_intersect_key($values,$blocks)),'shared'=>$rows(array_diff_key($values,$blocks)),
         'ports'=>$rows($parsed['ports']),'files'=>array_map(fn($f)=>['id'=>$f['id']],$parsed['resources'])];
     $count++;$vendors[$entry['collection']??'default']=true;
-    if($lookup($d,$s)!==$entry['title'])$bad[]=$entry['id'];
+    if($method->invoke($api,$d,$s)!==['title'=>$entry['title'],'ref'=>['source'=>'library','id'=>$entry['id']]])$bad[]=$entry['id'];
     if(!$changed && !empty($s['files'])){
         $changed=true;
         $edit=$s;$edit['files'][0]['text']='local change';

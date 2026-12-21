@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+[ -z "${IPKG_INSTROOT:-}" ] || exit 0
+automation=/opt/etc/init.d/S98nfqws-community-automation
+[ ! -x "$automation" ] || "$automation" stop

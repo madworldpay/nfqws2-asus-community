@@ -1,6 +1,12 @@
 (() => {
   'use strict';
 
+  if (window.top === window && location.pathname.endsWith('/device-profiles-lab/device-profiles-lab.html') &&
+      !new URLSearchParams(location.search).has('standalone')) {
+    const base = new URL('../', location.href);
+    location.replace(base.pathname + (base.pathname === '/' ? 'tools/devices' : '#/tools/devices'));
+    return;
+  }
   const endpoint = new URL('../index.php', location.href);
   const $ = (id) => document.getElementById(id);
   const state = {
@@ -672,5 +678,6 @@
     $, state, button, element, request, clone, notice, jobPending, dirty, checkedStatus,
     acceptStatus, perform, activateSaved, randomId, userError, problem, names: () => strategyNames,
   });
+  window.nfqwsPanelUnsavedChanges = () => dirty() || quick.pending();
   reload();
 })();

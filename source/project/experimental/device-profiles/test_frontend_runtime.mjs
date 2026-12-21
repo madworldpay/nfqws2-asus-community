@@ -49,7 +49,7 @@ const server=createServer(async(req,res)=>{
       }
       throw new Error('unexpected '+cmd);
     }
-    const name=req.url.split('/').at(-1);const types={'device-profiles-quick.js':'text/javascript','device-profiles-lab.html':'text/html','device-profiles-lab.js':'text/javascript','device-profiles-lab.css':'text/css'};
+    const name=new URL(req.url,'http://localhost').pathname.split('/').at(-1);const types={'device-profiles-quick.js':'text/javascript','device-profiles-lab.html':'text/html','device-profiles-lab.js':'text/javascript','device-profiles-lab.css':'text/css'};
     if(!types[name]){res.statusCode=404;res.end();return;}
     res.setHeader('Content-Type',types[name]);res.end(await readFile(directory+name));
   }catch(error){res.statusCode=500;res.end(JSON.stringify({error:String(error)}));}
@@ -59,7 +59,7 @@ try{
   browser=await chromium.launch({executablePath:'/opt/google/chrome/chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
   const page=await browser.newPage({viewport:{width:390,height:844}});const errors=[];page.on('pageerror',e=>errors.push(String(e)));
   page.setDefaultTimeout(10000);
-  await page.goto(`http://127.0.0.1:${server.address().port}/device-profiles-lab/device-profiles-lab.html`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/device-profiles-lab/device-profiles-lab.html?standalone=1`);
   await page.locator('#advanced > summary').click();
   await page.locator('#save-state').filter({hasText:'Черновик сохранён'}).waitFor();
   assert.equal(await page.locator('#apply').count(),1,'missing explicit runtime activation');

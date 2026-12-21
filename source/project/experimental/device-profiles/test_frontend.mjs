@@ -56,7 +56,7 @@ const server = createServer(async (request, response) => {
       }
       throw new Error('Unexpected command: ' + cmd);
     }
-    const file = request.url?.split('/').pop();
+    const file = new URL(request.url, 'http://localhost').pathname.split('/').pop();
     const types = { 'device-profiles-quick.js':'text/javascript', 'device-profiles-lab.html': 'text/html; charset=utf-8', 'device-profiles-lab.js': 'text/javascript; charset=utf-8', 'device-profiles-lab.css': 'text/css; charset=utf-8' };
     if (!Object.hasOwn(types, file)) { response.statusCode = 404; response.end(); return; }
     response.setHeader('Content-Type', types[file]);
@@ -67,7 +67,7 @@ const server = createServer(async (request, response) => {
   }
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-const url = `http://127.0.0.1:${server.address().port}/device-profiles-lab/device-profiles-lab.html`;
+const url = `http://127.0.0.1:${server.address().port}/device-profiles-lab/device-profiles-lab.html?standalone=1`;
 let browser;
 const pageErrors = [];
 async function ready(page, text = 'Черновик сохранён') {

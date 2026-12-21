@@ -409,6 +409,19 @@ components:
         strategy_title:
           type: string
           description: Name of the confirmed running catalog strategy, when known
+        strategy_ref:
+          type: object
+          required: [source, id]
+          description: Catalog identity of the confirmed running strategy, when recorded
+          properties:
+            source:
+              type: string
+              enum: [package, library]
+            id:
+              type: string
+        strategy_automation:
+          type: boolean
+          description: The installed router supports scheduled strategy checks and reserve VPN selection
         strategy_picker:
           type: boolean
           description: The installed package allows local strategy picker testing

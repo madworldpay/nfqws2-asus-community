@@ -1,3 +1,4 @@
+import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import DevicesOtherOutlinedIcon from '@mui/icons-material/DevicesOtherOutlined';
@@ -8,9 +9,8 @@ import TerminalIcon from '@mui/icons-material/Terminal';
 import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
 import { Box, Tab, Tabs } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
-import { useLocation, useNavigate, useParams } from '@tanstack/react-router';
+import { Link as RouterLink, useLocation, useNavigate, useParams } from '@tanstack/react-router';
 
-import { panelApi } from '@/api/panelPaths.js';
 import {
   smartDnsConfigQuery,
   smartDnsConnectionState,
@@ -19,38 +19,34 @@ import {
 import { mainTabsValues, type MainTabsValues } from '@/types/types';
 
 import { useStatus } from '@/hooks/useStatus';
+import { useAppStore } from '@/store/useAppStore';
 import { useTranslation } from '@/hooks/useTranslation';
 
-const deviceProfilesHref = '/device-profiles-lab/device-profiles-lab.html';
-
-const strategyPickerHref = panelApi + '?strategy-picker=1';
-const orchestratorHref = panelApi + '?orchestrator=1';
-const dpiTerminalValue = 'dpi-terminal';
+const toolTabs = ['dpi-detector', 'devices', 'strategy-picker', 'orchestrator', 'automation'];
 
 export const MainTabs = ({
   inPanelNavigation = false,
   vertical = false,
-  dpiTerminalOpen = false,
-  onOpenDpiTerminal,
   onNavigate,
 }: {
   inPanelNavigation?: boolean;
   vertical?: boolean;
-  dpiTerminalOpen?: boolean;
-  onOpenDpiTerminal?: VoidFunction;
   onNavigate?: VoidFunction;
 } = {}) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
   const { t } = useTranslation();
-  const { platform, strategyPicker, isPending, csrfToken } = useStatus();
+  const { platform, strategyPicker, strategyAutomation, isPending, isReady, csrfToken, authenticated, anonym } = useStatus();
+  const auth = useAppStore((state) => state.auth);
+  const showDpi = vertical && auth && isReady && csrfToken && (authenticated || anonym);
 
   const { tab } = useParams({ strict: false }) as {
     tab?: MainTabsValues;
   };
 
-  const currentTab = /^\/smartdns\/?$/.test(pathname)
+  const tool = /^\/tools\/([^/]+)\/?$/.exec(pathname)?.[1];
+  const currentTab = tool ? (toolTabs.includes(tool) ? tool : false) : /^\/smartdns\/?$/.test(pathname)
     ? 'smartdns'
     : /^\/ip-health\/?$/.test(pathname)
       ? 'ip-health'
@@ -81,8 +77,7 @@ export const MainTabs = ({
           key={vertical ? 'vertical' : 'horizontal'}
           value={currentTab}
           onChange={(_, value) => {
-            if ([deviceProfilesHref, strategyPickerHref, dpiTerminalValue].includes(value))
-              return;
+            if (toolTabs.includes(value)) return;
             onNavigate?.();
             void navigate({ to: value === 'settings' ? '/' : `/${value}` });
           }}
@@ -163,24 +158,24 @@ export const MainTabs = ({
             sx={{ minHeight: 50, fontSize: 14 }}
           />
 
-          {onOpenDpiTerminal && (
+          {showDpi && (
             <Tab
-              value={dpiTerminalValue}
+              component={RouterLink}
+              to="/tools/dpi-detector"
+              value="dpi-detector"
               icon={<TerminalIcon fontSize="small" />}
               iconPosition="start"
               label={t('dpi_terminal.title')}
-              aria-haspopup="dialog"
-              aria-expanded={dpiTerminalOpen}
-              onClick={onOpenDpiTerminal}
+              onClick={onNavigate}
               sx={{ minHeight: 50, fontSize: 14 }}
             />
           )}
 
           {platform !== 'keenetic-entware' && (
             <Tab
-              component="a"
-              href={deviceProfilesHref}
-              value={deviceProfilesHref}
+              component={RouterLink}
+              to="/tools/devices"
+              value="devices"
               onClick={onNavigate}
               icon={<DevicesOtherOutlinedIcon fontSize="small" />}
               iconPosition="start"
@@ -222,9 +217,9 @@ export const MainTabs = ({
 
           {strategyPicker && (
             <Tab
-              component="a"
-              href={strategyPickerHref}
-              value={strategyPickerHref}
+              component={RouterLink}
+              to="/tools/strategy-picker"
+              value="strategy-picker"
               onClick={onNavigate}
               icon={<TuneOutlinedIcon fontSize="small" />}
               iconPosition="start"
@@ -234,15 +229,20 @@ export const MainTabs = ({
           )}
           {strategyPicker && (
             <Tab
-              component="a"
-              href={orchestratorHref}
-              value={orchestratorHref}
+              component={RouterLink}
+              to="/tools/orchestrator"
+              value="orchestrator"
               onClick={onNavigate}
               icon={<TuneOutlinedIcon fontSize="small" />}
               iconPosition="start"
               label={t('tabs.orchestrator_beta')}
               sx={{ minHeight: 50, fontSize: 14 }}
             />
+          )}
+          {strategyAutomation && (
+            <Tab component={RouterLink} to="/tools/automation" value="automation" onClick={onNavigate}
+              icon={<AutoAwesomeOutlinedIcon fontSize="small" />} iconPosition="start"
+              label={t('automation.title')} sx={{ minHeight: 50, fontSize: 14 }} />
           )}
         </Tabs>
       </Box>

@@ -263,7 +263,7 @@ final class AsusImportTransaction
             return $found;
         } catch (Throwable) {return null;}
     }
-    public function strategyTitle(): ?string
+    public function activeStrategy(): ?array
     {
         try {
             $s=$this->store->state();
@@ -279,10 +279,22 @@ final class AsusImportTransaction
                     $this->hash($this->config)!==$row['after']) return null;
                 $now=$this->workers(array_keys($previous));
                 if ($now===null || array_intersect_assoc($previous,$now)) return null;
-                return $title;
+                $strategy=['title'=>$title];
+                $ref=$row['strategy_ref']??null;
+                $id=is_array($ref)?($ref['id']??null):null;
+                $source=is_array($ref)?($ref['source']??null):null;
+                if (is_string($id) && (($source==='library' && preg_match('/^[a-f0-9]{24}$/D',$id)) ||
+                    ($source==='package' && preg_match('/^[a-z0-9][a-z0-9-]{0,63}$/D',$id)))) {
+                    $strategy['ref']=['source'=>$source,'id'=>$id];
+                }
+                return $strategy;
             }
         } catch (Throwable) {}
         return null;
+    }
+    public function strategyTitle(): ?string
+    {
+        return $this->activeStrategy()['title']??null;
     }
     public function undoDigest(): string
     {
@@ -560,6 +572,7 @@ final class AsusImportTransaction
             $j=['id'=>$id,'state'=>'prepared','request_digest'=>$requestDigest,'before'=>hash('sha256',$raw),'after'=>hash('sha256',$p['config']),'config_changed'=>$raw!==$p['config'],'dns_changed'=>$p['draft']!==null,'draft_before'=>$p['fingerprints']['draft'],'draft_after'=>$p['draft']===null?$p['fingerprints']['draft']:AsusSmartDnsProfile::hash($p['draft']),'files'=>$files];
             if (!$snapshot && is_string($p['strategy_title']??null)) {
                 $j['strategy_title']=$p['strategy_title'];
+                if (is_array($p['strategy_ref']??null)) $j['strategy_ref']=$p['strategy_ref'];
                 $j['prior_workers']=$this->workers();
             }
             if($snapshot){$j['source_binding_version']=1;$j['sources']=$sources;}

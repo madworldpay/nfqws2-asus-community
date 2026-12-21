@@ -22,6 +22,35 @@ LEGACY_STOCK_LUA = {
 }
 
 
+def strategy_automation_payload(platform):
+    """Include the same automation runner with its platform's fixed paths."""
+    root = Path(__file__).resolve().parents[1]
+    library = 'opt/lib/nfqws2-asus' if platform != 'openwrt' else 'usr/lib/nfqws2'
+    replacements = {
+        'asus-entware': {},
+        'keenetic-entware': {b'/opt/libexec/nfqws2-asus/busybox': b'/opt/bin/busybox'},
+        'openwrt': {
+            b'/opt/libexec/nfqws2-asus/busybox': b'/bin/busybox',
+            b'/opt/bin/busybox': b'/bin/busybox',
+            b'/opt/etc/nfqws-asus-web': b'/etc/nfqws2-web',
+            b'/opt/share/nfqws-asus-web': b'/usr/share/nfqws2-web',
+            b'/opt/lib/nfqws2-asus': b'/usr/lib/nfqws2',
+            b'/opt/bin/php-cgi': b'/usr/bin/php8-cgi',
+            b'/opt/bin:/opt/sbin:': b'',
+        },
+    }[platform]
+    names = [('strategy-automation-cli.php', 0o644), ('strategy-automation-runner.sh', 0o755)]
+    if platform != 'asus-entware':
+        names.append(('strategy-automation-service.sh', 0o755))
+    result = {}
+    for name, mode in names:
+        raw = (root / 'asus' / name).read_bytes()
+        for old, new in replacements.items():
+            raw = raw.replace(old, new)
+        result[library + '/' + name] = (raw, mode)
+    return result
+
+
 def packaged_stock_lua(resources, files, lua_root):
     """Bind the legacy import IDs to the verified factory Lua in this package."""
     raw, mode = resources
@@ -203,7 +232,7 @@ def payload(public, dist, verified_vendor, *, local_strategy_picker=False):
                 raise ValueError('missing Zemidala catalog index')
             files[ZEMIDALA_OFFLINE] = zemidala_offline(offline, files[index][0])
         if not local_strategy_picker:
-            files = {name: record for name, record in files.items() if not name.startswith(('strategy-picker/','orchestrator/')) and name!='orchestrator-runtime.php'}
+            files = {name: record for name, record in files.items() if not name.startswith(('strategy-picker/','orchestrator/')) and name not in ('orchestrator-runtime.php','strategy-automation.php','strategy-reserve-vpn.php')}
         files[STRATEGY_PICKER_BUILD] = (b'local\n' if local_strategy_picker else b'public\n'), 0o644
         return files
     except (OSError, ValueError, TypeError) as error:

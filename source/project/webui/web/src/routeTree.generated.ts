@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as SmartdnsRouteImport } from './routes/smartdns'
 import { Route as IpHealthRouteImport } from './routes/ip-health'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ToolsToolRouteImport } from './routes/tools.$tool'
 import { Route as TabChar123FilenameChar125RouteImport } from './routes/$tab.{-$filename}'
 
 const SmartdnsRoute = SmartdnsRouteImport.update({
@@ -29,6 +30,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToolsToolRoute = ToolsToolRouteImport.update({
+  id: '/tools/$tool',
+  path: '/tools/$tool',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TabChar123FilenameChar125Route =
   TabChar123FilenameChar125RouteImport.update({
     id: '/$tab/{-$filename}',
@@ -41,12 +47,14 @@ export interface FileRoutesByFullPath {
   '/ip-health': typeof IpHealthRoute
   '/smartdns': typeof SmartdnsRoute
   '/$tab/{-$filename}': typeof TabChar123FilenameChar125Route
+  '/tools/$tool': typeof ToolsToolRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ip-health': typeof IpHealthRoute
   '/smartdns': typeof SmartdnsRoute
   '/$tab/{-$filename}': typeof TabChar123FilenameChar125Route
+  '/tools/$tool': typeof ToolsToolRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -54,13 +62,25 @@ export interface FileRoutesById {
   '/ip-health': typeof IpHealthRoute
   '/smartdns': typeof SmartdnsRoute
   '/$tab/{-$filename}': typeof TabChar123FilenameChar125Route
+  '/tools/$tool': typeof ToolsToolRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/ip-health' | '/smartdns' | '/$tab/{-$filename}'
+  fullPaths:
+    | '/'
+    | '/ip-health'
+    | '/smartdns'
+    | '/$tab/{-$filename}'
+    | '/tools/$tool'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/ip-health' | '/smartdns' | '/$tab/{-$filename}'
-  id: '__root__' | '/' | '/ip-health' | '/smartdns' | '/$tab/{-$filename}'
+  to: '/' | '/ip-health' | '/smartdns' | '/$tab/{-$filename}' | '/tools/$tool'
+  id:
+    | '__root__'
+    | '/'
+    | '/ip-health'
+    | '/smartdns'
+    | '/$tab/{-$filename}'
+    | '/tools/$tool'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -68,6 +88,7 @@ export interface RootRouteChildren {
   IpHealthRoute: typeof IpHealthRoute
   SmartdnsRoute: typeof SmartdnsRoute
   TabChar123FilenameChar125Route: typeof TabChar123FilenameChar125Route
+  ToolsToolRoute: typeof ToolsToolRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -93,6 +114,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tools/$tool': {
+      id: '/tools/$tool'
+      path: '/tools/$tool'
+      fullPath: '/tools/$tool'
+      preLoaderRoute: typeof ToolsToolRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/$tab/{-$filename}': {
       id: '/$tab/{-$filename}'
       path: '/$tab/{-$filename}'
@@ -108,6 +136,7 @@ const rootRouteChildren: RootRouteChildren = {
   IpHealthRoute: IpHealthRoute,
   SmartdnsRoute: SmartdnsRoute,
   TabChar123FilenameChar125Route: TabChar123FilenameChar125Route,
+  ToolsToolRoute: ToolsToolRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

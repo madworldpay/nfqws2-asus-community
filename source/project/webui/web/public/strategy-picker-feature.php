@@ -14,3 +14,14 @@ function nfqwsStrategyPickerAvailable(): bool
 
     return @file_get_contents($path, false, null, 0, 7) === "local\n";
 }
+
+/** The signed strategy tools must include a working platform entry point. */
+function nfqwsStrategyAutomationAvailable(): bool
+{
+    $library=NfqwsPlatform::settings()['library'];
+    return nfqwsStrategyPickerAvailable()&&
+        is_file(__DIR__.'/strategy-automation.php')&&is_file(__DIR__.'/orchestrator-runtime.php')&&
+        is_executable($library.'/strategy-automation-runner.sh')&&
+        is_file($library.'/strategy-automation-cli.php')&&
+        (NfqwsPlatform::current()==='asus-entware'||is_executable($library.'/strategy-automation-service.sh'));
+}

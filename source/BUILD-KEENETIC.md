@@ -1,6 +1,6 @@
 # Building Keenetic and Netcraze packages
 
-Build 152 pairs panel `1.6.2+b152-5` with core `1.6.2+community151-1`. Its rollback uses published Build 151 with panel `1.6.2+b151-5` and the same core. The two release targets are `aarch64-3.10` and `mipsel-3.4`. For big-endian `mips-3.4` use the [Build 128 archive](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128) or the current universal installer.
+Build 153 pairs panel `1.6.2+b153-5` with core `1.6.2+community151-1`. Its rollback uses published Build 152 with panel `1.6.2+b152-5` and the same core. The two release targets are `aarch64-3.10` and `mipsel-3.4`. For big-endian `mips-3.4` use the [Build 128 archive](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128) or the current universal installer.
 
 The current provider source is in `sources/provider162-source.tar.gz`, the web source in `sources/web314-source.tar.gz`. The engine is zapret2 1.0.9. Its exact binary input retains the original generation number 129.
 

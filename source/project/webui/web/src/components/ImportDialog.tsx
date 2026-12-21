@@ -24,6 +24,7 @@ import {
 
 import { selectAllDns, selectAllImport } from '@/api/bulkSelection';
 import { API } from '@/api/client';
+import type { StatusResponse } from '@/api/schema';
 import type { ImportAddonSelection } from '@/api/importAddonClient';
 import {
   applyImport,
@@ -86,9 +87,13 @@ function isStrategyFile(raw: string, doc: ImportDocument) {
 export const ImportDialog = ({
   onClose,
   measured,
+  activeStrategy,
+  onActiveMissing,
 }: {
   onClose: VoidFunction;
   measured?: MeasuredImport;
+  activeStrategy?: { title: string; ref?: StatusResponse['strategy_ref'] };
+  onActiveMissing?: VoidFunction;
 }) => {
   const { t } = useTranslation();
   const { csrfToken } = useStatus();
@@ -112,7 +117,7 @@ export const ImportDialog = ({
   const [servicePending, setServicePending] = useState(false);
   const [serviceApplied, setServiceApplied] = useState<'restart' | 'start'>();
   const [uncertain, setUncertain] = useState(false);
-  const [showStrategies, setShowStrategies] = useState(false);
+  const [showStrategies, setShowStrategies] = useState(Boolean(activeStrategy));
   const [showKeenetic, setShowKeenetic] = useState(false);
   const [keeneticText, setKeeneticText] = useState('');
   const [showDetails, setShowDetails] = useState(false);
@@ -694,6 +699,8 @@ export const ImportDialog = ({
                   csrf={csrfToken}
                   disabled={disabled || needSave}
                   active={!presetTitle}
+                  activeStrategy={activeStrategy}
+                  onActiveMissing={onActiveMissing}
                   onSelectLocal={(id, presetTitle) =>
                     loadDocuments(() => readLocalPreset(csrfToken, id), {
                       presetTitle,

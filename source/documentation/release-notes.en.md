@@ -1,4 +1,4 @@
-# NFQWS2 COMMUNITY · Build 152
+# NFQWS2 COMMUNITY · Build 153
 
 ## Install or update with one command
 
@@ -25,15 +25,21 @@ Paste the whole block into the router’s SSH shell. Set up Entware first on ASU
 
 ## What’s new
 
-- **Bug fixes.** SmartDNS now displays the current DNS correctly when a profile is active, including after switching ports. Cancelling the strategy generator now allows slow routers to finish restoring the original strategy.
+- [Active strategy in the header](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/docs/STRATEGY-AUTOMATION.en.md#active-strategy) — select its name to find it in Import or save it to a file.
+- [Shared navigation](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/docs/STRATEGY-AUTOMATION.en.md#navigation) — the tabs and top controls remain available while you use tools.
+- [Reserve VPN](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/docs/STRATEGY-AUTOMATION.en.md#reserve-vpn) — use an existing connection for confirmed unreachable site addresses.
+- [Automatic strategy checks](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/docs/STRATEGY-AUTOMATION.en.md#automatic-check) — schedule checks with an adjustable interval, 30 days by default.
+- [Automatically apply improvements](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/docs/STRATEGY-AUTOMATION.en.md#auto-apply) — optional application with verification and rollback.
+- [Rostelecom · Far East](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/docs/STRATEGY-AUTOMATION.en.md#catalog-update) — updated provider strategy.
+- Bug fixes.
 
-255 strategies in the catalog. Added 0, updated 0 since Build 151 (all authors).
+255 strategies in the catalog. Added 0, updated 1 since Build 152 (`nfqws2-asus-community`).
 
 ## Update options
 
-- [Panel update](https://github.com/madworldpay/nfqws2-asus-community/blob/build152/PACKAGE-UPDATES.en.md#panel-update)
-- [Manual installation](https://github.com/madworldpay/nfqws2-asus-community/blob/build152/PACKAGE-UPDATES.en.md#manual-install)
-- [Transfer with SCP or WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build152/PACKAGE-UPDATES.en.md#scp)
-- [Choose a package](https://github.com/madworldpay/nfqws2-asus-community/blob/build152/DOWNLOADS.en.md)
+- [Panel update](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/PACKAGE-UPDATES.en.md#panel-update)
+- [Manual installation](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/PACKAGE-UPDATES.en.md#manual-install)
+- [Transfer with SCP or WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/PACKAGE-UPDATES.en.md#scp)
+- [Choose a package](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/DOWNLOADS.en.md)
 
 [Telegram community chat](https://t.me/nfqws2AsusCommunityChat)

@@ -3,6 +3,7 @@ import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import {
   Alert,
   AlertTitle,
+  Box,
   Button,
   CircularProgress,
   Dialog,
@@ -184,7 +185,7 @@ export const ArkFlagsTable = ({ flags }: { flags: ArkReadiness['flags'] }) => {
   );
 };
 
-export const ArkDialog = ({ onClose }: { onClose: VoidFunction }) => {
+export const ArkDialog = ({ onClose, embedded = false }: { onClose: VoidFunction; embedded?: boolean }) => {
   const { t } = useTranslation();
   const { csrfToken } = useStatus();
   const [status, setStatus] = useState<ArkStatusResponse>();
@@ -284,8 +285,8 @@ export const ArkDialog = ({ onClose }: { onClose: VoidFunction }) => {
     ? status.flags.filter((flag) => flag?.enabled === true)
     : [];
 
-  return (
-    <Dialog open maxWidth="sm" fullWidth onClose={() => !pending && onClose()}>
+  const content = (
+    <>
       <DialogTitle>{t('ark.title')}</DialogTitle>
       <DialogContent>
         <Stack spacing={2}>
@@ -420,6 +421,16 @@ export const ArkDialog = ({ onClose }: { onClose: VoidFunction }) => {
           </>
         )}
       </DialogActions>
+    </>
+  );
+  if (embedded) return (
+    <Box component="section" sx={{ minWidth: 0, width: '100%', maxWidth: 900, mx: 'auto', alignSelf: 'flex-start', py: 1 }}>
+      {content}
+    </Box>
+  );
+  return (
+    <Dialog open maxWidth="sm" fullWidth onClose={() => !pending && onClose()}>
+      {content}
     </Dialog>
   );
 };
