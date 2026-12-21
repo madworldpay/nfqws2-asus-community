@@ -85,6 +85,12 @@
 
 ## Возможности
 
+### Активная стратегия и автоматизация (Build 153)
+
+Название действующей стратегии в шапке помогает сразу найти её в импорте. В новом разделе «Автоматизация» можно выбрать резервный VPN, настроить периодическую проверку и разрешить применение проверенных улучшений.
+
+[Активная стратегия](docs/STRATEGY-AUTOMATION.md#active-strategy) · [Навигация](docs/STRATEGY-AUTOMATION.md#navigation) · [Резервный VPN](docs/STRATEGY-AUTOMATION.md#reserve-vpn) · [Автопроверка](docs/STRATEGY-AUTOMATION.md#automatic-check) · [Автоприменение](docs/STRATEGY-AUTOMATION.md#auto-apply)
+
 ### 255 готовых стратегий
 
 В комплект уже входят готовые стратегии и варианты для разных провайдеров, включая Zemidala, Flowseal, nfqws-menu и Zapret2 Magisk. Каталог доступен после установки даже при недоступном GitHub.

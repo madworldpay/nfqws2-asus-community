@@ -85,6 +85,12 @@ OpenWrt 24.10, other OpenWrt 25.12 architectures, and big-endian MIPS Keenetic /
 
 ## Features
 
+### Active strategy and automation (Build 153)
+
+The strategy name in the header helps you find the current preset in Import. The new Automation section lets you choose a reserve VPN, schedule checks and enable automatic application of verified improvements.
+
+[Active strategy](docs/STRATEGY-AUTOMATION.en.md#active-strategy) · [Navigation](docs/STRATEGY-AUTOMATION.en.md#navigation) · [Reserve VPN](docs/STRATEGY-AUTOMATION.en.md#reserve-vpn) · [Automatic check](docs/STRATEGY-AUTOMATION.en.md#automatic-check) · [Auto-apply](docs/STRATEGY-AUTOMATION.en.md#auto-apply)
+
 ### 255 ready-made strategies
 
 The package includes general and ISP-specific strategies, including Zemidala, Flowseal, nfqws-menu and Zapret2 Magisk presets. The catalog is available after installation even when GitHub is inaccessible.
