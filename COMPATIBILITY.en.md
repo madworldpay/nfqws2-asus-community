@@ -56,14 +56,11 @@ It includes the engine, panel and rollback files.
 | --- | --- | --- |
 | `aarch64-3.10` | ARM64 | [Build 156](DOWNLOADS.en.md#keenetic) |
 | `mipsel-3.4` | Little-endian MIPS, including Keenetic Extra KN-1711 | [Build 156](DOWNLOADS.en.md#keenetic) |
-| `mips-3.4` | Big-endian MIPS | [Build 128](https://github.com/madworldpay/nfqws2-asus-community/blob/build128/DOWNLOADS.en.md#keenetic) |
 
 ## OpenWrt
 
 Build 156 only offers an APK for OpenWrt **25.12** with `DISTRIB_ARCH=aarch64_cortex-a53`.
-For OpenWrt 24.10 and other supported 25.12 architectures, use [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
 
-Earlier hardware tests on the RT-AC87U used the `arm_cortex-a9` IPK on OpenWrt 24.10.
 Check the OpenWrt series and `DISTRIB_ARCH` in `/etc/openwrt_release`.
 [Table of architectures, models, and testing status](OPENWRT.en.md#devices-and-package-compatibility).
 

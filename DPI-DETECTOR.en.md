@@ -4,7 +4,6 @@ The **DPI Detector** button opens the original terminal and **Service checks** d
 
 DPI Detector is a separate, optional tool by [Runnin4ik](https://github.com/Runnin4ik/dpi-detector). It helps compare DNS, HTTP, TLS, QUIC and connections to network targets. NFQWS2 does not require Detector. Detector does not select or change a strategy automatically.
 
-[Real Build 99 Detector and DNS-selection screenshots](SCREENSHOTS-ARCHIVE.en.md#build99-detector).
 
 ## Run from the panel
 

@@ -1,11 +1,11 @@
 # Component origins
 
-Build 153 uses Keenetic/Netcraze community core `1.6.2+community151-1`, based on [nfqws2-keenetic v1.6.2](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2), commit `65bf522639ab2bf7e295cdbac47b59177ba92805`. The engine stays on the verified zapret2 1.0.9 and provider 1.5.4 Lua inputs. Source archive: `source/sources/provider162-source.tar.gz`. The earlier provider information below describes historical builds.
+Build 156 uses Keenetic/Netcraze community core `1.6.2+community156-1`, based on [nfqws2-keenetic v1.6.2](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2), commit `65bf522639ab2bf7e295cdbac47b59177ba92805`. The engine stays on the verified zapret2 1.0.9 and provider 1.5.4 Lua inputs. Source archive: `source/sources/provider162-source.tar.gz`. The upstream sources and compatibility inputs remain pinned in the source archive.
 
 The beta strategy tools use the stock Zapret 2 execution-plan interface. We also reviewed the automatic strategy-selection ideas in [Zapret GUI 22.0.0.9](https://github.com/zapret-discordyoutube/zapretgui/releases/tag/22.0.0.9).
 
 
-The [component list](UPSTREAM.md) and [engine manifest](source/project/core/engine-release.json) document Build 130.
+The [component list](UPSTREAM.md) and [engine manifest](source/project/core/engine-release.json) document the current release.
 
 
 Full notices: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
@@ -29,26 +29,22 @@ package from ASUS, Entware, or the authors of the original projects.
 
 For new SmartDNS installations on ASUS and supported Keenetic/Netcraze targets, the installer selects official [Release48.5](https://github.com/pymumu/smartdns/releases/tag/Release48.5). An existing Release48.4 installation is preserved by a panel update. The optional downloaded binaries are pinned in `source/project/support/smartdns-catalog.json`; stock provider installation/init scripts are not executed. SmartDNS retains GPLv3 and its upstream notices.
 
-The **native OpenWrt packages** use the system PHP, uhttpd, and firewall4.
-The bundled SmartDNS comes from official OpenWrt packages: 1.2023.43 for 24.10
-and 46.1 or 48.5 for 25.12, depending on the architecture. Enable the component separately
+The **native OpenWrt package** uses the system PHP, uhttpd, and firewall4.
+SmartDNS comes from official OpenWrt packages for the supported release. Enable the component separately
 in the panel. See the exact inputs and SHA256 checksums in [smartdns-assets.json](https://github.com/madworldpay/nfqws2-asus-community/blob/main/source/project/openwrt/smartdns-assets.json).
 The corresponding sources and recipe snapshots are included in the release archive:
 [sources](https://github.com/madworldpay/nfqws2-asus-community/blob/main/source/metadata/openwrt-smartdns-sources.json),
 [OpenWrt recipes](https://github.com/madworldpay/nfqws2-asus-community/blob/main/source/recipes/openwrt-smartdns/README.md).
-Native packages do not include the legacy ASUS kernel module or the private Entware runtime.
+The native package does not include the legacy ASUS kernel module or the private Entware runtime.
 
 - `core/`: https://github.com/nfqws/nfqws2-keenetic — imported commit
   `afd9f6a8a1be6b7ca28afc722a1be81946c41c6b`, package v1.3.3; MIT, original attribution preserved.
 - `webui/`: https://github.com/nfqws/nfqws-keenetic-web — imported commit
   `c225df3`; MIT, original attribution preserved. The interface has been adapted for ASUS.
-- Build 130 uses zapret2 **1.0.9** at `7ed891086e276c9b749825d4d4b4d4e23180a593`.
+- Build 156 uses zapret2 **1.0.9** at `7ed891086e276c9b749825d4d4b4d4e23180a593`.
   The engine manifest in `source/project/core/engine-release.json` pins the binaries,
   the matching Lua files and one provider patch by SHA-256.
-- Keenetic and Netcraze use the scripts and resources from **nfqws2-keenetic v1.5.4**,
-  commit `c879bccdbed30c9f482dda4d625c63bd8018961c`. New installations use the vendor web panel 3.1.4.
-  The compatibility bridge retains the old exact core `1.3.3+community108-1`.
-  [Provider source](https://github.com/nfqws/nfqws2-keenetic/tree/c879bccdbed30c9f482dda4d625c63bd8018961c). The MIT notices are included.
+- The current Keenetic/Netcraze core follows upstream v1.6.2 as described above. The pinned Lua inputs come from **nfqws2-keenetic v1.5.4**, commit `c879bccdbed30c9f482dda4d625c63bd8018961c`. New installations use the vendor web panel 3.1.4. [Provider source](https://github.com/nfqws/nfqws2-keenetic/tree/c879bccdbed30c9f482dda4d625c63bd8018961c). The MIT notices are included.
 - lighttpd 1.4.85-1 and mod_cgi of the same version come from Entware armv7sf-k3.2/aarch64-k3.10
   (BSD-3-Clause). They are installed at private paths, without the standard S80lighttpd.
   Sources: https://github.com/lighttpd/lighttpd1.4/tree/lighttpd-1.4.85
@@ -115,6 +111,6 @@ external libraries is not claimed. [Download the sources](DOWNLOADS.en.md).
 
 [Project documentation](README.en.md#documentation).
 
-## Build 111 source snapshots
+## Entware source snapshots
 
-Modern ARM Entware packages use BusyBox **1.38.0-5**, lighttpd/mod_cgi **1.4.85-1**, and PHP sockets **8.4.27-1**. Legacy armv7-2.6 pins are retained separately. The exact upstream archives, Entware recipes, configurations and hashes are described in `source/recipes/entware-build111/README.md`. MTProto inputs: [dependency selection](source/project/docs/MTPROTO-DEPENDENCIES.md).
+Modern ARM Entware packages use BusyBox **1.38.0-5**, lighttpd/mod_cgi **1.4.85-1**, and PHP sockets **8.4.27-1**. Legacy armv7-2.6 pins are retained separately. The exact upstream archives, Entware recipes, configurations and hashes are described in the [Entware recipes](source/recipes/entware-build111/README.md). MTProto inputs: [dependency selection](source/project/docs/MTPROTO-DEPENDENCIES.md).

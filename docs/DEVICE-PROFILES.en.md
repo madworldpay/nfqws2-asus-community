@@ -6,7 +6,6 @@
 
 Open **«Дополнительно»** for manual addresses, groups and the local library. DNS stays shared.
 
-[![Devices](../images/screenshots/build130-devices-choices-light.png)](../SCREENSHOTS.en.md#devices)
 
 Per-device mode supports up to 128 devices, 16 ordered cards, 8 saved strategies and 4 distinct additional strategy processes. Duplicate cards using the same saved strategy share one process. Additional engines consume RAM; importing a profile does not guarantee that every router has enough memory to run it. IPv6 capture follows the existing global IPv6 setting.
 

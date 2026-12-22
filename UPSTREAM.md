@@ -1,6 +1,6 @@
 # Происхождение компонентов
 
-В Build 153 пара Keenetic/Netcraze использует Community core `1.6.2+community151-1` на основе [nfqws2-keenetic v1.6.2](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2), коммит `65bf522639ab2bf7e295cdbac47b59177ba92805`. Движок остаётся на проверенном zapret2 1.0.9 и Lua поставщика 1.5.4. Архив исходников — `source/sources/provider162-source.tar.gz`. Ниже сохранены сведения о предыдущих версиях.
+В Build 156 пара Keenetic/Netcraze использует Community core `1.6.2+community156-1` на основе [nfqws2-keenetic v1.6.2](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2), коммит `65bf522639ab2bf7e295cdbac47b59177ba92805`. Движок остаётся на проверенном zapret2 1.0.9 и Lua поставщика 1.5.4. Архив исходников — `source/sources/provider162-source.tar.gz`. Ниже сохранены сведения о предыдущих версиях.
 
 Подбор и оркестратор используют штатный интерфейс выполнения цепочек Zapret 2. При разработке также изучалась идея автоматического подбора из [Zapret GUI 22.0.0.9](https://github.com/zapret-discordyoutube/zapretgui/releases/tag/22.0.0.9).
 
@@ -26,12 +26,7 @@
   `afd9f6a8a1be6b7ca28afc722a1be81946c41c6b`, пакет v1.3.3; MIT, исходное авторство сохранено.
 - `webui/`: https://github.com/nfqws/nfqws-keenetic-web — импорт коммита
   `c225df3`; MIT, исходное авторство сохранено. Интерфейс адаптирован для ASUS.
-- Пара Keenetic/Netcraze в Build 130 использовала штатный сервис, шаблоны
-  и ресурсы из [`nfqws2-keenetic 1.5.4`](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.5.4)
-  (`c879bccdbed30c9f482dda4d625c63bd8018961c`) и движок сообщества
-  на основе zapret2 1.0.9. Переходная пара сохранена на исходном 1.3.3.
-  Точные IPK и контрольные суммы закреплены в `keenetic/build.py`,
-  движок и Lua — в `core/engine-release.json`.
+- Текущая служба Keenetic/Netcraze основана на версии 1.6.2, указанной выше. Закреплённые Lua взяты из [`nfqws2-keenetic 1.5.4`](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.5.4) (`c879bccdbed30c9f482dda4d625c63bd8018961c`). Движок сообщества основан на zapret2 1.0.9. Точные IPK и контрольные суммы указаны в `source/project/keenetic/build.py`, движок и Lua — в `source/project/core/engine-release.json`.
   [Исходный код zapret2 1.0.9](https://github.com/bol-van/zapret2/tree/7ed891086e276c9b749825d4d4b4d4e23180a593).
   Community использует отдельную панель. Для современной пары штатная веб-панель
   Keenetic устанавливается отдельно. Чистая установка получает штатную версию 3.1.4, существующие установки поддерживаются с версии 3.0.24.
@@ -83,7 +78,7 @@ ASUS browser favicon: https://www.asus.com/favicon.ico (PNG supplied by ASUS; AS
 
 DPI Detector: https://github.com/Runnin4ik/dpi-detector, MIT. Необязательные бинарники закреплены на v5.0.0-alpha.21 / a09d03b58d452c71bd63a9b3d410713dd22049f6. Оригинальное уведомление — support/dpi-detector-MIT.txt; каталог URL, SHA256 и размеров — support/dpi-catalog.json. Для `armv7-2.6` ARM-пакет содержит совместимую ARMv5TE soft-float сборку тех же неизменённых исходников; алгоритмы не менялись. Файл поставляется неисполняемыми данными и активируется после согласия с проверкой SHA256, ELF и версии. Для `armv7-3.2` и AArch64 сохранены официальные скачиваемые файлы; postinst DPI не запускает. Рецепт и инструменты: `asus/dpi/legacy/README.md` и `build.py`.
 
-В Build 108 для ASUS и нативного OpenWrt движок и Lua взяты из
+Для ASUS и нативного OpenWrt движок и Lua взяты из
 [zapret2 1.0.9](https://github.com/bol-van/zapret2/releases/tag/v1.0.9)
 (`7ed891086e276c9b749825d4d4b4d4e23180a593`), с патчем поставщика
 для совместимости с аппаратным ускорением. Точные хеши архива, движков,
@@ -100,7 +95,7 @@ libmnl1.0.5 (LGPLv2.1), libnfnetlink1.0.2 и libnetfilter_queue1.0.5 (GPLv2).
 стандартной библиотеки Rust 1.98.1 и musl из Zig 0.13.0.
 433 файла уведомлений frontend сохранены в IPK без изменения.
 
-Полные LICENSE и THIRD-PARTY-NOTICES включены в IPK. Дополнение Build 62
+Полные LICENSE и THIRD-PARTY-NOTICES включены в IPK. Историческое дополнение
 содержит точные уведомления zlib1.3.2, musl1.2.5 и GCC15.2.0 с Runtime Library
 Exception. Версии сверены по официальному журналу сборки и закреплённым инструментам.
 
@@ -109,7 +104,7 @@ Exception. Версии сверены по официальному журна�
 Соответствующий исходник v1.4 (`99623ef7097352da7993ba614161fd6a311e046e`)
 добавлен в `source/sources/zlib-1.4.tar.gz`; manifest и SHA256 — в
 `source/metadata/source-inputs.json`. Точное уведомление zlib 1.4 добавлено
-в THIRD-PARTY-NOTICES. Архив 1.3.2 и историческое дополнение Build 62 сохранены
+в THIRD-PARTY-NOTICES. Архив 1.3.2 и историческое дополнение сохранены
 для происхождения предыдущего движка и тестовых fixtures.
 
 Архив исходников выпуска содержит код ASUS, исходники компонентов, конфигурации,
@@ -118,9 +113,8 @@ Exception. Версии сверены по официальному журна�
 
 ## Нативный OpenWrt
 
-Нативные IPK/APK используют системные PHP, uhttpd и firewall4 OpenWrt.
-Комплектный SmartDNS взят из официальных пакетов OpenWrt: 1.2023.43 для
-серии 24.10 и 46.1 для 25.12 (GPL-3.0-or-later). Бинарники сохранены без
+Нативный APK использует системные PHP, uhttpd и firewall4 OpenWrt.
+Комплектный SmartDNS взят из официальных пакетов OpenWrt для поддерживаемого выпуска (GPL-3.0-or-later). Бинарники сохранены без
 изменения; пользователь включает компонент отдельно в панели. Точные входы
 и SHA256: `openwrt/smartdns-assets.json`. Соответствующие исходники, снимки
 рецептов и инструкция сборки включены в `source/sources/` и

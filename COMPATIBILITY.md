@@ -54,17 +54,14 @@ Merlin. При проверке иной прошивки эти части то
 | --- | --- | --- |
 | `aarch64-3.10` | ARM64 | [Build 156](DOWNLOADS.md#keenetic) |
 | `mipsel-3.4` | MIPS (little-endian), включая Keenetic Extra KN-1711 | [Build 156](DOWNLOADS.md#keenetic) |
-| `mips-3.4` | MIPS (big-endian) | [Build 128](https://github.com/madworldpay/nfqws2-asus-community/blob/build128/DOWNLOADS.md#keenetic) |
 
 В родной админке Keenetic/Netcraze нужен компонент OPKG «Модули ядра подсистемы Netfilter». Без него NFQWS2 не сможет получать пакеты.
 
 ## OpenWrt
 
 В Build 156 для OpenWrt есть только APK для **25.12** с `DISTRIB_ARCH=aarch64_cortex-a53`.
-Для OpenWrt 24.10 и других поддерживаемых архитектур 25.12 используйте [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
 
-На RT-AC87U с OpenWrt 24.10 ранее проверяли IPK для `arm_cortex-a9`.
 Сверьте серию OpenWrt и `DISTRIB_ARCH` в `/etc/openwrt_release`.
-[Таблица архитектур, моделей и статусов проверки](OPENWRT.md#какие-устройства-и-пакеты).
+[Текущая цель OpenWrt](OPENWRT.md#какие-устройства-и-пакеты).
 
 [Документация проекта](README.md#документация).

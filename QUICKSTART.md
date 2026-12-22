@@ -81,14 +81,13 @@
 
 Войдите по SSH в Entware как `root` и [выполните общую команду](#install-command). Установщик проверит прошивку и архитектуру Entware и покажет адрес панели. В домашней сети откройте `http://<адрес-роутера>:90/nfqws-community/`.
 
-Для `aarch64-3.10` и `mipsel-3.4` доступна Build 153. Для обновления с Build 152 без доступа роутера к интернету скачайте [один архив `.tar.gz`](DOWNLOADS.md#keenetic) для своей архитектуры. Если у вас `mips-3.4` (big-endian), используйте [Build 128](https://github.com/madworldpay/nfqws2-asus-community/blob/build128/DOWNLOADS.md#keenetic).
+Для `aarch64-3.10` и `mipsel-3.4` доступна Build 156. Для обновления без интернета скачайте [один архив для своей архитектуры](DOWNLOADS.md#keenetic).
 
 При первой установке команда проверяет контрольные суммы штатных IPK и готовит их во временном каталоге с сохранением владельцев уже существующих каталогов Entware. Если штатный движок и веб-панель уже нужных версий, устанавливается только панель сообщества.
 
 ## OpenWrt
 
-Entware не требуется. Для OpenWrt 25.12 с `DISTRIB_ARCH=aarch64_cortex-a53` доступен APK из Build 153.
-Для остальных [поддерживаемых вариантов](OPENWRT.md#какие-устройства-и-пакеты) используется [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128), включая все IPK для 24.10.
+Entware не требуется. Для OpenWrt 25.12 с `DISTRIB_ARCH=aarch64_cortex-a53` доступен APK из Build 156.
 
 Войдите по SSH как `root` и [выполните общую команду установки](#install-command).
 

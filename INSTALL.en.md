@@ -114,6 +114,6 @@ Connect to the router over SSH as `root` and run the [common installation comman
 After installation, open the panel address, select devices and a strategy,
 save settings and start NFQWS2. To stop: `/etc/init.d/nfqws2-native stop`.
 Before removal, save your profile and restore the previous DNS through SmartDNS.
-Remove with `opkg remove nfqws2-native` on 24.10 or `apk del nfqws2-native` on 25.12.
+Remove with `apk del nfqws2-native`.
 
 [Project documentation](README.en.md#documentation).

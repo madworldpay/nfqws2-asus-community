@@ -53,7 +53,7 @@ Paste the whole block into the router’s SSH shell. The installer detects your 
 
 ### Already installed?
 
-Open the panel, select **Check for updates**, then **Install update**. [Panel update steps](PACKAGE-UPDATES.en.md#panel-update). For OpenWrt Build 153, see [the one-time update step](PACKAGE-UPDATES.en.md#openwrt-153-update). On Keenetic and Netcraze with Build 130, [prepare the update first](PACKAGE-UPDATES.en.md#keenetic-130-to-150), then [Build 151](PACKAGE-UPDATES.en.md#keenetic-150-to-151), [Build 152](PACKAGE-UPDATES.en.md#keenetic-151-to-152), then [Build 153](PACKAGE-UPDATES.en.md#keenetic-152-to-153) and [Build 156](PACKAGE-UPDATES.en.md#keenetic-153-to-156). Use the command above if the panel is unavailable. To transfer a package from your computer, use [manual installation](PACKAGE-UPDATES.en.md#manual-install) and [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp).
+In the panel, select **Check for updates → Prepare package → Install update**. On ASUS and OpenWrt, [temporarily apply Common mode](PACKAGE-UPDATES.en.md#device-mode) when per-device profiles are active. If the panel is unavailable, use the installation command above. [Update guide](PACKAGE-UPDATES.en.md#panel-update) · [Manual installation](PACKAGE-UPDATES.en.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp).
 
 ### Build 156 compatibility
 
@@ -67,8 +67,6 @@ Open the panel, select **Check for updates**, then **Install update**. [Panel up
 
 For RT-AC87U running Asuswrt-Merlin 384.13_10, use the ASUS ARMv7 package. For Keenetic Extra KN-1711, use the `mipsel-3.4` archive.
 
-OpenWrt 24.10, other OpenWrt 25.12 architectures, and big-endian MIPS Keenetic / Netcraze devices can use [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
-
 **[Choose and download a package](DOWNLOADS.en.md)** · [Supported devices and firmware](COMPATIBILITY.en.md)
 
 <a id="inside-the-panel"></a>
@@ -79,7 +77,7 @@ OpenWrt 24.10, other OpenWrt 25.12 architectures, and big-endian MIPS Keenetic /
 2. Follow the panel's getting-started steps, open the strategy catalog and choose a suitable strategy.
 3. Save your changes, start NFQWS2 and check the sites you use on your phone, computer or TV.
 
-[Using the panel](USAGE.en.md) · [All screenshots](SCREENSHOTS.en.md) · [Mobile screenshots](SCREENSHOTS.en.md#mobile)
+[Using the panel](USAGE.en.md) · [All screenshots](SCREENSHOTS.en.md)
 
 <a id="panel-capabilities"></a>
 
@@ -97,7 +95,7 @@ The package includes general and ISP-specific strategies, including Zemidala, Fl
 
 Open **Import strategies → Strategies**, find a suitable strategy, select **Apply**, then start or restart NFQWS2. You can restore the stock strategy in the panel settings.
 
-[Strategy catalog](PRESETS.en.md) · [How to choose and apply a strategy](IMPORT.en.md#zapret2) · [Catalog and export screenshots](SCREENSHOTS.en.md#import-export)
+[Strategy catalog](PRESETS.en.md) · [How to choose and apply a strategy](IMPORT.en.md#zapret2)
 
 ### Strategy picker (beta)
 
@@ -146,7 +144,7 @@ For example, you can choose separate strategies for your TV, computer or phone. 
 2. Choose a strategy or select **Shared strategy** to return to the main settings.
 3. Select **Apply**. The NFQWS2 start and restart buttons also save and activate your choice.
 
-[Device profiles and limits](docs/DEVICE-PROFILES.en.md) · [Screenshots](SCREENSHOTS.en.md#devices)
+[Device profiles and limits](docs/DEVICE-PROFILES.en.md)
 
 ### Import and export
 
@@ -156,7 +154,7 @@ Transfer your strategy between ASUS, OpenWrt, Keenetic and Netcraze in one JSON 
 - On the other router, open **Import strategies → From file**, choose the JSON, select **Apply** and restart NFQWS2.
 - SmartDNS can be transferred if needed. Select **Include SmartDNS settings** when exporting and **Import SmartDNS as a draft** when importing. Connect the DNS profile separately when ready.
 
-[Strategy transfer guide](IMPORT.en.md) · [Screenshots](SCREENSHOTS.en.md#import-export)
+[Strategy transfer guide](IMPORT.en.md)
 
 ### DPI Detector
 

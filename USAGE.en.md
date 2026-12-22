@@ -25,7 +25,7 @@ the strategy, use **Restart**. SmartDNS has its own connection wizard.
 
 Open **«Дополнительно»** for manual addresses, groups and the local library. DNS stays shared.
 
-[Device profiles](docs/DEVICE-PROFILES.en.md) · [Screenshots](SCREENSHOTS.en.md#build130)
+[Device profiles](docs/DEVICE-PROFILES.en.md)
 
 ## WAN and processing arguments
 
