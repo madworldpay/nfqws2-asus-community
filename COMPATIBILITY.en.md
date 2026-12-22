@@ -1,67 +1,66 @@
 # Compatibility
 
+[Download the matching package](DOWNLOADS.en.md) · [Installation and updates](QUICKSTART.en.md)
+
 <a id="tested-devices"></a>
+<a id="tested-asus-devices"></a>
 
-## Tested ASUS devices
+## Verified on physical routers
 
-| Model | Firmware | Entware | Notes |
-|---|---|---|---|
-| GT-BE19000AI | Merlin 3006.102.9_0 | `aarch64-3.10` | ARK check and preparation with a backup |
-| RT-AC87U | Merlin 384.13_10 | `armv7-2.6` | Working USB drive; additional module for this exact combination |
-| RT-AC68U | Asuswrt-Merlin 386.14.2 | Not stated in the report | NFQWS operation confirmed by a community user |
+Build 156 has been installed and verified on all four routers below. The table shows the specific models, firmware versions and architectures used in testing.
 
-On the GT-BE19000AI and RT-AC87U, installation and updates, the WebUI, importing with restoration of the original profile,
-IPv4 traffic processing, and DNS checks have been tested. Managed SmartDNS connection and restoration were tested on GT-BE19000AI. On RT-AC87U with kernel 2.6.36.4, isolated SmartDNS checks are available and managed router DNS integration is limited.
-DPI Detector network checks have been run. On the GT-BE19000AI, switching
-Amnezia on and off alongside SmartDNS was also tested. Results for a particular service and speed
-depend on the connection, DNS, strategy, and traffic path; check them from your own device.
+| Router | Tested firmware | Architecture and package | SmartDNS |
+| --- | --- | --- | --- |
+| ASUS ROG Rapture GT-BE19000AI | Asuswrt-Merlin 3006.102.9_0 | IPK · `aarch64-3.10` | Router DNS integration and restoration verified |
+| ASUS RT-AC87U | Asuswrt-Merlin 384.13_10 | IPK · `armv7-2.6` | Isolated mode verified, router DNS integration limited by the kernel |
+| Netcraze Ultra NC-1812 | NetcrazeOS 5.2 Alpha 9 (5.02.A.9.0-0) | Offline archive · `aarch64-3.10` | UDP and TCP queries, TTL and restoration verified |
+| Keenetic Extra KN-1711 | KeeneticOS 4.3.11 (4.03.C.11.0-0) | Offline archive · `mipsel-3.4` | UDP and TCP queries, TTL and restoration verified |
 
-RT-AC68U / Merlin 386.14.2 was added from a user report dated 2026-11-01.
-The report confirms NFQWS operation on this combination; it does not describe
-separate update, SmartDNS, ARK, IPv6, or technical-channel checks.
+All four devices passed the standard panel update, preservation of user settings and lists, DPI Detector network checks, orchestrator startup and restoration of the previous mode. Strategy picker preparation was verified on all four routers. A full live-traffic generator run was also completed on the GT-BE19000AI.
 
-The beta strategy picker and orchestrator are included in Build 156 on ASUS AArch64 and ARMv7, OpenWrt 25.12 `aarch64_cortex-a53`, and Keenetic/Netcraze `aarch64-3.10` and `mipsel-3.4`. The picker requires an installed DPI Detector. RT-AC87U on Asuswrt-Merlin 384.13_10 uses the common ASUS ARMv7 package.
+Import and restoration of the original profile were verified on both ASUS routers. Switching Amnezia on and off alongside SmartDNS was additionally verified on the GT-BE19000AI.
+
+### ASUS RT-AC87U notes
+
+The tested Merlin kernel version is `2.6.36.4brcmarm`. NFQUEUE requires an additional compatible module for this combination. Module loading and packet delivery to the queue were verified. Use the standard ASUS ARMv7 package with a working Entware storage drive. Isolated SmartDNS operation was verified over UDP and TCP. Managed SmartDNS integration with router DNS is limited on this kernel.
+
+This router has 256 MiB of RAM. Available memory depends on lists, the selected strategy and running services. The panel checkup shows the current resource status.
+
+### Community report
+
+| Router | Firmware | Confirmed result |
+| --- | --- | --- |
+| ASUS RT-AC68U | Asuswrt-Merlin 386.14.2 | NFQWS operation confirmed in a user report. The Entware architecture and separate Build 156 feature tests were not reported. |
 
 ## Other devices and firmware
 
 The two ASUS IPKs for Asuswrt-Merlin target `armv7-2.6` / `armv7-3.2` and `aarch64-3.10`.
-The table above lists the checks performed, rather than every potentially compatible
-model. For another combination, the Entware package architecture, NFQUEUE support, and actual
-delivery of packets to the queue matter.
+For other firmware versions and models, check the Entware package architecture, NFQUEUE availability and actual packet delivery to the queue. ASUS integration uses firmware data, and SmartDNS integration uses a Merlin JFFS script. A regular installation preserves ARK settings. The service reports an error if the kernel rejects the required rules.
 
-Firmware integration uses ASUS data, and SmartDNS integration uses a Merlin
-JFFS script. When testing other firmware, these parts also need to be checked or adapted.
-If you tested another device, [share your results](CONTRIBUTING.en.md).
-Include the router model, firmware version and panel build number.
-
-The RT-AC87U was tested with 256 MiB of RAM. This is the device's capacity, not a general minimum:
-memory use depends on lists, the strategy, and DNS. USB does not increase RAM.
-The checkup shows the current resource status and component availability.
-
-A regular installation does not change ARK. If the kernel rejects the required rules,
-the service reports an error; a running process alone does not prove that bypass works.
+If you have tested another model, [share your results](CONTRIBUTING.en.md). Include the model, firmware, Entware or OpenWrt architecture and panel build number. Service availability and speed depend on the connection, strategy and DNS.
 
 <a id="keenetic"></a>
 
 ## Keenetic and Netcraze
 
-Enable OPKG → Kernel modules for Netfilter in the router’s own settings. NFQWS2 needs this component to receive packets.
+Two Entware architectures are supported. Enable OPKG → Kernel modules for Netfilter in the router's own settings. Install Entware on external ext4 USB storage.
 
-Run `/opt/bin/opkg print-architecture` to check your Entware architecture.
-For a first installation, use the [shared command](QUICKSTART.en.md#install-command).
-For an offline update, download a single `.tar.gz` archive for your architecture.
-It includes the engine, panel and rollback files.
-
-| Entware architecture | Family | Offline archive |
+| Entware architecture | Verified model | Package |
 | --- | --- | --- |
-| `aarch64-3.10` | ARM64 | [Build 156](DOWNLOADS.en.md#keenetic) |
-| `mipsel-3.4` | Little-endian MIPS, including Keenetic Extra KN-1711 | [Build 156](DOWNLOADS.en.md#keenetic) |
+| `aarch64-3.10` | Netcraze Ultra NC-1812 | [Build 156 offline archive](DOWNLOADS.en.md#keenetic) |
+| `mipsel-3.4` | Keenetic Extra KN-1711 | [Build 156 offline archive](DOWNLOADS.en.md#keenetic) |
+
+Run `/opt/bin/opkg print-architecture` to check your architecture. For installation, use the [shared command](QUICKSTART.en.md#install-command). For an offline update, download a single archive for your architecture. It includes the engine, panel and rollback files.
 
 ## OpenWrt
 
-Build 156 only offers an APK for OpenWrt **25.12** with `DISTRIB_ARCH=aarch64_cortex-a53`.
+Build 156 includes a native APK for **OpenWrt 25.12**, `DISTRIB_ARCH=aarch64_cortex-a53`. Installation and upgrade, rollback from Build 156 and repeated upgrade were verified in a matching test environment. Physical verification for a specific model is pending.
 
 Check the OpenWrt series and `DISTRIB_ARCH` in `/etc/openwrt_release`.
-[Table of architectures, models, and testing status](OPENWRT.en.md#devices-and-package-compatibility).
+[OpenWrt installation guide](OPENWRT.en.md#devices-and-package-compatibility).
+
+## Strategy picker and orchestrator
+
+Both beta features are included in packages for all five supported Build 156 targets. The strategy picker requires an installed DPI Detector. See the [strategy picker](README.en.md#strategy-picker-beta) and [orchestrator](README.en.md#orchestrator-beta) guides.
 
 [Project documentation](README.en.md#documentation).
