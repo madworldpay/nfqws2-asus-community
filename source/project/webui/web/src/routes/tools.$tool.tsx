@@ -1,10 +1,10 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Alert, LinearProgress } from '@mui/material';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 
 import { App } from '@/components/App';
 import { ArkDialog } from '@/components/ArkDialog';
-import { EmbeddedTool } from '@/components/EmbeddedTool';
+import { EmbeddedTool, type EmbeddedToolName } from '@/components/EmbeddedTool';
 import { RequirementsDialog } from '@/components/RequirementsDialog';
 import { StrategyAutomationPanel } from '@/components/StrategyAutomationPanel';
 
@@ -51,10 +51,11 @@ function DpiPage({
 function ToolsPage() {
   const { tool } = Route.useParams();
   const navigate = useNavigate();
-  const { platform, strategyPicker, strategyAutomation, isReady, csrfToken } =
+  const { platform, strategyPicker, strategyAutomation, isReady, csrfToken, authUnavailable } =
     useStatus();
   const { t } = useTranslation();
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const [retainedTool, setRetainedTool] = useState<EmbeddedToolName | null>(null);
   const openTool = (next: string) =>
     void navigate({ to: '/tools/$tool', params: { tool: next } });
   const close = () => void navigate({ to: '/' });
@@ -64,36 +65,33 @@ function ToolsPage() {
       | null;
     return child?.nfqwsPanelUnsavedChanges?.() ?? false;
   };
-  let content;
+  let readyTool: EmbeddedToolName | null = null;
   if (isReady) {
-    if (tool === 'devices' && platform !== 'keenetic-entware') {
-      content = (
-        <EmbeddedTool
-          key={tool}
-          tool={tool}
-          title={t('tabs.devices_beta')}
-          frameRef={frameRef}
-        />
-      );
-    } else if (tool === 'strategy-picker' && strategyPicker) {
-      content = (
-        <EmbeddedTool
-          key={tool}
-          tool={tool}
-          title={t('tabs.strategy_picker_beta')}
-          frameRef={frameRef}
-        />
-      );
-    } else if (tool === 'orchestrator' && strategyPicker) {
-      content = (
-        <EmbeddedTool
-          key={tool}
-          tool={tool}
-          title={t('tabs.orchestrator_beta')}
-          frameRef={frameRef}
-        />
-      );
-    } else if (tool === 'automation' && strategyAutomation && csrfToken) {
+    if (tool === 'devices' && platform !== 'keenetic-entware') readyTool = 'devices';
+    if ((tool === 'strategy-picker' || tool === 'orchestrator') && strategyPicker) readyTool = tool;
+  }
+  useLayoutEffect(() => {
+    if (isReady || authUnavailable) setRetainedTool(readyTool);
+  }, [isReady, readyTool, authUnavailable]);
+
+  // A core restart during a strategy search can briefly interrupt the
+  // dashboard status poll. Keep the current frame and its browser lease
+  // alive until the user actually navigates away or loses authentication.
+  const visibleTool = isReady
+    ? readyTool
+    : !authUnavailable && retainedTool === tool
+      ? retainedTool
+      : null;
+  let content;
+  if (visibleTool) {
+    const title = visibleTool === 'devices'
+      ? t('tabs.devices_beta')
+      : visibleTool === 'strategy-picker'
+        ? t('tabs.strategy_picker_beta')
+        : t('tabs.orchestrator_beta');
+    content = <EmbeddedTool key={visibleTool} tool={visibleTool} title={title} frameRef={frameRef} />;
+  } else if (isReady) {
+    if (tool === 'automation' && strategyAutomation && csrfToken) {
       content = <StrategyAutomationPanel csrfToken={csrfToken} />;
     } else if (tool === 'dpi-detector' && csrfToken) {
       content = <DpiPage csrfToken={csrfToken} onClose={close} />;
@@ -121,6 +119,7 @@ function ToolsPage() {
   return (
     <App
       showFilesTabs={false}
+      retainContentDuringRefresh={visibleTool !== null}
       hasUnsavedChanges={tool === 'devices' ? unsavedDevices : undefined}
     >
       {content}

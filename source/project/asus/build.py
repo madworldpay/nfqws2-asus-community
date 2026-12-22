@@ -613,6 +613,8 @@ def build_one(cache, output, offline, arch, build_number=None, web_dist=None, *,
         core['opt/etc/nfqws2/lua/community-orchestrator.lua'] = local('asus/lua/community-orchestrator.lua')
         core['opt/lib/nfqws2-asus/orchestrator-cli.php'] = local('asus/orchestrator-cli.php')
         core.update(public_payload.strategy_automation_payload('asus-entware'))
+        media=runpy.run_path(str(ROOT/'webui/orchestrator_media.py'))['payload']
+        core.update(media(arch,'opt/lib/nfqws2-asus/orchestrator-media','opt/libexec/nfqws2-asus/orchestrator-media'))
     conffiles = add_lua_factory_resources(core)
     core['opt/lib/nfqws2-asus/lua-upgrade.php'] = local('asus/lua-upgrade.php')
     blob_bundle.add_bundle(core, 'opt/share/nfqws2-asus', 'opt/share/nfqws2-asus/defaults')

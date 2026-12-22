@@ -8,6 +8,10 @@ export type PackageUpdateNotes = {
 const RELEASES =
   'https://api.github.com/repos/madworldpay/nfqws2-asus-community/releases';
 
+// Release pages include metadata for all uploaded package variants. Keep the
+// response bounded while allowing full pages from the project's release history.
+const MAX_RELEASE_PAGE_BYTES = 4 * 1024 * 1024;
+
 async function readPage(response: Response) {
   if (
     !response.ok ||
@@ -25,7 +29,7 @@ async function readPage(response: Response) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.length;
-      if (size > 1048576) throw new Error('notes_unavailable');
+      if (size > MAX_RELEASE_PAGE_BYTES) throw new Error('notes_unavailable');
       chunks.push(value);
     }
   } finally {

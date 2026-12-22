@@ -41,7 +41,9 @@ class SupplementLocalJournalTests(unittest.TestCase):
             for path, expected in list(STOCK.items())[:2]:
                 raw = (Path(engine)/'lua'/Path(path).name).read_bytes()
                 self.assertEqual(hashlib.sha256(raw).hexdigest(), expected)
-                (root/'lua'/Path(path).name).write_bytes(raw)
+                installed = root/'lua'/Path(path).name
+                installed.write_bytes(raw)
+                installed.chmod(0o644)
                 self.baseline['lua/'+Path(path).name] = {'bytes': len(raw), 'sha256': expected}
             for name, raw in {'lists/user.list': b'source.example\n', 'lists/auto.list': b'learned.example\n',
                               'lists/exclude.list': b'excluded.example\n', 'blobs/custom.bin': BLOB,

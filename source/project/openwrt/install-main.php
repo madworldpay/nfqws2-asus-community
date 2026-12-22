@@ -27,6 +27,7 @@ final class NfqwsOpenWrtInstallMain
             $r=NfqwsOpenWrtInstallExecute::prepared($work);
             if($r['action']==='upgrade'){
                 if(($r['installed']['state']??null)!=='installed')throw new RuntimeException('repair_required');
+                NfqwsOpenWrtInstallTrust::releaseBuild153Scheduler($r);
                 $prepared=NfqwsOpenWrtInstallTrust::prepareBuild111BoundedApk($local,$r,NFQWS_NATIVE_INSTALL_KEY,NFQWS_NATIVE_INSTALL_SCHEMA,NFQWS_NATIVE_INSTALL_DISCOVERY);
                 $local->writeFile('update.php',NFQWS_NATIVE_INSTALL_BRIDGE);
                 $argv=['/usr/bin/php8-cgi','-d','register_argc_argv=1','-q','-f',$work.'/update.php','--',$work];

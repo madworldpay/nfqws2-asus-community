@@ -579,23 +579,50 @@ final class NfqwsStrategyPickerRuntime
     {
         $budget=$this->budget();
         $stock=array_values(array_filter(array_map('trim',explode("\n",AsusDpiOptions::metadata()['files']['domains.txt'])),fn($line)=>$line!==''&&!str_starts_with($line,'#')));
-        $domains=NfqwsStrategyPickerGoals::probeDomains($stock,$selection['goal']);$budget=NfqwsStrategyPickerBudget::coverDomains($budget,count($domains));
+        $domains=NfqwsStrategyPickerGoals::probeDomains($stock,$selection['goal']);$seed=[];$mediaTarget=null;$discoverMedia=false;
+        if(isset($selection['seed_job'])){
+            NfqwsStrategyPickerRequest::digest($selection);
+            $seed=$this->synthesisRefinementSeed($selection,$old);
+            $mediaTarget=$seed['youtube_media_target']??null;unset($seed['youtube_media_target']);
+        }elseif(($selection['search']??null)==='synthesis'&&!isset($selection['custom_hosts'])&&
+            in_array('youtube',NfqwsStrategyPickerGoals::selected($selection['goal']),true)){
+            $mediaTarget=NfqwsYoutubeMediaDiscovery::FALLBACK;$discoverMedia=true;
+        }
+        if($mediaTarget!==null&&!in_array($mediaTarget,$domains,true)){
+            if(in_array(NfqwsYoutubeMediaDiscovery::FALLBACK,$domains,true))
+                $domains=NfqwsYoutubeMediaDiscovery::replaceSlot($domains,$mediaTarget)['domains'];
+            else $domains[]=$mediaTarget;
+        }
+        $budget=NfqwsStrategyPickerBudget::coverDomains($budget,count($domains));
         $requested=$selection['concurrency']??'auto';
         $choice=NfqwsStrategyPickerConcurrency::plan($requested,$budget,$requested==='auto'?[]:NfqwsStrategyPickerConcurrency::readFacts());
         $budget=$choice['budget'];
         if(isset($selection['custom_hosts']))$budget=NfqwsStrategyPickerBudget::custom($budget,count($selection['custom_hosts']));
-        $seed=[];
-        if(isset($selection['seed_job'])){
-            NfqwsStrategyPickerRequest::digest($selection);
-            $seed=$this->synthesisRefinementSeed($selection,$old);
-        }
-        return ['selection'=>$selection,'concurrency_choice'=>NfqwsStrategyPickerConcurrency::record($choice),'budget'=>$budget,'probe_domains'=>$domains]+$seed;
+        $media=$mediaTarget===null?[]:['youtube_media_target'=>$mediaTarget,'youtube_media_pending'=>$discoverMedia];
+        return ['selection'=>$selection,'concurrency_choice'=>NfqwsStrategyPickerConcurrency::record($choice),'budget'=>$budget,'probe_domains'=>$domains]+$seed+$media;
     }
     private function planBinding(array $plan):string
     {
-        return NfqwsStrategyPickerConcurrency::binding($plan['selection'],$plan['budget'],$plan['concurrency_choice'],
+        $binding=NfqwsStrategyPickerConcurrency::binding($plan['selection'],$plan['budget'],$plan['concurrency_choice'],
             hash('sha256',$this->config->raw()),$this->resourcesFingerprint(),hash('sha256',trim((string)file_get_contents('/proc/sys/kernel/random/boot_id'))),
             $plan['seed_binding']??null);
+        return isset($plan['youtube_media_target'])?hash('sha256',$binding."\n".$plan['youtube_media_target']."\n".(int)$plan['youtube_media_pending']):$binding;
+    }
+
+    /** Resolve the reserved target before the first measurement of this job. */
+    private function discoverYoutubeMediaTarget(?callable $fetch=null):void
+    {
+        $job=$this->store->read('state.json',$pin);
+        if(($job['youtube_media_pending']??false)!==true)return;
+        if(($job['youtube_media_target']??null)!==NfqwsYoutubeMediaDiscovery::FALLBACK||
+            !is_array($job['probe_domains']??null)||
+            !in_array(NfqwsYoutubeMediaDiscovery::FALLBACK,$job['probe_domains'],true))throw new RuntimeException('invalid_request');
+        $this->checkpoint();
+        $media=NfqwsYoutubeMediaDiscovery::replaceSlot($job['probe_domains'],NfqwsYoutubeMediaDiscovery::discover($fetch));
+        $this->checkpoint();
+        $updated=array_replace($job,['probe_domains'=>$media['domains'],
+            'youtube_media_target'=>$media['target'],'youtube_media_pending'=>false]);
+        $this->store->writeIfUnchanged($updated,$job,$pin);
     }
     public function previewPlan(array $selection):array
     {
@@ -605,7 +632,7 @@ final class NfqwsStrategyPickerRuntime
         $old=$this->store->read();
         if(($old['state']??null)==='recovery_required'&&!$this->recoveredStopArchivable($old))throw new RuntimeException('recovery_required');
         $plan=$this->planSelection($selection,$old);$plan['plan_sha256']=$this->planBinding($plan);
-        unset($plan['probe_domains'],$plan['seed_binding']);return ['available'=>true,'version'=>'picker-start-plan-v1']+$plan;
+        unset($plan['probe_domains'],$plan['seed_binding'],$plan['youtube_media_target'],$plan['youtube_media_pending']);return ['available'=>true,'version'=>'picker-start-plan-v1']+$plan;
     }
     public function start(string $request,bool $extended=false,string $goal='all',bool $synthesis=false,?array $custom=null,mixed $concurrency='auto',?string $planSha=null,mixed $rounds=null,?string $window=null,?string $seedJob=null,?array $seedResults=null):array
     {
@@ -643,7 +670,7 @@ final class NfqwsStrategyPickerRuntime
             $j=$this->config->snapshot($this->running());$j['library_namespace']='job-v1';if($memory!==null)$j['synthesis_memory']=$memory;
             $j+=['request_id'=>$request,'extended'=>$extended,'search'=>$synthesis?'synthesis':'profiles','goal'=>$goal,'probe_domains'=>$domains,'budget'=>$budget,'deadline'=>null,'started_uptime'=>AsusUpdateStore::uptime(),'progress'=>0,'resources_sha256'=>$this->resourcesFingerprint()];
             $j+=$selection+['selection_sha256'=>NfqwsStrategyPickerRequest::digest($selection),'concurrency_choice'=>$choice];
-            $j+=array_intersect_key($plan,['seed_binding'=>true,'seed_labels'=>true]);
+            $j+=array_intersect_key($plan,['seed_binding'=>true,'seed_labels'=>true,'youtube_media_target'=>true,'youtube_media_pending'=>true]);
             if(file_exists($this->store->path('cancel-'.$j['id'])))throw new RuntimeException('source_changed');
             if($window!==null){$j['window_id']=$window;$this->store->openBrowser($j);}
             if($planSha!==null)$j['plan_sha256']=$planSha;$this->store->write($j);
@@ -1114,7 +1141,7 @@ final class NfqwsStrategyPickerRuntime
             (new AsusImportTransaction())->writer(function()use($j){
                 if($j['state']==='applying'){$this->applyWork();return;}
                 $this->assertOriginal();if(!$this->awaitBrowser($j))return;$this->preflight();
-                if(($j['search']??null)==='synthesis'){$this->synthesisWork();return;}
+                if(($j['search']??null)==='synthesis'){$this->discoverYoutubeMediaTarget();$this->synthesisWork();return;}
                 $this->phase('catalog',['state'=>'running']);$profiles=$this->stage();$this->phase('dns');
                 $dns=$this->probe([1]);$this->phase('profiles',['dns'=>$dns['groups'][0]['document']['results']['dns_availability']??[]]);
                 $baseline=null;$winner=null;$best=0;$count=count($profiles);$progressTotal=$count+($j['extended']?3:0);$lib=$this->library();

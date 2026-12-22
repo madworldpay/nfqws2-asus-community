@@ -16,6 +16,7 @@ const profiles=[...Array.from({length:36},(_,i)=>({...profile,id:'profile-'+i,ti
 const library={archive_date:'2026-12-01',attribution:'Автор 2',entries:[{id:'b'.repeat(24),title:activeTitle,group:'presets',attribution:'Автор 2'}]};
 let choice={revision:'0'.repeat(32),monthly:false,interval_days:30,auto_apply:false,vpn:null,next_at:null};
 let job=null;
+let leaseStatus=null;
 const calls=[];
 const exports=[];
 const exportFile=(type, schema_version, fields)=>{
@@ -41,6 +42,11 @@ const server=createServer(async(req,res)=>{
     value={status:0,platform:req.headers['x-platform']||'asus-entware',nfqws2:true,service:true,anonym:true,authenticated:false,csrf_token:'fixture',version:'1.3.2-asus6+b153',strategy_picker:true,strategy_automation:true};
     if(mode!=='unknown')value.strategy_title=activeTitle;
     if(mode!=='legacy'&&mode!=='unknown')value.strategy_ref={source:'package',id:mode==='missing'?'removed-profile':'dom-ru-v2'};
+    if(req.headers['x-lease-test']==='1'){
+     if(leaseStatus==='core-transition'){value.status=1;value.service=false;}
+     else if(leaseStatus==='unavailable'){status=503;value={error:'fixture_status_unavailable'};}
+     else if(leaseStatus==='unauthorized'){status=401;value={error:'auth'};}
+    }
    }else if(cmd==='filenames')value={status:0,files:['nfqws2.conf','nfqws2.log']};
    else if(cmd==='filecontent')value={status:0,filename:params.get('filename'),content:conf};
    else if(cmd==='smartdnsconfigstatus')value={routing:'inactive',status:{schema_version:1,state:'idle',request_id:null,preview_id:null,deadline_remaining_s:null}};
@@ -120,6 +126,47 @@ try{
    await page.getByRole('button',{name:'Отменить проверку'}).click();await page.getByText('Проверка отменена').waitFor();
   }
   assert.deepEqual(errors,[]);await page.close();console.log('PASS active import and shared ASUS layout, automation controls',viewport.width);
+ }
+ // A routine status poll during an actual core transition must preserve the
+ // generator iframe and its independent browser lease.
+ {
+  const page=await browser.newPage({viewport:{width:1366,height:900},extraHTTPHeaders:{'x-lease-test':'1'}});
+  await page.clock.install();await page.addInitScript(()=>localStorage.setItem('lang',JSON.stringify('ru')));
+  await page.goto(base+'/');
+  const nav=page.getByRole('navigation',{name:'Разделы панели'});
+  await nav.getByRole('tab',{name:'Подбор стратегий (бета)',exact:true}).click();
+  await page.waitForURL('**/tools/strategy-picker');
+  const locator=page.locator('main iframe');await locator.waitFor();
+  const frame=await (await locator.elementHandle()).contentFrame();assert.ok(frame);
+  await frame.getByRole('heading',{name:'Подбор стратегий (бета)',exact:true}).waitFor();
+  await frame.evaluate(()=>{
+   window.testFrameMarker='original-frame';
+   window.addEventListener('nfqws-panel-leave',()=>{parent.testPickerLeaves=(parent.testPickerLeaves||0)+1;});
+  });
+  const refresh=async(mode,accept)=>{
+   leaseStatus=mode;
+   const response=page.waitForResponse(async r=>{
+    if(r.request().method()!=='POST'||r.request().frame()!==page.mainFrame())return false;
+    try{return accept(r.status(),await r.json());}catch{return false;}
+   },{timeout:10000});
+   await page.clock.fastForward(31000);await response;
+   await new Promise(resolve=>setTimeout(resolve,200));
+  };
+  await refresh('core-transition',(code,v)=>code===200&&v.status===1&&v.service===false);
+  assert.equal(await locator.count(),1);
+  assert.equal(await frame.evaluate(()=>window.testFrameMarker),'original-frame');
+  assert.equal(await page.evaluate(()=>window.testPickerLeaves||0),0);
+  await refresh('unavailable',(code,v)=>code===503&&v.error==='fixture_status_unavailable');
+  assert.equal(await locator.count(),1);
+  assert.equal(await frame.evaluate(()=>window.testFrameMarker),'original-frame');
+  assert.equal(await page.evaluate(()=>window.testPickerLeaves||0),0);
+  await refresh(null,(code,v)=>code===200&&v.status===0&&v.strategy_picker===true);
+  assert.equal(await frame.evaluate(()=>window.testFrameMarker),'original-frame');
+  await nav.getByRole('tab',{name:'Оркестратор (бета)',exact:true}).click();
+  await page.waitForURL('**/tools/orchestrator');
+  assert.equal(await page.evaluate(()=>window.testPickerLeaves||0),1,'leaving the picker releases its browser lease');
+  await page.close();
+  console.log('PASS generator iframe and browser lease survive core status failures');
  }
  for(const mode of ['unknown','missing','legacy','catalog-error']){
   const page=await browser.newPage({extraHTTPHeaders:{'x-mode':mode}});await page.addInitScript(()=>{

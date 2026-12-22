@@ -43,11 +43,39 @@ class ServicePriorityTests(unittest.TestCase):
         result = self.php(r"""
         $stock=['secondary.example.com','youtube.com'];
         echo json_encode(['actual'=>NfqwsStrategyPickerGoals::probeDomains($stock,'all'),
-            'primary'=>array_merge(...array_values(NfqwsStrategyPickerGoals::DOMAINS))]);
+            'primary'=>array_merge(NfqwsStrategyPickerGoals::DOMAINS['youtube'],NfqwsStrategyPickerGoals::YOUTUBE_MEDIA_DOMAINS,
+                NfqwsStrategyPickerGoals::DOMAINS['discord'],NfqwsStrategyPickerGoals::DOMAINS['instagram'],NfqwsStrategyPickerGoals::DOMAINS['torrents'])]);
         """)
         self.assertEqual(result['actual'][:len(result['primary'])], result['primary'])
         self.assertEqual(result['actual'][-1], 'secondary.example.com')
         self.assertEqual(len(result['actual']), len(set(result['actual'])))
+
+    def test_youtube_web_tls_repair_still_works_with_extra_media_endpoints(self):
+        result = self.php(r"""
+        $run=measurement(array_merge(NfqwsStrategyPickerGoals::DOMAINS['youtube'],NfqwsStrategyPickerGoals::YOUTUBE_MEDIA_DOMAINS));
+        foreach(NfqwsStrategyPickerGoals::YOUTUBE_MEDIA_DOMAINS as $host)$run['domains'][$host]['tls12']=true;
+        $run['services']['youtube']['tls12']=['ok'=>4,'total'=>4];
+        $broken=$run;$broken['domains']['www.youtube.com']['tls12']=false;
+        echo json_encode([NfqwsStrategySynthesis::youtubeTls12Complete([$run,$run]),
+            NfqwsStrategySynthesis::youtubeTls12Complete([$run,$broken])]);
+        """)
+        self.assertEqual(result,[True,False])
+
+    def test_youtube_availability_includes_measured_api_and_redirector(self):
+        result = self.php(r"""
+        $run=measurement(NfqwsStrategyPickerGoals::DOMAINS['youtube']);
+        foreach(NfqwsStrategyPickerGoals::YOUTUBE_MEDIA_DOMAINS as $host)
+            $run['domains'][$host]=['http'=>true,'tls12'=>true,'tls13'=>true,'quic'=>true];
+        $blocked=$run;$blocked['domains']['youtubei.googleapis.com']['tls12']=false;
+        $blocked['domains']['youtubei.googleapis.com']['tls13']=false;
+        $missing=$run;unset($missing['domains']['redirector.googlevideo.com']);
+        echo json_encode([NfqwsStrategySynthesis::serviceAvailability([$run,$run],'youtube'),
+            NfqwsStrategySynthesis::serviceAvailability([$run,$blocked],'youtube'),
+            NfqwsStrategySynthesis::serviceAvailability([$run,$missing],'youtube')]);
+        """)
+        self.assertTrue(result[0]['eligible'])
+        self.assertFalse(result[1]['eligible'])
+        self.assertEqual(result[2]['reason'],'incomparable_result')
 
     def test_all_assembly_refinement_and_retest_prefer_the_four_services(self):
         result = self.php(r"""

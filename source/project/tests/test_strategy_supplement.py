@@ -53,6 +53,18 @@ class SupplementTests(unittest.TestCase):
    self.assertIn('--hostlist-exclude=/opt/etc/nfqws2/lists/exclude.list',rule)
    self.assertIn('--hostlist-exclude-domains=t.me,telegram.org,telegram.me,telesco.pe',rule)
    self.assertNotIn('--hostlist-auto=',rule);self.assertNotIn('--hostlist=/opt/etc/nfqws2/lists/user.list',rule)
+ def test_existing_destination_exclusions_are_carried_to_every_added_rule(self):
+  protected='/opt/etc/nfqws2/lists/protected.list'
+  current=BASE.replace('--lua-desync=fake:blob=fake_default_quic', '--ipset-exclude-ip=198.51.100.10 --lua-desync=fake:blob=fake_default_quic')
+  current=current.replace('NFQWS_ARGS_IPSET=""',f'NFQWS_ARGS_IPSET="--ipset-exclude={protected}"')
+  current=current.replace('--hostlist-domains=base.example','--hostlist-domains=base.example --hostlist-exclude-domains=protected.example')
+  resources=dict(STOCK);resources[protected]='4'*64
+  result=self.good(current=current,resources=resources)['result']
+  for rule in result['added_profiles']:
+   self.assertIn('--ipset-exclude-ip=198.51.100.10',rule)
+   self.assertIn('--ipset-exclude='+protected,rule)
+   self.assertIn('--hostlist-exclude-domains=t.me,telegram.org,telegram.me,telesco.pe,protected.example',rule)
+  self.assertEqual(result['resource_bindings'][protected],'4'*64)
  def test_changed_original_bytes_or_resource_inventory_invalidates_preview_CAS(self):
   binding={'config_sha256':hashlib.sha256(BASE.encode()).hexdigest(),'resources_sha256':resource_sha(STOCK)}
   self.refused(current=BASE+'\n',binding=binding);files=dict(STOCK);files['/opt/etc/nfqws2/lists/exclude.list']='4'*64;self.refused(resources=files,binding=binding)

@@ -2,7 +2,7 @@
   {
     "path": "BUILD_NUMBER",
     "bytes": 4,
-    "sha256": "af489f7170eaf213b960628333c4752e3907304303ed0b052b43d864d2653c2e"
+    "sha256": "bffd0dd9a9df95a5c8638ab09986006e880e735d525c70549a867cd57b70f100"
   },
   {
     "path": "LICENSE",
@@ -31,8 +31,8 @@
   },
   {
     "path": "asus/S51nfqws2",
-    "bytes": 7641,
-    "sha256": "b0087a1194ded5ef2b4b937099c8423a161c21a70ff2d5674b5659665835cc10"
+    "bytes": 7757,
+    "sha256": "d1bf756e7b9a86673e332a48d973f58958dd6c10b79ac5f852498afbaa928b8e"
   },
   {
     "path": "asus/S81nfqws-asus-web",
@@ -126,8 +126,8 @@
   },
   {
     "path": "asus/build.py",
-    "bytes": 51749,
-    "sha256": "cb0bedf7ef45844c4b28d4171af7e150eabb660091b91ce3095c9a10ae770997"
+    "bytes": 51949,
+    "sha256": "6dbad2528d476a24b7da4341a8cefb81e4dcb310a883661f3217df4b9ddfe988"
   },
   {
     "path": "asus/compatibility.sh",
@@ -466,8 +466,8 @@
   },
   {
     "path": "asus/lifecycle.sh",
-    "bytes": 19098,
-    "sha256": "268422e9b880fcc7a369214a8b9f1e89019c09d36c4303bf387d75bcf01a4d5c"
+    "bytes": 19779,
+    "sha256": "64a7945964e7366f136014277dc356556e436ddbf3fa6decd40e25da901b1f9a"
   },
   {
     "path": "asus/lua-upgrade.php",
@@ -475,9 +475,14 @@
     "sha256": "e14550a461445ebbcbe0694198a1f72427842ed02ac91dc6436dad5c68aa8b4c"
   },
   {
+    "path": "asus/lua/community-orchestrator-media.lua",
+    "bytes": 6099,
+    "sha256": "160ae4d2c7eccbf56e3aff74ff79cf216b9a70b5f96c365527426993a824f661"
+  },
+  {
     "path": "asus/lua/community-orchestrator.lua",
-    "bytes": 35454,
-    "sha256": "b5ce3832fac588ac58f7f041e924d0ba485d743b48a3efede627667e21ca7cf7"
+    "bytes": 41448,
+    "sha256": "ade20b76ba744706aff932b5148f87e39b65225f65200e64b81f12c892f90788"
   },
   {
     "path": "asus/lua/local-flowseal-compat.lua",
@@ -533,6 +538,66 @@
     "path": "asus/orchestrator-cli.php",
     "bytes": 745,
     "sha256": "3e8d713cccf5c3370dd1bc7297df1ec04f21dd2ffe76332baeb70a23c1a3f5be"
+  },
+  {
+    "path": "asus/orchestrator-media/bin/aarch64-observer",
+    "bytes": 2031740,
+    "sha256": "021f335520e407ccf161497b1c0e72560f9139c459aa2c947e6797515b1fa64a"
+  },
+  {
+    "path": "asus/orchestrator-media/bin/armv7-observer",
+    "bytes": 93456,
+    "sha256": "96b8a7791cbfecbaadce4dcc31bd90bb924d47f607d47713344d7a73c9ced19b"
+  },
+  {
+    "path": "asus/orchestrator-media/bin/manifest.json",
+    "bytes": 1419,
+    "sha256": "0120b25d37baa5ba93e52bad668e6da37044b21e1a76dbc1d490652464acaaf5"
+  },
+  {
+    "path": "asus/orchestrator-media/bin/mipsel-observer",
+    "bytes": 2359451,
+    "sha256": "c7bcf57779d0844ababa7d98cab07a1396304a98dc133ff1e9571e7114beee69"
+  },
+  {
+    "path": "asus/orchestrator-media/build-observer.py",
+    "bytes": 2577,
+    "sha256": "74dc694c99c8be74ce64ba3d2bddeee02a10b6fa2e4505c963681f9de83a8796"
+  },
+  {
+    "path": "asus/orchestrator-media/conntrack_linux.go",
+    "bytes": 8235,
+    "sha256": "bb15b63d799988a10afbfba456b6b0e3dced5c5ed30647e53442af4f8ee3db56"
+  },
+  {
+    "path": "asus/orchestrator-media/go.mod",
+    "bytes": 42,
+    "sha256": "b7d687f2c2e31b28be11db3bec354c6a99cbd7113c8d3b365c32d4eb44f2d575"
+  },
+  {
+    "path": "asus/orchestrator-media/legacy-observer.c",
+    "bytes": 21674,
+    "sha256": "b952fdd9d088735c708300be5083e095f5744382f6ec3829aa26da09620f9319"
+  },
+  {
+    "path": "asus/orchestrator-media/live_test.go",
+    "bytes": 3947,
+    "sha256": "4908072c363d48e0bb5b1aa2b9cc04f897d2d56cff8a79ac9eaa9792c87adcec"
+  },
+  {
+    "path": "asus/orchestrator-media/observer.go",
+    "bytes": 11672,
+    "sha256": "475746af840778b74045901f2781dba44f7072c96d90410be1d691a18bdeb04a"
+  },
+  {
+    "path": "asus/orchestrator-media/observer_test.go",
+    "bytes": 6290,
+    "sha256": "af08cf9eab31f1e4e7a5fe699472728cc6b259b9ac216a4fe062007fd88451d5"
+  },
+  {
+    "path": "asus/orchestrator-media/runtime.sh",
+    "bytes": 6956,
+    "sha256": "766cb3224e3f3468eae181f1c07acd1469853a8fbf3c0597b9f8ea28cbadcc77"
   },
   {
     "path": "asus/panel-static/build-component.py",
@@ -1481,8 +1546,8 @@
   },
   {
     "path": "docs/USAGE.md",
-    "bytes": 14799,
-    "sha256": "5e022ad13a8b0fb1baf6aee924a1b371b735d91a1114ea52a453d83ecaef3c1f"
+    "bytes": 16285,
+    "sha256": "2f40a06665a02d6b8665eb9b6159a249d471f846ae76d6be1ad46ef2224ceb39"
   },
   {
     "path": "experimental/device-profiles/PLAN.md",
@@ -1696,8 +1761,8 @@
   },
   {
     "path": "keenetic/build.py",
-    "bytes": 34733,
-    "sha256": "ff887294c849971284035438399852b1fa960de4133f47488a49b23d679c2501"
+    "bytes": 36720,
+    "sha256": "763d480a6a12dd5842de58b0b61600ac09c8b2dd0b46efc75b92c92257c31a43"
   },
   {
     "path": "keenetic/check.php",
@@ -1736,8 +1801,8 @@
   },
   {
     "path": "keenetic/orchestrator-stock.php",
-    "bytes": 1336,
-    "sha256": "22a1c84fe9563259c778d75c785b71a43f2b4373e20929aa1c2482345a0307de"
+    "bytes": 2031,
+    "sha256": "7ccd34129a55665dd05308661b79ca376a5d9cd83e4c51e77996a5178196f56e"
   },
   {
     "path": "keenetic/orchestrator-stock.sh",
@@ -1866,8 +1931,8 @@
   },
   {
     "path": "openwrt/build.py",
-    "bytes": 35164,
-    "sha256": "2d1a40178ede8612715b22d5b02177d4fa28f238be18d82aeb54f6608f6358e3"
+    "bytes": 35577,
+    "sha256": "b438c8d152a36ea9748d32501c409449aed26acb3ff2dc34d7a4785c0493b9d4"
   },
   {
     "path": "openwrt/config-cli.php",
@@ -1941,8 +2006,8 @@
   },
   {
     "path": "openwrt/install-main.php",
-    "bytes": 3248,
-    "sha256": "c73ce153fc48270f7d07a339ffb33898a0a80214965a1d223b9ff0e5302d320f"
+    "bytes": 3320,
+    "sha256": "0bd08e5b78e19ab0b83e329b0c1142972d30216d1a06dd1e5cd6acd097b7f089"
   },
   {
     "path": "openwrt/install-plan.php",
@@ -1966,8 +2031,8 @@
   },
   {
     "path": "openwrt/install-trust.php",
-    "bytes": 3369,
-    "sha256": "2064ea180d3f9c057ce0c13a6f30ed83ee589380d39b26122097b29bf09342ef"
+    "bytes": 4801,
+    "sha256": "13225f5fc09c44cb1c1af9cc3bb70fbeea9d3b46898bc7bc53fc29b42f3c36fe"
   },
   {
     "path": "openwrt/install-update.php",
@@ -1996,13 +2061,18 @@
   },
   {
     "path": "openwrt/nfqws2-web.init",
-    "bytes": 2813,
-    "sha256": "829a789c52e6253157e10999821f6b30e092c5bf128455619f6dfaafc65d339f"
+    "bytes": 2971,
+    "sha256": "d21011ee30320d5e6d1d1aef56d9cd9425801416c6d5c2d905c6facf40feff87"
   },
   {
     "path": "openwrt/nfqws2.init",
-    "bytes": 5676,
-    "sha256": "5a90e41fe61b04540b681ae6de4daf8f9c33342e5973f322b766802f8474490f"
+    "bytes": 6023,
+    "sha256": "54ced959cf5e18c25ae6dd9b0f3ff5032d3d3b8b099ddfc59c5f89dcccfc0db2"
+  },
+  {
+    "path": "openwrt/orchestrator-media-launch.sh",
+    "bytes": 2105,
+    "sha256": "efa03d3c7a93445d99b33b11c125887eff08d835958e8da585f445fd7abdd525"
   },
   {
     "path": "openwrt/package-lifecycle.sh",
@@ -2121,8 +2191,8 @@
   },
   {
     "path": "profile-catalog/README.md",
-    "bytes": 9405,
-    "sha256": "10bafebdc7a169ab46ed425203523626ea8f32a46e214a54d4d26df98c127407"
+    "bytes": 10786,
+    "sha256": "d5ccc91b3a2707c8953d7cc7c9441fcd6fad856ea10c44d44732fd49b83c4b55"
   },
   {
     "path": "profile-catalog/addons-nginx.conf.example",
@@ -2336,8 +2406,8 @@
   },
   {
     "path": "profile-catalog/upstreams.json",
-    "bytes": 18100,
-    "sha256": "f84dbac0445a885271a0845a91a293b07fbca1f99f5a12e05530fd8f5bb4d770"
+    "bytes": 23973,
+    "sha256": "1333c44e455c1ecc311ff2ec66dcc2116c5693f804d72d8f272ef349acf86fd6"
   },
   {
     "path": "support-relay/README.md",
@@ -3915,9 +3985,24 @@
     "sha256": "8ed0627c527bf2662b539689d58f50acf39c42b71c482577b938502d8b268487"
   },
   {
+    "path": "tests/test_orchestrator_conntrack_media.lua",
+    "bytes": 7450,
+    "sha256": "d02aebf5ad48b2c5eb6e7f7eec5e0714a6cc1f73d9448ef3c90fcb4a5f167bb5"
+  },
+  {
+    "path": "tests/test_orchestrator_media.lua",
+    "bytes": 4914,
+    "sha256": "2ac2080a0412983726e4b1b118d15102508e9c174a258f5e0cfa4cb3ca475efc"
+  },
+  {
+    "path": "tests/test_orchestrator_media_networks.lua",
+    "bytes": 6127,
+    "sha256": "ddafbaa3eaf4505e739c84c7a5f03a8584720d7c88a3f39b7ca51842ea90c0b7"
+  },
+  {
     "path": "tests/test_orchestrator_platforms.py",
-    "bytes": 9392,
-    "sha256": "2f89d6dcb09fd7f8fa46eeebdd689a54f5ae5b1a6e8d8c3019b98746c46b8f03"
+    "bytes": 10787,
+    "sha256": "3b372fed37b2d2965b4341aabb8ccb54bb9ccc0c7d260dee52401d074a69898c"
   },
   {
     "path": "tests/test_package_update_api.py",
@@ -3966,8 +4051,8 @@
   },
   {
     "path": "tests/test_package_update_notes.mjs",
-    "bytes": 5595,
-    "sha256": "1a52148f889de30dc4a3b8cb3a005b4fb8987eb2c4c6136074f8d2636381fc67"
+    "bytes": 6455,
+    "sha256": "e9530df6d08ccaa83979bd26ddbf5538ebee6d5f2891f78725281d623f838b5c"
   },
   {
     "path": "tests/test_package_update_notes_ui.mjs",
@@ -4076,8 +4161,8 @@
   },
   {
     "path": "tests/test_panel_tools_browser.mjs",
-    "bytes": 13669,
-    "sha256": "208ba175685a7e58883b45d52635fa2fa649ddfb44dcf95180935a3d6bc10e59"
+    "bytes": 16587,
+    "sha256": "996f563f68d5ee996dc193f27d8fb8848fab57b6b72f48bd1ce823d3f4b8c049"
   },
   {
     "path": "tests/test_picker_actor_consumers.py",
@@ -4116,8 +4201,8 @@
   },
   {
     "path": "tests/test_picker_concurrency_plan.py",
-    "bytes": 5141,
-    "sha256": "beb4f6942d22421d731742345b9436214832a19cc8dd968d4e6412374d513764"
+    "bytes": 7261,
+    "sha256": "bac36a3cf512c9a1123a10c599bcb66333335e23d849da6e6c1c035a586c73a5"
   },
   {
     "path": "tests/test_picker_concurrency_runtime.py",
@@ -4211,8 +4296,8 @@
   },
   {
     "path": "tests/test_picker_custom_synthesis_flow.py",
-    "bytes": 20302,
-    "sha256": "ffb198885a8a8debd9bb350ee8723f4bfb2d2d32189a0bcad7ad03de770c7acb"
+    "bytes": 20482,
+    "sha256": "31fb042ac6ff350c5d56c14d6ef5b4fbd99118c027c94061ad2a1294d78c43c7"
   },
   {
     "path": "tests/test_picker_custom_ui.py",
@@ -4321,8 +4406,8 @@
   },
   {
     "path": "tests/test_picker_seed_runtime.py",
-    "bytes": 23765,
-    "sha256": "475e9fcdd747491e4edbf28c21aca6c23bd2356c976fdf51ef17c91287829388"
+    "bytes": 28486,
+    "sha256": "d8c1a30345769b478c4219488d01a42af1a96a5e1faf8e48abf681b3bebdc6e9"
   },
   {
     "path": "tests/test_picker_seeded_request.py",
@@ -4331,8 +4416,8 @@
   },
   {
     "path": "tests/test_picker_service_priority.py",
-    "bytes": 29558,
-    "sha256": "50dcc66b33f477aa1fc3124754ec62b2dc514675f78164f2d2ec0c27ecadc24f"
+    "bytes": 31499,
+    "sha256": "5137fc36ec851d7f6f894326d74472a351dca82ee15dc5b8a4e5cde927aa04ad"
   },
   {
     "path": "tests/test_picker_signal_context.py",
@@ -4911,8 +4996,8 @@
   },
   {
     "path": "tests/test_strategy_picker.py",
-    "bytes": 42423,
-    "sha256": "957f62461359c1be4dfb059592370221a88459177702719dcefef259546da798"
+    "bytes": 48195,
+    "sha256": "7772df2f28b73ba558c6e2e9201d11578f418f27331f2648cee2443132fd96f8"
   },
   {
     "path": "tests/test_strategy_picker_custom_ui.mjs",
@@ -4971,13 +5056,13 @@
   },
   {
     "path": "tests/test_strategy_supplement.py",
-    "bytes": 8899,
-    "sha256": "2a8cef81bd89c68f06081767c2d49ad1a1f2450637d70a5bbf0867f26326f31c"
+    "bytes": 9859,
+    "sha256": "416ada5bcb0e2ea1ac278d6588692f551d377331bfeea882a54d7e179658d859"
   },
   {
     "path": "tests/test_strategy_synthesis.py",
-    "bytes": 103375,
-    "sha256": "4625459d5dc9fe7bc97e77207251bc0adf95256db5eecb48825b37873dc4443a"
+    "bytes": 110911,
+    "sha256": "153495029ae3f23443fe90b5e7f9aac6ae3c55942aca954af3a4cec8ac2f90ed"
   },
   {
     "path": "tests/test_strategy_tls_sni.py",
@@ -4991,8 +5076,8 @@
   },
   {
     "path": "tests/test_supplement_local_journal.py",
-    "bytes": 13098,
-    "sha256": "ff55014e7a0cfb6c9753e7ee465d3a9b5b3a0426c155162ee6b123748b3f5165"
+    "bytes": 13173,
+    "sha256": "829fbda2f34373f5bbb998c1f77083c613b3aeaca341f631209578ac64817152"
   },
   {
     "path": "tests/test_supplement_local_plan.py",
@@ -5001,8 +5086,8 @@
   },
   {
     "path": "tests/test_supplement_portable_preview.py",
-    "bytes": 11957,
-    "sha256": "f4eede80cfa21cf112a23b0089c36a76ecb066123a8184f3dc4aedda15aacc9b"
+    "bytes": 12032,
+    "sha256": "145e540b07b52da22e3649256d82b2080e1cdcac3859e18661389ba8cc4c1550"
   },
   {
     "path": "tests/test_supplement_preview_ui.mjs",
@@ -5493,6 +5578,11 @@
     "path": "webui/openwrt/nfqws-keenetic-web/Makefile",
     "bytes": 1184,
     "sha256": "d9159e53e528d8f6e1978a34e0f9576e18374775158793445f71993ccbba503a"
+  },
+  {
+    "path": "webui/orchestrator_media.py",
+    "bytes": 4106,
+    "sha256": "adaca6479a864409ef273ebf71737c86e3f8cf418e3c1141376385c8059899aa"
   },
   {
     "path": "webui/orchestrator_pool.py",
@@ -6046,8 +6136,8 @@
   },
   {
     "path": "webui/web/public/orchestrator-runtime.php",
-    "bytes": 34631,
-    "sha256": "c6d66cf1c96802b7eb0a5f9f58688c2ee771437a19e008bc58b83828b454aa0f"
+    "bytes": 34652,
+    "sha256": "c5d433a1d0db479b92a152d1808a2db2742a623ab10921d6d42277f182189ad6"
   },
   {
     "path": "webui/web/public/orchestrator/index.html",
@@ -6061,8 +6151,8 @@
   },
   {
     "path": "webui/web/public/orchestrator/orchestrator.js",
-    "bytes": 11623,
-    "sha256": "05753b04f7d261bb9ecf13bf286efaf030d8d7e8e70a5d435a45a76d5f5465bf"
+    "bytes": 11697,
+    "sha256": "127a8c2cf22177def6db9f035de78814cf5a545df3bfbf9eb722d3f69fdc6438"
   },
   {
     "path": "webui/web/public/platform.php",
@@ -6286,8 +6376,8 @@
   },
   {
     "path": "webui/web/public/strategy-picker-core.php",
-    "bytes": 74678,
-    "sha256": "0a24c6b0b5c19ac99843a10f83986a24a1c49ae71ab390848c7f6133aa525949"
+    "bytes": 76207,
+    "sha256": "4a831d47c214a054a79a580b22102200d6f36461bf7205d332499521d0ec9e11"
   },
   {
     "path": "webui/web/public/strategy-picker-custom-joint.php",
@@ -6336,8 +6426,8 @@
   },
   {
     "path": "webui/web/public/strategy-picker-runtime.php",
-    "bytes": 120115,
-    "sha256": "4a95c721ead34f91df7967859c7ffc9669789fd642b92136abcc4ef6870862d1"
+    "bytes": 122238,
+    "sha256": "28f3b15ac22c177aeb00537d0baedc494321623854a362b4263566ce40f0f253"
   },
   {
     "path": "webui/web/public/strategy-picker-targets.php",
@@ -6396,13 +6486,13 @@
   },
   {
     "path": "webui/web/public/strategy-synthesis-runtime.php",
-    "bytes": 100384,
-    "sha256": "29e7e3f0abfc8e6bb4193e08ed53e76f937fb00d000d45367f2c9c4f8b6ce354"
+    "bytes": 100803,
+    "sha256": "478821c03667240d289e34c9f579b72a26a0db86692a43f88637abb34d9e96b3"
   },
   {
     "path": "webui/web/public/strategy-synthesis.php",
-    "bytes": 95650,
-    "sha256": "dec7156c570a6e391ce4f583734648a38a6b3a469e3f842fdfe594924ee0bc13"
+    "bytes": 100655,
+    "sha256": "d55843d31b86d13ab5e1907a49542edb5101249b122c78392e260e783a9ae157"
   },
   {
     "path": "webui/web/public/support-bundle.php",
@@ -6730,6 +6820,11 @@
     "sha256": "0afac6f8baae6d55fe700ffd5159e9ee9206b2dd770e2911758868ffba08937c"
   },
   {
+    "path": "webui/web/public/youtube-media-discovery.php",
+    "bytes": 3841,
+    "sha256": "568019d3c948c8cb80b628be9eaa0847dae3ce5b47c5eff31322dfd9dcd7ce01"
+  },
+  {
     "path": "webui/web/public/zapret2-pack.php",
     "bytes": 9938,
     "sha256": "ab99dfc2dee7fd7e6614778b6bf261e097b450126ef9ff26179eaa1e041ab83a"
@@ -6886,8 +6981,8 @@
   },
   {
     "path": "webui/web/src/api/packageUpdateNotes.ts",
-    "bytes": 5849,
-    "sha256": "654a7e75b4b874e4c16ca4c746ed8594ba9e846859002f2a1c63308fc1ec7907"
+    "bytes": 6073,
+    "sha256": "5fc1b73d502f5ab4f208fe5e9959ca92afef08ac56665f58d3bd6251c104b1ba"
   },
   {
     "path": "webui/web/src/api/packageUpdates.ts",
@@ -7006,8 +7101,8 @@
   },
   {
     "path": "webui/web/src/components/App.tsx",
-    "bytes": 8878,
-    "sha256": "c03f963af2b696190adbe74c2e1202f06272ac9d9d888398ab9eeeed45453684"
+    "bytes": 8991,
+    "sha256": "c76d44ea022ae48321d8672c98f776dd4416a750e0b248a7de9f3408ffb4e936"
   },
   {
     "path": "webui/web/src/components/AppRouterProvider.tsx",
@@ -7486,8 +7581,8 @@
   },
   {
     "path": "webui/web/src/routes/tools.$tool.tsx",
-    "bytes": 3875,
-    "sha256": "6671a6ef8f4f6eaf417580c20945e93244a4f5d0a60c3114d62796715790eb95"
+    "bytes": 4410,
+    "sha256": "6add3e98e036177a1180df6416ae699238ccda35179cfd8a1e68c0fdfc5b9c96"
   },
   {
     "path": "webui/web/src/store/useAppStore.tsx",

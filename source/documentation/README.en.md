@@ -14,9 +14,9 @@ A web panel for ASUS with Asuswrt-Merlin, OpenWrt, Keenetic and Netcraze. Choose
 [![GitHub Stars](https://img.shields.io/github/stars/madworldpay/nfqws2-asus-community?style=flat&logo=github)](https://github.com/madworldpay/nfqws2-asus-community/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange)](LICENSE)
 
-**Build 153** — 255 ready-made strategies, a clickable active strategy, shared navigation, reserve VPN and automatic strategy checks. Strategy picker, orchestrator, SmartDNS and cross-platform import/export are also available.
+**Build 156** — 255 ready-made strategies, improved YouTube checks in the strategy generator and better tracking of video transfers in the orchestrator. SmartDNS, reserve VPN and configurable automatic strategy checks are available.
 
-[Install or update](#install-command) · [Download a package](DOWNLOADS.en.md) · [What's new in Build 153](CHANGELOG.md#build153) · [Guides](#project-guides) · [Support the project](#project-support)
+[Install or update](#install-command) · [Download a package](DOWNLOADS.en.md) · [What's new in Build 156](CHANGELOG.md#build156) · [Guides](#project-guides) · [Support the project](#project-support)
 
 <br clear="all">
 
@@ -53,9 +53,9 @@ Paste the whole block into the router’s SSH shell. The installer detects your 
 
 ### Already installed?
 
-Open the panel, select **Check for updates**, then **Install update**. [Panel update steps](PACKAGE-UPDATES.en.md#panel-update). On Keenetic and Netcraze with Build 130, [prepare the update first](PACKAGE-UPDATES.en.md#keenetic-130-to-150), then [Build 151](PACKAGE-UPDATES.en.md#keenetic-150-to-151), [Build 152](PACKAGE-UPDATES.en.md#keenetic-151-to-152), then [Build 153](PACKAGE-UPDATES.en.md#keenetic-152-to-153). Use the command above if the panel is unavailable. To transfer a package from your computer, use [manual installation](PACKAGE-UPDATES.en.md#manual-install) and [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp).
+Open the panel, select **Check for updates**, then **Install update**. [Panel update steps](PACKAGE-UPDATES.en.md#panel-update). For OpenWrt Build 153, see [the one-time update step](PACKAGE-UPDATES.en.md#openwrt-153-update). On Keenetic and Netcraze with Build 130, [prepare the update first](PACKAGE-UPDATES.en.md#keenetic-130-to-150), then [Build 151](PACKAGE-UPDATES.en.md#keenetic-150-to-151), [Build 152](PACKAGE-UPDATES.en.md#keenetic-151-to-152), then [Build 153](PACKAGE-UPDATES.en.md#keenetic-152-to-153) and [Build 156](PACKAGE-UPDATES.en.md#keenetic-153-to-156). Use the command above if the panel is unavailable. To transfer a package from your computer, use [manual installation](PACKAGE-UPDATES.en.md#manual-install) and [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp).
 
-### Build 153 compatibility
+### Build 156 compatibility
 
 | Platform | Architecture and format | Generator and orchestrator |
 | --- | --- | --- |
@@ -73,7 +73,7 @@ OpenWrt 24.10, other OpenWrt 25.12 architectures, and big-endian MIPS Keenetic /
 
 <a id="inside-the-panel"></a>
 
-## Build 153 panel
+## Build 156 panel
 
 1. Open the address printed by the installer. On Keenetic and Netcraze the path ends in `/nfqws-community/`.
 2. Follow the panel's getting-started steps, open the strategy catalog and choose a suitable strategy.
@@ -110,6 +110,8 @@ Find a strategy that works with your connection. The built-in generator assemble
 
 The picker restores the starting strategy when it finishes. You choose which result to keep.
 
+The generator uses two runs by default. When YouTube is selected, it also checks the API and a video delivery server for your connection. [How to check YouTube](docs/LOCAL-STRATEGY-PICKER.en.md#youtube-check) · [Number of runs](docs/LOCAL-STRATEGY-PICKER.en.md#search-runs) · [Keeping the picker open](docs/LOCAL-STRATEGY-PICKER.en.md#picker-continuity).
+
 ### Orchestrator (beta)
 
 Helps when selected sites fail repeatedly. Apply your main strategy, and the orchestrator can try other ready-made chains for new connections and remember successful ones.
@@ -118,11 +120,13 @@ Helps when selected sites fail repeatedly. Apply your main strategy, and the orc
 2. Under **Edit sites and strategies**, choose the sites. Start with automatic candidate selection.
 3. Select **Start** and use your sites as usual. The orchestrator keeps running in the background. Select **Stop** to restore your main strategy.
 
-The picker and orchestrator are included in all five Build 153 packages in the compatibility table. Both are experimental, and results depend on the ISP and device. [Detailed guide](docs/LOCAL-STRATEGY-PICKER.en.md).
+The picker and orchestrator are included in all five Build 156 packages in the compatibility table. Both are experimental, and results depend on the ISP and device. [Detailed guide](docs/LOCAL-STRATEGY-PICKER.en.md).
 
-| Strategy picker · Build 150 | Orchestrator · Build 150 (Russian UI) |
+The orchestrator can use continued transfer on long video connections as additional evidence, where the router supports it. [Video playback checks](docs/LOCAL-STRATEGY-PICKER.en.md#media-delivery).
+
+| Strategy picker · Build 156 | Orchestrator · Build 156 (Russian UI) |
 | --- | --- |
-| [![Picker settings](images/screenshots/build150-picker-en.png)](images/screenshots/build150-picker-en.png) | [![Orchestrator settings](images/screenshots/build150-orchestrator-ru.png)](images/screenshots/build150-orchestrator-ru.png) |
+| [![Picker settings](images/screenshots/build156-picker-en.png)](images/screenshots/build156-picker-en.png) | [![Orchestrator settings](images/screenshots/build156-orchestrator-ru.png)](images/screenshots/build156-orchestrator-ru.png) |
 
 ### SmartDNS
 

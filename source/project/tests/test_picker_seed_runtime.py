@@ -5,6 +5,57 @@ import test_strategy_picker
 
 
 class SeedKitTests(unittest.TestCase):
+    def test_seeded_plan_reuses_the_original_discovered_media_target(self):
+        result=test_strategy_picker.PickerTests().php(r"""require $argv[1].'/strategy-picker-runtime.php';
+        $root=$argv[2].'/config';mkdir($root);mkdir($root.'/lists');mkdir($root.'/strategy-picker');
+        foreach(['synthesis-user.list'=>"youtube.com\n",'synthesis-auto.list'=>'','synthesis-exclude.list'=>"t.me\n"]as $file=>$bytes)
+            file_put_contents($root.'/lists/'.$file,$bytes);
+        $original="NFQWS_ARGS=\"--filter-tcp=80\"\n".
+            "NFQWS_EXTRA_ARGS=\"--hostlist=/opt/etc/nfqws2/lists/synthesis-user.list --hostlist-auto=/opt/etc/nfqws2/lists/synthesis-auto.list --hostlist-exclude=/opt/etc/nfqws2/lists/synthesis-exclude.list\"\n";
+        $path=$root.'/nfqws2.conf';file_put_contents($path,$original);$uid=(int)$argv[3];
+        $s=new NfqwsStrategyPickerState($argv[2].'/picker',$uid,$root);
+        $r=new NfqwsStrategyPickerRuntime($s,new NfqwsStrategyPickerConfig($s,$path,$uid));
+        $planner=new ReflectionMethod($r,'planSelection');
+        $selection=NfqwsStrategyPickerRequest::selection(false,'youtube',true,null,'auto','2');
+        $first=$planner->invoke($r,$selection);
+        $media=NfqwsYoutubeMediaDiscovery::replaceSlot($first['probe_domains'],'rr1---sn-h0jelne7.googlevideo.com');
+        $id=str_repeat('a',32);
+        $old=$selection+['id'=>$id,'restored'=>true,'state'=>'completed','library_namespace'=>'job-v1',
+            'original_sha256'=>hash('sha256',$original),'selection_sha256'=>NfqwsStrategyPickerRequest::digest($selection),
+            'budget'=>$first['budget'],'concurrency_choice'=>$first['concurrency_choice'],
+            'probe_domains'=>$media['domains'],'youtube_media_target'=>$media['target'],'youtube_media_pending'=>false];
+        $s->write($old);
+        $lib=$s->profileLibrary($old);$entry=$lib->entry($lib->capture('Fixture seed')['id']);
+        $recipe=NfqwsStrategySynthesis::blank();
+        $raw=NfqwsStrategyPickerConfig::candidate($original,NfqwsStrategySynthesis::bind($recipe,$entry['config']));
+        $sample=['request_pool'=>array_intersect_key($first['concurrency_choice'],array_flip(['policy_version','requested','effective'])),
+            'targets'=>str_repeat('1',64),'context_sha256'=>str_repeat('2',64),'metrics'=>['tcp'=>['ok'=>1,'total'=>1]],
+            'domains'=>[$media['target']=>['http'=>true,'tls12'=>true,'tls13'=>true,'quic'=>true]]];
+        $profile=['id'=>$entry['id'],'name'=>'Fixture seed','source'=>'synthesis','sample_type'=>'exploratory','components'=>$recipe,
+            'recipe'=>'s-'.substr(NfqwsStrategySynthesis::key($recipe),0,16),'runs'=>[$sample],'config_sha256'=>hash('sha256',$raw)];
+        $ref=$s->createMeasuredResult(['job_id'=>$id,'kind'=>'measurement','round'=>1,'profile'=>$profile,
+            'native_config_base64'=>base64_encode($raw),'binding'=>['original_sha256'=>$old['original_sha256']]]);
+        $wire=['type'=>'nfqws2_strategy','schema_version'=>2,'versions'=>['core'=>'1.3.2-asus6+b127','web'=>'0.1.4'],
+            'purpose'=>'Local fixture','operator'=>'Example ISP','comment'=>'','mode'=>'blocks',
+            'shared'=>['NFQWS_BASE_ARGS'=>'--debug=0'],'blocks'=>[['key'=>'NFQWS_ARGS','value'=>'--filter-tcp=80']],'dependencies'=>[]];
+        $doc=$s->createMeasuredDocument(['job_id'=>$id,'round'=>1,'measurement'=>$ref,
+            'config_sha256'=>$profile['config_sha256']],json_encode($wire,JSON_THROW_ON_ERROR));
+        $old['measured_results']=[['id'=>$ref['id'],'reference'=>$ref,'document'=>$doc,'name'=>$profile['name'],
+            'round'=>1,'sample_type'=>'exploratory']];$s->write($old);$old=$s->read();
+        $next=NfqwsStrategyPickerRequest::selection(false,'youtube',true,null,'auto','1',$id,[$ref['id']]);
+        $plan=$planner->invoke($r,$next,$old);
+        $out=['target'=>$plan['youtube_media_target'],'pending'=>$plan['youtube_media_pending'],
+            'same_domains'=>$plan['probe_domains']===$old['probe_domains'],
+            'same_count'=>$plan['budget']['domain_count']===$old['budget']['domain_count'],
+            'labels'=>$plan['seed_labels'],'source_preserved'=>$s->read()===$old];
+        $bad=array_replace($old,['youtube_media_target'=>'rr1---sn-elsewhere.googlevideo.com']);$s->write($bad);$bad=$s->read();
+        try{$planner->invoke($r,$next,$bad);}catch(RuntimeException $e){$out['refusal']=$e->getMessage();}
+        echo json_encode($out);
+        """)
+        self.assertEqual(result,{'target':'rr1---sn-h0jelne7.googlevideo.com','pending':False,
+                                 'same_domains':True,'same_count':True,'labels':['1-1'],
+                                 'source_preserved':True,'refusal':'source_changed'})
+
     def test_refinement_copies_sealed_inputs_and_rejects_changed_archive(self):
         result = test_strategy_picker.PickerTests().php(r"""require $argv[1].'/strategy-picker-runtime.php';
         $root=$argv[2].'/resources';mkdir($root);mkdir($root.'/blobs');mkdir($root.'/lists');

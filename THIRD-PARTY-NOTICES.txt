@@ -1,3 +1,5 @@
+Media observer (Build 156): the AArch64 and MIPS executables use the Go 1.27.5 standard library. The ARMv7 executable links the uClibc 0.9.32.1 runtime supplied by the Merlin SDK. License texts, source references, configuration and reproducible application/relinking inputs are included in source/recipes/media-observer/. The upstream uClibc source archive is included in source/sources/.
+
 NFQWS2 ASUS Community — third-party components
 Third-party notices supplement. Original notices below retain their authorship and terms.
 

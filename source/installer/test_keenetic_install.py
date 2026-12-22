@@ -191,6 +191,36 @@ class KeeneticReleasePairTests(unittest.TestCase):
                 self.assertEqual(result.stdout, "")
 
 
+class KeeneticConsumedStageTests(unittest.TestCase):
+    def test_consumed_signed_offer_compares_only_the_selected_package_pair(self):
+        php = os.environ.get("NFQWS_TEST_PHP") or shutil.which("php")
+        self.assertIsNotNone(php, "PHP is required for the embedded installer regression")
+        installer = test_install.INSTALLER.read_text()
+        start = installer.index("function sameSelectedPair(")
+        end = installer.index("function consumedLegacyOffer(", start)
+        helper = installer[start:end]
+        pair = {
+            "core": "1.6.2+community151-1",
+            "panel": "1.6.2+b153-5",
+            "core_order": [151, 1],
+            "panel_order": [153, 5],
+            "archives": {"a" * 64 + ".ipk": "a" * 64,
+                         "b" * 64 + ".ipk": "b" * 64},
+            "manifest_hash": "1" * 64,
+            "signature_hash": "2" * 64,
+        }
+        other_metadata = dict(pair, manifest_hash="3" * 64, signature_hash="4" * 64)
+        other_archives = dict(other_metadata, archives={
+            "a" * 64 + ".ipk": "a" * 64, "c" * 64 + ".ipk": "c" * 64})
+        other_version = dict(other_metadata, panel="1.6.2+b152-5", panel_order=[152, 5])
+        encoded = json.dumps([pair, other_metadata, other_archives, other_version])
+        script = "<?php\n" + helper + "\n$p=json_decode(" + repr(encoded) + ",true);\n"
+        script += "echo json_encode([sameSelectedPair($p[0],$p[1]),sameSelectedPair($p[0],$p[2]),sameSelectedPair($p[0],$p[3])]);"
+        result = subprocess.run([php, "-n"], input=script, text=True,
+                                capture_output=True, check=True, timeout=15)
+        self.assertEqual(json.loads(result.stdout), [True, False, False])
+
+
 class KeeneticInstallTests(unittest.TestCase):
     def setUp(self):
         configured_release = os.environ.get("NFQWS_TEST_KEENETIC_RELEASE")

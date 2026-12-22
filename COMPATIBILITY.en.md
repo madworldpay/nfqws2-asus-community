@@ -20,7 +20,7 @@ RT-AC68U / Merlin 386.14.2 was added from a user report dated 2026-11-01.
 The report confirms NFQWS operation on this combination; it does not describe
 separate update, SmartDNS, ARK, IPv6, or technical-channel checks.
 
-The beta strategy picker and orchestrator are included in Build 153 on ASUS AArch64 and ARMv7, OpenWrt 25.12 `aarch64_cortex-a53`, and Keenetic/Netcraze `aarch64-3.10` and `mipsel-3.4`. The picker requires an installed DPI Detector. RT-AC87U on Asuswrt-Merlin 384.13_10 uses the common ASUS ARMv7 package.
+The beta strategy picker and orchestrator are included in Build 156 on ASUS AArch64 and ARMv7, OpenWrt 25.12 `aarch64_cortex-a53`, and Keenetic/Netcraze `aarch64-3.10` and `mipsel-3.4`. The picker requires an installed DPI Detector. RT-AC87U on Asuswrt-Merlin 384.13_10 uses the common ASUS ARMv7 package.
 
 ## Other devices and firmware
 
@@ -54,13 +54,13 @@ It includes the engine, panel and rollback files.
 
 | Entware architecture | Family | Offline archive |
 | --- | --- | --- |
-| `aarch64-3.10` | ARM64 | [Build 153](DOWNLOADS.en.md#keenetic) |
-| `mipsel-3.4` | Little-endian MIPS, including Keenetic Extra KN-1711 | [Build 153](DOWNLOADS.en.md#keenetic) |
+| `aarch64-3.10` | ARM64 | [Build 156](DOWNLOADS.en.md#keenetic) |
+| `mipsel-3.4` | Little-endian MIPS, including Keenetic Extra KN-1711 | [Build 156](DOWNLOADS.en.md#keenetic) |
 | `mips-3.4` | Big-endian MIPS | [Build 128](https://github.com/madworldpay/nfqws2-asus-community/blob/build128/DOWNLOADS.en.md#keenetic) |
 
 ## OpenWrt
 
-Build 153 only offers an APK for OpenWrt **25.12** with `DISTRIB_ARCH=aarch64_cortex-a53`.
+Build 156 only offers an APK for OpenWrt **25.12** with `DISTRIB_ARCH=aarch64_cortex-a53`.
 For OpenWrt 24.10 and other supported 25.12 architectures, use [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
 
 Earlier hardware tests on the RT-AC87U used the `arm_cortex-a9` IPK on OpenWrt 24.10.

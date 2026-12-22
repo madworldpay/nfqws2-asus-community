@@ -17,6 +17,7 @@ fi
 . /opt/lib/nfqws2-asus/platform.sh
 . /opt/lib/nfqws2-asus/lifecycle.sh
 [ ! -f /opt/lib/nfqws2-asus/ip-health/runtime.sh ] || . /opt/lib/nfqws2-asus/ip-health/runtime.sh
+[ ! -f /opt/lib/nfqws2-asus/orchestrator-media/runtime.sh ] || . /opt/lib/nfqws2-asus/orchestrator-media/runtime.sh
 . /opt/lib/nfqws2-asus/restart-schedule.sh
 . /opt/lib/nfqws2-asus/diagnostics.sh
 if [ "$1" = diagnostics ]; then

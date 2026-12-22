@@ -14,6 +14,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import runpy
 import shutil
 import subprocess
 import tarfile
@@ -408,6 +409,11 @@ def build_native(series,package_arch,cache,output,offline=False,upx=None,release
         if local_strategy_picker:
             public_payload.add_orchestrator_pool(payload, 'usr/share/nfqws2-web', 'usr/share/nfqws2',
                 'usr/share/nfqws2/defaults/lua', target['application_build'])
+            media=runpy.run_path(str(ROOT/'webui/orchestrator_media.py'))['payload']
+            optional=media(target['arch'],'usr/lib/nfqws2/orchestrator-media','usr/libexec/nfqws2-orchestrator-media')
+            if optional:
+                payload.update(optional)
+                payload['usr/lib/nfqws2/orchestrator-media/launch.sh']=((HERE/'orchestrator-media-launch.sh').read_bytes(),0o755)
         payload = device_profiles.integrate(payload, 'openwrt')
         stage=Path(td)/'payload';write_files(stage,payload)
         hooks={key:package_hook(target,action)for key,action in [('preinst','preinstall'),('postinst','postinstall'),('prerm','preremove'),('postrm','postremove')]}

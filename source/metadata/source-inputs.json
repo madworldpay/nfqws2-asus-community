@@ -247,5 +247,13 @@
     "sha256": "dc5278e86cd57d66338967cf8d5f502d25d10650bd473c3a0d7cf28fe50971c8",
     "bytes": 69705,
     "tar_members": 82
+  },
+  {
+    "file": "uClibc-0.9.32.1.tar.xz",
+    "url": "https://uclibc.org/downloads/uClibc-0.9.32.1.tar.xz",
+    "sha256": "42b61e894292023c06ae2da72cb59233da0ad13f970bd17f3fa08b54e9b3982c",
+    "bytes": 2212568,
+    "tar_members": 5730,
+    "note": "Upstream version of the uClibc runtime used by the legacy ARM observer. The exact vendor SDK and configuration are identified in recipes/media-observer."
   }
 ]

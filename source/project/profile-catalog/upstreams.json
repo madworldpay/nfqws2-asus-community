@@ -7,7 +7,7 @@
       "url": "https://t.me/bypassblock",
       "feed": "https://t.me/s/bypassblock",
       "review_before_build": true,
-      "last_reviewed_on": "2026-12-21",
+      "last_reviewed_on": "2026-12-22",
       "last_visible_post": 2380,
       "scope": "Zapret releases, DPI experiments, strategy leads and upstream links; verify original code and measurements before adopting changes"
     },
@@ -17,25 +17,140 @@
       "url": "https://github.com/zapret-discordyoutube/zapretgui",
       "releases": "https://github.com/zapret-discordyoutube/zapretgui/releases",
       "review_before_build": true,
-      "last_reviewed_on": "2026-12-21",
+      "last_reviewed_on": "2026-12-22",
       "reviewed_stable_release": "22.0.0.1",
       "reviewed_prerelease": "22.0.1.15",
-      "reviewed_commit": "58318a9f0f05f1bed907c5da18211bc3e25680ae",
-      "scope": "Orchestrator observation, strategy selection and search, confidence of blocking classification and lifecycle portability to router NFQUEUE"
+      "reviewed_commit": "178876405df1cb505b4a141f8d09dd893728b317",
+      "previous_reviewed_commit": "178876405df1cb505b4a141f8d09dd893728b317",
+      "scope": "Orchestrator observation, strategy selection and search, confidence of blocking classification and lifecycle portability to router NFQUEUE; latest source commit unchanged since the previous review"
+    },
+    {
+      "id": "zapretgui-googlevideo-discovery",
+      "kind": "application_source",
+      "url": "https://github.com/zapret-discordyoutube/zapretgui/blob/6edcbd1caba8548fb7977fca2ebb18753026cc3b/src/blockcheck/googlevideo_discovery.py",
+      "reviewed_commit": "6edcbd1caba8548fb7977fca2ebb18753026cc3b",
+      "last_reviewed_on": "2026-12-21",
+      "scope": "Public Googlevideo network-to-cluster mapping and CDN target discovery for router strategy generation"
+    },
+    {
+      "id": "dpi-detector-domain-probe",
+      "kind": "application_source",
+      "url": "https://github.com/Runnin4ik/dpi-detector/tree/a09d03b58d452c71bd63a9b3d410713dd22049f6/crates/dpi-core/src/probe",
+      "reviewed_release": "v5.0.0-alpha.21",
+      "reviewed_commit": "a09d03b58d452c71bd63a9b3d410713dd22049f6",
+      "last_reviewed_on": "2026-12-22",
+      "scope": "Native domain and QUIC probe verdicts, including edge reachability and the limits of transport-only observations"
     },
     {
       "id": "smarttube-playback",
       "kind": "application_source",
       "url": "https://github.com/yuliskov/SmartTube",
       "dependency": "https://github.com/yuliskov/MediaServiceCore",
-      "reviewed_release": "32.97s",
-      "reviewed_dependency_commit": "ea0e04ad45427eff455eb1f2eb1323c697be4e6a",
-      "last_reviewed_on": "2026-12-18",
-      "last_source_check_on": "2026-12-21",
+      "reviewed_release": "32.99s",
+      "reviewed_dependency_commit": "7fb6662bf655696d34906db906a0a3f766f5d934",
+      "last_reviewed_on": "2026-12-22",
+      "last_source_check_on": "2026-12-22",
       "latest_observed_release": "32.99s",
-      "latest_observed_commit": "c826838b1d9561d7c11505b1e667143e484d35a5",
+      "latest_observed_commit": "004262a120d95d906e7746d002360b1096e67dea",
       "latest_observed_dependency_commit": "4e0f0f40370836c3388721b7b781da6d5ece173b",
-      "scope": "YouTube playback client fallback, network engines, delivery formats and buffering tests"
+      "scope": "YouTube playback client fallback, network engines, delivery formats and buffering tests; subsequent source revisions include SABR session refresh, alternate media servers and CDN network redirect handling"
+    },
+    {
+      "id": "yt-dlp-player-clients",
+      "kind": "application_source",
+      "url": "https://github.com/yt-dlp/yt-dlp",
+      "reviewed_release": "2026.12.12",
+      "last_reviewed_on": "2026-12-21",
+      "scope": "Public YouTube player profiles and direct media delivery capabilities in the optional test bench"
+    },
+    {
+      "id": "morphe-player-clients",
+      "kind": "application_source",
+      "url": "https://github.com/MorpheApp/morphe-patches",
+      "reviewed_commit": "38d767448dfaec76a5d4d8ef1a007f958bdcb8d9",
+      "last_reviewed_on": "2026-12-21",
+      "scope": "Client variants by model, version and supported media delivery method"
+    },
+    {
+      "id": "youtube-js-player-clients",
+      "kind": "application_source",
+      "url": "https://github.com/LuanRT/YouTube.js",
+      "reviewed_commit": "0868d70cb47d48029cdffa6bc3e2b314c8601676",
+      "last_reviewed_on": "2026-12-21",
+      "scope": "Innertube client registry and player request identities"
+    },
+    {
+      "id": "innertube-client-enum",
+      "kind": "application_source",
+      "url": "https://github.com/davidzeng0/innertube/blob/b04d48d000a84befa5d7b018553b04fa4f98ebd8/protos/youtube/api/innertube/client_info.proto",
+      "reviewed_commit": "b04d48d000a84befa5d7b018553b04fa4f98ebd8",
+      "last_reviewed_on": "2026-12-22",
+      "scope": "Publicly reconstructed Innertube ClientName enumeration, including legacy and special-purpose interfaces"
+    },
+    {
+      "id": "pytubefix-player-clients",
+      "kind": "application_source",
+      "url": "https://github.com/JuanBindez/pytubefix/blob/e10f9c39a8a9ce4b81cac820f12e2bb6fc6c05d1/pytubefix/innertube.py",
+      "reviewed_commit": "e10f9c39a8a9ce4b81cac820f12e2bb6fc6c05d1",
+      "last_reviewed_on": "2026-12-22",
+      "scope": "Additional public client definitions with explicit identities, versions and HTTP headers"
+    },
+    {
+      "id": "newpipe-youtube-clients",
+      "kind": "application_source",
+      "url": "https://github.com/TeamNewPipe/NewPipeExtractor",
+      "reviewed_commit": "a39d72f947eb6365a9e233312bae30be8bc617e5",
+      "last_reviewed_on": "2026-12-21",
+      "scope": "Maintained public YouTube player client definitions"
+    },
+    {
+      "id": "googlevideo-sabr",
+      "kind": "application_source",
+      "url": "https://github.com/LuanRT/googlevideo",
+      "reviewed_commit": "407a418cf23d2a17fb82d32ca3b04a8bc0521bb0",
+      "last_reviewed_on": "2026-12-21",
+      "scope": "SABR and UMP stream status, media delivery and separation of server rejection from network measurements"
+    },
+    {
+      "id": "tizentube-client-ua",
+      "kind": "application_source",
+      "url": "https://github.com/reisxd/TizenTube",
+      "reviewed_commit": "f99945a84ff767bf14ad8c1146e8e3fd49a3d628",
+      "last_reviewed_on": "2026-12-21",
+      "scope": "TV application User-Agent variants and application-side selection"
+    },
+    {
+      "id": "ytnative-client-ring",
+      "kind": "application_source",
+      "url": "https://github.com/danzig666/ytnative",
+      "reviewed_commit": "3702acf3cbab30a4bbe7c44fbf916550b3c0e53a",
+      "last_reviewed_on": "2026-12-21",
+      "scope": "Data-driven playback client definitions, separate metadata clients and selection inside the application"
+    },
+    {
+      "id": "youtube-webos-player",
+      "kind": "application_source",
+      "url": "https://github.com/NicholasBly/youtube-webos",
+      "reviewed_commit": "ff1c93e97d5059b4e206a1de57aab6a933676033",
+      "last_reviewed_on": "2026-12-21",
+      "scope": "TV application player-response handling and playback status"
+    },
+    {
+      "id": "linux-conntrack-media",
+      "kind": "platform_source",
+      "url": "https://docs.kernel.org/netlink/specs/conntrack.html",
+      "reviewed_source": "https://github.com/torvalds/linux/blob/v4.19/net/netfilter/nf_conntrack_netlink.c",
+      "last_reviewed_on": "2026-12-22",
+      "scope": "Read-only single original-tuple lookup, connection identity and traffic counters for optional longer media-flow observations"
+    },
+    {
+      "id": "dpi-detector-ggc-speed",
+      "kind": "application_source",
+      "url": "https://github.com/Runnin4ik/dpi-detector/commit/58cd5c9347a5666c6413908ecceaddef3281b0c5",
+      "reviewed_commit": "58cd5c9347a5666c6413908ecceaddef3281b0c5",
+      "last_reviewed_on": "2026-12-22",
+      "scope": "Unreleased GGC media delivery probe on the Rust branch; reviewed signed-URL delivery and endpoint verification, retained the released DPI Detector input pending native integration checks",
+      "reviewed_branch_head": "1f7a2c1c1555c6347fb4535a5425a9a5c463382d"
     }
   ],
   "sources": [

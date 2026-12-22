@@ -11,6 +11,72 @@ class PickerTests(unittest.TestCase):
         self.assertEqual(r.stderr,'')
         return json.loads(r.stdout)
 
+    def test_youtube_mapping_uses_the_two_fixed_endpoints_and_validates_the_result(self):
+        r=self.php(r"""
+        $mapping="192.0.2.1 => muc12s10 (192.0.2.0/24)\n";$urls=[];
+        $host=NfqwsYoutubeMediaDiscovery::discover(function(string $url)use(&$urls,$mapping){
+            $urls[]=$url;return count($urls)===1?'invalid response':$mapping;
+        });
+        $invalid=[];
+        foreach(["invalid => muc12s10","999.0.0.1 => muc12s10",
+            "192.0.2.1 => muc12s10.example.com","192.0.2.1 => -muc12s10",
+            "192.0.2.1 => muc12s10\n".str_repeat('x',4096)]as $body)
+            $invalid[]=NfqwsYoutubeMediaDiscovery::parse($body);
+        $targets=['youtube.com',NfqwsYoutubeMediaDiscovery::FALLBACK,'example.com'];
+        $resolved=NfqwsYoutubeMediaDiscovery::replaceSlot($targets,$host);
+        $duplicate=NfqwsYoutubeMediaDiscovery::replaceSlot(array_merge($targets,[$host]),$host);
+        $failure=NfqwsYoutubeMediaDiscovery::replaceSlot($targets,NfqwsYoutubeMediaDiscovery::discover(fn($url)=>null));
+        echo json_encode(['host'=>$host,'urls'=>$urls,'invalid'=>$invalid,
+            'resolved'=>$resolved,'duplicate'=>$duplicate,'failure'=>$failure]);
+        """)
+        host='rr1---sn-h0jelne7.googlevideo.com'
+        fallback='manifest.googlevideo.com'
+        self.assertEqual(r['host'],host)
+        self.assertEqual(r['urls'],['https://redirector.googlevideo.com/report_mapping?di=no',
+                                   'https://redirector.gvt1.com/report_mapping?di=no'])
+        self.assertEqual(r['invalid'],[None]*5)
+        self.assertEqual(r['resolved'],{'domains':['youtube.com',host,'example.com'],'target':host})
+        self.assertEqual(r['duplicate'],{'domains':['youtube.com',fallback,'example.com',host],'target':fallback})
+        self.assertEqual(r['failure'],{'domains':['youtube.com',fallback,'example.com'],'target':fallback})
+
+    def test_youtube_discovery_updates_the_admitted_job_once_and_preserves_a_replaced_journal(self):
+        r=self.php(r"""require $argv[1].'/strategy-picker-runtime.php';
+        $s=new NfqwsStrategyPickerState($argv[2].'/picker',(int)$argv[3]);
+        $m=new ReflectionMethod(NfqwsStrategyPickerRuntime::class,'discoverYoutubeMediaTarget');
+        $lines=file($m->getFileName());$body=implode('',array_slice($lines,$m->getStartLine()-1,$m->getEndLine()-$m->getStartLine()+1));
+        eval('class YoutubeDiscoveryWorkerFixture {
+            public int $checkpoints=0;
+            public function __construct(private NfqwsStrategyPickerState $store){}
+            private function checkpoint():void{$this->checkpoints++;}
+            public function run(callable $fetch):void{$this->discoverYoutubeMediaTarget($fetch);}
+        '.$body.'}');
+        $runtime=new YoutubeDiscoveryWorkerFixture($s);
+        $job=['id'=>str_repeat('a',32),'state'=>'preparing','youtube_media_pending'=>true,
+            'youtube_media_target'=>NfqwsYoutubeMediaDiscovery::FALLBACK,
+            'probe_domains'=>['youtube.com',NfqwsYoutubeMediaDiscovery::FALLBACK]];
+        $s->write($job);$calls=0;
+        $fetch=function()use(&$calls){$calls++;return "192.0.2.1 => muc12s10\n";};
+        $runtime->run($fetch);$resolved=$s->read();
+        $runtime->run($fetch);
+        $out=['resolved'=>$resolved,'calls'=>$calls,'checkpoints'=>$runtime->checkpoints,'same'=>$s->read()===$resolved];
+        $s->write($job);$replacement=array_replace($job,['state'=>'recovery_required']);
+        try{$runtime->run(function()use($s,$replacement,$fetch){$s->write($replacement);return $fetch();});}
+        catch(RuntimeException $e){$out['refusal']=$e->getMessage();}
+        $out['replacement_intact']=$s->read()===$replacement;
+        $s->write(array_replace($job,['probe_domains'=>'invalid']));
+        try{$runtime->run($fetch);}catch(RuntimeException $e){$out['invalid']=$e->getMessage();}
+        echo json_encode($out);
+        """)
+        host='rr1---sn-h0jelne7.googlevideo.com'
+        self.assertEqual(r['resolved'],{'id':'a'*32,'state':'preparing','youtube_media_pending':False,
+                                       'youtube_media_target':host,'probe_domains':['youtube.com',host]})
+        self.assertEqual(r['calls'],1)
+        self.assertEqual(r['checkpoints'],2)
+        self.assertTrue(r['same'])
+        self.assertEqual(r['refusal'],'source_changed')
+        self.assertTrue(r['replacement_intact'])
+        self.assertEqual(r['invalid'],'invalid_request')
+
     def test_guard_allows_bounded_restoration_after_cancellation_grace(self):
         result = self.php(r"""$stop=100.0;$restoring=189.0;
         $checks=[
@@ -113,7 +179,7 @@ class PickerTests(unittest.TestCase):
     def test_target_union_prioritizes_selected_services_and_keeps_all_stock_controls(self):
         r=self.php("""$stock=['www.youtube.com','nnmclub.to','x.com/i/api/1.1/graphql/user_flow.json'];$out=[];foreach(['youtube','youtube,discord','torrents','all']as $goal){try{$out[]=NfqwsStrategyPickerGoals::probeDomains($stock,$goal);}catch(Throwable $e){$out[]='missing_target_union';}}echo json_encode($out);""")
         stock=['www.youtube.com','nnmclub.to','x.com/i/api/1.1/graphql/user_flow.json']
-        youtube=['youtube.com','www.youtube.com']
+        youtube=['youtube.com','www.youtube.com','youtubei.googleapis.com','redirector.googlevideo.com']
         discord=['discord.com','gateway.discord.gg','media.discordapp.net']
         instagram=['instagram.com','www.instagram.com']
         trackers=['nnmclub.to','rutracker.org','rutor.info','tapochek.net']
@@ -175,6 +241,21 @@ class PickerTests(unittest.TestCase):
         echo json_encode([NfqwsStrategyPickerScore::compare([$a,$a],[$b,$b]),NfqwsStrategyPickerScore::compare([$a,$a],[$c,$c])]);""")
         self.assertEqual([x['eligible'] for x in r],[False,False])
         self.assertEqual([x['reason'] for x in r],['youtube_regression','tls_regression'])
+
+    def test_youtube_media_host_regression_cannot_be_hidden_by_another_host(self):
+        result=self.php(r"""$make=function(bool $candidate){$rows=[];
+            foreach(['youtube.com','www.youtube.com','youtubei.googleapis.com','redirector.googlevideo.com',
+                'a.googlevideo.com','b.googlevideo.com','googlevideo.com.evil.test'] as $host){
+                $ok=$host!==($candidate?'a.googlevideo.com':'b.googlevideo.com');
+                $rows[]=['domain'=>$host,'http'=>'ok','tls12'=>'ok','tls13'=>'ok','quic'=>$ok?'ok':'timeout'];
+            }
+            return NfqwsStrategyPickerScore::measure(['state'=>'completed','coverage'=>['domains'=>7,'tcp'=>1],
+                'groups'=>[['group'=>2,'document'=>['results'=>['domain_inspection'=>$rows]]],
+                    ['group'=>3,'document'=>['results'=>['tcp16'=>[['id'=>'a','status'=>$candidate?'ok':'timeout']]]]]]]);};
+            $a=$make(false);$b=$make(true);echo json_encode(['youtube'=>$a['services']['youtube']['quic'],
+                'decision'=>NfqwsStrategyPickerScore::compare([$a,$a],[$b,$b],'youtube')]);""")
+        self.assertEqual(result['youtube'],{'ok':5,'total':6})
+        self.assertEqual(result['decision'],{'eligible':False,'reason':'youtube_regression','gain':0})
 
     def test_repeat_worst_case_and_target_mismatch(self):
         r=self.php("""$a=['metrics'=>array_fill_keys(['tcp','http','tls12','tls13','quic'],['ok'=>2,'total'=>5]),'targets'=>'abc','youtube'=>['http'=>true,'tls12'=>true,'tls13'=>true,'quic'=>true]];

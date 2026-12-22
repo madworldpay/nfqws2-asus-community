@@ -29,10 +29,12 @@ import { useTranslation } from '@/hooks/useTranslation';
 export function App({
   children,
   showFilesTabs = true,
+  retainContentDuringRefresh = false,
   hasUnsavedChanges,
 }: {
   children?: ReactNode;
   showFilesTabs?: boolean;
+  retainContentDuringRefresh?: boolean;
   hasUnsavedChanges?: () => boolean;
 }) {
   const { auth, needSave } = useAppStore();
@@ -201,7 +203,7 @@ export function App({
           // A status refetch after a 401 is pending until the next response.
           // Keep the form mounted so it does not discard the user's input.
           <LoginDialog />
-        ) : auth === undefined || isPending || !nfqwsInstalled ? (
+        ) : auth === undefined || (!retainContentDuringRefresh && (isPending || !nfqwsInstalled)) ? (
           <Backdrop open={true}>
             {nfqwsInstalled ? (
               <CircularProgress color="inherit" />

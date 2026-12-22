@@ -33,7 +33,11 @@ start_service() {
     # Arguments are data from the bounded parser. No eval or shell re-expansion.
     set -- $NFQWS_LAUNCH_ARGS
     procd_open_instance main
-    procd_set_param command /usr/bin/nfqws2 "$@"
+    if [ "${NFQWS_OBSERVE_REPLIES:-0}" = 1 ] && [ -x /usr/lib/nfqws2/orchestrator-media/launch.sh ]; then
+        procd_set_param command /usr/lib/nfqws2/orchestrator-media/launch.sh "$@"
+    else
+        procd_set_param command /usr/bin/nfqws2 "$@"
+    fi
     # Recovery is opt-in and bounded by our minute watchdog. A second procd
     # respawner would bypass OFF, increasing delays and the three-attempt latch.
     procd_set_param stdout 1
@@ -81,6 +85,9 @@ stop_service() {
     # rc.common ignores this hook's return value. Abort on a real cleanup
     # failure; otherwise it could delete the process and still report success.
     "$NFQWS_CONTROL" remove-firewall || exit 1
+    if [ -x /usr/lib/nfqws2/orchestrator-media/launch.sh ]; then
+        /usr/lib/nfqws2/orchestrator-media/launch.sh --retire || :
+    fi
     if [ -f /usr/lib/nfqws2/smartdns/link-cli.php ]; then
         "$NFQWS_CONTROL" retire-link || :
     fi

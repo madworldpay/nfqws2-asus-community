@@ -46,13 +46,39 @@ class PickerConcurrencyPlanTests(unittest.TestCase):
         $s=new NfqwsStrategyPickerState($argv[2].'/picker',(int)$argv[3]);$r=new NfqwsStrategyPickerRuntime($s);
         $m=new ReflectionMethod($r,'planSelection');$out=[];
         foreach(['2','32']as $pool){$selection=NfqwsStrategyPickerRequest::selection(false,'all',true,['hosts'=>['example.com'],'only'=>true],$pool);
-          $p=$m->invoke($r,$selection);$out[]=['choice'=>$p['concurrency_choice'],'budget'=>$p['budget'],'domains'=>count($p['probe_domains'])];}
+          $p=$m->invoke($r,$selection);$out[]=['choice'=>$p['concurrency_choice'],'budget'=>$p['budget'],'domains'=>count($p['probe_domains']),
+            'youtube_controls'=>array_values(array_intersect(NfqwsStrategyPickerGoals::YOUTUBE_MEDIA_DOMAINS,$p['probe_domains']))];}
         echo json_encode(['plans'=>$out,'no_state'=>!file_exists($s->root)]);
         ''')
         self.assertTrue(r['no_state'])
         self.assertEqual([x['budget']['concurrency']for x in r['plans']],[2,32])
-        self.assertEqual([x['budget']['deadline_seconds']for x in r['plans']],[14760,6480])
-        self.assertTrue(all(x['domains']==40 and x['budget']['domain_count']==40 and x['budget']['custom']['max_hosts']==1 for x in r['plans']))
+        self.assertEqual([x['budget']['deadline_seconds']for x in r['plans']],[15360,6480])
+        self.assertTrue(all(x['domains']==42 and x['budget']['domain_count']==42 and x['budget']['custom']['max_hosts']==1 for x in r['plans']))
+        self.assertTrue(all(x['youtube_controls']==['youtubei.googleapis.com','redirector.googlevideo.com'] for x in r['plans']))
+
+    def test_youtube_generator_reserves_one_target_before_work_is_admitted(self):
+        r=self.php(r'''
+        $s=new NfqwsStrategyPickerState($argv[2].'/picker',(int)$argv[3]);$r=new NfqwsStrategyPickerRuntime($s);
+        $m=new ReflectionMethod($r,'planSelection');$out=[];
+        foreach([['youtube',true,null,'2'],['all',true,null,'2'],['discord',true,null,'2'],
+            ['youtube',false,null,'1'],['all',true,['hosts'=>['example.com'],'only'=>true],'2']]as [$goal,$synthesis,$custom,$rounds]){
+          $selection=NfqwsStrategyPickerRequest::selection(false,$goal,$synthesis,$custom,'auto',$rounds);
+          $p=$m->invoke($r,$selection);$domains=$p['probe_domains'];
+          $pending=$p['youtube_media_pending']??false;
+          if($pending)$domains=NfqwsYoutubeMediaDiscovery::replaceSlot($domains,'rr1---sn-h0jelne7.googlevideo.com')['domains'];
+          $job=$selection+['concurrency_choice'=>$p['concurrency_choice'],'budget'=>$p['budget'],
+            'probe_domains'=>$domains,'selection_sha256'=>NfqwsStrategyPickerRequest::digest($selection)];
+          $admitted=NfqwsStrategyPickerConcurrency::job($job)!==null;
+          $out[]=['pending'=>$pending,'target'=>$p['youtube_media_target']??null,'admitted'=>$admitted,
+            'same_count'=>count($domains)===count($p['probe_domains']),
+            'budget_covers_targets'=>$p['budget']['domain_count']===count($domains)];
+        }
+        echo json_encode(['plans'=>$out,'no_state'=>!file_exists($s->root)]);
+        ''')
+        self.assertTrue(r['no_state'])
+        self.assertEqual([x['pending'] for x in r['plans']], [True, True, False, False, False])
+        self.assertEqual([x['target'] for x in r['plans']], ['manifest.googlevideo.com']*2+[None]*3)
+        self.assertTrue(all(x['admitted'] and x['same_count'] and x['budget_covers_targets'] for x in r['plans']))
 
     def test_plan_binding_ignores_ram_jitter_but_covers_policy_scope_config_resources_and_boot(self):
         r=self.php(r'''

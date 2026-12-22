@@ -24,6 +24,26 @@ final class NfqwsOpenWrtInstallTrust
         return ['application'=>$app,'resources'=>$resources];
     }
 
+    /** Restart the exact published Build 153 scheduler outside rc.common.
+     * Its daemon inherited the procd service lock and blocked native upgrades.
+     * A healthy scheduler remains active while the old updater is preparing. */
+    public static function releaseBuild153Scheduler(array $plan):void
+    {
+        if (($plan['installed']['build'] ?? null) !== 153 ||
+            !in_array($plan['installed']['version'] ?? null, ['1.3.2-153','1.3.2-r153'], true)) return;
+        $path='/usr/lib/nfqws2/strategy-automation-service.sh';
+        AsusUpdateStore::noLinks($path);
+        $stat=@lstat($path);
+        if (!$stat || !is_file($path) || !is_executable($path) || $stat['uid'] !== 0 ||
+            $stat['nlink'] !== 1 || ($stat['mode'] & 0022) !== 0 || $stat['size'] > 32768 ||
+            !hash_equals('7b19cfb3e732dd6c29f3a97f1196038c13cfd11873f64ad59cc559e2050fdb72', (string)hash_file('sha256',$path))) return;
+        if (NfqwsPlatform::run([$path,'status'],5)['status'] !== 0) return;
+        $process=@proc_open(['/bin/sh','-c','exec "$1" restart 8>&- 1000>&-','nfqws-scheduler',$path],
+            [0=>['file','/dev/null','r'],1=>['file','/dev/null','a'],2=>['file','php://stderr','a']],
+            $pipes,'/',['PATH'=>'/usr/sbin:/usr/bin:/sbin:/bin','LANG'=>'C','LC_ALL'=>'C']);
+        if (!is_resource($process) || proc_close($process) !== 0) throw new RuntimeException('scheduler_restart_failed');
+    }
+
     /** Pair the corrected space check with its caller only for the known old code. */
     public static function refreshBuild107Apply(AsusUpdateStore $local,array $installed):void
     {

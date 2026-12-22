@@ -1,0 +1,48 @@
+{
+  "arguments": [
+    "-trimpath",
+    "-buildmode=exe",
+    "-ldflags=-s -w -buildid="
+  ],
+  "compiler": "go version go1.27.5 linux/amd64",
+  "outputs": {
+    "aarch64": {
+      "architecture": "linux/arm64",
+      "binary_sha256": "021f335520e407ccf161497b1c0e72560f9139c459aa2c947e6797515b1fa64a",
+      "parameters": {
+        "GOARCH": "arm64",
+        "GOARM64": "v8.0"
+      }
+    },
+    "armv7": {
+      "architecture": "linux/arm",
+      "binary_sha256": "96b8a7791cbfecbaadce4dcc31bd90bb924d47f607d47713344d7a73c9ced19b",
+      "compiler": "arm-linux-gcc (Buildroot 2012.02) 4.5.3",
+      "implementation": "c",
+      "parameters": [
+        "-static",
+        "-Os",
+        "-std=gnu99",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-s",
+        "-lrt"
+      ],
+      "source_sha256": "b952fdd9d088735c708300be5083e095f5744382f6ec3829aa26da09620f9319"
+    },
+    "mipsel": {
+      "architecture": "linux/mipsle",
+      "binary_sha256": "c7bcf57779d0844ababa7d98cab07a1396304a98dc133ff1e9571e7114beee69",
+      "parameters": {
+        "GOARCH": "mipsle",
+        "GOMIPS": "softfloat"
+      }
+    }
+  },
+  "sources": {
+    "conntrack_linux.go": "bb15b63d799988a10afbfba456b6b0e3dced5c5ed30647e53442af4f8ee3db56",
+    "go.mod": "b7d687f2c2e31b28be11db3bec354c6a99cbd7113c8d3b365c32d4eb44f2d575",
+    "observer.go": "475746af840778b74045901f2781dba44f7072c96d90410be1d691a18bdeb04a"
+  }
+}

@@ -6,18 +6,18 @@
   },
   {
     "path": "CHANGELOG.md",
-    "bytes": 90563,
-    "sha256": "3a82ea1875979214f8f21d7d7fa59e0f07f2db2463a7cbe7a956edb281dd601e"
+    "bytes": 92202,
+    "sha256": "8db9bd83e4b013a858c34457f8a840adb0deaab32f1666a2dec74f9af2d5afcc"
   },
   {
     "path": "COMPATIBILITY.en.md",
     "bytes": 4125,
-    "sha256": "e310726fb8529baa270a40e4d40b5725e6475744ad7092f497488c011d56a528"
+    "sha256": "4c8c77cfb0893e4e306eb32357f08a7591b8b1e55bec9740ffa59a8e5e4aa8d9"
   },
   {
     "path": "COMPATIBILITY.md",
     "bytes": 5969,
-    "sha256": "548e7fe930924cbc82319c3b25d1e7f969b6813bdd2b55c07a546ad09228472e"
+    "sha256": "43737e1353bd6a5a30a03d58868d9e5b2ea54c4f9263393a94b2e081009eee9e"
   },
   {
     "path": "CONTRIBUTING.en.md",
@@ -52,12 +52,12 @@
   {
     "path": "DOWNLOADS.en.md",
     "bytes": 2353,
-    "sha256": "2682b5e966fc147b9a4c7a8b76f6510b9086bba1a53ef6a4c7df210f30c97db4"
+    "sha256": "451d07506d129ad7fb450e45f77eda502ae1d3aefd340dcd83cfd3e80b118fea"
   },
   {
     "path": "DOWNLOADS.md",
     "bytes": 2901,
-    "sha256": "b3b7171c87fd53c441c8c3ffa94c7e468dd17d6f8ae9740195e09973475e9c4c"
+    "sha256": "7b8d90cfb37a157d20e7b0578e93d9c218b8a55f0264792ba76a8a82c7ddca6f"
   },
   {
     "path": "DPI-DETECTOR.en.md",
@@ -112,22 +112,22 @@
   {
     "path": "OPENWRT.en.md",
     "bytes": 8121,
-    "sha256": "af5b928d57df7c6b1da399aa66a09741f4b59dfd2d95a376daa3ec7c1a2c72b6"
+    "sha256": "bbbcda347e71d8042d03dc15ebcf41b1d9ec5ee26812613d51b476c6293d6818"
   },
   {
     "path": "OPENWRT.md",
     "bytes": 12817,
-    "sha256": "51ec0ebcf1c01c8f482f89d4b7eca60a9ee796b9db206e9281fae5bba8af8c69"
+    "sha256": "0d962a86492a598d2f4a35f188f4a76acd881927c273613e14d9ae05e2865fff"
   },
   {
     "path": "PACKAGE-UPDATES.en.md",
-    "bytes": 23824,
-    "sha256": "360b0bf204a6fab447bf6f0d08158db551208d16f4aeec74523018bf1b555e55"
+    "bytes": 25368,
+    "sha256": "83ae85fdba1b367b9f886e52528f8ead0e3f5ca2c881f2e202376aaf9103e64e"
   },
   {
     "path": "PACKAGE-UPDATES.md",
-    "bytes": 41701,
-    "sha256": "e980aaafe380b23e2d0a3164b96870981ba2aadf2a01c68cf3b6510f9f981367"
+    "bytes": 44017,
+    "sha256": "b263ba729390f96b345bd762218aac14bf5d6d957aa8f6c8149ab11b7aa4398c"
   },
   {
     "path": "PRESETS.en.md",
@@ -151,13 +151,13 @@
   },
   {
     "path": "README.en.md",
-    "bytes": 17181,
-    "sha256": "753fd48f537fa31841098bdb75d532e0de90bda7c599f7ea53d1c2c35c24fcdd"
+    "bytes": 17900,
+    "sha256": "7dd335f4c88669f2d6679572755ff5cd5e74931b54de86060fea466e8051cd11"
   },
   {
     "path": "README.md",
-    "bytes": 24654,
-    "sha256": "6216605d624cb0eae251087601fa144e4858372d9dd44f8943e47c65942150cc"
+    "bytes": 25614,
+    "sha256": "83323cfdcafe66efb25d5a126e29b7ca520f78c9476e5301d40ccaa867e8d2ae"
   },
   {
     "path": "ROADMAP.en.md",
@@ -171,28 +171,28 @@
   },
   {
     "path": "SCREENSHOTS-ARCHIVE.en.md",
-    "bytes": 23681,
-    "sha256": "c1bc019a825a2b349225b2ea0866ecc4b993a7aa6ca6c034ed5c9180c8740721"
+    "bytes": 24248,
+    "sha256": "e60264a4e625dc69d4c6d40e7a3db769a7d9f1b8b9e7f9af3c27116b9e999358"
   },
   {
     "path": "SCREENSHOTS-ARCHIVE.md",
-    "bytes": 36252,
-    "sha256": "61392c1a6dfd1ecd59a76a177c1e2e3ffab0796cd47db3c1548c9ff804fb92bc"
+    "bytes": 36945,
+    "sha256": "f9ca7fc2ddffc31425ac51c19912de5a75c9c59cb7c7be95498a57f9929ea57c"
   },
   {
     "path": "SCREENSHOTS.en.md",
-    "bytes": 2269,
-    "sha256": "3dc245bd6df1afd56a242abcc50d88a211d9ba933a31ea126995fb3df8ea4926"
+    "bytes": 2369,
+    "sha256": "5c89f845769c44aedaf901bedc5dd4602ef6511cc35960057eabd77cd56a2642"
   },
   {
     "path": "SCREENSHOTS.md",
-    "bytes": 2839,
-    "sha256": "8b9204f0c9d4f7a60dcaba22a4a180b5ef476250d33215e4d2ce722a60fefd63"
+    "bytes": 3028,
+    "sha256": "22f8709713e92597d4ba01257a56fc7dbf6f79185ae000ab9d23a1d7194d1bef"
   },
   {
     "path": "SHA256SUMS",
-    "bytes": 17856,
-    "sha256": "cc3dcb2d405317a77a4e1a2dee75a686660057d35915dca4529eb9bc39774fd9"
+    "bytes": 18186,
+    "sha256": "2a33a23e8c996fc4b89d229b58a3d752a482a55a3d9d5cbd6f599279bf70be74"
   },
   {
     "path": "SMARTDNS.en.md",
@@ -206,8 +206,8 @@
   },
   {
     "path": "THIRD-PARTY-NOTICES.txt",
-    "bytes": 4158837,
-    "sha256": "f035a5b6e15bf6ea8884d195f2d80f7afb8267c611b691a3dd0b684f30ffeb27"
+    "bytes": 4159549,
+    "sha256": "06c482bae1e49912ff71500a60fc96ff2e2a194bbcf62ea3c4b099dbaa2f7d4f"
   },
   {
     "path": "UPSTREAM.en.md",
@@ -256,13 +256,13 @@
   },
   {
     "path": "docs/LOCAL-STRATEGY-PICKER.en.md",
-    "bytes": 1603,
-    "sha256": "cd9f2bbc52a79684b55c285a9d6d2f4d0b25676a5be7bc264556e4a59486c092"
+    "bytes": 3149,
+    "sha256": "d6fe87818e3ade802c8af08dfc2c30142192d498c288b68cdb739b36903d37bb"
   },
   {
     "path": "docs/LOCAL-STRATEGY-PICKER.md",
-    "bytes": 3107,
-    "sha256": "dea8b0a0a30d3d59994035b27be454ca359fa22dd1f9751666c3269df844aa47"
+    "bytes": 5843,
+    "sha256": "9af5d78a4b97186ece09ae56deb915b8cbcd08df5c47e5865a75b4c55cd75bca"
   },
   {
     "path": "docs/STRATEGY-AUTOMATION.en.md",
@@ -493,6 +493,21 @@
     "path": "images/screenshots/build150-picker-ru.png",
     "bytes": 220415,
     "sha256": "0e424ccd4ae4069d36ebd9808935c02cfa0a71f824df1e5959a353f4c67580ff"
+  },
+  {
+    "path": "images/screenshots/build156-orchestrator-ru.png",
+    "bytes": 203778,
+    "sha256": "ae9ae91913ff24a204b4bae2ad4482ecdb3cdb3bd288fe5b8b35632ddac377c6"
+  },
+  {
+    "path": "images/screenshots/build156-picker-en.png",
+    "bytes": 193183,
+    "sha256": "5c3f9e62bb8d3adc687917745ac6b0ea90f713fc1465a8fc95eea468a285fffc"
+  },
+  {
+    "path": "images/screenshots/build156-picker-ru.png",
+    "bytes": 212334,
+    "sha256": "12bd658d0b9cadc823734b76d512548bcc301c65ed18f7fc4f216a23b513f82c"
   },
   {
     "path": "images/screenshots/build96-detector-remove-ru.png",
@@ -866,13 +881,13 @@
   },
   {
     "path": "release-notes.en.md",
-    "bytes": 2923,
-    "sha256": "812fb9bfc0eda8010c4518e9283aa9e655e83a3c880f228576f1f1565e673fb1"
+    "bytes": 3121,
+    "sha256": "90e8badee17195089a70b8b28c8e5fa6ee151c6d908ba2a1499e4e9f2fcbb8e9"
   },
   {
     "path": "release-notes.md",
-    "bytes": 3698,
-    "sha256": "bd3e8e02d8c4ea7651d546c6212fa390de2f0f8bbc9bfa17405e76a4bb14c950"
+    "bytes": 3931,
+    "sha256": "4a1a0b15380f3d193eb3453fe4b43b4206f8541f7059156f1b38dcd7d55e9b72"
   },
   {
     "path": "status.svg",

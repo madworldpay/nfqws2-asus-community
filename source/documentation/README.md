@@ -14,9 +14,9 @@
 [![GitHub Stars](https://img.shields.io/github/stars/madworldpay/nfqws2-asus-community?style=flat&logo=github)](https://github.com/madworldpay/nfqws2-asus-community/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange)](LICENSE)
 
-**Build 153** — 255 готовых стратегий, активная стратегия в шапке, общая навигация, резервный VPN и автопроверка стратегии. Также доступны генератор, оркестратор, SmartDNS и перенос стратегий между платформами.
+**Build 156** — 255 готовых стратегий, улучшенная проверка YouTube в генераторе и учёт продолжения передачи видео в оркестраторе. Доступны SmartDNS, резервный VPN и настраиваемая автопроверка стратегии.
 
-[Установить или обновить](#install-command) · [Скачать пакет](DOWNLOADS.md) · [Что нового в Build 153](CHANGELOG.md#build153) · [Документация](#project-guides) · [Поддержать проект](#project-support)
+[Установить или обновить](#install-command) · [Скачать пакет](DOWNLOADS.md) · [Что нового в Build 156](CHANGELOG.md#build156) · [Документация](#project-guides) · [Поддержать проект](#project-support)
 
 <br clear="all">
 
@@ -53,9 +53,9 @@
 
 ### Если программа уже установлена
 
-Откройте панель и нажмите **«Проверить обновления»**, затем **«Установить обновление»**. [Шаги обновления через панель](PACKAGE-UPDATES.md#panel-update). Для Keenetic и Netcraze с Build 130 сначала [установите Build 150](PACKAGE-UPDATES.md#keenetic-130-to-150), затем [Build 151](PACKAGE-UPDATES.md#keenetic-150-to-151) [Build 152](PACKAGE-UPDATES.md#keenetic-151-to-152), затем [Build 153](PACKAGE-UPDATES.md#keenetic-152-to-153). Если панель недоступна, воспользуйтесь командой выше. Для загрузки с компьютера используйте [ручную установку](PACKAGE-UPDATES.md#manual-install) и [SCP / WinSCP](PACKAGE-UPDATES.md#scp).
+Откройте панель и нажмите **«Проверить обновления»**, затем **«Установить обновление»**. [Шаги обновления через панель](PACKAGE-UPDATES.md#panel-update). Для OpenWrt с Build 153 выполните [однократный шаг обновления](PACKAGE-UPDATES.md#openwrt-153-update). Для Keenetic и Netcraze с Build 130 сначала [установите Build 150](PACKAGE-UPDATES.md#keenetic-130-to-150), затем [Build 151](PACKAGE-UPDATES.md#keenetic-150-to-151), [Build 152](PACKAGE-UPDATES.md#keenetic-151-to-152), затем [Build 153](PACKAGE-UPDATES.md#keenetic-152-to-153) и [Build 156](PACKAGE-UPDATES.md#keenetic-153-to-156). Если панель недоступна, воспользуйтесь командой выше. Для загрузки с компьютера используйте [ручную установку](PACKAGE-UPDATES.md#manual-install) и [SCP / WinSCP](PACKAGE-UPDATES.md#scp).
 
-### Совместимость с Build 153
+### Совместимость с Build 156
 
 | Платформа | Архитектура и формат | Генератор и оркестратор |
 | --- | --- | --- |
@@ -73,7 +73,7 @@
 
 <a id="внутри-панели"></a>
 
-## Панель Build 153
+## Панель Build 156
 
 1. Откройте адрес из вывода установщика. На Keenetic и Netcraze путь панели заканчивается на `/nfqws-community/`.
 2. В меню **«С чего начать»** пройдите настройку. Откройте каталог стратегий и выберите подходящий вариант.
@@ -110,6 +110,8 @@
 
 По завершении подбора роутер возвращает исходную стратегию. Вы сами выбираете, какой вариант сохранять.
 
+Генератор по умолчанию делает два прогона. При выборе YouTube также проверяются API и сервер доставки видео для вашего подключения. [Проверка YouTube](docs/LOCAL-STRATEGY-PICKER.md#youtube-check) · [Количество прогонов](docs/LOCAL-STRATEGY-PICKER.md#search-runs) · [Стабильность подбора](docs/LOCAL-STRATEGY-PICKER.md#picker-continuity).
+
 ### Оркестратор (бета)
 
 Помогает при повторных сбоях выбранных сайтов. Примените основную стратегию, а оркестратор при необходимости попробует другие готовые цепочки для новых соединений и запомнит удачные варианты.
@@ -118,11 +120,13 @@
 2. В **«Изменить сайты и стратегии»** укажите сайты. Для начала используйте **«Автоматический выбор»** кандидатов.
 3. Нажмите **«Запустить»** и пользуйтесь сервисами как обычно. Оркестратор продолжит работать в фоне. Кнопка **«Остановить»** возвращает основную стратегию.
 
-Подбор и оркестратор доступны во всех пяти пакетах Build 153 из таблицы совместимости. Обе функции экспериментальные, результат зависит от провайдера и устройства. [Подробная инструкция](docs/LOCAL-STRATEGY-PICKER.md).
+Подбор и оркестратор доступны во всех пяти пакетах Build 156 из таблицы совместимости. Обе функции экспериментальные, результат зависит от провайдера и устройства. [Подробная инструкция](docs/LOCAL-STRATEGY-PICKER.md).
 
-| Подбор стратегий · Build 150 | Оркестратор · Build 150 |
+На совместимых роутерах оркестратор учитывает, продолжают ли поступать данные в длинных видеосоединениях. [Проверка воспроизведения](docs/LOCAL-STRATEGY-PICKER.md#media-delivery).
+
+| Подбор стратегий · Build 156 | Оркестратор · Build 156 |
 | --- | --- |
-| [![Настройки подбора](images/screenshots/build150-picker-ru.png)](images/screenshots/build150-picker-ru.png) | [![Настройки оркестратора](images/screenshots/build150-orchestrator-ru.png)](images/screenshots/build150-orchestrator-ru.png) |
+| [![Настройки подбора](images/screenshots/build156-picker-ru.png)](images/screenshots/build156-picker-ru.png) | [![Настройки оркестратора](images/screenshots/build156-orchestrator-ru.png)](images/screenshots/build156-orchestrator-ru.png) |
 
 ### SmartDNS
 

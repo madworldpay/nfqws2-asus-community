@@ -213,26 +213,41 @@ final class NfqwsStrategySynthesis
         }
         return $mixed;
     }
-    private static function failedDomains(?array $control,string $protocol,string $goal):array
+    private static function failedDomains(?array $control,string $protocol,string $goal,bool $paired=true):array
     {
-        $runs=$control['runs']??[];if(count($runs)!==2||!is_string($runs[0]['targets']??null)||
-            ($runs[1]['targets']??null)!==$runs[0]['targets'])return [];
-        $selected=$goal==='all'?null:array_merge(...array_map(fn($s)=>NfqwsStrategyPickerGoals::DOMAINS[$s],explode(',',$goal)));
+        $runs=$control['runs']??[];$count=count($runs);
+        if($count<1||$count>2||($paired&&$count!==2)||!is_string($runs[0]['targets']??null)||
+            ($count===2&&($runs[1]['targets']??null)!==$runs[0]['targets']))return [];
+        $last=$runs[$count-1];
+        $selected=$goal==='all'?null:NfqwsStrategyPickerGoals::selected($goal);
         $columns=match($protocol){'http'=>['http'],'tls'=>['tls12','tls13'],'quic'=>['quic']};$out=[];
         foreach($runs[0]['domains']??[]as $target=>$values){
-            if(!is_string($target)||($host=self::host($target))===null||$selected!==null&&!in_array($host,$selected,true))continue;
+            if(!is_string($target)||($host=self::host($target))===null||$selected!==null&&!in_array(NfqwsStrategyPickerGoals::service($host),$selected,true))continue;
             foreach($columns as $column){
-                $a=$values[$column]??null;$b=$runs[1]['domains'][$target][$column]??null;
+                $a=$values[$column]??null;$b=$last['domains'][$target][$column]??null;
                 if(is_bool($a)&&is_bool($b)&&(!$a||!$b)){$out[$host]=true;break;}
             }
         }
         $hosts=array_keys($out);sort($hosts,SORT_STRING);
         if($goal==='all'){
-            $primary=array_merge(...array_values(NfqwsStrategyPickerGoals::DOMAINS));
-            $failed=array_values(array_intersect($primary,$hosts));
+            $failed=array_values(array_filter($hosts,fn($host)=>NfqwsStrategyPickerGoals::service($host)!==null));
             if($failed)$hosts=$failed;
         }
         return array_slice($hosts,0,128);
+    }
+
+    /** A media hostname can change on the next playback. Try its parent domain
+     * as an additional proposal, subject to the same per-host verification. */
+    private static function domainScopes(array $hosts,string $protocol):array
+    {
+        $scopes=[$hosts];
+        if($protocol==='http'||in_array('googlevideo.com',$hosts,true))return $scopes;
+        $cdn=array_values(array_filter($hosts,fn($host)=>str_ends_with($host,'.googlevideo.com')&&
+            !in_array($host,['redirector.googlevideo.com','manifest.googlevideo.com'],true)));
+        if(!$cdn)return $scopes;
+        $group=array_values(array_filter($hosts,fn($host)=>!str_ends_with($host,'.googlevideo.com')));
+        $group[]='googlevideo.com';sort($group,SORT_STRING);
+        $scopes[]=$group;return $scopes;
     }
     /** Bounded proposals. Prior coverage changes priority, never measurement
      * or winner authority. The runtime alone supplies a captured current base. */
@@ -244,9 +259,10 @@ final class NfqwsStrategySynthesis
         $old=array_fill_keys($explored,true);$axes=[];$protected=[];$ordinary=[];$out=[];$seen=[];
         foreach(['tls','http','quic']as $protocol){
             $axes[$protocol]=self::components($protocol,$budget);$hosts=self::failedDomains($control,$protocol,$goal);
-            if($hosts)foreach($axes[$protocol]as $component){
+            $scopes=$hosts?self::domainScopes($hosts,$protocol):[];
+            foreach($axes[$protocol]as $component)foreach($scopes as $scope){
                 $recipe=self::blank();$recipe['basis']='current';
-                $recipe['overrides']=[['protocol'=>$protocol,'domains'=>$hosts,'component'=>$component]];
+                $recipe['overrides']=[['protocol'=>$protocol,'domains'=>$scope,'component'=>$component]];
                 $protected[$protocol][]=$recipe;
             }
         }
@@ -331,7 +347,7 @@ final class NfqwsStrategySynthesis
     {
         $selected=NfqwsStrategyPickerGoals::selected($goal);
         if($goal==='all')return null;
-        return array_fill_keys(array_merge(...array_map(fn($service)=>NfqwsStrategyPickerGoals::DOMAINS[$service],$selected)),true);
+        return array_fill_keys($selected,true);
     }
 
     /** Order a fresh replay without granting acceptance to the archived result. */
@@ -345,7 +361,7 @@ final class NfqwsStrategySynthesis
         foreach($before['domains']as $host=>$row)foreach($row as $column=>$prior){
             $result=$after['domains'][$host][$column];
             if($prior===true&&$result!==true)$lost++;
-            if($prior===false&&$result===true&&($selected===null||isset($selected[$host]))&&
+            if($prior===false&&$result===true&&($selected===null||isset($selected[NfqwsStrategyPickerGoals::service($host)??'']))&&
                 self::refinementGainInScope($host,$column,$tlsPositionHost))$gain++;
         }
         return $gain>0?[$lost,max(0,$before['tcp_min']-$after['tcp_min']),-$gain]:null;
@@ -387,7 +403,7 @@ final class NfqwsStrategySynthesis
         foreach($before['domains']as $host=>$row)foreach($row as $column=>$prior){
             $result=$after['domains'][$host][$column];
             if($prior===true&&$result!==true)return $regression;
-            if($prior===false&&$result===true&&($selected===null||isset($selected[$host]))&&
+            if($prior===false&&$result===true&&($selected===null||isset($selected[NfqwsStrategyPickerGoals::service($host)??'']))&&
                 self::refinementGainInScope($host,$column,$tlsPositionHost))$gain++;
         }
         return ['eligible'=>$gain>0,'reason'=>$gain>0?'improved':'no_improvement','gain'=>$gain];
@@ -485,10 +501,10 @@ final class NfqwsStrategySynthesis
         foreach($rules as $rule)foreach($rule['domains']??[]as $host)$protected[$rule['protocol']][$host]=true;
         foreach($before['domains']as $host=>$row)foreach($row as $column=>$green)
             if($green===true)$protected[self::REFINEMENT_PROTOCOLS[$column]][$host]=true;
-        $primary=array_fill_keys(array_merge(...array_values(NfqwsStrategyPickerGoals::DOMAINS)),true);
+        $primary=array_filter($before['domains'],fn($host)=>NfqwsStrategyPickerGoals::service($host)!==null,ARRAY_FILTER_USE_KEY);
         $ordered=array_intersect_key($before['domains'],$primary)+$before['domains'];
         foreach($ordered as $host=>$row){
-            if(($selected!==null&&!isset($selected[$host]))||!self::domain($host))continue;
+            if(($selected!==null&&!isset($selected[NfqwsStrategyPickerGoals::service($host)??'']))||!self::domain($host))continue;
             if($scope!==null&&!in_array($host,$scope['protected_domains'],true))continue;
             foreach($row as $column=>$result){
                 $axis=self::REFINEMENT_PROTOCOLS[$column];
@@ -614,8 +630,11 @@ final class NfqwsStrategySynthesis
             if(($run['targets']??null)!==$targets||($run['context_sha256']??null)!==$context)return $incomparable;
         $selected=NfqwsStrategyPickerGoals::selected($goal);$available=[];
         foreach($selected as $service){
-            $complete=true;
-            foreach(NfqwsStrategyPickerGoals::DOMAINS[$service] as $host){
+            $complete=true;$hosts=NfqwsStrategyPickerGoals::DOMAINS[$service];
+            if($service==='youtube')foreach(NfqwsStrategyPickerGoals::YOUTUBE_MEDIA_DOMAINS as $host){
+                foreach($runs as $run)if(isset($run['domains'][$host])){$hosts[]=$host;break;}
+            }
+            foreach($hosts as $host){
                 $tls12=true;$tls13=true;
                 foreach($runs as $run){
                     $row=$run['domains'][$host]??null;
@@ -623,7 +642,8 @@ final class NfqwsStrategySynthesis
                     $tls12=$tls12&&$row['tls12']===true;
                     $tls13=$tls13&&$row['tls13']===true;
                 }
-                $complete=$complete&&($service==='youtube'?$tls12&&$tls13:$tls12||$tls13);
+                $webRequired=$service==='youtube'&&in_array($host,NfqwsStrategyPickerGoals::DOMAINS['youtube'],true);
+                $complete=$complete&&($webRequired?$tls12&&$tls13:$tls12||$tls13);
             }
             if($complete)$available[]=$service;
         }
@@ -696,6 +716,11 @@ final class NfqwsStrategySynthesis
     {
         $total=count(NfqwsStrategyPickerGoals::DOMAINS['youtube']);
         foreach($runs as $run){
+            if(is_array($run['domains']??null)&&$run['domains']!==[]){
+                foreach(NfqwsStrategyPickerGoals::DOMAINS['youtube'] as $host)
+                    if(($run['domains'][$host]['tls12']??null)!==true)return false;
+                continue;
+            }
             $cell=$run['services']['youtube']['tls12']??[];
             if(($cell['total']??null)!==$total||($cell['ok']??null)!==$total)return false;
         }
@@ -1024,17 +1049,45 @@ final class NfqwsStrategySynthesis
         foreach(['http','tls','quic']as $p)$cost+=self::componentCost($p,$recipe[$p]);return $cost;
     }
     /** The common launcher appends EXTRA once, to the last TCP profile only. */
+    /** A prepended profile is evaluated before the original rules. Keep their
+     * existing destination exclusions on the added profile as well. */
+    private static function currentExclusions(array $base):string
+    {
+        $files=['--hostlist-exclude'=>[],'--ipset-exclude'=>[]];
+        $lists=['--hostlist-exclude-domains'=>['t.me','telegram.org','telegram.me','telesco.pe'],
+            '--ipset-exclude-ip'=>[]];
+        foreach(array_merge(['NFQWS_EXTRA_ARGS','NFQWS_ARGS_IPSET'],AsusImportConfig::BLOCKS)as $key){
+            $raw=$base[$key]??'';if(!is_string($raw))self::bad();
+            $raw=implode("\n",array_filter(explode("\n",$raw),fn($line)=>!str_starts_with(ltrim($line),'#')));
+            $words=preg_split('/\s+/',trim($raw),-1,PREG_SPLIT_NO_EMPTY);
+            for($i=0;$i<count($words);$i++){
+                [$name,$value]=array_pad(explode('=',$words[$i],2),2,null);
+                if(!isset($files[$name])&&!isset($lists[$name]))continue;
+                if($value===null)$value=$words[++$i]??'';
+                if($value===''||str_starts_with($value,'--'))self::bad();
+                if(isset($files[$name]))$files[$name][]=$value;
+                else $lists[$name]=array_merge($lists[$name],explode(',',$value));
+            }
+        }
+        $options=[];
+        foreach($files as $name=>$values)foreach(array_unique($values)as $value)$options[]=$name.'='.$value;
+        foreach($lists as $name=>$values)if($values)$options[]=$name.'='.implode(',',array_unique($values));
+        return ' '.implode(' ',$options);
+    }
+
     public static function bind(array $recipe,array $base):array
     {
         $extra=$base['NFQWS_EXTRA_ARGS']??'';
-        if(!is_string($extra)||!preg_match('~(?:^|\s)--hostlist-exclude=(\S+)~',$extra,$m)||!str_contains($extra,'--hostlist='))self::bad();
+        $basis=$recipe['basis']??'empty';
+        if(!is_string($extra)||($basis!=='current'&&(!preg_match('~(?:^|\s)--hostlist-exclude=(\S+)~',$extra,$m)||
+            !str_contains($extra,'--hostlist='))))self::bad();
         $rules=self::compile($recipe);
         if(array_diff(self::requiredPayloads($recipe),self::availablePayloads($base)))throw new RuntimeException('synthesis_payload_unavailable');
         if(str_contains(implode(' ',$rules),'--lua-desync=wssize:')||str_contains(implode(' ',$rules),'--lua-desync=syndata')){
             $baseArgs=$base['NFQWS_BASE_ARGS']??'';if(!is_string($baseArgs))self::bad();
             if(!preg_match('/(?:^|\s)--ipcache-hostname(?:\s|$)/D',$baseArgs))$base['NFQWS_BASE_ARGS']=trim($baseArgs.' --ipcache-hostname');
         }
-        if(($recipe['basis']??'empty')==='current'){
+        if($basis==='current'){
             // The runtime supplies its freshly captured, measured original
             // library entry. A recipe selects finite scoped additions only;
             // it neither supplies an original config nor authorizes a write.
@@ -1045,9 +1098,7 @@ final class NfqwsStrategySynthesis
                     ($ipset&&in_array($key,['NFQWS_ARGS','NFQWS_ARGS_QUIC'],true)?2:1);
             }
             if($count>24)throw new RuntimeException('synthesis_rule_limit');
-            $added=str_replace(' --out-range=',
-                ' --hostlist-exclude='.$m[1].' --hostlist-exclude-domains=t.me,telegram.org,telegram.me,telesco.pe --out-range=',
-                $rules['NFQWS_ARGS_CUSTOM']);
+            $added=str_replace(' --out-range=',self::currentExclusions($base).' --out-range=',$rules['NFQWS_ARGS_CUSTOM']);
             $old=$base['NFQWS_ARGS_CUSTOM']??'';
             $base['NFQWS_ARGS_CUSTOM']=$added.(trim($old)===''?'':' --new '.$old);
             return $base;
@@ -1118,7 +1169,7 @@ final class NfqwsStrategySynthesis
         foreach($domains as $host)if(!is_string($host)||!self::domain($host))self::supplementBad();sort($domains,SORT_STRING);
         self::compile($recipe);
         if(($recipe['overrides']??[])!==[]||isset($recipe['custom_scope']))self::supplementBad();
-        $values=AsusImportConfig::parse($current);$pairs=[];$required=[];$initializers=[];$exclusions=[];
+        $values=AsusImportConfig::parse($current);$pairs=[];$required=[];$initializers=[];
         $reference=function(string $value)use(&$required,$resources):string{
             $canonical=NfqwsResourcePaths::canonical($value);
             if($canonical===null||!isset($resources[$canonical]))self::supplementBad();
@@ -1137,17 +1188,16 @@ final class NfqwsStrategySynthesis
                 if($name==='--blob'){
                     if($key!=='NFQWS_BASE_ARGS'||!preg_match('/^([A-Za-z_][A-Za-z0-9_]*):@(.+)$/D',$value,$m)||in_array($m[1],['fake_default_http','fake_default_tls','fake_default_quic'],true))self::supplementBad();$reference($m[2]);
                 }
-                if($key==='NFQWS_EXTRA_ARGS'&&in_array($name,['--hostlist-exclude','--hostlist-exclude-domains'],true))$exclusions[]=$name.'='.$value;
             }
             if($pairs[$key]&&$previousNew)self::supplementBad();
         }
         if(!AsusShareDependencies::synthesisInitializers($initializers,$resources))self::supplementBad();
         if(trim($values['NFQWS_ARGS']??'')==='')self::supplementBad();
-        $profiles=[];
+        $profiles=[];$exclusions=self::currentExclusions($values);
         foreach(['http','tls','quic']as $protocol){
             if($recipe[$protocol]['method']==='pass')continue;
             if(!self::supplementPort($values[$protocol==='quic'?'UDP_PORTS':'TCP_PORTS']??'',$protocol==='http'?80:443))self::supplementBad();
-            $profiles[]=self::rule($protocol,$recipe[$protocol],$domains).' --hostlist-exclude-domains=t.me,telegram.org,telegram.me,telesco.pe'.($exclusions?' '.implode(' ',$exclusions):'').' --comment=nfqws2-supplement-preview-v1';
+            $profiles[]=self::rule($protocol,$recipe[$protocol],$domains).$exclusions.' --comment=nfqws2-supplement-preview-v1';
         }
         if(!$profiles)self::supplementBad();
         $count=count($profiles);$ipset=trim($values['NFQWS_ARGS_IPSET']??'')!=='';
@@ -1211,7 +1261,10 @@ final class NfqwsStrategySynthesis
     {
         $columns=match($p){'http'=>['http'],'tls'=>['tls12','tls13'],'quic'=>['quic']};$score=0;
         {
-            $hosts=$host!==null?[$host]:array_merge(...array_map(fn($s)=>NfqwsStrategyPickerGoals::DOMAINS[$s],NfqwsStrategyPickerGoals::selected($goal)));
+            $selected=NfqwsStrategyPickerGoals::selected($goal);
+            $hosts=$host!==null?[$host]:array_values(array_unique(array_filter(
+                array_map(fn($id)=>self::host($id),array_keys($o['runs'][0]['domains']??[])),
+                fn($name)=>$name!==null&&in_array(NfqwsStrategyPickerGoals::service($name),$selected,true))));
             foreach($hosts as $h)foreach($columns as $column){
                 $targets=array_values(array_filter(array_keys($o['runs'][0]['domains']??[]),fn($id)=>self::host($id)===$h));if(!$targets)continue;
                 $ok=true;foreach($o['runs']as $run)foreach($targets as $id)$ok=$ok&&(($run['domains'][$id][$column]??null)===true);if($ok)$score++;
@@ -1341,6 +1394,37 @@ final class NfqwsStrategySynthesis
             if($key!==$zero&&!isset($seen[$key])){$out[]=$recipe;$seen[$key]=true;}if(count($out)>=$limit)break;}
         return $out;
     }
+    /** Explore a measured generated recipe with one scoped media rule. Both
+     * scopes are ordinary independent candidates, eligible after a fresh replay. */
+    private static function mediaRefinement(array $observations,array $selected,array $budget,string $goal,array &$seen):array
+    {
+        if(!in_array('youtube',NfqwsStrategyPickerGoals::selected($goal),true))return [];
+        $out=[];$maxRules=self::matrix($budget)['max_rules'];
+        foreach(['tls','quic']as $axis){
+            $parent=$observations[$selected[$axis]];$recipe=$parent['recipe'];$rules=$recipe['overrides']??[];
+            if(($recipe['basis']??'empty')!=='empty'||isset($recipe['custom_scope'])||count($rules)>=$maxRules)continue;
+            $hosts=self::failedDomains($parent,$axis,'youtube',false);$scopes=self::domainScopes($hosts,$axis);
+            if(count($scopes)!==2)continue;
+            $active=[];
+            foreach($hosts as $host){
+                $index=self::refinementRule($rules,$axis,$host);
+                $active[]=self::component($axis,$rules[$index]['component']??$recipe[$axis]);
+            }
+            foreach(self::components($axis,$budget)as $component){
+                if($component['method']==='syndata'||isset($component['window'])||
+                    array_values(array_unique($active))===[self::component($axis,$component)])continue;
+                $added=false;
+                foreach($scopes as $scope){
+                    $child=$recipe;$child['overrides']=[['protocol'=>$axis,'domains'=>$scope,'component'=>$component],...$rules];
+                    $key=self::key($child);if(isset($seen[$key]))continue;
+                    $seen[$key]=true;$out[]=$child;$added=true;
+                }
+                if($added)break;
+            }
+        }
+        return $out;
+    }
+
     public static function refine(array $observations,array $budget,string $goal='all',bool $customOnly=false):array
     {
         $o=self::usable($observations);if(!$o)return [];
@@ -1348,6 +1432,7 @@ final class NfqwsStrategySynthesis
         [$base,$selected]=self::selectBase($o,$goal,$customOnly);
         $seen=[];$groups=['http'=>[],'tls'=>[],'quic'=>[]];$protocol='http';$max=min(6,max(1,(int)($budget['max_repeats']??4)));
         foreach($o as $row)$seen[self::key($row['recipe'])]=true;
+        $scoped=self::mediaRefinement($o,$selected,$budget,$goal,$seen);
         $add=function($r)use(&$groups,&$protocol,&$seen){$key=self::key($r);if(!isset($seen[$key])){$groups[$protocol][]=$r;$seen[$key]=true;}};
         // Compose observed protocol leaders, then vary one protocol at a time.
         foreach(self::components('http',$budget)as $component){$r=$base;$r['http']=$component;$add($r);}
@@ -1375,7 +1460,7 @@ final class NfqwsStrategySynthesis
         unset($rows);
         uksort($groups,fn($a,$b)=>$priority[$b]<=>$priority[$a]);$out=[];
         for($i=0;$i<max(array_map('count',$groups));$i++)foreach($groups as $rows)if(isset($rows[$i]))$out[]=$rows[$i];
-        return $out;
+        return array_merge($scoped,$out);
     }
     private static function observedFailure(array $row,string $protocol,string $goal,bool $customOnly):float
     {

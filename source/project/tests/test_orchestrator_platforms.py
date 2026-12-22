@@ -146,6 +146,31 @@ echo json_encode([$check($stock,$corrupt),$check($legacy,$stock),$check($mixed,$
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertEqual(json.loads(run.stdout), [False, True, True, 'incompatible_lua', 'incompatible_lua'])
 
+    def test_keenetic_orchestrator_uses_verified_factory_helper_for_previous_build(self):
+        helper = PUBLIC.parents[2] / 'keenetic' / 'orchestrator-stock.php'
+        code = r"""
+require $argv[1];
+$active='/opt/etc/nfqws2/lua/community-orchestrator.lua';
+$factory='/opt/share/nfqws2-asus/factory/lua/community-orchestrator.lua';
+$current=str_repeat('a',64);
+$previous='b5ce3832fac588ac58f7f041e924d0ba485d743b48a3efede627667e21ca7cf7';
+$unknown=str_repeat('b',64);
+$check=static function(string $a,string $f)use($active,$factory,$current){
+    $digest=static fn(string $path):string=>$path===$active?$a:$f;
+    try{return NfqwsKeeneticOrchestratorStock::orchestratorLua($active,$factory,$current,$digest);}
+    catch(RuntimeException $e){return $e->getMessage();}
+};
+echo json_encode([$check($current,$current),$check($previous,$current),
+    $check($unknown,$current),$check($previous,$unknown),$check($current,$unknown)]);
+"""
+        run = subprocess.run([PHP, '-n', '-r', code, str(helper)], text=True,
+                             capture_output=True, timeout=15)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(json.loads(run.stdout), [
+            '/opt/etc/nfqws2/lua/community-orchestrator.lua',
+            '/opt/share/nfqws2-asus/factory/lua/community-orchestrator.lua',
+            'incompatible_lua', 'incompatible_lua', 'incompatible_lua'])
+
     def test_keenetic_factory_lua_launch_preserves_order_and_custom_arguments(self):
         helper = PUBLIC.parents[2] / 'keenetic' / 'orchestrator-stock.sh'
         local = '/opt/etc/nfqws2/lua/'

@@ -8,6 +8,7 @@ import io
 import json
 from pathlib import Path
 import re
+import runpy
 import tarfile
 
 HERE = Path(__file__).resolve().parent
@@ -25,12 +26,12 @@ CORE_SHA256 = {
     'mips-3.4': '6063e49c4cb797b5a2c6c27c7989e6296e9f2d804a16443d51a04ff2ee6f306c',
     'mipsel-3.4': '9fc0b80cf438960866919eba831a40c19deb63b2042c7fb28037539ced5fc5d1',
 }
-STRATEGY_CORE_GENERATION = 151
+STRATEGY_CORE_GENERATION = 156
 STRATEGY_CORE_VERSION = f'{STOCK_VERSION}+community{STRATEGY_CORE_GENERATION}-1'
 STRATEGY_CORE_SHA256 = {
-    'aarch64-3.10': 'c2fee9e09c7a44dcdab1340d405db828278e6d9110a7ce2ac3b3d7a8ba23dba8',
-    'mips-3.4': '47d74a2777c53629dac46797740887d16a469366b505ad81757e31d75070110c',
-    'mipsel-3.4': 'e340acda1a051d28ec6c75d003c9a0090d2795a5c8f917b1fabf759be876789e',
+    'aarch64-3.10': '4377c168af117c78f7c62442717ac00630c288f7e9cd25c1b1c4df22dc836f53',
+    'mips-3.4': '367b05e32972c46c115ee49ff184da5610872609ee677851e181d4855e3d1acd',
+    'mipsel-3.4': 'f4a5eef9b77ba635848513c661ea8ec0dee70008444248a493f24d6cb6121666',
 }
 BRIDGE_STOCK_VERSION = '1.3.3'
 BRIDGE_REVISION = 3
@@ -182,6 +183,8 @@ def strategy_service(service):
           '  if [ -f /opt/share/nfqws-asus-web/strategy-picker-runtime.php ]; then\n'
           '    /opt/bin/php-cgi -n -d register_argc_argv=1 -q -f /opt/share/nfqws-asus-web/strategy-picker-runtime.php -- boot || exit $?\n'
           '  fi;;\nesac\n'
+          'ORCHESTRATOR_MEDIA_BUSYBOX=/opt/bin/busybox\n'
+          '[ ! -f /opt/lib/nfqws2-asus/orchestrator-media/runtime.sh ] || . /opt/lib/nfqws2-asus/orchestrator-media/runtime.sh\n'
           'COMMUNITY_CONFIG_HASH=$(/opt/bin/busybox sha256sum < "$CONFFILE") || COMMUNITY_CONFIG_HASH=\n')
     match = re.search(r'^_startup_args\(\) \{.*?^\}', service, re.M | re.S)
     if not match:
@@ -214,7 +217,8 @@ def strategy_service(service):
           '  if [ -n "$ASUS_ORCHESTRATOR_PROFILE_ARGS" ] &&\n'
           '     ! (set -f; "$NFQWS_BIN" --dry-run "$identity" $(_startup_args)) >/dev/null 2>&1; then\n'
           '    nfqws_orchestrator_clear\n  fi\n'
-          '  community_link_prepare "$identity"\n')
+          '  community_link_prepare "$identity"\n'
+          '  if command -v asus_orchestrator_media_prepare >/dev/null 2>&1; then asus_orchestrator_media_prepare "$identity" || :; fi\n')
     old = ('  if ! $NFQWS_BIN --daemon --pidfile=$PIDFILE "$identity" $(_startup_args); then\n'
            '    if [ -z "$COMMUNITY_LINK_TOKEN" ] || is_running; then\n'
            "      echo 'NFQWS2 daemon exited with an error, firewall rules not installed' >&2\n"
@@ -225,6 +229,7 @@ def strategy_service(service):
            '    is_running && return 1\n'
            '    local launched=0\n'
            '    if [ -n "$ASUS_ORCHESTRATOR_PROFILE_ARGS" ]; then\n'
+           '      if command -v asus_orchestrator_media_stop >/dev/null 2>&1; then asus_orchestrator_media_stop || :; fi\n'
            '      nfqws_orchestrator_clear\n'
            '      if (set -f; "$NFQWS_BIN" --daemon --pidfile="$PIDFILE" "$identity" $(_startup_args)); then launched=1; fi\n'
            '    fi\n'
@@ -236,6 +241,11 @@ def strategy_service(service):
            '      (set -f; "$NFQWS_BIN" --daemon --pidfile="$PIDFILE" "$identity" $(_startup_args)) || return 1\n'
            '    fi\n  fi\n')
     patch(old,new)
+    patch('  community_link_start\n', '  community_link_start\n'
+          '  if command -v asus_orchestrator_media_start >/dev/null 2>&1; then asus_orchestrator_media_start || :; fi\n')
+    patch('stop() {\n  firewall_stop\n  community_link_retire\n',
+          'stop() {\n  firewall_stop\n  community_link_retire\n'
+          '  if command -v asus_orchestrator_media_stop >/dev/null 2>&1; then asus_orchestrator_media_stop || :; fi\n')
     # The ordinary stock stop removes its pidfile before the engine has
     # actually exited. The repeated picker must not launch against that queue.
     patch('  kill -15 "$PID_SAVED" || return 1\n  rm -f "$PIDFILE" || return 1\n',
@@ -313,7 +323,15 @@ def add_keenetic_orchestrator_stock(files):
            b"            $result['base']='use-factory-stock '.$result['base'];")
     if raw.count(before)!=1:
         raise ValueError('Keenetic orchestrator Lua verification hook changed')
-    files[path]=raw.replace(before,after,1),mode
+    raw=raw.replace(before,after,1)
+    before_lua=b"        if(!hash_equals(hash('sha256',self::packageBytes(self::luaFile(),262144)),hash('sha256',self::packageBytes(self::factoryLua(),262144))))throw new RuntimeException('incompatible_lua');"
+    current_lua_sha=digest(entware.local('asus/lua/community-orchestrator.lua')[0]).encode()
+    after_lua=(b"        $orchestratorLua=NfqwsKeeneticOrchestratorStock::orchestratorLua(self::luaFile(),self::factoryLua(),'"
+               +current_lua_sha+b"',static fn(string $path):string=>hash('sha256',self::packageBytes($path,262144)));\n"
+               b"        if($orchestratorLua!==self::luaFile())$result['base']=str_replace('--lua-init=@'.self::luaFile(),'--lua-init=@'.$orchestratorLua,$result['base']);")
+    if raw.count(before_lua)!=1:
+        raise ValueError('Keenetic orchestrator helper verification hook changed')
+    files[path]=raw.replace(before_lua,after_lua,1),mode
     files[WEB+'/keenetic-orchestrator-stock.php']=entware.local('keenetic/orchestrator-stock.php')
 
 
@@ -544,6 +562,8 @@ def build(args):
             entware.public_payload.add_orchestrator_pool(files, WEB, SHARE, SHARE+'/factory/lua', number)
             add_keenetic_orchestrator_stock(files)
             files.update(entware.public_payload.strategy_automation_payload('keenetic-entware'))
+            media=runpy.run_path(str(HERE.parent/'webui/orchestrator_media.py'))['payload']
+            files.update(media(arch,LIB+'/orchestrator-media','opt/libexec/nfqws2-asus/orchestrator-media'))
             files['opt/etc/init.d/S98nfqws-community-automation']=entware.local('keenetic/strategy-automation-init.sh',True)
         if not args.bridge:
             files[LIB+'/keenetic-pair-bootstrap.php'] = entware.local('keenetic/pair-bootstrap.php')

@@ -1,4 +1,4 @@
-# NFQWS2 COMMUNITY · Build 153
+# NFQWS2 COMMUNITY · Build 156
 
 ## Install or update with one command
 
@@ -25,21 +25,21 @@ Paste the whole block into the router’s SSH shell. Set up Entware first on ASU
 
 ## What’s new
 
-- [Active strategy in the header](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/docs/STRATEGY-AUTOMATION.en.md#active-strategy) — select its name to find it in Import or save it to a file.
-- [Shared navigation](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/docs/STRATEGY-AUTOMATION.en.md#navigation) — the tabs and top controls remain available while you use tools.
-- [Reserve VPN](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/docs/STRATEGY-AUTOMATION.en.md#reserve-vpn) — use an existing connection for confirmed unreachable site addresses.
-- [Automatic strategy checks](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/docs/STRATEGY-AUTOMATION.en.md#automatic-check) — schedule checks with an adjustable interval, 30 days by default.
-- [Automatically apply improvements](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/docs/STRATEGY-AUTOMATION.en.md#auto-apply) — optional application with verification and rollback.
-- [Rostelecom · Far East](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/docs/STRATEGY-AUTOMATION.en.md#catalog-update) — updated provider strategy.
+- [YouTube checks](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/docs/LOCAL-STRATEGY-PICKER.en.md#youtube-check) — The API and video delivery server are checked to find strategies better suited to playback.
+- [Two passes by default](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/docs/LOCAL-STRATEGY-PICKER.en.md#search-runs) — The second develops promising choices from the first, saving time on repeated searches.
+- [Stable strategy search](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/docs/LOCAL-STRATEGY-PICKER.en.md#picker-continuity) — A brief panel connection error no longer interrupts the search, preserving progress.
+- [Orchestrator and video](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/docs/LOCAL-STRATEGY-PICKER.en.md#media-delivery) — On compatible routers, tracking video transfers helps avoid premature strategy switches.
+- [OpenWrt update fix](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.en.md#openwrt-153-update) — Fixed the Build 153 update lock for a more reliable upgrade path.
+- [Keenetic and Netcraze update fix](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.en.md#keenetic-153-to-156) — Fixed package preparation and orchestrator startup after upgrading, reducing the need for manual recovery.
 - Bug fixes.
 
-255 strategies in the catalog. Added 0, updated 1 since Build 152 (`nfqws2-asus-community`).
+The catalog contains 255 strategies. Since Build 153, 0 were added and 0 updated across all authors.
 
 ## Update options
 
-- [Panel update](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/PACKAGE-UPDATES.en.md#panel-update)
-- [Manual installation](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/PACKAGE-UPDATES.en.md#manual-install)
-- [Transfer with SCP or WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/PACKAGE-UPDATES.en.md#scp)
-- [Choose a package](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/DOWNLOADS.en.md)
+- [Panel update](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.en.md#panel-update)
+- [Manual installation](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.en.md#manual-install)
+- [Transfer with SCP or WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.en.md#scp)
+- [Choose a package](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/DOWNLOADS.en.md)
 
 [Telegram community chat](https://t.me/nfqws2AsusCommunityChat)

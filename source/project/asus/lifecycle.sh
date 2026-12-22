@@ -210,6 +210,7 @@ asus_check() {
 }
 
 asus_kill() {
+    if command -v asus_orchestrator_media_stop >/dev/null 2>&1; then asus_orchestrator_media_stop || :; fi
     local tries=0 pid
     if command -v asus_core_has_record >/dev/null 2>&1 && asus_core_has_record; then
         asus_core_retire
@@ -322,6 +323,7 @@ asus_start() {
         ASUS_ORCHESTRATOR_BASE_ARGS=;ASUS_ORCHESTRATOR_PROFILE_ARGS=;ASUS_ORCHESTRATOR_REFERENCE_ARGS=
         asus_error 'Could not identify IPv4 addresses for orchestrator observation; starting the saved strategy.' || :
     fi
+    if command -v asus_orchestrator_media_prepare >/dev/null 2>&1; then asus_orchestrator_media_prepare "--user=$USER" || :; fi
     # Same argument construction as the pinned upstream package; no eval.
     if ! asus_launch_daemon; then
         if asus_running; then asus_failed_start; return 1; fi
@@ -329,6 +331,7 @@ asus_start() {
         if [ -n "$ASUS_ORCHESTRATOR_PROFILE_ARGS" ]; then
             # A failed optional live profile cannot prevent the saved strategy from starting.
             ASUS_ORCHESTRATOR_BASE_ARGS=;ASUS_ORCHESTRATOR_PROFILE_ARGS=;ASUS_ORCHESTRATOR_REFERENCE_ARGS=
+            if command -v asus_orchestrator_media_stop >/dev/null 2>&1; then asus_orchestrator_media_stop || :; fi
             if asus_launch_daemon; then launched=1; fi
         fi
         if [ "$launched" = 0 ]; then
@@ -358,6 +361,7 @@ asus_start() {
         esac
     fi
     if command -v asus_ip_health_start >/dev/null 2>&1; then asus_ip_health_start || :; fi
+    if command -v asus_orchestrator_media_start >/dev/null 2>&1; then asus_orchestrator_media_start || :; fi
     if [ "${ASUS_RECONCILING:-0}" != 1 ]; then rm -f "$RUN_DIR/watchdog-state"; fi
     command -v nfqws_watchdog_running >/dev/null 2>&1 && nfqws_watchdog_running
     echo 'Started NFQWS2 ASUS service. Verify nfqa_in/nfqa_out packet counters.'
@@ -425,10 +429,12 @@ asus_reconcile() {
         cmp -s "$RUN_DIR/current" "$RUN_DIR/snapshot" &&
         [ "$(asus_orchestrator_reply_snapshot)" = "$(cat "$RUN_DIR/orchestrator-replies" 2>/dev/null)" ]; then
         if command -v asus_ip_health_start >/dev/null 2>&1; then asus_ip_health_start || :; fi
+        if command -v asus_orchestrator_media_start >/dev/null 2>&1; then asus_orchestrator_media_start || :; fi
         return 0
     fi
     asus_firewall_apply || return 1
     if command -v asus_ip_health_start >/dev/null 2>&1; then asus_ip_health_start || :; fi
+    if command -v asus_orchestrator_media_start >/dev/null 2>&1; then asus_orchestrator_media_start || :; fi
 }
 
 asus_status() {

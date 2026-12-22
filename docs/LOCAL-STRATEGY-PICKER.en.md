@@ -1,6 +1,6 @@
 # Strategy picker and orchestrator (beta)
 
-Both features are available in the five Build 153 packages. They support ASUS AArch64 and ARMv7, OpenWrt 25.12 `aarch64_cortex-a53`, and Keenetic/Netcraze `aarch64-3.10` and `mipsel-3.4`. They help you find settings for your connection and keep strategies that work.
+Both features are available in the five Build 156 packages. They support ASUS AArch64 and ARMv7, OpenWrt 25.12 `aarch64_cortex-a53`, and Keenetic/Netcraze `aarch64-3.10` and `mipsel-3.4`. They help you find settings for your connection and keep strategies that work.
 
 ## Strategy picker
 
@@ -14,6 +14,24 @@ Install DPI Detector from the panel if it is not already installed. Checking str
 
 The picker restores the starting strategy when it finishes. You choose which result to use.
 
+<a id="youtube-check"></a>
+
+### YouTube checks
+
+Select YouTube before starting the picker. It checks access to the site, the YouTube API and a video delivery server discovered for your connection. If that server cannot be determined, it checks the standard video manifest host. This helps the picker consider the route that delivers video along with access to the site. After applying a result, play a video on your own device, allow time for buffering, and check seeking as well.
+
+<a id="search-runs"></a>
+
+### Number of generator runs
+
+For **Create a new strategy**, two runs are selected by default. Set the number from two to ten when you need more comparisons. Keep the same service selection when comparing results.
+
+<a id="picker-continuity"></a>
+
+### Keeping the picker open
+
+A brief failure to refresh the main panel no longer closes the running picker. To end a check, select **Stop and restore**.
+
 ## Orchestrator
 
 The orchestrator keeps running after you close its page.
@@ -24,3 +42,11 @@ The orchestrator keeps running after you close its page.
 4. Select **Stop** to return to your main settings.
 
 Both features are experimental. Results depend on the ISP, site and device.
+
+<a id="media-delivery"></a>
+
+### Video playback
+
+On Keenetic and Netcraze upgraded from an earlier release, the orchestrator uses the verified helper Lua from the current package. Stopping it resumes the ordinary startup of your strategy.
+
+For Googlevideo connections, the orchestrator considers signs that data continues to arrive beyond the first packets, when the router kernel provides the necessary counters. A pause, a full buffer, the end of a video or missing counters leave that connection's later behavior unknown. You can use the regular player on your TV, computer or phone. No additional application settings are required.

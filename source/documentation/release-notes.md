@@ -1,4 +1,4 @@
-# NFQWS2 COMMUNITY · Build 153
+# NFQWS2 COMMUNITY · Build 156
 
 ## Установка и обновление одной командой
 
@@ -25,21 +25,21 @@
 
 ## Что нового
 
-- [Активная стратегия в шапке](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/docs/STRATEGY-AUTOMATION.md#active-strategy) — нажмите на название, чтобы найти её в импорте или сохранить в файл.
-- [Общая навигация](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/docs/STRATEGY-AUTOMATION.md#navigation) — вкладки и верхние кнопки доступны при работе с инструментами.
-- [Резервный VPN](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/docs/STRATEGY-AUTOMATION.md#reserve-vpn) — использование существующего подключения для подтверждённо недоступных адресов сайтов.
-- [Автопроверка стратегии](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/docs/STRATEGY-AUTOMATION.md#automatic-check) — настраиваемый период, по умолчанию 30 дней.
-- [Автоматическое применение улучшений](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/docs/STRATEGY-AUTOMATION.md#auto-apply) — по желанию, с проверкой и возвратом при ухудшении.
-- [Ростелеком · Дальний Восток](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/docs/STRATEGY-AUTOMATION.md#catalog-update) — обновлена стратегия провайдера.
+- [Проверка YouTube](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/docs/LOCAL-STRATEGY-PICKER.md#youtube-check) — Проверяются API и сервер видео. Это помогает точнее выбирать стратегии для воспроизведения.
+- [Два прогона по умолчанию](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/docs/LOCAL-STRATEGY-PICKER.md#search-runs) — Второй развивает удачные варианты первого и экономит время на повторном поиске.
+- [Стабильность подбора](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/docs/LOCAL-STRATEGY-PICKER.md#picker-continuity) — Подбор переживает краткий сбой панели, сохраняя начатую работу.
+- [Оркестратор и видео](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/docs/LOCAL-STRATEGY-PICKER.md#media-delivery) — На совместимых роутерах учёт видеоданных помогает избегать преждевременной смены стратегии.
+- [Обновление OpenWrt](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.md#openwrt-153-update) — Исправлена блокировка обновления Build 153, переход на новые версии стал надёжнее.
+- [Обновление Keenetic и Netcraze](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.md#keenetic-153-to-156) — Исправлены подготовка пакетов и запуск оркестратора. Упрощён переход со старой версии.
 - Багфиксы.
 
-В каталоге 255 стратегий. После Build 152 добавлено 0, обновлено 1 (автор `nfqws2-asus-community`).
+В каталоге 255 стратегий. После Build 153 добавлено 0, обновлено 0 по всем авторам.
 
 ## Как обновиться
 
-- [Через кнопку панели](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/PACKAGE-UPDATES.md#panel-update)
-- [Вручную](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/PACKAGE-UPDATES.md#manual-install)
-- [Передать пакет по SCP или WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/PACKAGE-UPDATES.md#scp)
-- [Выбрать файл для своего роутера](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/DOWNLOADS.md)
+- [Через кнопку панели](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.md#panel-update)
+- [Вручную](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.md#manual-install)
+- [Передать пакет по SCP или WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.md#scp)
+- [Выбрать файл для своего роутера](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/DOWNLOADS.md)
 
 [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat)

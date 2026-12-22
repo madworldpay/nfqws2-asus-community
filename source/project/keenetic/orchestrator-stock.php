@@ -11,6 +11,19 @@ final class NfqwsKeeneticOrchestratorStock
         'zapret-lib.lua'=>'79046853613128d8fcba19921a90ec91187f877ead6b893b155c1d7f7804e74e',
     ];
 
+    private const LEGACY_ORCHESTRATOR = 'b5ce3832fac588ac58f7f041e924d0ba485d743b48a3efede627667e21ca7cf7';
+
+    /** The unpacked helper from the previous release is retained on upgrade.
+     * An orchestrator run must use the exact current packaged implementation. */
+    public static function orchestratorLua(string $active, string $factory, string $expected, callable $digest): string
+    {
+        if($digest($factory)!==$expected)throw new RuntimeException('incompatible_lua');
+        $current=$digest($active);
+        if($current===$expected)return $active;
+        if($current===self::LEGACY_ORCHESTRATOR)return $factory;
+        throw new RuntimeException('incompatible_lua');
+    }
+
     public static function needsFactory(array $stock, callable $digest): bool
     {
         if(array_keys($stock)!==array_keys(self::LEGACY))throw new RuntimeException('incompatible_lua');

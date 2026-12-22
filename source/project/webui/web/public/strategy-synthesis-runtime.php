@@ -1160,7 +1160,15 @@ trait NfqwsStrategySynthesisRuntime
             $labels[]=$label;$bindings[]=$binding;
         }
         if($this->store->read()!==$current||$source->read()!==$old)throw new RuntimeException('source_changed');
-        return ['seed_labels'=>$labels,'seed_binding'=>$bindings];
+        $media=[];
+        if(isset($old['youtube_media_target'])){
+            $target=$old['youtube_media_target'];
+            if(!NfqwsYoutubeMediaDiscovery::validTarget($target)||!is_array($old['probe_domains']??null)||
+                !in_array($target,$old['probe_domains'],true))
+                throw new RuntimeException('source_changed');
+            $media['youtube_media_target']=$target;
+        }
+        return ['seed_labels'=>$labels,'seed_binding'=>$bindings]+$media;
     }
     /** Older plans may already contain the first half of a contradictory archived control. */
     private function synthesisRefinementHistoricalControl(array $selected,NfqwsStrategyPickerState $archive):?array

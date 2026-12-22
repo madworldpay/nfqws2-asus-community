@@ -123,6 +123,8 @@ full automatic package rollback in this section applies to ASUS / Entware.
 
 ## Through the panel
 
+If your OpenWrt router is on Build 153, run the [one-time scheduler step](#openwrt-153-update) first.
+
 On ASUS and OpenWrt, select **Check for updates** to find the latest compatible release on GitHub. On Keenetic and Netcraze, the panel uses the signed package set staged for the installed version. For the specific migration from Build 110, see [the steps below](#keenetic-110-to-111). You can also use [manual installation](#manual-install).
 
 Use **Export to file** to download your saved strategy, lists and required resources in one JSON file. Use **Import strategies → From file → Apply** on the other router. SmartDNS is optional. Choose **Include SmartDNS settings** when exporting and **Import SmartDNS as a draft** on the receiving router. The current DNS service keeps running with its existing settings. [Transfer guide](IMPORT.en.md).
@@ -242,13 +244,33 @@ To reach exactly Build 152, extract the [Build 152 archive](https://github.com/m
 
 ### Keenetic / Netcraze · Build 152 → 153
 
-On a connected router, use the regular panel update button. For an offline update, extract the [Build 153 archive](DOWNLOADS.en.md#keenetic) for your Entware architecture into a separate directory on the USB drive and run `sh ./install.sh --stage-panel-update "$PWD"` from that directory. Check for updates, prepare and install the package in the panel. Verify that it reports Build 153. For an update without the panel, use the [manual installer](#manual-install) from the same archive.
+To reach exactly Build 153, extract the [Build 153 archive](https://github.com/madworldpay/nfqws2-asus-community/blob/build153/DOWNLOADS.en.md#keenetic) for your Entware architecture into a separate directory on the USB drive and run `sh ./install.sh --stage-panel-update "$PWD"` from that directory. Check for updates, prepare and install the package in the panel. Verify that it reports Build 153. For an update without the panel, use the [manual installer](#manual-install) from the same archive.
+
+<a id="keenetic-153-to-156"></a>
+
+### Keenetic / Netcraze · Build 153 → 156
+
+The signed set for the installed version is retained when preparing the update. After upgrading, the orchestrator uses the verified helper Lua from the current package on routers with the previous version of that file.
+
+On a connected router, use the usual panel Update button. For an offline update, extract the [Build 156 archive](DOWNLOADS.en.md#keenetic) for your Entware architecture into a separate directory on the USB drive, then run `sh ./install.sh --stage-panel-update "$PWD"` in that directory. Check for updates, prepare and install the package in the panel. Verify that the panel reports Build 156. The [manual installer](#manual-install) in the same archive can update when the panel is unavailable.
 
 <a id="keenetic-114-to-128"></a>
 
 ### Keenetic and Netcraze panel update from Build 114 to Build 128
 
 To go from 114 to exactly 128, use the [Build 128 offline archive for your architecture](https://github.com/madworldpay/nfqws2-asus-community/blob/build128/DOWNLOADS.en.md#keenetic) and follow the enclosed README. The online installer from that tag follows the latest release. For big-endian MIPS, stay on 128. For aarch64-3.10 and mipsel-3.4, continue with the [128 to 130 steps above](#keenetic-128-to-130).
+
+<a id="openwrt-153-update"></a>
+
+### OpenWrt · Updating from Build 153
+
+The universal installation command automatically addresses an update lock left by the scheduler in Build 153. If you are updating Build 153 through the panel or transferring an APK manually, first run this command once in the OpenWrt SSH shell, as root:
+
+```sh
+/usr/lib/nfqws2/strategy-automation-service.sh restart
+```
+
+Then use [the panel](#panel-update) or [manual package installation](#manual-install). Your automation preferences are retained.
 
 <a id="manual-install"></a>
 
@@ -296,6 +318,8 @@ opkg install /tmp/nfqws2-native.ipk
 
 ### OpenWrt 25.12
 
+When updating from Build 153, follow the [one-time scheduler step](#openwrt-153-update) before running APK.
+
 Copy the native `nfqws2-native` APK as `/tmp/nfqws2-native.apk`. Use the key from the installed panel to check the package signature. These commands place the key in a temporary directory for this operation:
 
 ```sh
@@ -314,7 +338,7 @@ After installing the IPK or APK, check the panel version, settings and prior ser
 
 ### Keenetic and Netcraze
 
-For an offline update from Build 152 to Build 153, [download one archive for your Entware architecture](DOWNLOADS.en.md#keenetic). The archive contains the files needed for this router and for a rollback. Verify it against the release's `SHA256SUMS`, transfer it to the router, and extract it into a new private directory over Entware SSH. Enter the extracted folder and run:
+For an offline update from Build 153 to Build 156, [download one archive for your Entware architecture](DOWNLOADS.en.md#keenetic). The archive contains the files needed for this router and for a rollback. Verify it against the release's `SHA256SUMS`, transfer it to the router, and extract it into a new private directory over Entware SSH. Enter the extracted folder and run:
 
 ```sh
 sh ./keenetic-offline-install.sh

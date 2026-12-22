@@ -40,6 +40,24 @@ pages([Array.from({length:30}, (_, i) => release(i + 1)), [release(71), release(
 assert.deepEqual((await getPackageUpdateNotes('1.3.2-asus6+b69',71)).releases.map(r=>r.build), [70,71]);
 assert.equal(calls.length,2);
 
+// A real GitHub release page includes metadata for many package assets and
+// can exceed one MiB even when every release body is short.
+const largePage = Array.from({length:30}, (_, i) => release(100+i, `Changes ${100+i}`, {
+  assets: Array.from({length:60}, (_, j) => ({
+    name: `package-${i}-${j}.ipk`,
+    state: 'uploaded',
+    size: 1000,
+    browser_download_url: `https://github.com/madworldpay/nfqws2-asus-community/releases/download/build${100+i}/package-${i}-${j}.ipk`,
+    uploader: {login: 'madworldpay', metadata: 'x'.repeat(850)},
+  })),
+}));
+assert.ok(Buffer.byteLength(JSON.stringify(largePage)) > 1024*1024);
+pages([largePage, []]);
+const largeNotes = await getPackageUpdateNotes('1.3.2-asus6+b128',129);
+assert.equal(largeNotes.complete,true);
+assert.equal(largeNotes.releases[0].notes,'Changes 129');
+assert.equal(calls.length,2);
+
 for(const native of ['1.3.2-69','1.3.2-r69']){
  pages([[release(70),release(71)]]);
  const nativeNotes=await getPackageUpdateNotes(native,71);
@@ -83,7 +101,7 @@ for (const response of [
   () => Response.json({message:'rate limit'}, {status:403}),
   () => Response.json({bad:'not a list'}),
   () => new Response('<html>bad</html>', {headers:{'Content-Type':'text/html'}}),
-  () => new Response(' '.repeat(1048577), {headers:{'Content-Type':'application/json'}}),
+  () => new Response(' '.repeat(4*1024*1024+1), {headers:{'Content-Type':'application/json'}}),
 ]) {
   globalThis.fetch = async () => response();
   await assert.rejects(getPackageUpdateNotes('1.3.2-asus6+b70',71));

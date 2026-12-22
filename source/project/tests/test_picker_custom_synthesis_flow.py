@@ -141,12 +141,14 @@ class CustomSynthesisFlowTests(unittest.TestCase):
                 defaults=json.loads((ROOT/'support/dpi-native-defaults.json').read_text())['files']['domains.txt']
                 expected_hosts={urlsplit(line if '://' in line else '//'+line).hostname for line in
                                 (s.strip() for s in defaults.splitlines()) if line and not line.startswith('#')}
-                expected_hosts.update(['youtube.com','www.youtube.com','discord.com','gateway.discord.gg','media.discordapp.net',
+                expected_hosts.update(['youtube.com','www.youtube.com','youtubei.googleapis.com','redirector.googlevideo.com',
+                                       'discord.com','gateway.discord.gg','media.discordapp.net',
                                        'instagram.com','www.instagram.com','nnmclub.to','rutracker.org','rutor.info','tapochek.net'])
                 expected_hosts.update(f'cdn-{i}.example.net' for i in range(1,111))
                 expected_hosts.update(h for h in custom_hosts if h.endswith('.com'))
                 self.assertCountEqual(row['scope'],expected_hosts)
-                for host in ['www.youtube.com','nnmclub.to','rutracker.org','rutor.info','tapochek.net',
+                for host in ['www.youtube.com','youtubei.googleapis.com','redirector.googlevideo.com',
+                             'nnmclub.to','rutracker.org','rutor.info','tapochek.net',
                              *[h for h in custom_hosts if h.endswith('.com')],*[f'cdn-{i}.example.net'for i in range(1,111)]]:
                     self.assertIn(host,row['scope'])
                 if mixed:

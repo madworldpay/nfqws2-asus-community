@@ -420,7 +420,7 @@ final class AsusLiveOrchestrator
                 if(count(array_filter(array_slice($f,4),static fn(string $v):bool=>self::decimal($v)))!==6)continue;
                 $hosts[$key]['stats'][]=['id'=>$f[3],'ok'=>(int)$f[4],'fail'=>(int)$f[5],'partial'=>(int)$f[6],'at'=>(int)$f[7],'ms'=>(int)$f[8],'bytes'=>(int)$f[9]];
             }elseif($kind==='E'&&count($f)===9&&self::decimal($f[1])&&in_array($f[4],$ids,true)&&in_array($f[5],['ok','fail','partial'],true)&&
-                    in_array($f[6],['reply','sampled','complete','udp_reply','rst','retrans','redirect','tls_alert','silent','udp_silent','throttled','partial','short','strategy_error'],true)&&self::decimal($f[7])&&self::decimal($f[8])&&count($events)<96){
+                    in_array($f[6],['reply','sampled','complete','udp_reply','conntrack_delivery','rst','retrans','redirect','tls_alert','silent','udp_silent','throttled','partial','short','strategy_error'],true)&&self::decimal($f[7])&&self::decimal($f[8])&&count($events)<96){
                 $events[]=['at'=>(int)$f[1],'pool'=>$pool,'host'=>$host,'id'=>$f[4],'result'=>$f[5],'reason'=>$f[6],'ms'=>(int)$f[7],'bytes'=>(int)$f[8]];
             }
         }

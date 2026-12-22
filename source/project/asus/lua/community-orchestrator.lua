@@ -10,6 +10,8 @@ local MAX_TCP_RANGES = 32
 local GOOD_TO_LOCK, FAIL_TO_ROTATE = 3, 2
 local MAX_COLD_CHOICES, SHARED_AGE = 3, 3600
 local FALLBACK_GRACE, FALLBACK_WINDOW, FALLBACK_SECONDS = 20, 90, 180
+local MEDIA_WINDOW, MEDIA_SAMPLE_BYTES, MEDIA_QUIC_PACKETS = 15, 8192, 4
+local MEDIA_STATE_MARKER='V\tmedia-sample-1'
 local state_directory = os.getenv('WRITABLE')
 local state_path = state_directory and state_directory .. '/community-orchestrator.tsv'
 local active_run, restored_fallbacks = nil, {}
@@ -19,7 +21,7 @@ local ACTIVE_SENTINEL='^nfqws2-orchestrator-inactive.invalid'
 local reference_scope, reference_pools=nil,{}
 local active_hosts={tls={},http={},quic={}}
 local set_active
-local reasons = {reply=true, sampled=true, complete=true, udp_reply=true, rst=true,
+local reasons = {reply=true, sampled=true, complete=true, udp_reply=true, conntrack_delivery=true, rst=true,
     retrans=true, redirect=true, tls_alert=true, silent=true, udp_silent=true,
     throttled=true, partial=true, short=true, strategy_error=true}
 
@@ -39,6 +41,19 @@ local function valid_host(s)
         if #label>63 or label:sub(1,1)=='-' or label:sub(-1)=='-' then return false end
     end
     return true
+end
+
+local function media_host(pool,host)
+    return (pool=='tls' or pool=='quic') and host~='redirector.googlevideo.com' and host~='manifest.googlevideo.com' and
+        host:sub(-#'.googlevideo.com')=='.googlevideo.com'
+end
+
+-- Rotating Googlevideo server names can point to the same delivery network.
+-- Keep the optional a1 route distinct and leave other media names unclassified.
+local function media_network(pool,host)
+    if not media_host(pool,host) then return nil end
+    return host:match('^r?r%d+%-%-%-(sn%-%w[%w%-]*)%.googlevideo%.com$') or
+        host:match('^r?r%d+%-%-%-(sn%-%w[%w%-]*%.a1)%.googlevideo%.com$')
 end
 
 local function now()
@@ -102,6 +117,7 @@ local function load_state()
     local header='NFQWS2-ORCH-1\n'
     if type(data)~='string' or #data>MAX_FILE or data:sub(1,#header)~=header then return end
     local stamp=math.floor(now() or 0)
+    local old_media_sample=not data:find('\n'..MEDIA_STATE_MARKER..'\n',1,true)
     -- A records are telemetry only. load_active reads the current run's files.
     for line in data:gmatch('[^\n]+') do
         local kind,pool,host,choice,lock,good,bad,seen=line:match('^(H)\t([a-z]+)\t([^\t]+)\t([^\t]+)\t([01])\t(%d+)\t(%d+)\t(%d+)$')
@@ -110,6 +126,7 @@ local function load_state()
            tonumber(seen)>=stamp-2592000 and host_count<MAX_HOSTS then
             local h=record(pool,host,tonumber(seen));h.current=choice;h.locked=lock=='1'
             h.good=tonumber(good);h.bad=tonumber(bad)
+            if old_media_sample and media_host(pool,host) then h.locked=false;h.good=0;mark_dirty() end
         else
             local sk,sp,sh,id,ok,fail,partial,at,ms,bytes=line:match('^(S)\t([a-z]+)\t([^\t]+)\t([^\t]+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)$')
             local h=sk and records[key(sp,sh)]
@@ -117,6 +134,11 @@ local function load_state()
                safe_number(partial,1000000) and safe_number(at,stamp+60) and safe_number(ms,600000) and safe_number(bytes,16777216) then
                 local v=stat(h,id);v.ok=tonumber(ok);v.fail=tonumber(fail);v.partial=tonumber(partial)
                 v.at=tonumber(at);v.ms=tonumber(ms);v.bytes=tonumber(bytes)
+                -- Older CDN observations could become successes on the
+                -- handshake alone. Keep them as inconclusive observations.
+                if old_media_sample and media_host(sp,sh) then
+                    v.partial=math.min(1000000,v.partial+v.ok);v.ok=0;mark_dirty()
+                end
             else
                 local ek,et,ep,eh,ei,eo,er,em,eb=line:match('^(E)\t(%d+)\t([a-z]+)\t([^\t]+)\t([^\t]+)\t([a-z]+)\t([a-z_]+)\t(%d+)\t(%d+)$')
                 if ek and pools[ep] and valid_host(eh) and valid_id(ei) and reasons[er] and
@@ -134,7 +156,7 @@ end
 
 local function flush_state()
     if not state_path or dirty==0 then return end
-    local lines={'NFQWS2-ORCH-1'}
+    local lines={'NFQWS2-ORCH-1',MEDIA_STATE_MARKER}
     for _,h in pairs(records) do
         if valid_id(h.current) then
             lines[#lines+1]=table.concat({'H',h.pool,h.host,h.current,h.locked and 1 or 0,h.good,h.bad,h.seen},'\t')
@@ -190,6 +212,11 @@ local function scope_host(host, scope)
         end
     end
     return best,length>0
+end
+
+local function observation_group(h)
+    local network=media_network(h.pool,h.host)
+    return key(h.pool,h.scope)..(network and '\t'..network or ''),network
 end
 
 local function matches(host, entry)
@@ -312,9 +339,9 @@ local function consider_reference_groups(stamp)
     local groups={}
     for _,h in pairs(records) do
         if recent_reference_trial(h,stamp) and h.scope and h.scope~=h.host and (h.reference_failures or 0)>=2 then
-            local k=key(h.pool,h.scope)
+            local k,network=observation_group(h)
             local group=groups[k]
-            if not group then group={pool=h.pool,scope=h.scope,hosts={},failures=0};groups[k]=group end
+            if not group then group={pool=h.pool,scope=h.scope,network=network,hosts={},failures=0};groups[k]=group end
             group.hosts[#group.hosts+1]=h;group.failures=group.failures+h.reference_failures
         end
     end
@@ -323,6 +350,7 @@ local function consider_reference_groups(stamp)
             local healthy=false
             for _,h in pairs(records) do
                 if h.pool==group.pool and h.run==active_run and scope_host(h.host,group.scope)==group.scope and
+                   (not group.network or media_network(h.pool,h.host)==group.network) and
                    h.reference_last_ok and stamp-h.reference_last_ok<=FALLBACK_WINDOW then healthy=true;break end
             end
             if not healthy then for _,h in ipairs(group.hosts) do activate_reference_trial(h) end end
@@ -355,9 +383,10 @@ local function distinct_failures(h)
     return count
 end
 
-local function recent_scope_success(pool,group,stamp)
+local function recent_scope_success(pool,group,stamp,network)
     for _,h in pairs(records) do
         if h.pool==pool and h.run==active_run and scope_host(h.host,group)==group and
+           (not network or media_network(pool,h.host)==network) and
            h.last_ok and stamp-h.last_ok<=FALLBACK_WINDOW then return true end
     end
     return false
@@ -371,9 +400,13 @@ local function consider_fallback(h,stamp)
     -- Changing CDN names may exhibit the same failure. Use a scoped fallback
     -- only after distinct hosts failed and there is no recent working sibling.
     if type(group)~='string' or group==h.host then return end
+    -- A delivery network can fail independently of the rest of Googlevideo.
+    -- Its observed hosts can fall through individually.
+    if media_network(h.pool,h.host) then return end
     local affected=0
     for _,entry in pairs(fallbacks[h.pool]) do
-        if entry.kind=='host' and entry.host~=group and scope_host(entry.host,group)==group then affected=affected+1 end
+        if entry.kind=='host' and entry.host~=group and scope_host(entry.host,group)==group and
+           not media_network(h.pool,entry.host) then affected=affected+1 end
     end
     if affected<2 or recent_scope_success(h.pool,group,stamp) then return end
     add_fallback(h.pool,group,'scope',stamp)
@@ -388,23 +421,27 @@ local function consider_distributed_fallbacks(stamp)
     for _,h in pairs(records) do
         if recent_trial(h,stamp) and stamp-h.trial_started<=FALLBACK_WINDOW and
            h.scope and h.scope~=h.host and distinct_failures(h)>=2 then
-            local k=key(h.pool,h.scope)
+            local k,network=observation_group(h)
             local group=groups[k]
             if not group then
-                group={pool=h.pool,scope=h.scope,hosts=0,failures=0,ids={}}
+                group={pool=h.pool,scope=h.scope,network=network,hosts={},failures=0,ids={}}
                 groups[k]=group
             end
-            group.hosts=group.hosts+1
+            group.hosts[#group.hosts+1]=h.host
             group.failures=group.failures+h.failures
             for id in pairs(h.failed_ids) do group.ids[id]=true end
         end
     end
     for _,group in pairs(groups) do
-        if group.hosts>=2 and group.failures>=6 then
+        if #group.hosts>=2 and group.failures>=6 then
             local count=0
             for _ in pairs(group.ids) do count=count+1 end
-            if count>=3 and not recent_scope_success(group.pool,group.scope,stamp) then
-                add_fallback(group.pool,group.scope,'scope',stamp)
+            if count>=3 and not recent_scope_success(group.pool,group.scope,stamp,group.network) then
+                if group.network then
+                    for _,host in ipairs(group.hosts) do add_fallback(group.pool,host,'host',stamp) end
+                else
+                    add_fallback(group.pool,group.scope,'scope',stamp)
+                end
             end
         end
     end
@@ -430,6 +467,7 @@ end
 
 local function shared_choice(h, ordered, scope, stamp)
     local group=scope_host(h.host,scope)
+    local delivery_network=media_network(h.pool,h.host)
     local recent={}
     for _,event in ipairs(events) do
         local at,pool,host,id,outcome=event:match('^E\t(%d+)\t([^\t]+)\t([^\t]+)\t([^\t]+)\t([^\t]+)\t')
@@ -443,9 +481,10 @@ local function shared_choice(h, ordered, scope, stamp)
             v[outcome]=v[outcome]+1
         end
     end
-    local sibling, network={},{}
+    local sibling, network, same_delivery_network={},{},{}
     for host,stats in pairs(recent) do
         local related=scope_host(host,scope)==group
+        local same_network=related and delivery_network and media_network(h.pool,host)==delivery_network
         for id,v in pairs(stats) do
             -- Bound the weight of each host during a burst of requests.
             local total=v.ok+v.fail
@@ -457,6 +496,7 @@ local function shared_choice(h, ordered, scope, stamp)
             end
             add(network)
             if related then add(sibling) end
+            if same_network then add(same_delivery_network) end
         end
     end
     local function best(rows, required_hosts, required_ok)
@@ -472,7 +512,7 @@ local function shared_choice(h, ordered, scope, stamp)
         end
         return id
     end
-    return best(sibling,1,3) or best(network,3,6) or ordered[1]
+    return best(same_delivery_network,1,3) or best(sibling,1,3) or best(network,3,6) or ordered[1]
 end
 
 -- During a cold burst, try up to three distinct chains on separate
@@ -596,17 +636,25 @@ local function complete_tcp_sample(c)
     return not c.untracked_reply_bytes and ranges and #ranges==1 and ranges[1][1]==1
 end
 
-local function finish(c, outcome, reason, stamp)
-    if c.finished then return end
-    c.finished=true
-    if pending[c] then pending[c]=nil;pending_count=pending_count-1 end
+local function media_sample_ready(c)
+    if c.host.pool=='quic' then
+        return (c.media_reply_bytes or 0)>=MEDIA_SAMPLE_BYTES and (c.media_replies or 0)>=MEDIA_QUIC_PACKETS
+    end
+    return c.received>=MEDIA_SAMPLE_BYTES
+end
+
+local function observation_window(c)
+    return media_host(c.host.pool,c.host.host) and MEDIA_WINDOW or 5
+end
+
+local function record_outcome(c,outcome,reason,stamp,bytes)
     local h=c.host
-    h.active=math.max(0,(h.active or 1)-1)
     local row=stat(h,c.id)
     row[outcome]=math.min(1000000,row[outcome]+1)
     row.at=math.floor(stamp);row.ms=math.min(600000,math.max(0,math.floor((stamp-c.started)*1000)))
-    row.bytes=math.min(16777216,observed_bytes(c));h.seen=row.at
-    c.reply_ranges=nil
+    row.bytes=math.min(16777216,bytes);h.seen=row.at
+    row.observation_version=(row.observation_version or 0)+1
+    c.outcome,c.outcome_row,c.outcome_version=outcome,row,row.observation_version
     log_event(h,c.id,outcome,reason,stamp,row.ms,row.bytes)
     if c.reference then
         reference_outcome(h,c,outcome,stamp);mark_dirty();return
@@ -641,8 +689,60 @@ local function finish(c, outcome, reason, stamp)
     mark_dirty()
 end
 
+local function finish(c,outcome,reason,stamp,delivery_bytes)
+    if c.finished then return end
+    c.finished=true
+    if pending[c] then pending[c]=nil;pending_count=pending_count-1 end
+    local h=c.host
+    h.active=math.max(0,(h.active or 1)-1)
+    local bytes=delivery_bytes or (media_host(h.pool,h.host) and h.pool=='quic' and (c.media_reply_bytes or 0) or observed_bytes(c))
+    c.reply_ranges=nil
+    record_outcome(c,outcome,reason,stamp,bytes)
+end
+
+-- Sustained two-way traffic beyond the initial packet window can resolve an
+-- inconclusive observation. One connection still contributes at most one
+-- successful outcome, and a later failure has priority over earlier traffic.
+local function confirm_media_delivery(c,stamp,bytes)
+    local h=c.host
+    if c.late_accounted or c.outcome=='fail' or records[key(h.pool,h.host)]~=h or
+       h.run~=active_run or stamp<c.started or not media_host(h.pool,h.host) then return end
+    local failure=c.reference and h.reference_last_failure or h.last_failure
+    if failure and failure>=c.started then return end
+    if reference_scope then
+        local active=active_hosts[h.pool][h.host]
+        if (c.reference and active) or (not c.reference and not active) then return end
+    end
+    c.late_accounted=true
+    if not c.finished then
+        finish(c,'ok','conntrack_delivery',stamp,bytes)
+        return
+    end
+    local row=h.stats[c.id]
+    if not row or row~=c.outcome_row or row.observation_version~=c.outcome_version then return end
+    if c.outcome=='partial' and row.partial>0 then
+        row.partial=row.partial-1
+        record_outcome(c,'ok','conntrack_delivery',stamp,bytes)
+    elseif c.outcome=='ok' then
+        -- Preserve the initial sample and counters. The later positive signal
+        -- is diagnostic evidence about the same connection.
+        local ms=math.min(600000,math.max(0,math.floor((stamp-c.started)*1000)))
+        log_event(h,c.id,'ok','conntrack_delivery',stamp,ms,math.min(16777216,bytes))
+        mark_dirty()
+    end
+end
+
+local function watch_media(desync,c,stamp)
+    if media_host(c.host.pool,c.host.host) and type(community_orchestrator_media_track)=='function' then
+        pcall(community_orchestrator_media_track,desync,c,stamp)
+    end
+end
+
 local function deadline(c,stamp)
-    if c.host.pool=='quic' then
+    if media_host(c.host.pool,c.host.host) then
+        if media_sample_ready(c) then finish(c,'ok','sampled',stamp)
+        else finish(c,'partial',c.replies>0 and 'short' or 'partial',stamp) end
+    elseif c.host.pool=='quic' then
         -- Silence alone is inconclusive without the explicit retry detector.
         if c.replies>=2 then finish(c,'ok','udp_reply',stamp)
         else finish(c,'partial',c.replies==0 and 'partial' or 'short',stamp) end
@@ -661,9 +761,12 @@ end
 local function tick()
     local stamp=now()
     if not stamp then return end
+    if type(community_orchestrator_media_tick)=='function' then
+        pcall(community_orchestrator_media_tick,stamp,confirm_media_delivery)
+    end
     for c in pairs(pending) do
         if stamp<c.started or stamp-c.started>60 then finish(c,'partial','partial',stamp)
-        elseif stamp>=c.started+5 then deadline(c,stamp) end
+        elseif stamp>=c.started+observation_window(c) then deadline(c,stamp) end
     end
     expire_fallbacks(stamp)
     for _,h in pairs(records) do consider_reference(h,stamp);consider_fallback(h,stamp) end
@@ -676,6 +779,7 @@ local function observe(desync,c,stamp)
     if c.finished then return end
     if stamp<c.started then finish(c,'partial','partial',stamp);return end
     local payload=desync.dis.payload or ''
+    local media=media_host(c.host.pool,c.host.host)
     if not desync.outgoing then c.reply_path_known=true end
     if not desync.outgoing and #payload>0 then
         c.replies=c.replies+1
@@ -687,12 +791,20 @@ local function observe(desync,c,stamp)
             end
             if c.received>=65536 then
                 -- Gaps in capture can conceal a faster transfer.
-                if stamp-c.first_reply<=4 then finish(c,'ok','complete',stamp)
+                if media or stamp-c.first_reply<=4 then finish(c,'ok','complete',stamp)
                 elseif complete_tcp_sample(c) then finish(c,'fail','throttled',stamp)
                 else finish(c,'partial','partial',stamp) end
                 return
             end
-        else c.received=c.received+#payload end
+        else
+            c.received=c.received+#payload
+            -- A QUIC long header is used during negotiation. Count only
+            -- substantial short-header datagrams as media-path evidence.
+            if media and #payload>=512 and bitand(payload:byte(1),0xc0)==0x40 then
+                c.media_reply_bytes=(c.media_reply_bytes or 0)+#payload
+                c.media_replies=(c.media_replies or 0)+1
+            end
+        end
     end
     if standard_failure_detector(desync,c) then
         local reason=desync.dis.udp and 'udp_silent' or desync.outgoing and 'retrans' or
@@ -707,12 +819,15 @@ local function observe(desync,c,stamp)
             finish(c,'ok','reply',stamp);return
         end
     end
-    if desync.dis.udp and c.replies>=2 then finish(c,'ok','udp_reply',stamp);return end
+    if desync.dis.udp then
+        if media and media_sample_ready(c) then finish(c,'ok','sampled',stamp);return end
+        if not media and c.replies>=2 then finish(c,'ok','udp_reply',stamp);return end
+    end
     if desync.dis.tcp and bitand(desync.dis.tcp.th_flags,TH_FIN)~=0 and observed_bytes(c)>0 then
         deadline(c,stamp)
         return
     end
-    if stamp>=c.started+5 then deadline(c,stamp) end
+    if stamp>=c.started+observation_window(c) then deadline(c,stamp) end
 end
 
 local reference_payloads={tls_client_hello='tls',http_req='http',quic_initial='quic'}
@@ -744,6 +859,7 @@ function community_orchestrator_reference(ctx,desync)
             c={host=h,id=REFERENCE_ID,reference=true,instance=desync.func_instance,started=stamp,received=0,replies=0,
                 reply_path_known=desync.dis.tcp and pos_get(desync,'n',true)>0}
             state.community_orchestrator_reference=c
+            watch_media(desync,c,stamp)
             h.active=(h.active or 0)+1
             if pending_count<MAX_PENDING then pending[c]=true;pending_count=pending_count+1
             else finish(c,'partial','partial',stamp) end
@@ -784,6 +900,7 @@ function community_orchestrator(ctx,desync)
             c={host=h,id=connection_choice(h,ordered),ordered=ordered,started=stamp,received=0,replies=0,
                 reply_path_known=desync.dis.tcp and pos_get(desync,'n',true)>0}
             state.community_orchestrator[pool]=c
+            watch_media(desync,c,stamp)
             h.active=(h.active or 0)+1
             if pending_count<MAX_PENDING then pending[c]=true;pending_count=pending_count+1
             else finish(c,'partial','partial',stamp) end

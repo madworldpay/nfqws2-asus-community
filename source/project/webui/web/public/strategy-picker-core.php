@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/platform.php';
+require_once __DIR__.'/youtube-media-discovery.php';
 require_once __DIR__.'/import-config.php';
 require_once __DIR__.'/resource-paths.php';
 require_once __DIR__.'/share-read.php';
@@ -26,6 +27,7 @@ final class NfqwsStrategyPickerGoals
         'instagram'=>['instagram.com','www.instagram.com'],
         'torrents'=>['nnmclub.to','rutracker.org','rutor.info','tapochek.net'],
     ];
+    public const YOUTUBE_MEDIA_DOMAINS=['youtubei.googleapis.com','redirector.googlevideo.com'];
     public static function parse(string $value):string
     {
         if($value==='all')return $value;$parts=explode(',',$value);
@@ -36,7 +38,7 @@ final class NfqwsStrategyPickerGoals
     public static function probeDomains(array $stock,string $goal):array
     {
         $goal=self::parse($goal);
-        $primary=array_merge(...array_map(fn($s)=>self::DOMAINS[$s],self::selected($goal)));
+        $primary=array_merge(...array_map(fn($s)=>$s==='youtube'?array_merge(self::DOMAINS[$s],self::YOUTUBE_MEDIA_DOMAINS):self::DOMAINS[$s],self::selected($goal)));
         return array_values(array_unique(array_merge($primary,$stock)));
     }
     public static function selected(string $goal):array
@@ -46,7 +48,10 @@ final class NfqwsStrategyPickerGoals
     }
     public static function service(string $domain):?string
     {
-        foreach(self::DOMAINS as $service=>$hosts)if(in_array(strtolower($domain),$hosts,true))return $service;return null;
+        $host=strtolower($domain);
+        if(in_array($host,self::YOUTUBE_MEDIA_DOMAINS,true)||
+            strlen($host)<=253&&preg_match('/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+googlevideo\.com$/D',$host))return 'youtube';
+        foreach(self::DOMAINS as $service=>$hosts)if(in_array($host,$hosts,true))return $service;return null;
     }
 }
 
@@ -462,7 +467,7 @@ final class NfqwsStrategyPickerScore
         $m=array_fill_keys(self::PROTOCOLS,['ok'=>0,'total'=>0]);$targets=[];$youtube=null;$services=[];$rows=[];
         foreach($domains as $row){
             if(!is_string($row['domain']??null))throw new RuntimeException('incomparable_result');
-            $targets[]=['domain',$row['domain']];$v=[];
+            $targets[]=['domain',$row['domain']];$v=[];$service=NfqwsStrategyPickerGoals::service($row['domain']);
             foreach(['http','tls12','tls13','quic']as $p){
                 if(!is_string($row[$p]??null))throw new RuntimeException('incomparable_result');
                 $ok=$row[$p]==='ok'||($p==='quic'&&$row[$p]==='quic_ok');$v[$p]=$ok;
@@ -470,7 +475,6 @@ final class NfqwsStrategyPickerScore
                 $rows[strtolower($row['domain'])][$p]=$excluded?null:$ok;
                 $targets[]=['coverage',$row['domain'],$p,!$excluded];
                 if(!$excluded){$m[$p]['total']++;if($ok)$m[$p]['ok']++;}
-                $service=NfqwsStrategyPickerGoals::service($row['domain']);
                 if($service!==null){
                     $services[$service]??=array_fill_keys(['http','tls12','tls13','quic'],['ok'=>0,'total'=>0]);
                     if(!$excluded){$services[$service][$p]['total']++;if($ok)$services[$service][$p]['ok']++;}
@@ -500,6 +504,15 @@ final class NfqwsStrategyPickerScore
         foreach(['http','tls12','tls13','quic']as $p){
             $was=$baseline[0]['youtube'][$p]&&$baseline[1]['youtube'][$p];
             if($was&&(!$candidate[0]['youtube'][$p]||!$candidate[1]['youtube'][$p]))return $no('youtube_regression');
+        }
+        // A gain on another YouTube endpoint cannot conceal the loss of a
+        // repeatedly working website, player API or media delivery host.
+        foreach($baseline[0]['domains']??[] as $host=>$cells){
+            if(NfqwsStrategyPickerGoals::service($host)!=='youtube')continue;
+            foreach(['http','tls12','tls13','quic']as $p){
+                if(($cells[$p]??null)===true&&($baseline[1]['domains'][$host][$p]??null)===true&&
+                    (($candidate[0]['domains'][$host][$p]??null)!==true||($candidate[1]['domains'][$host][$p]??null)!==true))return $no('youtube_regression');
+            }
         }
         $gain=0;$min=[];
         foreach(self::PROTOCOLS as $p){
@@ -677,6 +690,15 @@ final class NfqwsStrategyPickerState
     public function write(array $v,string $name='state.json',?array &$observedPin=null):void
     {
         $this->journal(function()use($v,$name,&$observedPin):void{$this->writeHeld($v,$name,$observedPin);});
+    }
+    /** Publish the result of external work only while the observed job is current. */
+    public function writeIfUnchanged(array $value,array $previous,array $previousPin):void
+    {
+        $this->journal(function()use($value,$previous,$previousPin):void{
+            if($this->read('state.json',$pin)!==$previous||$pin!==$previousPin)
+                throw new RuntimeException('source_changed');
+            $this->writeHeld($value,'state.json',$pin);
+        });
     }
     /** A measured program keeps its own AUTO/sample snapshot after later trials.
      * Publication uses the existing bounded writer and never replaces a result. */

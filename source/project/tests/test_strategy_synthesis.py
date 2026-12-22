@@ -177,10 +177,10 @@ class SynthesisTests(unittest.TestCase):
           'NFQWS_BASE_ARGS'=>'--lua-init=@/opt/etc/nfqws2/lua/zapret-lib.lua --lua-init=@/opt/etc/nfqws2/lua/zapret-antidpi.lua',
           'NFQWS_EXTRA_ARGS'=>'--hostlist=/tmp/user.list --hostlist-auto=/tmp/auto.list --hostlist-exclude=/tmp/exclude.list',
           'NFQWS_ARGS'=>'--filter-tcp=80,443 --lua-desync=hostfakesplit:host=original.example',
-          'NFQWS_ARGS_QUIC'=>'--filter-udp=443 --lua-desync=fake:repeats=10',
-          'NFQWS_ARGS_UDP'=>'--filter-udp=3478 --lua-desync=fake:repeats=6',
-          'NFQWS_ARGS_CUSTOM'=>'--filter-tcp=443 --hostlist-domains=working.example --lua-desync=multisplit:pos=2',
-          'NFQWS_ARGS_IPSET'=>'--ipset=/tmp/original.list','TCP_PORTS'=>'80,443','UDP_PORTS'=>'443,3478'];
+          'NFQWS_ARGS_QUIC'=>'--filter-udp=443 --ipset-exclude-ip=198.51.100.10,2001:db8::/32 --lua-desync=fake:repeats=10',
+          'NFQWS_ARGS_UDP'=>'--filter-udp=3478 --ipset-exclude-ip 198.51.100.10,203.0.113.0/24 --lua-desync=fake:repeats=6',
+          'NFQWS_ARGS_CUSTOM'=>'--filter-tcp=443 --hostlist-domains=working.example --hostlist-exclude-domains=protected.example --lua-desync=multisplit:pos=2',
+          'NFQWS_ARGS_IPSET'=>'--ipset=/tmp/original.list --ipset-exclude=/tmp/other.list','TCP_PORTS'=>'80,443','UDP_PORTS'=>'443,3478'];
         $recipe=NfqwsStrategySynthesis::blank();$recipe['basis']='current';
         $recipe['overrides']=[['protocol'=>'tls','domains'=>['failed.example'],
           'component'=>['method'=>'multisplit','pos'=>'midsld']]];
@@ -195,9 +195,30 @@ class SynthesisTests(unittest.TestCase):
         self.assertIn('--filter-tcp=443 --filter-l7=tls', added)
         self.assertIn('--hostlist-domains=failed.example', added)
         self.assertIn('--hostlist-exclude=/tmp/exclude.list', added)
-        self.assertIn('--hostlist-exclude-domains=t.me,telegram.org,telegram.me,telesco.pe', added)
+        self.assertIn('--hostlist-exclude-domains=t.me,telegram.org,telegram.me,telesco.pe,protected.example', added)
+        self.assertIn('--ipset-exclude=/tmp/other.list', added)
+        self.assertIn('--ipset-exclude-ip=198.51.100.10,2001:db8::/32,203.0.113.0/24', added)
         self.assertNotIn('--filter-tcp=80 ', added)
         self.assertNotIn('--filter-udp=', added)
+
+    def test_scoped_current_basis_accepts_list_and_all_with_per_rule_exclusions(self):
+        r=self.php(r"""$r=NfqwsStrategySynthesis::blank();$r['basis']='current';
+        $r['overrides']=[['protocol'=>'quic','domains'=>['googlevideo.com'],
+          'component'=>['method'=>'fake','repeats'=>4]]];$out=[];
+        foreach(['--hostlist=/tmp/user.list','']as $extra){
+          $base=['NFQWS_EXTRA_ARGS'=>$extra,'NFQWS_ARGS_CUSTOM'=>'--filter-udp=443 --hostlist-exclude=/tmp/owner-exclude.list --ipset-exclude-ip=192.0.2.10 --lua-desync=fake:repeats=6'];
+          $bound=NfqwsStrategySynthesis::bind($r,$base);
+          try{NfqwsStrategySynthesis::bind(NfqwsStrategySynthesis::blank(),$base);$empty='accepted';}
+          catch(RuntimeException $e){$empty=$e->getMessage();}
+          $out[]=['base'=>$base,'bound'=>$bound,'empty'=>$empty];
+        }echo json_encode($out);""")
+        for row in r:
+            self.assertEqual(row['bound']['NFQWS_EXTRA_ARGS'],row['base']['NFQWS_EXTRA_ARGS'])
+            added,original=row['bound']['NFQWS_ARGS_CUSTOM'].split(' --new ',1)
+            self.assertEqual(original,row['base']['NFQWS_ARGS_CUSTOM'])
+            self.assertIn('--hostlist-exclude=/tmp/owner-exclude.list',added)
+            self.assertIn('--ipset-exclude-ip=192.0.2.10',added)
+            self.assertEqual(row['empty'],'invalid_synthesis_recipe')
 
     def test_saturated_coverage_does_not_starve_http_or_quic(self):
         # Real completed-round method memory: a global novelty sort fills the
@@ -308,6 +329,39 @@ class SynthesisTests(unittest.TestCase):
           }};$h->run();echo json_encode($h->measured);""")
         self.assertEqual(len(r),13)
         self.assertGreaterEqual(sum(r[-1][p]!={'method':'pass'} for p in ['http','tls','quic']),2)
+
+    def test_runtime_feedback_reaches_exact_and_grouped_media_trials_on_generated_kit(self):
+        r=self.php(r"""require $argv[1].'/strategy-synthesis-runtime.php';
+        $s=new NfqwsStrategyPickerState($argv[2].'/picker',(int)getmyuid());
+        $s->write(['id'=>str_repeat('b',32),'goal'=>'youtube','profiles'=>[],'skipped'=>[],
+          'budget'=>['max_repeats'=>6,'small'=>false,'busy'=>false]]);
+        $h=new class($s){use NfqwsStrategySynthesisRuntime;public array $measured=[];
+          public function __construct(private $store){}
+          public function run(){try{$this->synthesisRound();}catch(Throwable $e){if($e->getMessage()!=='cancelled')throw $e;}}
+          private function synthesisAdmission():void{}private function checkpoint():void{}
+          private function synthesisTime():bool{return true;}private function synthesisSniSupported():bool{return false;}
+          private function phase(string $phase,array $extra=[]):void{$this->store->write(array_replace($this->store->read(),$extra,['phase'=>$phase]));}
+          private function library(){return new class{public function capture($name){return ['id'=>'original','name'=>$name];}
+            public function entry($id){return ['id'=>$id];}public function synthesis($scope){return ['id'=>'fresh'];}};}
+          private function synthesisTrial(array $entry,string $name,?array $recipe,int $repeats,bool $warm=false,?callable $onNative=null,?callable $beforeNative=null):array{
+            if(str_starts_with($name,'Вариант обхода')){
+              $this->measured[]=['entry'=>$entry['id'],'recipe'=>$recipe];
+              if(count($this->measured)===14)throw new RuntimeException('cancelled');
+            }
+            $ok=['http'=>true,'tls12'=>true,'tls13'=>true,'quic'=>true];$bad=$ok;$bad['quic']=false;
+            $other=$bad;if(($recipe['quic']['method']??'pass')!=='pass')$other['quic']=true;
+            $run=['targets'=>'same','metrics'=>array_fill_keys(['tcp','http','tls12','tls13','quic'],['ok'=>3,'total'=>3]),
+              'domains'=>['www.youtube.com'=>$ok,'rr1.googlevideo.com'=>$bad,'rr2.googlevideo.com'=>$other]];
+            $run['metrics']['quic']['ok']=$other['quic']?2:1;
+            return ['id'=>$entry['id'],'name'=>$name,'source'=>$recipe===null?'current':'synthesis',
+              'recipe'=>$recipe===null?null:'s-'.substr(NfqwsStrategySynthesis::key($recipe),0,16),'components'=>$recipe,'runs'=>array_fill(0,$repeats,$run)];
+          }};$h->run();echo json_encode($h->measured);""")
+        self.assertEqual(len(r),14)
+        children=r[-2:]
+        self.assertEqual([x['entry'] for x in children],['fresh','fresh'])
+        self.assertEqual([x['recipe']['overrides'][0]['domains'] for x in children],
+                         [['rr1.googlevideo.com'],['googlevideo.com']])
+        self.assertTrue(all('basis' not in x['recipe'] for x in children))
 
     def feedback_case(self, archived=False, stale_coarse=0):
         # Real scheduler/refinement and state writer. Only external library,
@@ -439,6 +493,22 @@ class SynthesisTests(unittest.TestCase):
             self.assertEqual(len(recipe['overrides']), 1)
             self.assertEqual(recipe['overrides'][0]['protocol'], 'tls')
             self.assertEqual(recipe['overrides'][0]['domains'], ['failed.example'])
+
+    def test_youtube_cdn_search_can_compare_exact_and_durable_domain_scopes(self):
+        r=self.php(r"""$ok=['http'=>true,'tls12'=>true,'tls13'=>true,'quic'=>true];$bad=$ok;$bad['quic']=false;
+        $scopes=function($domains){$s=['targets'=>'same','domains'=>$domains];
+          $queue=NfqwsStrategySynthesis::queue(['max_repeats'=>6],[],[],['runs'=>[$s,$s]],'youtube');
+          return array_values(array_map(fn($r)=>$r['overrides'][0],array_filter($queue,fn($r)=>($r['basis']??'empty')==='current')));};
+        echo json_encode(['media'=>$scopes(['rr1.googlevideo.com'=>$bad,'rr2.googlevideo.com'=>$ok,
+          'youtubei.googleapis.com'=>$bad,'discord.com'=>$bad]),
+          'control'=>$scopes(['redirector.googlevideo.com'=>$bad,'manifest.googlevideo.com'=>$bad])]);""")
+        media_scopes=[override['domains'] for override in r['media']]
+        self.assertIn(['rr1.googlevideo.com','youtubei.googleapis.com'],media_scopes)
+        self.assertIn(['googlevideo.com','youtubei.googleapis.com'],media_scopes)
+        self.assertTrue(all(override['protocol']=='quic' for override in r['media']))
+        self.assertTrue(all('discord.com' not in domains for domains in media_scopes))
+        self.assertTrue(r['control'])
+        self.assertTrue(all('googlevideo.com' not in override['domains'] for override in r['control']))
 
     def test_current_basis_quality_cannot_trade_working_http_for_tls_gain(self):
         # Break caught: a positive total score can hide a lost working protocol.
@@ -933,6 +1003,27 @@ class SynthesisTests(unittest.TestCase):
     def test_mismatched_or_missing_target_evidence_is_ignored(self):
         r = self.php("""$m=NfqwsStrategySynthesis::matrix(['max_repeats'=>4]);$s=['targets'=>'a','metrics'=>array_fill_keys(['tcp','http','tls12','tls13','quic'],['ok'=>0,'total'=>1]),'domains'=>[]];$foreign=$s;$foreign['targets']='b';foreach($foreign['metrics']as &$v)$v['ok']=1;unset($v);echo json_encode(NfqwsStrategySynthesis::assemble([['recipe'=>NfqwsStrategySynthesis::blank(),'runs'=>[$s,$s]],['recipe'=>$m['initial'][0],'runs'=>[$foreign]]],'all'));""")
         self.assertEqual(r, {'http': {'method': 'pass'}, 'tls': {'method': 'pass'}, 'quic': {'method': 'pass'}, 'overrides': []})
+
+    def test_generator_feedback_explores_media_scopes_on_its_generated_parent(self):
+        r=self.php(r"""$parent=NfqwsStrategySynthesis::blank();$parent['tls']=['method'=>'multisplit','pos'=>'2'];
+        $parent['quic']=['method'=>'fake','repeats'=>6];$ok=['http'=>true,'tls12'=>true,'tls13'=>true,'quic'=>true];
+        $bad=$ok;$bad['quic']=false;
+        $s=['targets'=>'same','metrics'=>array_fill_keys(['tcp','http','tls12','tls13','quic'],['ok'=>3,'total'=>4]),
+          'domains'=>['rr1.googlevideo.com'=>$bad,'rr2.googlevideo.com'=>$ok,'youtubei.googleapis.com'=>$ok,'discord.com'=>$ok]];
+        $o=[['recipe'=>$parent,'runs'=>[$s]]];$budget=['max_repeats'=>6];
+        $youtube=NfqwsStrategySynthesis::refine($o,$budget,'youtube');
+        $discord=NfqwsStrategySynthesis::refine($o,$budget,'discord');
+        echo json_encode(['parent'=>$parent,'first'=>array_slice($youtube,0,2),'other'=>$discord[0]]);""")
+        self.assertEqual(len(r['first']),2)
+        self.assertEqual([x['overrides'][0]['domains'] for x in r['first']],
+                         [['rr1.googlevideo.com'],['googlevideo.com']])
+        for child in r['first']:
+            self.assertNotIn('basis',child)
+            self.assertEqual(child['overrides'][0]['protocol'],'quic')
+            self.assertEqual({k:v for k,v in child.items() if k!='overrides'},
+                             {k:v for k,v in r['parent'].items() if k!='overrides'})
+        self.assertEqual(r['first'][0]['overrides'][0]['component'],r['first'][1]['overrides'][0]['component'])
+        self.assertEqual(r['other']['overrides'],[])
 
     def test_refinement_uses_feedback_and_never_retests_the_same_program(self):
         r = self.php("""$m=NfqwsStrategySynthesis::matrix(['max_repeats'=>4,'small'=>true]);$s=['targets'=>'a','metrics'=>array_fill_keys(['tcp','http','tls12','tls13','quic'],['ok'=>1,'total'=>2]),'domains'=>[]];$a=$s;foreach(['tcp','tls12','tls13']as $p)$a['metrics'][$p]['ok']=2;$o=[['recipe'=>NfqwsStrategySynthesis::blank(),'runs'=>[$s,$s]],['recipe'=>$m['initial'][0],'runs'=>[$a]]];echo json_encode(NfqwsStrategySynthesis::refine($o,['max_repeats'=>4,'small'=>true]));""")
