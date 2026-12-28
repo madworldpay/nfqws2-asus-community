@@ -1,6 +1,12 @@
+<a id="build158"></a>
+
 # Build 158 · Features and upgrade checks
 
-If you are on Build 156, read [the migration notes](#from-156) first.
+[Upgrade from 156](#from-156) · [Test coverage](#checks) · [Error codes](#diagnostics) · [Русский](CANDIDATE.md)
+
+With panel 158, you can leave per-device profiles enabled for the next update. Keenetic and Netcraze can now host a Telegram proxy directly. If an update fails, copy its code and operation ID from the update dialog.
+
+[Get a package](DOWNLOADS.en.md) · [Update](PACKAGE-UPDATES.en.md#panel-update) · [Screenshots](SCREENSHOTS.en.md#build158) · [All changes](CHANGELOG.md#build158)
 
 <a id="keenetic-rule-recovery"></a>
 
@@ -26,7 +32,7 @@ If the import includes DNS or an earlier transaction may need to restore DNS set
 
 ## Device profiles
 
-Wait until profile application finishes. Open Updates and prepare the package. Check assignments, saved strategies and draft after installation. On OpenWrt check the installed APK version and service separately after failure. Starting a service does not prove a package rollback.
+On ASUS and OpenWrt with panel 158, leave **Per device** enabled. Let any profile changes finish, then prepare the package. Check assignments, saved strategies and the draft after updating. If your old panel blocks the download, follow [the previous version instructions](#from-156).
 
 Keenetic and Netcraze hide the device profiles tab. If profile files are present, the panel backs up assignments, the draft, the last working version and saved strategies before updating. If a new profile appears or a link replaces a file, recovery stops. For `recovery_required`, keep the error code and operation ID. Check the backup before retrying the update.
 
@@ -40,7 +46,11 @@ The panel now recognizes the orchestrator helper when recording the installed pa
 
 ## MTProto on Entware
 
-In the Keenetic or Netcraze panel open MTProto, select Entware and set the address, a free port and a secret. Install on this router. Once ready, connect Telegram. Select the managed installation for updates. Keep the previous configuration until reconnection succeeds. Check the selected package architecture. Leave existing third-party proxies on their own ports.
+Sign in as an administrator. Open **Telegram proxy → Without Docker**, select **Entware**, enter the router address and choose an unused TCP port of 1024 or higher. Select **Install on this router**. After Telegram replies through the proxy, open the link on your phone. Confirm that you can connect and send a message.
+
+Choose **Update on this router** for an installation managed by the panel. It keeps the port and secret. If the panel cannot manage an existing third-party proxy, keep it on its original port and test the new one on a different port. [View the dialog](SCREENSHOTS.en.md#telegram).
+
+If the action is unavailable, check your panel build, administrator sign-in and Entware installation. Leave the existing proxy running while testing a free port. Keep the Telegram link and secret private.
 
 <a id="access"></a>
 
@@ -68,7 +78,7 @@ On Merlin 3006.102.10 check the two-way IPS setting in AiProtection. After chang
 
 ## Export
 
-Check the JSON contents before saving. For SmartDNS the panel identifies the active profile, draft or previous file. Repeat export if the profile changed after review. Device assignments require their own settings backup.
+Check the JSON contents before saving. For SmartDNS the panel identifies the active profile, draft or previous file. Repeat export if the profile changed after review. Device assignments require their own settings backup. [SmartDNS](SMARTDNS.en.md) · [Export example](SCREENSHOTS.en.md#build158).
 
 <a id="generator"></a>
 
@@ -76,11 +86,19 @@ Check the JSON contents before saving. For SmartDNS the panel identifies the act
 
 Before starting, check the selected strategy against its packaged Lua files. For `incompatible_lua`, compare the entire set with the installed engine. Back up custom files first. For `port_not_intercepted`, check whether the TCP and UDP lists cover the required protocol port. The panel listening port is a separate setting.
 
+<a id="checks"></a>
+
+## How we tested Build 158
+
+We updated two ASUS routers, a Keenetic Extra and a Netcraze from public Build 156 to 158 using the panel button. We then verified package versions, installed files, settings and service state. On the Extra the dialog timed out during installation. The log and a fresh sign-in confirmed that the same operation succeeded. Check the version before trying again.
+
+The temporary MTProto proxy on Netcraze received two replies from Telegram. The connection test for Keenetic Extra ran under MIPS emulation. For OpenWrt, we checked the APK files and settings during installation, rollback to 156 and a second upgrade to 158 in an isolated ARM64 environment. We tested the package scripts separately. [Models, firmware and limitations](COMPATIBILITY.en.md).
+
 <a id="diagnostics"></a>
 
 ## Diagnostics
 
-Open **Error codes** in the panel. Enter the code with or without brackets. For example, `download_failed` indicates a failed download. Check the section because several services can use the same code. Include the section and code when searching the forum.
+Open **Error codes** in the panel. Enter the code with or without brackets. For example, `download_failed` indicates a failed download. Check the section because several services can use the same code. Include the section and code when searching the forum. [Search example](SCREENSHOTS.en.md#build158).
 
 In the update dialog choose **Copy error**. The report separates the original failure, operation result and current error. If the cause is unknown, keep the stage and operation ID if present. Older reports may lack an ID. Review the text before posting and keep full installer logs private.
 
@@ -597,6 +615,6 @@ For SmartDNS, compare the last job ID with the current request. For package roll
 
 <a id="from-156"></a>
 
-## If you have Build 156
+## Upgrading from Build 156
 
-The installed panel checks the mode before downloading new code. If the panel asks you to switch, first save a backup and follow the [instructions for your installed version](PACKAGE-UPDATES.en.md#device-mode). For `download_failed`, check package availability separately. This code does not establish a profile application failure.
+Save your settings and wait for any active jobs to finish. Start with the [panel update](PACKAGE-UPDATES.en.md#panel-update). If the older panel asks for Common mode, follow [the per-device migration instructions](PACKAGE-UPDATES.en.md#device-mode). For `download_failed`, [check package access](DIAGNOSTICS.en.md#report-158). [Update manually](PACKAGE-UPDATES.en.md#manual-install).

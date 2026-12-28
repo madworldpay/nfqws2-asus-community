@@ -1,5 +1,9 @@
 # Installation and removal
 
+[Русский](INSTALL.md) · [Home](README.en.md) · [Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+
+[Select a Build 158 file](DOWNLOADS.en.md) · [Verify SHA-256](DOWNLOADS.en.md#verify-download) · [Keep settings when updating](PACKAGE-UPDATES.en.md#device-mode)
+
 If the router can reach GitHub, start with the [common installation command](QUICKSTART.en.md#install-command). It detects the firmware and architecture and chooses the matching package.
 
 <a id="asus-entware"></a>
@@ -50,11 +54,10 @@ Processing stays off until setup. Dependencies are installed from Entware.
 
 Open `http://ROUTER_IP:90`.
 
-**ASUS panel login:** use your router administrator username and password.
-If the panel cannot read the ASUS system credentials, it automatically enables the
-fallback login: **username `root`, password `asus`**.
-A separate panel password set earlier is preserved during updates; use that password.
-Use **Change password** to set your own panel password.
+Sign in as the ASUS administrator. A separate panel password set earlier remains valid. If sign-in fails, [check the account in Quick start](QUICKSTART.en.md#first-login).
+
+Enter a new panel password twice on ASUS or OpenWrt. To remove the prompt, choose **Disable password** and confirm. Two empty fields keep the current sign-in mode. Restrict panel access to your local network.
+On ASUS and OpenWrt, change the panel password in the web interface. To remove the password prompt, select **Disable password** and confirm. Two empty fields keep the current sign-in mode. Restrict panel access to your local network.
 
 **ARK check** offers preparation with a backup only when needed.
 Reboot manually to apply it.
@@ -102,6 +105,8 @@ After DNS restoration is confirmed, use the standard removal command above. The 
 Enable **OPKG → Kernel modules for Netfilter** in the router’s own settings. On older firmware, select IPv6 if the component is hidden.
 
 Use an external USB drive formatted as ext4 for Entware. Enable the OPKG component and select this drive in the router settings. Once Entware is installed, connect to its SSH shell as `root`. For manual installation, run `opkg print-architecture` to identify the package you need. [Prepare a USB drive for Netcraze](https://support.netcraze.ru/ultra/nc-1812/en/20980-installing-the-entware-repository-on-a-usb-drive.html) · [Quick start](QUICKSTART.en.md#install-command) · [Packages for manual installation](DOWNLOADS.en.md#keenetic).
+
+Sign in as the **Entware** administrator using the same credentials as for Entware SSH. Change the password with `passwd` if needed. These panels do not have a separate password button. [Check access](QUICKSTART.en.md#first-login).
 
 Use your current Entware USB drive for routine updates. If the panel or installer reports incompatible permissions on Entware system directories, keep the current drive and note the drive and startup script selected in OPKG. Set up Entware and the panel on a separate ext4 USB drive. Back up the settings and lists you need before transferring them, then check your services on the new drive. To return to the original setup, select the previous drive and startup script in OPKG.
 

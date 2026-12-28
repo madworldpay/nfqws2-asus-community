@@ -1,5 +1,9 @@
 # Manual update and installation
 
+[Русский](MANUAL-INSTALL.md) · [Home](README.en.md) · [Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+
+[Select a Build 158 file](DOWNLOADS.en.md) · [Verify SHA-256](DOWNLOADS.en.md#verify-download) · [Keep settings when updating](PACKAGE-UPDATES.en.md#device-mode)
+
 ## Manual update over SSH
 
 If the panel is unavailable or its update did not finish, connect over SSH and
@@ -140,13 +144,11 @@ Dependencies are downloaded from Entware. If an error occurs, save the installat
 
 ## 4. Open the panel
 
+After signing in, check **Build 158**, the service state, saved lists and device assignments. If the service was stopped, check that it stayed stopped. On Keenetic and Netcraze sign in with the Entware account. [Which password to use](QUICKSTART.en.md#first-login).
+
 Open `http://ROUTER_IP:90`.
 
-**ASUS panel login:** use your router administrator username and password.
-If the panel cannot read the ASUS system credentials, it automatically enables the
-fallback login: **username `root`, password `asus`**.
-A separate panel password set earlier is preserved during updates; use that password.
-Use **Change password** to set your own panel password.
+[**Sign in after updating**](QUICKSTART.en.md#first-login)
 
 Follow the ARK check prompts, select devices and a strategy, save the settings,
 and start NFQWS2. If you need SmartDNS, connect it using the separate wizard and confirm DNS.

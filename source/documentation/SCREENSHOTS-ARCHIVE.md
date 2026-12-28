@@ -1,5 +1,7 @@
 # Предыдущие скриншоты панели
 
+[Новые снимки Build 158](SCREENSHOTS.md#build158) · [Как пользоваться панелью](USAGE.md)
+
 [Актуальные скриншоты](SCREENSHOTS.md) · [English](SCREENSHOTS-ARCHIVE.en.md)
 
 <a id="build150"></a>

@@ -1,5 +1,9 @@
 # NFQWS2 COMMUNITY · Build 158
 
+[Инструкция на русском](https://github.com/madworldpay/nfqws2-asus-community/blob/main/CANDIDATE.md) · [English guide](https://github.com/madworldpay/nfqws2-asus-community/blob/main/CANDIDATE.en.md) · [Актуальные снимки 158](https://github.com/madworldpay/nfqws2-asus-community/blob/main/SCREENSHOTS.md#build158)
+
+**Перед переходом с 156** сохраните настройки. Если панель требует общий режим, [переключите его по запросу старой версии](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/PACKAGE-UPDATES.md#device-mode). Кнопку обновления проверили с публичной версии 156 на четырёх роутерах. На Extra после тайм-аута откройте панель заново и проверьте версию перед повторной попыткой. Для OpenWrt проверили APK в изолированной среде ARM64. [Подробности проверки](https://github.com/madworldpay/nfqws2-asus-community/blob/main/CANDIDATE.md#checks).
+
 ## Установка и обновление одной командой
 
 Вставьте весь блок в SSH-консоль роутера. Для ASUS, Keenetic и Netcraze сначала установите Entware. Для Keenetic и Netcraze используйте внешний USB-накопитель с ext4 и включите в родной админке OPKG «Модули ядра подсистемы Netfilter». Для OpenWrt установщик выберет пакет под прошивку.

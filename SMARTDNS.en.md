@@ -1,8 +1,14 @@
 # SmartDNS
 
+[Русский](SMARTDNS.md) · [Home](README.en.md) · [Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+
+[What goes into JSON](CANDIDATE.en.md#export) · [Why import waits for SmartDNS](CANDIDATE.en.md#profile-import) · [DNS error codes](CANDIDATE.en.md#diagnostics)
+
 The SmartDNS wizard is available on ASUS with Entware and OpenWrt. The `dnsmasq.postconf` hook and `/opt` paths below describe ASUS. OpenWrt uses its own dnsmasq integration.
 
 ### Keenetic and Netcraze
+
+Start with the [supported Entware architecture](COMPATIBILITY.en.md#keenetic). Check three things separately. Confirm installation, test the resolver and check the DNS server used by clients. Record the original values for recovery.
 
 The installer selects one of two Entware packages. UDP and TCP answers, TTL and recovery were tested on Netcraze Ultra NC-1812 (`aarch64-3.10`) and Keenetic Extra KN-1711 (`mipsel-3.4`). Other models need separate verification.
 

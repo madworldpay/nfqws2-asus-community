@@ -1,9 +1,15 @@
 # DPI Detector
 
+[English](DPI-DETECTOR.en.md) · [Главная](README.md) · [Выпуск 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+
+[Сравнение отчётов](docs/DETECTOR-COMPARISON.md) · [Подготовить сообщение об ошибке](DIAGNOSTICS.md#report-158)
+
 Кнопка **«DPI Detector»** открывает оригинальный терминал и **«Проверку сервисов»** прямо в панели. TXT-отчёты можно скачать или удалить из списка. Также доступен [запуск через SSH](#запуск-через-ssh).
 
 DPI Detector — отдельный необязательный инструмент [Runnin4ik](https://github.com/Runnin4ik/dpi-detector). Он помогает сравнивать DNS, HTTP, TLS, QUIC и соединения с сетевыми целями. Для работы NFQWS2 установка Detector не нужна. Detector не подбирает и не меняет стратегию автоматически.
 
+
+Для Build 158 [сверьте модель роутера](COMPATIBILITY.md) и установите детектор через панель. При ошибке подготовки скопируйте код из окна задачи.
 
 ## Запуск из панели
 

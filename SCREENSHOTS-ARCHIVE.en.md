@@ -1,5 +1,7 @@
 # Panel screenshot archive
 
+[New Build 158 screenshots](SCREENSHOTS.en.md#build158) · [Panel guide](USAGE.en.md)
+
 [Current screenshots](SCREENSHOTS.en.md) · [Русский](SCREENSHOTS-ARCHIVE.md)
 
 <a id="build150"></a>

@@ -1,5 +1,7 @@
 # How to compare two strategies
 
+[Run a check](../DPI-DETECTOR.en.md) · [What to include in a report](../DIAGNOSTICS.en.md#report-158)
+
 [Русский](DETECTOR-COMPARISON.md)
 
 Use the same connection for both strategies. If you have several routers, check which one your test device uses.

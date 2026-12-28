@@ -1,5 +1,7 @@
 # Update NFQWS2
 
+[Русский](PACKAGE-UPDATES.md) · [Home](README.en.md) · [Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+
 [Latest release](https://github.com/madworldpay/nfqws2-asus-community/releases/latest) · [Choose a package](DOWNLOADS.en.md) · [One-command installation](README.en.md#install-command)
 
 <a id="current-build-and-device-profiles"></a>
@@ -14,9 +16,11 @@
 
 ### Active per-device profiles
 
-Starting with Build 158, you can leave device profiles enabled on ASUS and OpenWrt. Wait for any profile changes to finish, then open **Update**. The panel backs up assignments and drafts. If an older panel asks you to switch to **Common**, follow the steps below for that update only.
+**Panel 158 or later.** On ASUS and OpenWrt keep **Per device** enabled. Let profile changes finish. The panel saves assignments, the library and the draft. Check that the selected devices still have their strategies after updating.
 
-On ASUS and OpenWrt, open **Devices → Advanced**, select **Common**, save the draft, and apply the saved mode before updating. After the update, select **Per device**, save and apply it again. The saved cards and strategy library are retained. [Device profiles](docs/DEVICE-PROFILES.en.md).
+**Upgrading from 156.** The installed panel checks your mode before it can load the fix. If the old panel requests Common mode, back up your assignments and draft. On ASUS and OpenWrt open **Devices → Advanced**, select **Common**, then save and apply. After installing 158, check your assignments and apply **Per device** again. Only take this step if the older panel requests it.
+
+Keenetic and Netcraze hide the profiles tab. Back up your settings if your USB drive still contains a device library. [Files the panel preserves](CANDIDATE.en.md#devices).
 
 <a id="panel-update"></a>
 
@@ -28,11 +32,15 @@ On ASUS and OpenWrt, open **Devices → Advanced**, select **Common**, save the 
 
 The panel may temporarily disconnect. Keep the existing settings and lists. On ASUS the updater backs up the settings and restores the previous service state. If SmartDNS was active, verify its restoration and DNS responses after updating.
 
+**Dialog closed or timed out?** Reopen the panel, check the installed build and look at the last operation. Build 158 with a successful result means installation finished. If files or settings are still being checked, wait for the outcome. On failure select **Copy error** and [look up the code](CANDIDATE.en.md#diagnostics).
+
 If updating from OpenWrt Build 153, [complete the one-time scheduler step](#openwrt-153-update). For an existing Keenetic/Netcraze installation, see [updating the installed package pair](#keenetic-156-to-158). For legacy Keenetic and Netcraze installations, follow the [compatible migration guide](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.en.md#keenetic-130-to-150).
 
 <a id="installer-recovery"></a>
 
 ### If preparing the update fails
+
+First [save the code and operation ID](DIAGNOSTICS.en.md#report-158). For `download_failed`, check whether your computer can download the package. If it can, [transfer the file over SCP](#scp). For a profile application error, [check the device mode](#device-mode).
 
 Wait for the current operation to end. Copy the error from the update dialog. Run the [current universal installer](README.en.md#install-command) or use the manual path below. For interrupted or unusually old ASUS installations, see the [recovery guide](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.en.md#installer-recovery).
 
@@ -40,9 +48,15 @@ Wait for the current operation to end. Copy the error from the update dialog. Ru
 
 ### Keenetic / Netcraze · Build 156 → 158
 
-The signed set for the installed version is retained when preparing the update. After upgrading, the orchestrator uses the verified helper Lua from the current package on routers with the previous version of that file.
+For **156 → 158**, the core and panel must target the same architecture. The signed 156 pair is retained for rollback. Check both versions after installation. If the journal already shows success, skip another installation.
 
 On a connected router, use the usual panel Update button. For an offline update, extract the [Build 158 archive](DOWNLOADS.en.md#keenetic) for your Entware architecture into a separate directory on the USB drive, then run `sh ./install.sh --stage-panel-update "$PWD"` in that directory. Check for updates, prepare and install the package in the panel. Verify that the panel reports Build 158. The [manual installer](#manual-install) in the same archive can update when the panel is unavailable.
+
+<a id="keenetic-153-to-156"></a>
+
+### Upgrading from 153 on Keenetic or Netcraze
+
+Back up your settings. [Follow the 153 to 156 instructions](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.en.md#keenetic-153-to-156). Verify both package versions and the panel, then [update from 156 to 158](#keenetic-156-to-158).
 
 <a id="openwrt-153-update"></a>
 
@@ -105,7 +119,7 @@ Use this read-only SSH command to check the installed version.
 apk query --installed --format json --fields name,version,arch nfqws2-native
 ~~~
 
-If the version matches the panel, the service is running and the failure occurred before file replacement, follow the instructions below once the compatible package is released. If the record is missing, file replacement was interrupted or the versions disagree, keep the log and contact support. Wait until the package is intact before starting the service manually. A return to the previous version requires its verified APK and saved settings.
+When the package version matches the panel, the service is running and the failure preceded file replacement, use the signed Build 158 APK below. If the record is missing, file replacement stopped midway or versions disagree, keep the log and contact support. Wait for package recovery before starting the service manually. Keep the verified previous APK and saved settings for rollback.
 
 When updating from Build 153, follow the [one-time scheduler step](#openwrt-153-update) before running APK.
 

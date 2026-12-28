@@ -6,6 +6,8 @@
 
 ## Build 158
 
+[Выпуск и файлы](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158) · [Переход с 156](PACKAGE-UPDATES.md#device-mode) · [Проверка на роутерах](CANDIDATE.md#checks) · [English](CANDIDATE.en.md)
+
 - [Восстановление правил на Keenetic и Netcraze](CANDIDATE.md#keenetic-rule-recovery)
 - [Сохранение профилей устройств при обновлении](CANDIDATE.md#devices)
 - [Как узнать, что мешает импорту](CANDIDATE.md#profile-import)

@@ -2,11 +2,9 @@
 
 # NFQWS2 COMMUNITY
 
-[Русский](README.md) · [Telegram community chat](https://t.me/nfqws2AsusCommunityChat)
+[Русский](README.md) · [Telegram community chat](https://t.me/nfqws2AsusCommunityChat) · [All guides](#project-guides) · [Support the project](#project-support)
 
-[Build 158](CANDIDATE.en.md) · [Rule recovery](CANDIDATE.en.md#keenetic-rule-recovery)
-
-[Device profiles](CANDIDATE.en.md#device-profiles) · [MTProto](CANDIDATE.en.md#mtproto-on-entware) · [Sign-in](CANDIDATE.en.md#sign-in) · [SmartDNS](CANDIDATE.en.md#smartdns) · [ARK](CANDIDATE.en.md#ark) · [Export](CANDIDATE.en.md#export) · [Generator and orchestrator](CANDIDATE.en.md#generator-and-orchestrator) · [Error codes](CANDIDATE.en.md#diagnostics)
+[Download Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158) · [What changed](CANDIDATE.en.md) · [Screenshots](SCREENSHOTS.en.md#build158) · [Release history](CHANGELOG.md#build158)
 
 <img align="right" width="172" src="images/nfqws2-asus-community.png" alt="NFQWS2 COMMUNITY">
 
@@ -18,11 +16,22 @@ A web panel for ASUS with Asuswrt-Merlin, OpenWrt, Keenetic and Netcraze. Choose
 [![GitHub Stars](https://img.shields.io/github/stars/madworldpay/nfqws2-asus-community?style=flat&logo=github)](https://github.com/madworldpay/nfqws2-asus-community/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange)](LICENSE)
 
-**Build 158** includes 254 strategies. See the [update steps for Build 156](CANDIDATE.en.md#from-156).
+**Build 158** includes 254 strategies. [Choose one of five downloads](DOWNLOADS.en.md) by router, firmware and architecture. [Tested hardware](COMPATIBILITY.en.md) · [Upgrading from 156](PACKAGE-UPDATES.en.md#device-mode).
 
-[Install or update](#install-command) · [Download a package](DOWNLOADS.en.md) · [What's new in Build 158](CANDIDATE.en.md) · [Guides](#project-guides) · [Support the project](#project-support)
+[First install](#install-command) · [Get the right file](DOWNLOADS.en.md) · [Manual installation](PACKAGE-UPDATES.en.md#manual-install) · [Look up an error](DIAGNOSTICS.en.md#report-158)
+
+We tested the **156 → 158** panel update on two ASUS routers, a Keenetic Extra and a Netcraze. We tested the OpenWrt APK in an isolated ARM64 environment. [Test coverage by device](CANDIDATE.en.md#checks).
 
 <br clear="all">
+
+## What changed in Build 158
+
+| Task | Instructions |
+| --- | --- |
+| Keep assignments during updates | [Device profiles](CANDIDATE.en.md#devices) · [OpenWrt](CANDIDATE.en.md#openwrt) · [Keenetic and Netcraze](CANDIDATE.en.md#keenetic-rule-recovery) |
+| Move a strategy to another router | [Import](CANDIDATE.en.md#profile-import) · [JSON contents](CANDIDATE.en.md#export) · [Catalog](CANDIDATE.en.md#catalog) |
+| Set up a service | [Telegram proxy](CANDIDATE.en.md#mtproto) · [SmartDNS](CANDIDATE.en.md#dns) |
+| Troubleshoot a problem | [Sign-in](CANDIDATE.en.md#access) · [ARK](CANDIDATE.en.md#ark-check) · [Generator and orchestrator](CANDIDATE.en.md#generator) · [Error codes](CANDIDATE.en.md#diagnostics) |
 
 ## Quick start
 
@@ -57,7 +66,11 @@ Paste the whole block into the router’s SSH shell. The installer detects your 
 
 ### Already installed?
 
-In the panel, select **Check for updates → Prepare package → Install update**. On ASUS and OpenWrt, [temporarily apply Common mode](PACKAGE-UPDATES.en.md#device-mode) when per-device profiles are active. If the panel is unavailable, use the installation command above. [Update guide](PACKAGE-UPDATES.en.md#panel-update) · [Manual installation](PACKAGE-UPDATES.en.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp).
+In the panel, select **Check for updates → Prepare package → Install update**. Sign back in and check the Build number in the header. If the dialog timed out, check the last operation before trying again.
+
+On ASUS and OpenWrt with panel 158, you can update in per-device mode. When upgrading from 156, [follow the prompt in the older panel](PACKAGE-UPDATES.en.md#device-mode).
+
+If the panel is unavailable, use the installation command above. [Update guide](PACKAGE-UPDATES.en.md#panel-update) · [Manual installation](PACKAGE-UPDATES.en.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp).
 
 ### Build 158 compatibility
 
@@ -87,7 +100,7 @@ For RT-AC87U running Asuswrt-Merlin 384.13_10, use the ASUS ARMv7 package. For K
 
 ## Features
 
-### Active strategy and automation (Build 153)
+### Active strategy and automation
 
 The strategy name in the header helps you find the current preset in Import. The new Automation section lets you choose a reserve VPN, schedule checks and enable automatic application of verified improvements.
 
@@ -126,7 +139,7 @@ The picker and orchestrator are included in all five Build 158 packages in the c
 
 The orchestrator can use continued transfer on long video connections as additional evidence, where the router supports it. [Video playback checks](docs/LOCAL-STRATEGY-PICKER.en.md#media-delivery).
 
-| Strategy picker · Build 156 | Orchestrator · Build 156 (Russian UI) |
+| Strategy picker · 156 screenshot | Orchestrator · 156 screenshot (Russian UI) |
 | --- | --- |
 | [![Picker settings](images/screenshots/build156-picker-en.png)](images/screenshots/build156-picker-en.png) | [![Orchestrator settings](images/screenshots/build156-orchestrator-ru.png)](images/screenshots/build156-orchestrator-ru.png) |
 
@@ -180,14 +193,14 @@ Next to Restart, open **Scheduled restart** to restart a running NFQWS2 service 
 
 ### Telegram proxy
 
-On an ASUS router with Entware, sign in to the panel with an administrator password, open **MTProto for Telegram** and choose **Install on this router**. The panel offers a connection link once Telegram replies through the new proxy. A separate Linux server can use the downloadable script. For Docker, choose the terminal command or the Portainer stack. Access from outside your home requires an externally reachable address and port.
+On ASUS, Keenetic and Netcraze with Entware, sign in as an administrator. Open **Telegram proxy → Without Docker → Entware**. Choose an unused TCP port of 1024 or higher and select **Install on this router**. When Telegram replies, follow the connection link. [Keep the port when updating](CANDIDATE.en.md#mtproto) · [Setup screen](SCREENSHOTS.en.md#telegram).
 
 <details>
 <summary>Detailed MTProto installation</summary>
 
-Run the command on the selected device. For Portainer choose **Docker → Portainer**, then **Stacks → Add stack → Web editor → Deploy the stack**; choose **Docker → Terminal** for the script. Without Docker, use a free TCP port from 1024–65535 and run as root: ASUS requires Entware, while Linux requires systemd, Python 3.8+ and python3-venv. The installer does not open the firewall; configure port access separately. A link using the router’s local IP works within its network; CGNAT prevents direct incoming access through the provider’s address without an additional solution.
+Run the command on the selected device. For Portainer choose **Docker → Portainer**, then **Stacks → Add stack → Web editor → Deploy the stack**; choose **Docker → Terminal** for the script. For a manual installation without Docker, use a free TCP port from 1024–65535 and run as root: ASUS, Keenetic and Netcraze require Entware, while Linux requires systemd, Python 3.8+ and python3-venv. The installer does not open the firewall; configure port access separately. A link using the router’s local IP works within its network; CGNAT prevents direct incoming access through the provider’s address without an additional solution.
 
-Save the link and configuration before closing the dialog: the panel does not retain the generated key. **Another secret** changes only the proposed installation text. Use the displayed diagnostic command for an installed proxy, and test messages and media in Telegram after installation.
+Keep the connection link private. Use **Update** for a proxy managed by the panel. Keep a separate copy of the generated script for a manual installation. Test sending messages and loading media in Telegram.
 
 </details>
 
@@ -204,9 +217,11 @@ Save the link and configuration before closing the dialog: the panel does not re
 | Find or transfer a strategy | [Strategy catalog](PRESETS.en.md) · [Strategy tools](docs/LOCAL-STRATEGY-PICKER.en.md) · [Import and export](IMPORT.en.md) |
 | Configure DNS | [SmartDNS](SMARTDNS.en.md) |
 | Update the application | [Updates](PACKAGE-UPDATES.en.md) |
+| Install a Telegram proxy | [Entware installation and updates](CANDIDATE.en.md#mtproto) · [Panel view](SCREENSHOTS.en.md#telegram) |
 | Troubleshoot a problem | [Diagnostics](DIAGNOSTICS.en.md) · [DPI Detector](DPI-DETECTOR.en.md) |
 | Check compatibility | [ASUS / Entware](COMPATIBILITY.en.md) · [Keenetic and Netcraze](COMPATIBILITY.en.md#keenetic) · [OpenWrt](OPENWRT.en.md) |
-| See the interface and release history | [Screenshots](SCREENSHOTS.en.md) · [Changelog](CHANGELOG.md) · [Release notes](source/documentation/release-notes.en.md) |
+| Check an update and recover settings | [Test coverage](CANDIDATE.en.md#checks) · [Upgrade from 156](PACKAGE-UPDATES.en.md#device-mode) · [Error codes](CANDIDATE.en.md#diagnostics) |
+| See the interface and release history | [Screenshots](SCREENSHOTS.en.md) · [Changelog](CHANGELOG.md) · [Release notes](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158) |
 | Help the project | [Contributing](CONTRIBUTING.en.md) |
 
 Discuss settings with other users in the [community chat](https://t.me/nfqws2AsusCommunityChat). For bug reports, use [GitHub Issues](https://github.com/madworldpay/nfqws2-asus-community/issues). [Message Frank](https://t.me/Profy13).

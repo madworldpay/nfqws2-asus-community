@@ -1,5 +1,9 @@
 # Downloads · Build 158
 
+[Русский](DOWNLOADS.md) · [Home](README.en.md) · [Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+
+[Panel update](PACKAGE-UPDATES.en.md#panel-update) · [Transfer via SCP or WinSCP](PACKAGE-UPDATES.en.md#scp) · [Release guide](CANDIDATE.en.md)
+
 Choose one of the five files for your router’s firmware and architecture.
 
 [Install or update with one command](README.en.md#install-command) · [Manual install](PACKAGE-UPDATES.en.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp)
@@ -17,3 +21,15 @@ Choose one of the five files for your router’s firmware and architecture.
 On Entware run `/opt/bin/opkg print-architecture`. On OpenWrt check the release and `DISTRIB_ARCH` in `/etc/openwrt_release`. For manual installs, compare the SHA-256 against `SHA256SUMS` from the same release.
 
 Keenetic Extra KN-1711 uses `mipsel-3.4`. Each archive updates the published Build 156 over Entware SSH and includes rollback files. Keep the existing ext4 USB drive. The archive contains the complete pair. Use the universal command for a new installation.
+
+<a id="verify-download"></a>
+
+## Verify the download on your computer
+
+Save [SHA256SUMS](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build158/SHA256SUMS) and your package in one folder. From that folder run one of these commands. Replace `FILE` with the full filename. Match all 64 characters against the corresponding entry in the list. If they differ, download the file again before installing.
+
+| System | Command |
+| --- | --- |
+| Windows PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath ".\FILE"` |
+| Linux | `sha256sum "./FILE"` |
+| macOS | `shasum -a 256 "./FILE"` |

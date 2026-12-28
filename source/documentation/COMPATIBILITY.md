@@ -1,5 +1,9 @@
 # Совместимость
 
+[English](COMPATIBILITY.en.md) · [Главная](README.md) · [Выпуск 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+
+[Файлы для пяти платформ](DOWNLOADS.md) · [Как проверяли переход с 156](CANDIDATE.md#checks)
+
 [Скачать подходящий пакет](DOWNLOADS.md) · [Установка и обновление](QUICKSTART.md)
 
 <a id="проверенные-устройства"></a>
@@ -51,6 +55,8 @@
 | `mipsel-3.4` | Keenetic Extra KN-1711 | [Офлайн-архив Build 158](DOWNLOADS.md#keenetic) |
 
 Проверьте архитектуру командой `/opt/bin/opkg print-architecture`. Для установки используйте [общую команду](QUICKSTART.md#install-command). Для обновления без интернета достаточно одного архива под свою архитектуру. В архив входят ядро, панель и файлы отката.
+
+**Прокси Telegram.** На Netcraze тестовая установка получила ответ Telegram через отдельный порт. Действующий прокси продолжал работать. Для Keenetic Extra сетевую проверку провели в эмуляторе. [Как выбрать порт и обновить MTProto](CANDIDATE.md#mtproto).
 
 ## OpenWrt
 

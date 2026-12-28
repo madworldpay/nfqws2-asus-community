@@ -1,5 +1,7 @@
 # Importing and sharing profiles
 
+[Русский](IMPORT.md) · [Home](README.en.md) · [Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+
 On ASUS with Entware, OpenWrt, Keenetic and Netcraze, the panel imports strategies and their files. It keeps the WAN interface and device selection from the receiving router.
 
 Look next to Export for the active strategy while the service is running. Each catalog card shows the source and your notes. Use notes to record a date, region or your own test results.
@@ -17,7 +19,11 @@ Open **Import strategies → Strategies**. The list includes ready-made strategi
 3. Select **Apply** to save it. Use **Restart** or **Start** when you are ready to run NFQWS2 with these settings.
 
 
+<a id="export-158"></a>
+
 ## Transfer a strategy between routers
+
+Check the strategy, lists and add-ons in the export dialog before saving the JSON. For SmartDNS, check the named source against the profile you want. Transfer device assignments in a separate settings backup. [Export example](SCREENSHOTS.en.md#build158).
 
 When you import a strategy from an older build, the panel checks references to built-in Lua libraries and uses compatible versions. Export to file includes lists, custom resources and explicitly configured destination exclusions.
 
@@ -29,6 +35,8 @@ When you import a strategy from an older build, the panel checks references to b
 
 An export may include custom lists and scripts. Share it only with people you trust. Only apply a file from a trusted source. Its Lua scripts run when NFQWS2 starts. For older JSON files and partial imports, review the selected blocks, files and warnings before saving. Keep the original file if the panel reports a missing resource.
 
+
+If the panel is waiting for SmartDNS, confirm the DNS change or let it roll back, then prepare the import again. For a strategy-only import, clear the DNS checkbox and check the preview. [What can block import](CANDIDATE.en.md#profile-import).
 ## Add-ons
 
 Optional add-ons below the base strategy come from a separate signed catalog. Select a base strategy, then the required add-ons: every checkbox starts off. **Preview** shows added domains, configuration changes and other affected blocks. Only explicitly selected changes are applied after **Save selection**.

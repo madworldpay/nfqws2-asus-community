@@ -1,5 +1,9 @@
 # Compatibility
 
+[Русский](COMPATIBILITY.md) · [Home](README.en.md) · [Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+
+[Files for all five targets](DOWNLOADS.en.md) · [Tests from Build 156](CANDIDATE.en.md#checks)
+
 [Download the matching package](DOWNLOADS.en.md) · [Installation and updates](QUICKSTART.en.md)
 
 <a id="tested-devices"></a>
@@ -51,6 +55,8 @@ Two Entware architectures are supported. Enable OPKG → Kernel modules for Netf
 | `mipsel-3.4` | Keenetic Extra KN-1711 | [Build 158 offline archive](DOWNLOADS.en.md#keenetic) |
 
 Run `/opt/bin/opkg print-architecture` to check your architecture. For installation, use the [shared command](QUICKSTART.en.md#install-command). For an offline update, download a single archive for your architecture. It includes the engine, panel and rollback files.
+
+**Telegram proxy.** On Netcraze a separate test instance received a Telegram reply while the existing proxy kept running. The Keenetic Extra connection test used an emulator. [Choose a port and update MTProto](CANDIDATE.en.md#mtproto).
 
 ## OpenWrt
 

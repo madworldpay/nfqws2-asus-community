@@ -1,12 +1,16 @@
 # Quick start
 
+[Русский](QUICKSTART.md) · [Home](README.en.md) · [Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+
+[First install](#install-command) · [First sign-in](#first-login) · [Upgrade from 156](PACKAGE-UPDATES.en.md#device-mode) · [Manual downloads](DOWNLOADS.en.md)
+
 <a id="install-command"></a>
 
 ## Install with one command
 
 Paste this block into the router’s SSH shell. The same command selects the package for ASUS with Entware, Keenetic or Netcraze with Entware, and native OpenWrt.
 
-On ASUS and KeeneticOS, prepare Entware first. The steps for each family are below.
+Set up Entware first on ASUS, Keenetic and Netcraze. OpenWrt uses a native APK. If the panel already works, use the [panel update](PACKAGE-UPDATES.en.md#panel-update).
 
 ```sh
 (
@@ -29,9 +33,13 @@ On ASUS and KeeneticOS, prepare Entware first. The steps for each family are bel
 
 The installer selects a compatible build automatically. For a manual installation, check your firmware and architecture in the [download table](DOWNLOADS.en.md).
 
+<a id="first-login"></a>
+
 ### First panel sign-in
 
-Open the address printed at the end of installation. On ASUS, use the router administrator account. On OpenWrt, use the OpenWrt root account. An existing panel password still works.
+Open the address printed by the installer from a device on your home network. After updating, check for **Build 158** in the panel. If the connection dropped, sign in again and check the version before retrying.
+
+On ASUS, use the router administrator account. On OpenWrt, use the OpenWrt root account. An existing panel password still works.
 
 On Keenetic and Netcraze sign in with the **Entware** administrator account (usually `root`). Verify it using Entware SSH. Change it with `passwd` there. The panel has no separate password button on this platform. Check that the Entware drive is mounted and its SSH service is available if you cannot sign in.
 

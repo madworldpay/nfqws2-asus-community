@@ -2,11 +2,9 @@
 
 # NFQWS2 COMMUNITY
 
-[English](README.en.md) · [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat)
+[English](README.en.md) · [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat) · [Все инструкции](#project-guides) · [Поддержать проект](#project-support)
 
-[Build 158](CANDIDATE.md) · [Восстановление правил](CANDIDATE.md#keenetic-rule-recovery)
-
-[Обновление с профилями](CANDIDATE.md#профили-устройств) · [MTProto](CANDIDATE.md#mtproto-в-entware) · [Вход](CANDIDATE.md#доступ) · [SmartDNS](CANDIDATE.md#smartdns) · [ARK](CANDIDATE.md#ark) · [Экспорт](CANDIDATE.md#экспорт) · [Генератор и оркестратор](CANDIDATE.md#генератор-и-оркестратор) · [Коды ошибок](CANDIDATE.md#диагностика)
+[Скачать Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158) · [Что изменилось](CANDIDATE.md) · [Скриншоты](SCREENSHOTS.md#build158) · [История выпусков](CHANGELOG.md#build158)
 
 <img align="right" width="172" src="images/nfqws2-asus-community.png" alt="NFQWS2 COMMUNITY">
 
@@ -18,11 +16,22 @@
 [![GitHub Stars](https://img.shields.io/github/stars/madworldpay/nfqws2-asus-community?style=flat&logo=github)](https://github.com/madworldpay/nfqws2-asus-community/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange)](LICENSE)
 
-**Build 158** включает 254 стратегии. См. [порядок обновления с Build 156](CANDIDATE.md#from-156).
+**Build 158** включает 254 стратегии. [Выберите один из пяти пакетов](DOWNLOADS.md) по модели, прошивке и архитектуре. [Проверенные роутеры](COMPATIBILITY.md) · [Переход с 156](PACKAGE-UPDATES.md#device-mode).
 
-[Установить или обновить](#install-command) · [Скачать пакет](DOWNLOADS.md) · [Что нового в Build 158](CANDIDATE.md) · [Документация](#project-guides) · [Поддержать проект](#project-support)
+[Новая установка](#install-command) · [Скачать под свою архитектуру](DOWNLOADS.md) · [Установить вручную](PACKAGE-UPDATES.md#manual-install) · [Найти код ошибки](DIAGNOSTICS.md#report-158)
+
+Переход **156 → 158** через панель проверили на двух ASUS, Keenetic Extra и Netcraze. На OpenWrt проверили APK в изолированной среде ARM64. [Что проверяли на каждом устройстве](CANDIDATE.md#checks).
 
 <br clear="all">
+
+## Что нового в Build 158
+
+| Задача | Куда перейти |
+| --- | --- |
+| Обновить роутер и сохранить назначения | [Профили устройств](CANDIDATE.md#devices) · [OpenWrt](CANDIDATE.md#openwrt) · [Keenetic и Netcraze](CANDIDATE.md#keenetic-rule-recovery) |
+| Перенести стратегию на другой роутер | [Импорт](CANDIDATE.md#profile-import) · [Состав JSON](CANDIDATE.md#export) · [Каталог](CANDIDATE.md#catalog) |
+| Подключить сервис | [Прокси Telegram](CANDIDATE.md#mtproto) · [SmartDNS](CANDIDATE.md#dns) |
+| Проверить настройки и найти причину сбоя | [Вход](CANDIDATE.md#access) · [ARK](CANDIDATE.md#ark-check) · [Генератор и оркестратор](CANDIDATE.md#generator) · [Коды ошибок](CANDIDATE.md#diagnostics) |
 
 ## Быстрый старт
 
@@ -57,7 +66,11 @@
 
 ### Если программа уже установлена
 
-В панели нажмите **«Проверить обновления» → «Подготовить пакет» → «Установить обновление»**. На ASUS и OpenWrt с раздельными профилями устройств [временно примените общий режим](PACKAGE-UPDATES.md#device-mode). Если панель недоступна, выполните команду установки выше. [Инструкция по обновлению](PACKAGE-UPDATES.md#panel-update) · [Ручная установка](PACKAGE-UPDATES.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.md#scp).
+В панели нажмите **«Проверить обновления» → «Подготовить пакет» → «Установить обновление»**. Войдите снова и сверьте Build в шапке. Если время ожидания вышло, проверьте последнюю операцию перед повторной попыткой.
+
+На ASUS и OpenWrt с панелью 158 при обновлении можно оставить «По устройствам». При переходе с 156 [сверьтесь с подсказкой старой панели](PACKAGE-UPDATES.md#device-mode).
+
+Если панель недоступна, выполните команду установки выше. [Инструкция по обновлению](PACKAGE-UPDATES.md#panel-update) · [Ручная установка](PACKAGE-UPDATES.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.md#scp).
 
 ### Совместимость с Build 158
 
@@ -87,7 +100,7 @@
 
 ## Возможности
 
-### Активная стратегия и автоматизация (Build 153)
+### Активная стратегия и автоматизация
 
 Название действующей стратегии в шапке помогает сразу найти её в импорте. В новом разделе «Автоматизация» можно выбрать резервный VPN, настроить периодическую проверку и разрешить применение проверенных улучшений.
 
@@ -126,7 +139,7 @@
 
 На совместимых роутерах оркестратор учитывает, продолжают ли поступать данные в длинных видеосоединениях. [Проверка воспроизведения](docs/LOCAL-STRATEGY-PICKER.md#media-delivery).
 
-| Подбор стратегий · Build 156 | Оркестратор · Build 156 |
+| Подбор стратегий · снимок 156 | Оркестратор · снимок 156 |
 | --- | --- |
 | [![Настройки подбора](images/screenshots/build156-picker-ru.png)](images/screenshots/build156-picker-ru.png) | [![Настройки оркестратора](images/screenshots/build156-orchestrator-ru.png)](images/screenshots/build156-orchestrator-ru.png) |
 
@@ -170,7 +183,7 @@ SmartDNS подключается по желанию. На ASUS и OpenWrt ес
 
 У сайта бывает несколько IP. Если один из них не отвечает, приложение может долго ждать. Роутер проверяет адрес после двух сбоев за минуту. Если проверка подтверждает сбой, адрес исключается на 24 часа. Повторное подтверждение за 30 дней продлевает срок до 7 дней. Три успешные проверки подряд возвращают адрес раньше. Если IP единственный, запасного адреса нет.
 
-Это опциональная функция ASUS. Она действует для выбранных устройств. Фильтр обычного DNS по UDP убирает адрес только при наличии альтернативы. DNS по TCP, DoH и DoT остаются без изменений.
+Эта функция доступна на ASUS. Она действует для выбранных устройств. Фильтр обычного DNS по UDP убирает адрес только при наличии альтернативы. DNS по TCP, DoH и DoT остаются без изменений.
 
 ### Перезапуск службы
 
@@ -180,14 +193,14 @@ SmartDNS подключается по желанию. На ASUS и OpenWrt ес
 
 ### Прокси Telegram
 
-На ASUS с Entware откройте **MTProto для Telegram**, войдите с паролем администратора и нажмите **Установить на этот роутер**. Панель предложит ссылку для подключения после ответа Telegram через новый прокси. Для отдельного Linux-сервера сохраните скрипт, а для Docker выберите команду или стек Portainer. Для подключения вне дома нужен доступный извне адрес и порт.
+На ASUS, Keenetic и Netcraze с Entware войдите как администратор. Откройте **«Прокси для Telegram» → «Без Docker» → Entware**. Выберите свободный TCP-порт от 1024 и нажмите **«Установить на этот роутер»**. После ответа Telegram откройте ссылку подключения. [Обновление с сохранением порта](CANDIDATE.md#mtproto) · [Окно настройки](SCREENSHOTS.md#telegram).
 
 <details>
 <summary>Подробная установка MTProto</summary>
 
-Команду выполняйте на выбранном устройстве. Для Portainer выберите **Docker → Portainer**, затем **Stacks → Add stack → Web editor → Deploy the stack**; для запуска скрипта — **Docker → Терминал**. Без Docker нужен свободный TCP-порт 1024–65535 и запуск от root: на ASUS — Entware, на Linux — systemd, Python 3.8+ и python3-venv. Установщик не открывает межсетевой экран; доступ к выбранному порту настраивается отдельно. Локальная ссылка с IP роутера работает из его сети; при CGNAT внешний доступ по адресу провайдера без дополнительного решения недоступен.
+Команду выполняйте на выбранном устройстве. Для Portainer выберите **Docker → Portainer**, затем **Stacks → Add stack → Web editor → Deploy the stack**; для запуска скрипта — **Docker → Терминал**. Для ручной установки без Docker нужен свободный TCP-порт 1024–65535 и запуск от root: на ASUS, Keenetic и Netcraze понадобится Entware, на Linux — systemd, Python 3.8+ и python3-venv. Установщик не открывает межсетевой экран; доступ к выбранному порту настраивается отдельно. Локальная ссылка с IP роутера работает из его сети; при CGNAT внешний доступ по адресу провайдера без дополнительного решения недоступен.
 
-Сохраните ссылку и конфигурацию до закрытия окна: панель не сохраняет сгенерированный ключ. **«Другой секрет»** меняет только текст будущей установки. Для установленного прокси используйте показанную команду диагностики; после установки проверьте сообщения и медиа в Telegram.
+Сохраните ссылку для подключения в закрытом месте. Для управляемого прокси выберите «Обновить» в панели. Для ручной установки сохраните сгенерированный скрипт отдельно. Проверьте отправку сообщений и загрузку медиа в Telegram.
 
 </details>
 
@@ -204,9 +217,11 @@ SmartDNS подключается по желанию. На ASUS и OpenWrt ес
 | Подобрать или перенести стратегию | [Каталог стратегий](PRESETS.md) · [Подбор и оркестратор](docs/LOCAL-STRATEGY-PICKER.md) · [Импорт и экспорт](IMPORT.md) |
 | Настроить DNS | [SmartDNS](SMARTDNS.md) |
 | Обновить программу | [Обновление](PACKAGE-UPDATES.md) |
+| Установить прокси Telegram | [Entware и обновление](CANDIDATE.md#mtproto) · [Настройка в панели](SCREENSHOTS.md#telegram) |
 | Разобраться с проблемой | [Диагностика](DIAGNOSTICS.md) · [DPI Detector](DPI-DETECTOR.md) |
 | Проверить совместимость | [ASUS / Entware](COMPATIBILITY.md) · [Keenetic и Netcraze](COMPATIBILITY.md#keenetic) · [OpenWrt](OPENWRT.md) |
-| Посмотреть интерфейс и историю изменений | [Скриншоты](SCREENSHOTS.md) · [Изменения](CHANGELOG.md) · [Примечания к выпуску](source/documentation/release-notes.md) |
+| Проверить обновление и вернуть настройки | [Что проверяли](CANDIDATE.md#checks) · [Переход с 156](PACKAGE-UPDATES.md#device-mode) · [Коды ошибок](CANDIDATE.md#diagnostics) |
+| Посмотреть интерфейс и историю изменений | [Скриншоты](SCREENSHOTS.md) · [Изменения](CHANGELOG.md) · [Примечания к выпуску](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158) |
 | Помочь проекту | [Как помочь](CONTRIBUTING.md) |
 
 Обсудить настройки с другими пользователями можно в [чате сообщества](https://t.me/nfqws2AsusCommunityChat). Для ошибок используйте [GitHub Issues](https://github.com/madworldpay/nfqws2-asus-community/issues). [Написать Фрэнку](https://t.me/Profy13).

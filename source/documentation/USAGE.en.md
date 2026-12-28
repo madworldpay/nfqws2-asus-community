@@ -1,9 +1,23 @@
 # Using the panel
 
-Panel actions are the same on ASUS/Entware and OpenWrt.
+[Русский](USAGE.md) · [Home](README.en.md) · [Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+
+[Sign in](#access-158) · [Device profiles](docs/DEVICE-PROFILES.en.md) · [Look up an error](DIAGNOSTICS.en.md#report-158) · [Build 158 screenshots](SCREENSHOTS.en.md#build158)
+
+The labels below describe Build 158. On Keenetic and Netcraze, the installed package determines which tabs appear. The per-device profiles tab is hidden there.
 
 Open `http://ROUTER_IP:90`. **Getting started** shows the setup sequence
 and the status of each step. **?** explains a field or action.
+
+<a id="access-158"></a>
+
+## Signing in and changing a password
+
+Use your router administrator account on ASUS or the root account on OpenWrt. If you have set a separate panel password, it survives an update. Enter the new password twice. The limit is 72 bytes. To remove the prompt, choose **Disable password** and confirm. Saving an empty form leaves access unchanged. The technical channel requires a password.
+
+On Keenetic and Netcraze use the Entware administrator account. Check the Entware SSH login and the USB mount if access fails. Change the password with `passwd` in Entware. [First sign-in and recovery](QUICKSTART.en.md#first-login).
+
+[Telegram proxy](CANDIDATE.en.md#mtproto) · [ARK checks](CANDIDATE.en.md#ark-check) · [Error codes](CANDIDATE.en.md#diagnostics)
 
 ## Sections and applying settings
 
@@ -104,8 +118,7 @@ The router's own WAN addresses appear below the IPv4 clients. These are its inte
 which are not necessarily public IP addresses. In selected-client mode, you can add a WAN address
 if you need to process the ASUS router's own traffic. Check VPNs and guest networks separately.
 
-Select the EN / RU language and theme in the collapsible lower panel. It starts collapsed on phones; expand it for community, releases, MTProto and technical-channel links. Main actions and the version stay in the header; the version button opens update checks, while the additional menu opens separately. Changing the password applies
-to the separate WebUI account and does not change the ASUS password. Enter the new password twice; the limit is 72 bytes. Saving with both fields empty disables the login prompt. The technical channel still requires a configured panel password.
+Select the EN / RU language and theme in the collapsible lower panel. It starts collapsed on phones; expand it for community, releases, MTProto and technical-channel links. Main actions and the version stay in the header; the version button opens update checks, while the additional menu opens separately.
 
 Header buttons use a consistent height and wrap to fit. Settings remain scrollable in portrait and landscape; short windows, including mobile desktop mode, allow page scrolling. The expanded lower panel has a bounded height and its own scrolling. Its expansion is remembered separately for narrow and wide windows; browser zoom is allowed.
 

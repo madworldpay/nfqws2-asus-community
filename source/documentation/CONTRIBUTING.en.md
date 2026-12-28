@@ -1,5 +1,7 @@
 # How to contribute
 
+[Русский](CONTRIBUTING.md) · [Home](README.en.md) · [Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+
 **Share working strategies.** The same strategy
 may behave differently across ISPs and regions. A profile
 with a description of the conditions helps improve settings and expand the preset catalog.
@@ -12,7 +14,11 @@ Before sharing a file, check the lists and DNS settings for private information.
 
 To help with testing, include your provider and region, panel and firmware versions, and a description of how the service behaves. Keep your DPI Detector results private. [How to save a report](DPI-DETECTOR.en.md).
 
+<a id="report-158"></a>
+
 ## Report a bug
+
+For an update failure, include both versions, architecture, step, error code and operation ID. [Copy the details and remove personal information](DIAGNOSTICS.en.md#report-158).
 
 To describe a problem publicly, open an
 [Issue](https://github.com/madworldpay/nfqws2-asus-community/issues/new/choose).
@@ -32,7 +38,7 @@ You can still describe the problem if some details are missing.
 
 Suggestions, documentation fixes, and Pull Requests are welcome. Describe
 the problem your change solves and how you tested it. For the project code, use
-[source/project/](source/project/); the current instructions are in the repository root.
+[source/project/](../project/); the current instructions are in the repository root.
 Component origins and licenses are documented in [UPSTREAM.en.md](UPSTREAM.en.md).
 
 [Project documentation](README.en.md#documentation).

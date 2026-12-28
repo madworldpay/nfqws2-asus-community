@@ -1,5 +1,11 @@
 # Preset catalog
 
+[Русский](PRESETS.md) · [Home](README.en.md) · [Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+
+[Import a file](IMPORT.en.md#export-158) · [Catalog changes in 158](CANDIDATE.en.md#catalog)
+
+[Build 158](CANDIDATE.en.md#catalog) includes **254 strategies** and a single Дом.ру v2 entry. Before applying a preset, [export the current strategy](IMPORT.en.md#export-158) so you can switch back.
+
 ## Choosing a strategy
 
 Open **Import strategies → Strategies**. The same list contains **Ready-made strategies** and **By provider**, including ready-made Zapret2 Magisk presets. Search by name, source or personal note. [Import guide](IMPORT.en.md#zapret2).
@@ -14,7 +20,7 @@ Test browsing, video playback, seeking and voice on the intended device. You can
 
 Under **By provider**, choose **Дом.ру v2**. Revision 2 updates YouTube and Instagram rules. Export your current strategy before applying the profile. If you use Hysteria2, check your own exclusions. The shared profile omits private server addresses.
 
-Revision 6 of Ростелеком · Дальний Восток (Rostelecom · Far East) is included in Build 153. Its SmartDNS profile contains 16 external servers. Import preserves your local DNS and learned AUTO list. Author: `nfqws2-asus-community`. [Apply the updated strategy](docs/STRATEGY-AUTOMATION.en.md#catalog-update).
+[Export the strategy](IMPORT.en.md#export-158) to transfer your DNS settings. Verify the SmartDNS source before saving.
 
 ## Add-ons and checks
 

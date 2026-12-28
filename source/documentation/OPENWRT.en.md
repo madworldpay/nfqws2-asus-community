@@ -1,5 +1,9 @@
 # OpenWrt: installation and compatibility
 
+[Русский](OPENWRT.md) · [Home](README.en.md) · [Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+
+[Build 158 package](DOWNLOADS.en.md) · [Updating with profiles](PACKAGE-UPDATES.en.md#device-mode) · [Verify the installed APK](PACKAGE-UPDATES.en.md#openwrt-package-state)
+
 For **Build 158**, use the [APK for OpenWrt 25.12](DOWNLOADS.en.md) with `DISTRIB_ARCH=aarch64_cortex-a53`.
 
 The native `nfqws2-native` package uses OpenWrt's `procd`, `netifd` and
@@ -104,6 +108,6 @@ If APK reports a kernel conflict or cannot find a module, match the repositories
 `apk del nfqws2-native` stops our
 services and removes their rules while retaining user settings. It removes the
 application; the OpenWrt firmware remains installed.
-Native integration source: [source/project/openwrt](source/project/openwrt/).
+Native integration source: [source/project/openwrt](../project/openwrt/).
 
 [Project documentation](README.en.md#documentation).

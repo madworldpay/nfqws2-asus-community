@@ -1,5 +1,9 @@
 # OpenWrt: установка и совместимость
 
+[English](OPENWRT.en.md) · [Главная](README.md) · [Выпуск 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+
+[Пакет 158](DOWNLOADS.md) · [Обновление с профилями](PACKAGE-UPDATES.md#device-mode) · [Проверка установленного APK](PACKAGE-UPDATES.md#openwrt-package-state)
+
 Для **Build 158** используйте [APK для OpenWrt 25.12](DOWNLOADS.md) с `DISTRIB_ARCH=aarch64_cortex-a53`.
 
 Нативный пакет `nfqws2-native` использует службы OpenWrt `procd`, сетевые интерфейсы

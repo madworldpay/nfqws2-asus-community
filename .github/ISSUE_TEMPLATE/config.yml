@@ -3,3 +3,9 @@ contact_links:
   - name: Поделиться стратегией или диагностикой
     url: https://github.com/madworldpay/nfqws2-asus-community/blob/main/CONTRIBUTING.md#поделиться-стратегией
     about: Как передать профиль через предпросмотр панели и помочь улучшить каталог.
+  - name: Найти код ошибки
+    url: https://github.com/madworldpay/nfqws2-asus-community/blob/main/CANDIDATE.md#diagnostics
+    about: Проверьте код и этап операции перед отправкой отчёта.
+  - name: Look up an error code
+    url: https://github.com/madworldpay/nfqws2-asus-community/blob/main/CANDIDATE.en.md#diagnostics
+    about: Check the error code and operation stage before opening an issue.

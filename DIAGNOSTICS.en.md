@@ -1,5 +1,29 @@
 # Diagnostics
 
+[Русский](DIAGNOSTICS.md) · [Home](README.en.md) · [Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+
+<a id="report-158"></a>
+
+## Reporting an error
+
+1. In the update dialog select **Copy error**. Record the installed and target builds, the step and the operation ID. Compare the original error, the operation result and the current error. They can have different causes.
+2. Open **Error codes**. For example, `download_failed` means the download failed. Check connectivity, router time, download access and temporary space. For `csrf_failed`, refresh your sign-in and repeat the action. [Look up a code](CANDIDATE.en.md#diagnostics) · [Example](SCREENSHOTS.en.md#build158).
+3. In the [bug report](CONTRIBUTING.en.md#report-158), include model, firmware, architecture and exact code. Remove IP and MAC addresses, device names, passwords, keys and connection links.
+
+If the dialog times out on a slow router, sign in again and check the version and service state. Let an operation in progress finish.
+
+<a id="device-report"></a>
+
+### Platform details to check before trying again
+
+| Platform | What to record |
+| --- | --- |
+| ASUS with Merlin | Model, full firmware version, Entware architecture and [ARK backup status](CANDIDATE.en.md#ark-check). |
+| Keenetic and Netcraze | Both package versions, USB mount and [Netfilter component](INSTALL.en.md#keenetic). If sign-in fails, check Entware SSH. |
+| OpenWrt | Release, `DISTRIB_ARCH`, [installed APK version and service state](PACKAGE-UPDATES.en.md#openwrt-package-state). |
+
+## Check the service
+
 Check traffic from the selected device and the service status in the panel.
 To check over SSH, use the command for your platform:
 

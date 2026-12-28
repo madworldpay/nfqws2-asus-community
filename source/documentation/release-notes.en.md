@@ -1,5 +1,9 @@
 # NFQWS2 COMMUNITY · Build 158
 
+[English guide](https://github.com/madworldpay/nfqws2-asus-community/blob/main/CANDIDATE.en.md) · [Инструкция на русском](https://github.com/madworldpay/nfqws2-asus-community/blob/main/CANDIDATE.md) · [Build 158 screenshots](https://github.com/madworldpay/nfqws2-asus-community/blob/main/SCREENSHOTS.en.md#build158)
+
+**Before upgrading from 156**, back up your settings. If the installed panel requires Common mode, [switch only when prompted](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/PACKAGE-UPDATES.en.md#device-mode). We tested the panel update from public Build 156 on four routers. If the dialog times out on Extra, reopen the panel and check the version before retrying. The OpenWrt APK was tested in an isolated ARM64 environment. [Test details](https://github.com/madworldpay/nfqws2-asus-community/blob/main/CANDIDATE.en.md#checks).
+
 ## Install or update with one command
 
 Paste the whole block into the router’s SSH shell. Set up Entware first on ASUS, Keenetic and Netcraze. Use external ext4 USB storage on Keenetic and Netcraze and enable OPKG → Kernel modules for Netfilter in the router's own settings. OpenWrt uses its native package manager.
