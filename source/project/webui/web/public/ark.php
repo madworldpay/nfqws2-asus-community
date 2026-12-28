@@ -172,14 +172,31 @@ class AsusArkSettings
         return $ok;
     }
 
+    // Preview and execution must agree, including the original value and device.
+    private function reapplyError(array $s, array $b, array $keys): ?string
+    {
+        if ($s['model'] !== $b['model'] || !hash_equals($s['device'], $b['device'])) return 'backup_foreign';
+        foreach ($keys as $key) {
+            if (!in_array($key, $b['changed'], true) || $s['flags'][$key] !== $b['flags'][$key]) {
+                return 'backup_active';
+            }
+        }
+        return null;
+    }
+
     private function view(array $s, ?array $b): array
     {
         $flags = [];
         foreach ($s['flags'] as $key => $flag) $flags[] = ['key' => $key, 'present' => $flag['present'], 'value' => $flag['value'], 'enabled' => $this->enabled($flag)];
+        $changes = $this->changed($s['flags']);
+        $backup = $b === null ? null : ['created'=>$b['created'], 'changed'=>$b['changed'], 'restored'=>$b['restored']];
+        if ($backup !== null && !$backup['restored']) {
+            $backup['reapply_error'] = $this->reapplyError($s, $b, $changes);
+        }
         return ['status' => 0, 'model' => $s['model'], 'flags' => $flags, 'ark_loaded' => $s['ark_loaded'],
             'diagnostics' => self::diagnosticsView($this->platform->diagnostics()),
-            'ready' => !$this->changed($s['flags']), 'revision' => hash('sha256', json_encode([$s, $b])),
-            'backup' => $b === null ? null : ['created' => $b['created'], 'changed' => $b['changed'], 'restored' => $b['restored']]];
+            'ready' => !$changes, 'revision' => hash('sha256', json_encode([$s, $b])),
+            'backup' => $backup];
     }
 
     private static function diagnosticsView(array $diagnostics): array
@@ -241,21 +258,30 @@ class AsusArkSettings
                 return ['status' => 0, 'message' => 'restored', 'reboot_required' => true];
             }
             if ($s['ark_loaded'] === null) throw new RuntimeException('runtime_unknown');
-            if ($b !== null && !$b['restored']) {
-                if ($this->changed($s['flags'])) throw new RuntimeException('backup_active');
-                return ['status' => 0, 'message' => 'already_prepared', 'reboot_required' => $s['ark_loaded']];
+            $again = $b !== null && !$b['restored'];
+            $changes = $this->changed($s['flags']);
+            if ($again) {
+                if (!$changes) return ['status' => 0, 'message' => 'already_prepared', 'reboot_required' => $s['ark_loaded']];
+                $conflict = $this->reapplyError($s, $b, $changes);
+                if ($conflict !== null) throw new RuntimeException($conflict);
+            } else {
+                $b = ['version' => 1, 'model' => $s['model'], 'device' => $s['device'], 'created' => gmdate('c'),
+                    'flags' => $s['flags'], 'changed' => $changes, 'restored' => false];
+                $this->saveBackup($b);
             }
-            $b = ['version' => 1, 'model' => $s['model'], 'device' => $s['device'], 'created' => gmdate('c'),
-                'flags' => $s['flags'], 'changed' => $this->changed($s['flags']), 'restored' => false];
-            // Must succeed before the first NVRAM write. Survives reboot and package updates.
-            $this->saveBackup($b);
             $ok = true;
-            foreach ($b['changed'] as $key) {
+            foreach ($changes as $key) {
                 if (!$this->platform->write($key, ['present' => true, 'value' => '0'])) { $ok = false; break; }
             }
             if ($ok && $b['changed']) $ok = $this->platform->commit();
             if ($ok) $ok = !$this->changed($this->snapshot()['flags']);
             if (!$ok) {
+                // A failed retry restores its own starting point. Keep the original backup live.
+                if ($again) {
+                    $previous = ['flags'=>$s['flags'], 'changed'=>$changes, 'model'=>$s['model'], 'device'=>$s['device']];
+                    if ($this->restoreValues($previous)) throw new RuntimeException('apply_failed');
+                    throw new RuntimeException('recovery_required');
+                }
                 if ($this->restoreValues($b)) { $b['restored'] = true; $this->saveBackup($b); throw new RuntimeException('apply_failed'); }
                 throw new RuntimeException('recovery_required');
             }

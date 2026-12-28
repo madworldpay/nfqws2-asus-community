@@ -1,6 +1,8 @@
 # Building Keenetic and Netcraze packages
 
-Build 153 pairs panel `1.6.2+b153-5` with core `1.6.2+community151-1`. Its rollback uses published Build 152 with panel `1.6.2+b152-5` and the same core. The two release targets are `aarch64-3.10` and `mipsel-3.4`. For big-endian `mips-3.4` use the [Build 128 archive](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128) or the current universal installer.
+Build 158 pairs panel `1.6.2+b158-6` with core `1.6.2+community158-1`. Build 156 is the public rollback baseline (panel `1.6.2+b156-5`, core `1.6.2+community156-1`). The local Build 157 test pair uses panel `1.6.2+b157-6` with that same older core. Each offline archive requires the exact installed pair as its rollback input. The supported targets are `aarch64-3.10` and `mipsel-3.4`.
+
+After packaging, extract the data payload of each core into its own temporary directory. From the project root run `sh keenetic/test-firewall-confirm.sh "$root/opt/etc/init.d/S51nfqws2" "$root/opt/etc/ndm/netfilter.d/100-nfqws2.sh"` with `root` set to that directory. The test substitutes local stubs for the firewall and process checks. On a device, check that the service was running before the event, that its rules have returned after the network stabilizes, and that stopping it during recovery leaves it stopped.
 
 The current provider source is in `sources/provider162-source.tar.gz`, the web source in `sources/web314-source.tar.gz`. The engine is zapret2 1.0.9. Its exact binary input retains the original generation number 129.
 

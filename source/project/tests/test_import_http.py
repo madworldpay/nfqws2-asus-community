@@ -42,11 +42,50 @@ class ImportHttpTests(unittest.TestCase):
   code,v=self.request(self.post('importundo',id=s['id'],proof=s['undo_proof']));self.assertEqual((code,v['state']),(200,'undone'));self.assertEqual((self.base/'resources/nfqws2.conf').read_text(),CURRENT)
  def test_stale_proposal_and_updater_busy_never_write(self):
   self.token=self.login();_,p=self.prepare();f=self.base/'resources/nfqws2.conf';f.write_text(CURRENT+'# edit\n');self.assertEqual(self.apply(p['proof'])[0],409);self.assertEqual(f.read_text(),CURRENT+'# edit\n')
-  _,p=self.prepare();(self.base/'update-busy').touch();self.assertEqual(self.apply(p['proof'])[0],409);self.assertFalse((self.base/'import-state/state.json').exists())
+  _,p=self.prepare();(self.base/'update-busy').touch();self.assertEqual(self.apply(p['proof']),(409,{'error':'import_update'}));self.assertFalse((self.base/'import-state/state.json').exists())
  def test_expired_proof_and_cross_session_denied(self):
   self.token=self.login();_,p=self.prepare();self.login('user-two');code,_=self.request(self.post('importapply',documents=json.dumps(documents()),selection=json.dumps(selection()),proof=p['proof'],request_id='a'*32),'user-two');self.assertEqual(code,403)
   script="require $argv[1].'/import-api.php';echo AsusImportProof::issue('apply',str_repeat('a',64),str_repeat('b',64),str_repeat('c',64),100);";q=subprocess.run([PHP,'-n','-r',script,str(PUBLIC)],capture_output=True,text=True);self.assertEqual(q.returncode,0,q.stdout+q.stderr)
   script="require $argv[1].'/import-api.php';echo AsusImportProof::verify($argv[2],'apply',str_repeat('b',64),str_repeat('c',64),701)===null?'expired':'BAD';";q=subprocess.run([PHP,'-n','-r',script,str(PUBLIC),q.stdout],capture_output=True,text=True);self.assertEqual(q.stdout,'expired')
+ def test_dns_blockers_explain_state_without_writing_or_leaking_job_data(self):
+  self.token=self.login()
+  api=self.base/'import-api.php'
+  original=api.read_text()
+  from test_import_plan import ImportPlanTests
+  docs,sel=ImportPlanTests.dns_input(self)
+  form={'documents':json.dumps(docs),'selection':json.dumps(sel)}
+  code,p=self.request(self.post('importprepare',**form))
+  self.assertEqual(code,200)
+  self.assertTrue(p['ready'])
+  for state,reason in {'validating': 'dns_check', 'applying': 'dns_apply', 'awaiting_confirmation': 'dns_confirm', 'rolling_back': 'dns_rollback', 'conflict': 'dns_conflict'}.items():
+   with self.subTest(state=state):
+    api.write_text(original.replace("$this->dns->status()['state']",repr(state)))
+    self.assertEqual(self.request(self.post('importapply',**form,proof=p['proof'],request_id='b'*32)),(409,{'error':'import_'+reason}))
+    self.assertEqual((self.base/'resources/nfqws2.conf').read_text(),CURRENT)
+    self.assertFalse((self.base/'import-state/state.json').exists())
+  # The same conflict must not block a strategy-only import.
+  _,strategy=self.prepare()
+  self.assertEqual(self.apply(strategy['proof'])[0],200)
+  self.assertFalse((self.base/'dns-state/state.json').exists())
+  api.write_text(original)
+ def test_short_writer_lock_is_absorbed_without_second_click(self):
+  self.token=self.login()
+  _,plan=self.prepare()
+  root=self.base/'import-state'
+  root.mkdir(mode=0o700)
+  path=root/'writer.lock'
+  path.touch(mode=0o600)
+  import fcntl,threading
+  with path.open('r+') as lock:
+   fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+   release=threading.Timer(0.13,fcntl.flock,[lock,fcntl.LOCK_UN])
+   release.start()
+   try:
+    code,result=self.apply(plan['proof'])
+   finally:
+    release.join()
+  self.assertEqual((code,result.get('state')),(200,'committed'))
+  self.assertFalse((self.base/'dns-state/state.json').exists())
  def test_common_writer_blocks_other_tab(self):
   self.token=self.login();_,p=self.prepare();root=self.base/'import-state';root.mkdir(mode=0o700);path=root/'writer.lock';path.touch(mode=0o600)
   import fcntl

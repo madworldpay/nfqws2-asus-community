@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -263,7 +263,7 @@ try {
       contents: String.raw`
         import { createElement } from 'react';
         import { renderToStaticMarkup } from 'react-dom/server';
-        import { ArkReadinessSummary, ArkDiagnosticsTable, ArkFlagsTable } from '@/components/ArkDialog';
+        import { ArkReadinessSummary, ArkDiagnosticsTable, ArkFlagsTable, ArkActionConfirmation } from '@/components/ArkDialog';
         import { TranslationContext } from '@/context/TranslationContext';
         import { classifyArkReadiness } from '@/utils/arkReadiness';
         import en from '@/translations/en.json';
@@ -283,6 +283,9 @@ try {
         export function renderDiagnostics(diagnostics, language) {
           return renderComponent(ArkDiagnosticsTable, { diagnostics }, language);
         }
+        export function renderAction(action, names, language, repeat = true) {
+          return renderComponent(ArkActionConfirmation, { action, names, repeat }, language);
+        }
         export function renderFlags(status, language) {
           return renderComponent(ArkFlagsTable, { flags: classifyArkReadiness(status).flags }, language);
         }
@@ -301,13 +304,30 @@ try {
     outfile,
     logLevel: "silent",
   });
-  const { renderReadiness, renderDiagnostics, renderFlags } = await import(
+  const { renderReadiness, renderDiagnostics, renderFlags, renderAction } = await import(
     pathToFileURL(outfile).href
   );
   const visible = (markup) =>
     markup
       .replace(/<style[^>]*>[\s\S]*?<\/style>/g, "")
       .replace(/<[^>]+>/g, "");
+  for (const language of ["ru", "en"]) {
+    const messages = JSON.parse(await readFile(new URL("../webui/web/src/translations/" + language + ".json", import.meta.url), "utf8"));
+    const original = ["ark_qoe_enable", "ark_mals_enable", "ark_tracker_enable", "ark_ids_enable"];
+    const restore = visible(renderAction("arkrestore", original, language));
+    const retry = visible(renderAction("arkprepare", ["ark_ids_enable"], language));
+    const first = visible(renderAction("arkprepare", ["ark_ids_enable"], language, false));
+    assert.notEqual(first, retry);
+    const unknown = visible(renderAction("arkrestore", ["hidden_bad_key", ...original], language));
+    assert.equal(unknown, restore);
+    for (const name of original) {
+      const value = messages.ark.functions[name];
+      assert.ok(value, name);
+      assert.ok(restore.includes(value));
+      assert.equal(retry.includes(value), name === "ark_ids_enable");
+    }
+    assert.doesNotMatch(restore + retry, /undefined|\{\{functions\}\}|ark_ids_enable/);
+  }
   const readyMarkup = renderReadiness(snapshot(), "ru");
   for (const language of ["ru", "en"]) {
     const absentMarkup = renderReadiness(absent, language);

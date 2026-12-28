@@ -100,10 +100,12 @@ class PackageUpdateQuiesceTests(unittest.TestCase):
         self.assertTrue(json.loads((c.op/'quiesce-result.json').read_text())['restored'])
         pid=int((c.service.run/'pid').read_text());c.service.identities.append((pid,Path(f'/proc/{pid}/stat').read_text().rsplit(') ',1)[1].split()[19]))
     def test_duplicate_recovery_cannot_terminalize_the_live_apply(self):
-        c=self.c;c.service.running();p,release=self.guarded_crash();before=(c.state/'operations.json').read_bytes();ticket=(c.state/'transaction.json').read_bytes()
+        # A successful restart observes the core for ten seconds. Both
+        # deadlines must also accommodate the install and the test barrier.
+        c=self.c;c.service.running();p,release=self.guarded_crash(deadline=20);before=(c.state/'operations.json').read_bytes();ticket=(c.state/'transaction.json').read_bytes()
         r=subprocess.run([str(c.php),'-n',str(c.entry),'restore-before-install',c.id],capture_output=True,timeout=3)
         self.assertEqual(r.returncode,1,r.stdout+r.stderr);self.assertEqual((c.state/'operations.json').read_bytes(),before);self.assertEqual((c.state/'transaction.json').read_bytes(),ticket)
-        self.assertFalse((c.op/'quiesce-recovery-error.json').exists());self.assertIsNone(p.poll());release.touch();out,err=p.communicate(timeout=10);self.assertEqual(err,b'')
+        self.assertFalse((c.op/'quiesce-recovery-error.json').exists());self.assertIsNone(p.poll());release.touch();out,err=p.communicate(timeout=23);self.assertEqual(err,b'')
         self.assertEqual(json.loads((c.state/'operations.json').read_text())['operations'][c.id]['state'],'succeeded')
         pid=int((c.service.run/'pid').read_text());c.service.identities.append((pid,Path(f'/proc/{pid}/stat').read_text().rsplit(') ',1)[1].split()[19]))
     def test_wrong_guardian_during_handoff_cannot_claim_or_modify_the_operation(self):
@@ -253,19 +255,43 @@ class PackageUpdateQuiesceTests(unittest.TestCase):
         state={'schema_version':1,'enabled':True,'generation':'none','entries':{},'history':{},'recheck':[]}
         bans=directory/'bans.json';bans.write_text(json.dumps(state));bans.chmod(0o600)
         lock=directory/'state.lock';lock.touch(mode=0o600);temp=directory/'.write-0123456789abcdef01234567';temp.write_text(json.dumps(state));temp.chmod(0o600)
-        app=c.base/'estimate-app';app.mkdir(mode=0o700)
-        for source in apply_fixtures.PUBLIC.glob('*.php'):shutil.copyfile(source,app/source.name)
-        path=app/'update-prepare.php';text=path.read_text();needle='$s=@lstat($p);if(!$s)return;'
-        self.assertIn(needle,text);path.write_text(text.replace(needle,needle+"if(str_contains($relative,'/.write-'))usleep(200000);",1))
+        # Synchronize with the actual lock descriptor instead of rewriting
+        # the PHP source or guessing when directory traversal has started.
+        code = r'''
+            require $argv[1].'/update-prepare.php';
+            AsusUpdateSnapshot::estimate($argv[2], (int)$argv[3]);
+            echo 'estimated';
+        '''
         with lock.open('r+b') as held:
-            fcntl.flock(held,fcntl.LOCK_EX)
-            def finish_write():os.replace(temp,bans);fcntl.flock(held,fcntl.LOCK_UN)
-            writer=threading.Timer(.05,finish_write);writer.start()
-            try:
-                code='require $argv[1]."/update-prepare.php";try{AsusUpdateSnapshot::estimate($argv[2],(int)$argv[3]);echo "estimated";}catch(Throwable $e){echo $e->getMessage();}'
-                r=subprocess.run([str(c.php),'-n','-r',code,str(app),str(c.opt),str(os.getuid())],capture_output=True,text=True,timeout=5)
-            finally:writer.join()
-        self.assertEqual(r.returncode,0,r.stdout+r.stderr);self.assertEqual(r.stdout,'estimated');self.assertEqual(r.stderr,'')
+            fcntl.flock(held, fcntl.LOCK_EX)
+            with subprocess.Popen([str(c.php), '-n', '-r', code, str(apply_fixtures.PUBLIC),
+                                   str(c.opt), str(os.getuid())],
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as worker:
+                try:
+                    deadline = time.monotonic() + 4
+                    descriptor_dir = Path(f'/proc/{worker.pid}/fd')
+                    while worker.poll() is None and time.monotonic() < deadline:
+                        try:
+                            if any(fd.samefile(lock) for fd in descriptor_dir.iterdir()):
+                                break
+                        except FileNotFoundError:
+                            # A different descriptor can disappear between reads.
+                            pass
+                        time.sleep(.005)
+                    else:
+                        self.fail('Snapshot estimate did not wait for the health writer')
+                    os.replace(temp, bans)
+                finally:
+                    fcntl.flock(held, fcntl.LOCK_UN)
+                try:
+                    stdout, stderr = worker.communicate(timeout=5)
+                except subprocess.TimeoutExpired:
+                    worker.kill()
+                    worker.communicate()
+                    raise
+        self.assertEqual(worker.returncode, 0, stdout + stderr)
+        self.assertEqual(stdout, 'estimated')
+        self.assertEqual(stderr, '')
     def test_dynamic_file_exclusions_do_not_allow_links_or_custom_list_changes(self):
         c=self.c;lists=c.opt/'etc/nfqws2/lists';custom=lists/'custom-auto.list';custom.write_text('first.example\n');custom.chmod(0o600)
         first=self.attest();self.assertIn('proof',first);custom.write_text('second.example\n');self.assertNotEqual(self.attest(),first)

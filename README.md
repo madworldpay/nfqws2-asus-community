@@ -4,6 +4,10 @@
 
 [English](README.en.md) · [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat)
 
+[Build 158](CANDIDATE.md) · [Восстановление правил](CANDIDATE.md#keenetic-rule-recovery)
+
+[Обновление с профилями](CANDIDATE.md#профили-устройств) · [MTProto](CANDIDATE.md#mtproto-в-entware) · [Вход](CANDIDATE.md#доступ) · [SmartDNS](CANDIDATE.md#smartdns) · [ARK](CANDIDATE.md#ark) · [Экспорт](CANDIDATE.md#экспорт) · [Генератор и оркестратор](CANDIDATE.md#генератор-и-оркестратор) · [Коды ошибок](CANDIDATE.md#диагностика)
+
 <img align="right" width="172" src="images/nfqws2-asus-community.png" alt="NFQWS2 COMMUNITY">
 
 **Обход DPI прямо на домашнем роутере.**
@@ -14,9 +18,9 @@
 [![GitHub Stars](https://img.shields.io/github/stars/madworldpay/nfqws2-asus-community?style=flat&logo=github)](https://github.com/madworldpay/nfqws2-asus-community/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange)](LICENSE)
 
-**Build 156** — 255 готовых стратегий, улучшенная проверка YouTube в генераторе и учёт продолжения передачи видео в оркестраторе. Доступны SmartDNS, резервный VPN и настраиваемая автопроверка стратегии.
+**Build 158** включает 254 стратегии. См. [порядок обновления с Build 156](CANDIDATE.md#from-156).
 
-[Установить или обновить](#install-command) · [Скачать пакет](DOWNLOADS.md) · [Что нового в Build 156](CHANGELOG.md#build156) · [Документация](#project-guides) · [Поддержать проект](#project-support)
+[Установить или обновить](#install-command) · [Скачать пакет](DOWNLOADS.md) · [Что нового в Build 158](CANDIDATE.md) · [Документация](#project-guides) · [Поддержать проект](#project-support)
 
 <br clear="all">
 
@@ -55,7 +59,7 @@
 
 В панели нажмите **«Проверить обновления» → «Подготовить пакет» → «Установить обновление»**. На ASUS и OpenWrt с раздельными профилями устройств [временно примените общий режим](PACKAGE-UPDATES.md#device-mode). Если панель недоступна, выполните команду установки выше. [Инструкция по обновлению](PACKAGE-UPDATES.md#panel-update) · [Ручная установка](PACKAGE-UPDATES.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.md#scp).
 
-### Совместимость с Build 156
+### Совместимость с Build 158
 
 | Платформа | Архитектура и формат | Генератор и оркестратор |
 | --- | --- | --- |
@@ -71,7 +75,7 @@
 
 <a id="внутри-панели"></a>
 
-## Панель Build 156
+## Панель Build 158
 
 1. Откройте адрес из вывода установщика. На Keenetic и Netcraze путь панели заканчивается на `/nfqws-community/`.
 2. В меню **«С чего начать»** пройдите настройку. Откройте каталог стратегий и выберите подходящий вариант.
@@ -89,7 +93,7 @@
 
 [Активная стратегия](docs/STRATEGY-AUTOMATION.md#active-strategy) · [Навигация](docs/STRATEGY-AUTOMATION.md#navigation) · [Резервный VPN](docs/STRATEGY-AUTOMATION.md#reserve-vpn) · [Автопроверка](docs/STRATEGY-AUTOMATION.md#automatic-check) · [Автоприменение](docs/STRATEGY-AUTOMATION.md#auto-apply)
 
-### 255 готовых стратегий
+### 254 готовые стратегии
 
 В комплект уже входят готовые стратегии и варианты для разных провайдеров, включая Zemidala, Flowseal, nfqws-menu и Zapret2 Magisk. Каталог доступен после установки даже при недоступном GitHub.
 
@@ -118,7 +122,7 @@
 2. В **«Изменить сайты и стратегии»** укажите сайты. Для начала используйте **«Автоматический выбор»** кандидатов.
 3. Нажмите **«Запустить»** и пользуйтесь сервисами как обычно. Оркестратор продолжит работать в фоне. Кнопка **«Остановить»** возвращает основную стратегию.
 
-Подбор и оркестратор доступны во всех пяти пакетах Build 156 из таблицы совместимости. Обе функции экспериментальные, результат зависит от провайдера и устройства. [Подробная инструкция](docs/LOCAL-STRATEGY-PICKER.md).
+Подбор и оркестратор доступны во всех пяти пакетах Build 158 из таблицы совместимости. Обе функции экспериментальные, результат зависит от провайдера и устройства. [Подробная инструкция](docs/LOCAL-STRATEGY-PICKER.md).
 
 На совместимых роутерах оркестратор учитывает, продолжают ли поступать данные в длинных видеосоединениях. [Проверка воспроизведения](docs/LOCAL-STRATEGY-PICKER.md#media-delivery).
 

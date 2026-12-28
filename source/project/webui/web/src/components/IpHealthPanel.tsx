@@ -1,3 +1,4 @@
+import { errorKey } from '@/utils/errorCatalog';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TranslationKey } from '@/context/TranslationProvider';
 import AccessTimeOutlinedIcon from '@mui/icons-material/AccessTimeOutlined';
@@ -389,7 +390,8 @@ export const IpHealthPanel = () => {
               )
             }
           >
-            {t(`ip_health.errors.${error}` as TranslationKey)}
+            <span>{t(errorKey('health', error) ?? 'diagnosis.unknown')}</span>
+            {errorKey('health', error) && <code> {error}</code>}
           </Alert>
         )}
         {stale && data && (

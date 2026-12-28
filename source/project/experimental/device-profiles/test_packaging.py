@@ -84,8 +84,12 @@ class Packaging(unittest.TestCase):
 
     def test_main_panel_link_points_to_an_installed_page(self):
         import re
-        text=(ROOT/'webui/web/src/components/MainTabs.tsx').read_text()
-        href=re.search(r"const deviceProfilesHref = '([^']+)'",text).group(1)
+        components = ROOT / 'webui/web/src/components'
+        self.assertIn('to="/tools/devices"', (components / 'MainTabs.tsx').read_text())
+        tool = (components / 'EmbeddedTool.tsx').read_text()
+        match = re.search(r"devices:\s*panelBase\s*\+\s*'([^']+)\?embedded=1'", tool)
+        self.assertIsNotNone(match, 'Missing embedded device profiles entry point')
+        href = '/' + match.group(1)
         for platform,web in [('asus-entware','opt/share/nfqws-asus-web'),('openwrt','usr/share/nfqws2-web')]:
             payload=self.module().integrate(self.fixture(platform),platform)
             self.assertIn(web+href,payload)

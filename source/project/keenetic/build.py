@@ -17,7 +17,7 @@ PACKAGE = 'nfqws2-keenetic-community'
 CORE_PACKAGE = 'nfqws2-keenetic'
 STOCK_VERSION = '1.6.2'
 STOCK_COMMIT = '65bf522639ab2bf7e295cdbac47b59177ba92805'
-PACKAGE_REVISION = 5
+PACKAGE_REVISION = 6
 # A panel-only rebuild must not relabel the same core at a new version.
 CORE_GENERATION = 137
 CORE_VERSION = f'{STOCK_VERSION}+community{CORE_GENERATION}-1'
@@ -26,12 +26,11 @@ CORE_SHA256 = {
     'mips-3.4': '6063e49c4cb797b5a2c6c27c7989e6296e9f2d804a16443d51a04ff2ee6f306c',
     'mipsel-3.4': '9fc0b80cf438960866919eba831a40c19deb63b2042c7fb28037539ced5fc5d1',
 }
-STRATEGY_CORE_GENERATION = 156
+STRATEGY_CORE_GENERATION = 158
 STRATEGY_CORE_VERSION = f'{STOCK_VERSION}+community{STRATEGY_CORE_GENERATION}-1'
 STRATEGY_CORE_SHA256 = {
-    'aarch64-3.10': '4377c168af117c78f7c62442717ac00630c288f7e9cd25c1b1c4df22dc836f53',
-    'mips-3.4': '367b05e32972c46c115ee49ff184da5610872609ee677851e181d4855e3d1acd',
-    'mipsel-3.4': 'f4a5eef9b77ba635848513c661ea8ec0dee70008444248a493f24d6cb6121666',
+    'aarch64-3.10': 'fe1184b90daf3289bb96c1f527bc7bd962c6f0402b91f0c9155e557bd2455009',
+    'mipsel-3.4': '21cc8edb4263855a5885cbbd3f3301b76bd9db14a35d07d5c83c9ded5c196beb',
 }
 BRIDGE_STOCK_VERSION = '1.3.3'
 BRIDGE_REVISION = 3
@@ -157,8 +156,29 @@ def link_service(raw, *, local_strategy_picker=False):
             raise ValueError('Keenetic startup hook point changed')
         service = service.replace(before, after, 1)
     if local_strategy_picker:
-        service = strategy_service(service)
+        service = confirm_firewall(strategy_service(service))
     return service.encode()
+
+
+
+def confirm_firewall(service):
+    """Retry only while KeeneticOS is rebuilding the original service's rules."""
+    first = service.index('firewall_iptables() (')
+    stop = service.index('start_firewall() {', first)
+    current = service[first:stop]
+    if digest(current.encode()) != '1468b08f93c6af61fa802ac35a170fe06ba641b7005fcb3b21a6242ff14770ef':
+        raise ValueError('Keenetic firewall entry points changed')
+    guard = (HERE / 'firewall-confirm.sh').read_text(encoding='utf-8')
+    service = service[:first] + guard + '\n' + service[stop:]
+    for before, after in (
+        ('  if firewall_iptables && firewall_ip6tables; then', '  # A delayed IPv6 start can overlap another IPv4 table reset.\n  if firewall_iptables && firewall_ip6tables &&\n      { community_jumps_ready iptables || firewall_iptables; }; then'),
+        ('    firewall_iptables\n    ;;', '    firewall_iptables "${2:-}"\n    ;;'),
+        ('    firewall_ip6tables\n    ;;', '    firewall_ip6tables "${2:-}"\n    ;;'),
+    ):
+        if service.count(before) != 1:
+            raise ValueError('Unrecognized Keenetic firewall dispatch')
+        service = service.replace(before, after, 1)
+    return service
 
 
 def strategy_service(service):
@@ -275,6 +295,12 @@ def make_core_package(cache, arch, checksum, engine, binary, *, local_strategy_p
     # Keep the upstream service and defaults, with a bounded optional link hook.
     init = 'opt/etc/init.d/S51nfqws2'
     files[init] = link_service(files[init][0],local_strategy_picker=local_strategy_picker), files[init][1]
+    if local_strategy_picker:
+        hook = 'opt/etc/ndm/netfilter.d/100-nfqws2.sh'
+        if digest(files[hook][0]) != '067bdfdbaec9ca701ed1f629a2c27e20872d1a300bc3c93513cbf960cbd77401':
+            raise ValueError('Keenetic NDM hook changed')
+        files[hook] = (HERE / 'firewall-ndm.sh').read_bytes(), files[hook][1]
+
     # Compressed Lua paths belong to the engine package as a set.
     lua = {CORE_CONFIG+name+'.gz': raw for name, raw in engine.items() if name.startswith('lua/')}
     if set(lua) != {path for path in files if path.startswith(CORE_CONFIG+'lua/')}:
@@ -397,6 +423,7 @@ def panel(dist, *, local_strategy_picker=False):
     result[WEB+'/keenetic-stock.php'] = (HERE/'stock.php').read_bytes(), 0o644
     result[WEB+'/keenetic-smartdns.php'] = (HERE/'smartdns.php').read_bytes(), 0o644
     add_keenetic_dns_context(result)
+    result.update(entware.mtproto_payload(keenetic=True))
     result[LIB+'/keenetic-pair-service.sh'] = entware.local('keenetic/pair-service.sh', True)
     result[WEB+'/platform-profile.json'] = (b'{"schema_version":1,"platform":"keenetic-entware"}\n', 0o644)
     manifest = json.loads(files[WEB+'/manifest.json'][0])

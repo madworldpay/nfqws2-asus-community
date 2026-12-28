@@ -64,10 +64,12 @@ class NativeBuilderTests(unittest.TestCase):
         for series, suffix in (('24.10', ''), ('25.12', 'r')):
             args = ['build.py', '--series', series, '--arch', 'arm_cortex-a9',
                     '--cache', '/unused/cache', '--output', '/unused/output']
-            for flags, expected in (([], configured), (['--release', '72'], 72)):
+            for flags, expected in (([], configured), (['--release', '72'], 72),
+                                    (['--strategy-tools-beta'], configured)):
                 with self.subTest(series=series, flags=flags):
                     # Exercise CLI and real metadata without assembling the package.
-                    def metadata(series, arch, cache, output, offline, upx, release, sign_key):
+                    def metadata(series, arch, cache, output, offline, upx, release, sign_key,
+                                 *, local_strategy_picker):
                         return builder.native_metadata(series, arch, release)
 
                     with patch.object(sys, 'argv', args + flags), \
@@ -75,6 +77,7 @@ class NativeBuilderTests(unittest.TestCase):
                          redirect_stdout(io.StringIO()) as output:
                         builder.main()
                     native.assert_called_once()
+                    self.assertIs(native.call_args.kwargs['local_strategy_picker'], '--strategy-tools-beta' in flags)
                     self.assertIn(f"'version': '1.3.2-{suffix}{expected}'", output.getvalue())
                     self.assertIn(f"'application_build': {configured}", output.getvalue())
 

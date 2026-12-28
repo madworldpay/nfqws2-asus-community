@@ -10,6 +10,23 @@ NFQWS_ARGS_QUIC="--filter-udp=443 --lua-desync=fake:blob=0x0000"
 
 def item(kind,name):return {'id':hashlib.sha256((kind+'\0'+name).encode()).hexdigest()[:32],'kind':kind,'name':name,'state':'available','sha256':'a'*64,'byte_length':10}
 class ShareDependenciesTests(unittest.TestCase):
+    def test_pinned_engine_initializers_use_exact_order_and_hashes(self):
+        php='''require $argv[1].'/share-dependencies.php';
+        $release=json_decode(file_get_contents($argv[2]),true);
+        $items=[];
+        foreach(['zapret-lib.lua','zapret-antidpi.lua','zapret-auto.lua'] as $name)
+            $items['/opt/etc/nfqws2/lua/'.$name]=$release['members']['lua/'.$name];
+        $order=array_keys($items);
+        foreach ([$order,array_slice($order,0,2),array_reverse($order),[$order[0],$order[0]],[$order[0],$order[1],$order[0]]] as $paths)
+            echo (int)AsusShareDependencies::synthesisInitializers($paths,$items);
+        foreach ($order as $path) {
+            $modified=$items;
+            $modified[$path]=str_repeat('0',64);
+            echo (int)AsusShareDependencies::synthesisInitializers($order,$modified);
+        }
+        '''
+        self.assertEqual(subprocess.check_output([PHP,'-n','-r',php,PUBLIC,PUBLIC.parents[2]/'core/engine-release.json']),b'11000000')
+
     def analyze(self,text=None,config=BASE,keys=None,selected=None,full=False):
         draft={'blocks':[{'key':k,'value':('--lua-desync=fake:blob=hello $MODE_LIST' if text is None else text)} for k in (keys or ['NFQWS_ARGS'])]}
         selection={'mode':'config','config':config} if full else {'mode':'blocks','draft':draft}

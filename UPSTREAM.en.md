@@ -1,6 +1,6 @@
 # Component origins
 
-Build 156 uses Keenetic/Netcraze community core `1.6.2+community156-1`, based on [nfqws2-keenetic v1.6.2](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2), commit `65bf522639ab2bf7e295cdbac47b59177ba92805`. The engine stays on the verified zapret2 1.0.9 and provider 1.5.4 Lua inputs. Source archive: `source/sources/provider162-source.tar.gz`. The upstream sources and compatibility inputs remain pinned in the source archive.
+Build 158 uses Keenetic/Netcraze community core `1.6.2+community158-1`, based on [nfqws2-keenetic v1.6.2](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2), commit `65bf522639ab2bf7e295cdbac47b59177ba92805`. The engine stays on the verified zapret2 1.0.9 and provider 1.5.4 Lua inputs. Source archive: `source/sources/provider162-source.tar.gz`. The upstream sources and compatibility inputs remain pinned in the source archive.
 
 The beta strategy tools use the stock Zapret 2 execution-plan interface. We also reviewed the automatic strategy-selection ideas in [Zapret GUI 22.0.0.9](https://github.com/zapret-discordyoutube/zapretgui/releases/tag/22.0.0.9).
 
@@ -36,6 +36,8 @@ The corresponding sources and recipe snapshots are included in the release archi
 [sources](https://github.com/madworldpay/nfqws2-asus-community/blob/main/source/metadata/openwrt-smartdns-sources.json),
 [OpenWrt recipes](https://github.com/madworldpay/nfqws2-asus-community/blob/main/source/recipes/openwrt-smartdns/README.md).
 The native package does not include the legacy ASUS kernel module or the private Entware runtime.
+
+For the OpenWrt 25.12 Cortex-A53 candidate, we verified [SmartDNS 48.5-r1](https://downloads.openwrt.org/releases/25.12.6/packages/aarch64_cortex-a53/packages/smartdns-48.5-r1.apk) against the signed OpenWrt indexes. The version and revision stayed the same. Eight bytes in the build date and time changed in the executable. The candidate pins both new hashes. Startup, A and AAAA responses and restart passed on isolated emulated ARM64. Physical hardware verification is pending.
 
 - `core/`: https://github.com/nfqws/nfqws2-keenetic — imported commit
   `afd9f6a8a1be6b7ca28afc722a1be81946c41c6b`, package v1.3.3; MIT, original attribution preserved.

@@ -1,12 +1,13 @@
 # Device profiles
 
+> Installed Build 156 follows the instructions below. [How updating works in the new test version](../CANDIDATE.en.md#device-profiles).
+
 1. Open **Devices** on ASUS with Entware or OpenWrt. Search by name, IP or MAC and select a device.
 2. Pick a strategy. You can browse the catalog before selecting a device. Repeat for other devices or select **«Общая стратегия»** to use the shared settings again.
 3. **«Применить»** saves your selection. To activate it immediately, choose **«Перезапустить NFQWS2»** (restart) or **«Запустить NFQWS2»** (start). Either action also saves your selection.
 
 Open **«Дополнительно»** for manual addresses, groups and the local library. DNS stays shared.
 
-[![Devices](../images/screenshots/build130-devices-choices-light.png)](../SCREENSHOTS.en.md#devices)
 
 Per-device mode supports up to 128 devices, 16 ordered cards, 8 saved strategies and 4 distinct additional strategy processes. Duplicate cards using the same saved strategy share one process. Additional engines consume RAM; importing a profile does not guarantee that every router has enough memory to run it. IPv6 capture follows the existing global IPv6 setting.
 

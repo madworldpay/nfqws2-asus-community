@@ -29,6 +29,20 @@ On ASUS and KeeneticOS, prepare Entware first. The steps for each family are bel
 
 The installer selects a compatible build automatically. For a manual installation, check your firmware and architecture in the [download table](DOWNLOADS.en.md).
 
+### First panel sign-in
+
+Open the address printed at the end of installation. On ASUS, use the router administrator account. On OpenWrt, use the OpenWrt root account. An existing panel password still works.
+
+On Keenetic and Netcraze sign in with the **Entware** administrator account (usually `root`). Verify it using Entware SSH. Change it with `passwd` there. The panel has no separate password button on this platform. Check that the Entware drive is mounted and its SSH service is available if you cannot sign in.
+
+**Separate panel password over SSH on ASUS and OpenWrt.** After installation, save this version’s universal installer on the router as `install.sh`. In an interactive root SSH session, open its directory and run the following command.
+
+```sh
+sh install.sh --panel-password
+```
+
+Use the login name shown. Enter the same password twice. The terminal hides your input. Use 12 to 72 bytes. Some characters take more than one byte. The panel switches to its own password and existing sessions require sign-in again. Your router password stays the same. Skip this step during routine upgrades. On Keenetic and Netcraze this command explains how to use the Entware administrator account.
+
 ## ASUSWRT-Merlin / Entware
 
 For a router running ASUSWRT-Merlin.
@@ -59,6 +73,9 @@ Use **Change password** to set your own panel password.
 
 1. Open `http://ROUTER_IP:90`.
 2. Open **ARK check**. If the module is loaded, follow the preparation steps, including the backup, and reboot the router manually. If it is disabled or absent, continue to the next step.
+
+   If you prepared ARK before, check which features are on now. When a previously disabled feature returns, select **Prepare again** and review the list before confirming. **Restore backup** may turn several ASUS features back on at once, including intrusion detection. If the panel reports a conflict, review your settings in AiProtection. [How to prepare again](CANDIDATE.en.md#ark).
+
 3. Keep automatic WAN selection or choose an interface. Select the devices. Choose a strategy from the catalog or open your JSON file. Save the settings.
 4. For site → DNS rules, install the separate utility: **SmartDNS → Install → choose DNS servers and sites → Check profile → Connect → confirm**.
 5. Start or restart NFQWS2. Test the required services from a selected client.
@@ -81,13 +98,13 @@ Use an external ext4 USB drive for Entware. If Entware is already working, keep 
 
 Connect to the Entware SSH shell as `root` and [run the shared command](#install-command). The installer checks the firmware and Entware architecture and prints the panel address. Open `http://<router-address>:90/nfqws-community/` on your LAN.
 
-Build 156 supports `aarch64-3.10` and `mipsel-3.4`. For offline updates, download [one archive for your architecture](DOWNLOADS.en.md#keenetic).
+Build 158 supports `aarch64-3.10` and `mipsel-3.4`. For offline updates, download [one archive for your architecture](DOWNLOADS.en.md#keenetic).
 
 On a fresh installation the command verifies the stock IPKs and stages them in a temporary directory to preserve ownership of existing Entware directories. If the stock engine and web interface already meet the version requirements, only the community panel is installed.
 
 ## OpenWrt
 
-OpenWrt does not need Entware. The Build 156 APK is for OpenWrt 25.12 with `DISTRIB_ARCH=aarch64_cortex-a53`.
+OpenWrt does not need Entware. The Build 158 APK is for OpenWrt 25.12 with `DISTRIB_ARCH=aarch64_cortex-a53`.
 
 Connect over SSH as `root` and [run the common installation command](#install-command).
 

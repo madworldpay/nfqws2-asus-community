@@ -113,7 +113,7 @@ function keeneticVersion(value: string) {
     return null;
   return { stock, build: modernBuild };
 }
-const validVersion = (v: string) =>
+export const validVersion = (v: string) =>
   ASUS_VERSION.test(v) || NATIVE_VERSION.test(v) || keeneticVersion(v) !== null;
 const HEX32 = /^[a-f0-9]{32}$/;
 const HEX64 = /^[a-f0-9]{64}$/;
@@ -383,6 +383,19 @@ async function request(
     clearTimeout(timer);
   }
 }
+// Copy only recognizable device families and firmware versions. Never copy a hostname or arbitrary error response.
+export async function updatePlatform(csrf: string) {
+  const values = await request(csrf, 'updateplatform', {});
+  if (!values || typeof values !== 'object') return '';
+  const model = 'model' in values && typeof values.model === 'string' &&
+    /^(?:OpenWrt|(?:KN|NC)-[0-9]{4}|(?:GT|RT|TUF|DSL|4G)-(?:AC|AXE?|BE)[0-9]{2,6}(?:U|G|Go|Pro|AI|S|P|V[0-9]){0,2}|BE[0-9]{2,4}|ZenWiFi_(?:XT|ET|BT)[0-9]{1,3})$/.test(values.model)
+      ? values.model : '—';
+  const firmware = 'firmware' in values && typeof values.firmware === 'string' &&
+    /^[0-9]{1,8}(?:[._-][0-9]{1,8}){1,8}(?:[_-]gnuton[0-9._-]*|[.][AB][.][0-9]+[.][0-9]+-[0-9]+)?$/i.test(values.firmware) &&
+    !/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/.test(values.firmware) ? values.firmware : '—';
+  return [model, firmware].join(' · ');
+}
+
 export function packageUpdateRequestId(): string {
   const bytes = new Uint8Array(16);
   globalThis.crypto.getRandomValues(bytes);

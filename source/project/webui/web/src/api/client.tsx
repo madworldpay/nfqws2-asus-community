@@ -45,7 +45,8 @@ const apiClient = createAPIClient({
     const result = await requestFn(schema, requestInfo);
     const status = result.response?.status;
     if (status === 401) {
-      useAppStore.getState().setAuth(false);
+      const accountHint = result.response?.headers?.get?.('X-NFQWS-Account') ?? undefined;
+      useAppStore.getState().setAuth(false, accountHint);
     } else if (status && status >= 200 && status < 300) {
       useAppStore.getState().setAuth(true);
     }
@@ -122,9 +123,13 @@ export const API = {
     password: string,
     confirmation: string,
     csrfToken: string,
+    disable = false,
   ) =>
     apiClient.indexPhp.postIndexCmd({
-      body: { cmd: 'password', password, confirmation, csrf_token: csrfToken },
+      body: {
+        cmd: 'password', password, confirmation, csrf_token: csrfToken,
+        ...(disable ? { disable_password: 'confirm' as const } : {}),
+      },
     }) as Promise<RequestFnResponse<PasswordResponse, ApiError>>,
 
   arkStatus: async () =>

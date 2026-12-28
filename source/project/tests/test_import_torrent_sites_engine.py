@@ -1,5 +1,7 @@
 """Validate server-generated tracker WEBSITE rules with actual pinned engines."""
 import os
+import hashlib
+import json
 from pathlib import Path
 import shlex
 import subprocess
@@ -11,7 +13,7 @@ ENGINE = os.environ.get('NFQWS_TEST_ENGINE_DIR')
 QEMU = os.environ.get('NFQWS_TEST_QEMU_DIR')
 
 
-@unittest.skipUnless(ENGINE and QEMU, 'Requires pinned unpacked 1.0.7 engines and qemu-user')
+@unittest.skipUnless(ENGINE and QEMU, 'Requires pinned unpacked release engines and qemu-user')
 class TorrentSitesEngineTests(unittest.TestCase):
     def test_generated_profile_and_original_filters_parse_on_all_seven_engines(self):
         plan = fixtures.TorrentSitesImportTests().plan()
@@ -23,11 +25,19 @@ class TorrentSitesEngineTests(unittest.TestCase):
         args = shlex.split(base + ' ' + changes['NFQWS_ARGS_CUSTOM'] + ' --new ' + changes['NFQWS_ARGS'])
         families = {'armv7':'arm', 'aarch64':'aarch64', 'mips':'mips', 'mipsel':'mipsel',
                     'mips64':'mips64', 'x86':'i386', 'x86_64':None}
+        release = json.loads((ROOT / 'core/engine-release.json').read_text())
+        self.assertRegex(release['commit'], r'^[0-9a-f]{40}$')
+        for script in ('zapret-lib.lua','zapret-antidpi.lua'):
+            self.assertEqual(hashlib.sha256((Path(ENGINE)/'lua'/script).read_bytes()).hexdigest(),
+                             release['members']['lua/'+script])
         for family, emulator in families.items():
             with self.subTest(family=family):
                 command = ([str(Path(QEMU) / ('qemu-' + emulator))] if emulator else []) + [str(Path(ENGINE) / ('nfqws2-' + family))]
                 version = subprocess.check_output(command + ['--version'], text=True, timeout=20)
-                self.assertIn('v1.0.7 (038c97e5819df10f8e8c22a2f1fffe57f2f7379b)', version)
+                key = {'armv7':'arm','aarch64':'arm64'}.get(family,family)
+                self.assertEqual(hashlib.sha256(Path(command[-1]).read_bytes()).hexdigest(),
+                                 release['members']['engine/'+key])
+                self.assertIn(f"v{release['version']} ({release['commit']})", version)
                 result = subprocess.run(command + ['--qnum=0', '--fastpath-workaround=auto', '--dry-run'] + args,
                                         capture_output=True, text=True, timeout=20)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

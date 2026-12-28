@@ -131,7 +131,8 @@ export interface components {
        * @enum {string}
        */
       cmd: 'password';
-      /** @description New panel password. Empty disables authentication. */
+      /** @description Empty requires a separate explicit confirmation. */
+      disable_password?: 'confirm';
       password: string;
       confirmation: string;
       csrf_token: string;
@@ -459,6 +460,7 @@ export interface components {
         created: string;
         changed: string[];
         restored: boolean;
+        reapply_error?: 'backup_active' | 'backup_foreign' | null;
       } | null;
     };
     AsusDiagnostics: {

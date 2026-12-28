@@ -33,27 +33,153 @@ final class NfqwsKeeneticPairSnapshot
         $walk('');ksort($entries);return ['entries' => $entries, 'bytes' => $bytes];
     }
 
+    // The pair only owns core settings under etc/nfqws2. Keep the durable
+    // panel files separately, without publishing or moving the web/auth tree.
+    private const PROFILES = 'etc/nfqws-asus-web/device-profiles-lab';
+    private const STATE = ['active.json', 'draft.json', 'last-good.json'];
+
+    private static function profileDirectory(string $path): bool
+    {
+        AsusUpdateStore::noLinks($path);
+        clearstatcache(true, $path);
+        $stat = @lstat($path);
+        if (!$stat) return false;
+        if (($stat['mode'] & 0170000) !== 0040000 || $stat['uid'] !== 0 || ($stat['mode'] & 0022) !== 0) {
+            throw new RuntimeException('invalid_state');
+        }
+        return true;
+    }
+
+    private static function profiles(): array
+    {
+        $root = AsusUpdateStore::installed(self::PROFILES);
+        $files = [];
+        if (!self::profileDirectory($root)) return [];
+        self::profileDirectory(dirname($root));
+        $names = self::STATE;
+        if (self::profileDirectory($root.'/library')) {
+            $entries = scandir($root.'/library');
+            if (!$entries || count($entries) > 512) throw new RuntimeException('invalid_state');
+            foreach ($entries as $leaf) {
+                if (preg_match('/^saved-[a-f0-9]{16}\.json$/D', $leaf)) $names[] = 'library/'.$leaf;
+            }
+        }
+        $bytes = 0;
+        foreach ($names as $name) {
+            $path = $root.'/'.$name;
+            clearstatcache(true, $path);
+            $stat = @lstat($path);
+            if (!$stat) {
+                if (str_starts_with($name, 'library/')) throw new RuntimeException('settings_changed');
+                continue;
+            }
+            if (($stat['mode'] & 0170000) !== 0100000 || $stat['uid'] !== 0
+                || $stat['nlink'] !== 1 || ($stat['mode'] & 07022) !== 0
+                || $stat['size'] > 1048576) throw new RuntimeException('invalid_state');
+            $bytes += $stat['size'];
+            if ($bytes > 16777216) throw new RuntimeException('insufficient_space');
+            $digest = hash_file('sha256', $path);
+            if (!is_string($digest)) throw new RuntimeException('settings_changed');
+            $files[$name] = ['mode' => $stat['mode'] & 0777, 'gid' => $stat['gid'],
+                'size' => $stat['size'], 'sha256' => $digest];
+        }
+        ksort($files);
+        return $files;
+    }
+
+    private static function restoreProfiles(AsusUpdateStore $store, array $reference, array $saved): void
+    {
+        // Old receipts attest only to the core directory. Never infer that
+        // a missing section means the library should be emptied.
+        if (!array_key_exists('profiles', $saved)) return;
+        $expected = $saved['profiles'];
+        $current = self::profiles();
+        if ($current === $expected) return;
+        // A newly created document may be a concurrent edit. Never delete it.
+        if (array_diff_key($current, $expected)) throw new RuntimeException('recovery_required');
+        $root = AsusUpdateStore::installed(self::PROFILES);
+        if (!self::profileDirectory(dirname($root))) throw new RuntimeException('recovery_required');
+        foreach ($expected as $name => $meta) {
+            if (($current[$name] ?? null) === $meta) continue;
+            if (!in_array($name, self::STATE, true) && !preg_match('~^library/saved-[a-f0-9]{16}\.json$~D', $name)) {
+                throw new RuntimeException('recovery_required');
+            }
+            $file = $root.'/'.$name;
+            $dirs = str_contains($name, '/') ? [$root, dirname($file)] : [$root];
+            foreach ($dirs as $dir) {
+                if (!self::profileDirectory($dir) && (!mkdir($dir, 0700) || !self::profileDirectory($dir))) {
+                    throw new RuntimeException('recovery_required');
+                }
+            }
+            $source = $store->path($reference['directory'].'/profiles/'.$name);
+            $tmp = dirname($file).'/.restore-'.bin2hex(random_bytes(12));
+            $out = fopen($tmp, 'xb');
+            if (!$out) throw new RuntimeException('recovery_required');
+            try {
+                $raw = file_get_contents($source, false, null, 0, $meta['size'] + 1);
+                if (!is_string($raw) || strlen($raw) !== $meta['size'] || !chmod($tmp, 0600) || !chgrp($tmp, $meta['gid'])
+                    || fwrite($out, $raw) !== $meta['size']
+                    || !fflush($out) || !fsync($out) || hash_file('sha256', $tmp) !== $meta['sha256']
+                    || !chmod($tmp, $meta['mode'])) throw new RuntimeException('recovery_required');
+                fclose($out);
+                // Recheck this entry immediately before the atomic replacement.
+                AsusUpdateStore::noLinks($file);
+                clearstatcache(true, $file);
+                $was = $current[$name] ?? null;
+                $now = @lstat($file);
+                if (($was === null && $now) || ($was && (!$now || ($now['mode'] & 0170000) !== 0100000
+                    || $now['nlink'] !== 1 || $now['uid'] !== 0 || $now['gid'] !== $was['gid']
+                    || ($now['mode'] & 07777) !== $was['mode'] || $now['size'] !== $was['size']
+                    || hash_file('sha256', $file) !== $was['sha256']))) throw new RuntimeException('recovery_required');
+                if (!rename($tmp, $file)) throw new RuntimeException('recovery_required');
+                NfqwsKeeneticPairFs::sync(dirname($file));
+            } finally {
+                if (is_resource($out)) fclose($out);
+                if (file_exists($tmp)) @unlink($tmp);
+            }
+        }
+        if (self::profiles() !== $expected) throw new RuntimeException('recovery_required');
+    }
+
+    private static function copyToBackup(string $source, string $directory, string $relative, array $meta): array
+    {
+        $destination = $directory.'/'.$relative;
+        if (!is_dir(dirname($destination)) && !mkdir(dirname($destination), 0700, true)) throw new RuntimeException('insufficient_space');
+        AsusUpdateStore::noLinks($source);
+        $in = fopen($source, 'rb');
+        $out = fopen($destination, 'xb');
+        try {
+            if (!$in || !$out || !chmod($destination, 0600)
+                || stream_copy_to_stream($in, $out, $meta['size'] + 1) !== $meta['size']
+                || !fflush($out) || !fsync($out) || hash_file('sha256', $destination) !== $meta['sha256']) {
+                throw new RuntimeException('settings_changed');
+            }
+        } finally {
+            if (is_resource($in)) fclose($in);
+            if (is_resource($out)) fclose($out);
+        }
+        return ['mode' => 0600, 'size' => $meta['size'], 'sha256' => $meta['sha256']];
+    }
+
     public static function capture(AsusUpdateStore $store, string $id, int $packageReserve = 0): array
     {
         $root = AsusUpdateStore::installed('etc/nfqws2');$saved = self::collect($root);
         $base = 'operations/'.$id.'/backup';$directory = $store->directory($base);
-        if (disk_free_space($directory) < 2 * $saved['bytes'] + $packageReserve + 16777216) throw new RuntimeException('insufficient_space');
+        $profiles = self::profiles();
+        $profileBytes = array_sum(array_column($profiles, 'size'));
+        if (disk_free_space($directory) < 2 * ($saved['bytes'] + $profileBytes) + $packageReserve + 16777216) throw new RuntimeException('insufficient_space');
         $files = [];
         foreach ($saved['entries'] as $name => $meta) {
             if ($meta['type'] !== 'file') continue;
-            $relative = 'settings/'.$name;$destination = $directory.'/'.$relative;
-            if (!is_dir(dirname($destination)) && !mkdir(dirname($destination), 0700, true)) throw new RuntimeException('insufficient_space');
-            $in = fopen($root.'/'.$name, 'rb');$out = fopen($destination, 'xb');chmod($destination, 0600);
-            try {
-                if (!$in || !$out || stream_copy_to_stream($in, $out, $meta['size'] + 1) !== $meta['size']
-                    || !fflush($out) || !fsync($out) || hash_file('sha256', $destination) !== $meta['sha256']) {
-                    throw new RuntimeException('settings_changed');
-                }
-            } finally {if (is_resource($in)) fclose($in);if (is_resource($out)) fclose($out);}
-            $files[$relative] = ['mode' => 0600, 'size' => $meta['size'], 'sha256' => $meta['sha256']];
+            $relative = 'settings/'.$name;
+            $files[$relative] = self::copyToBackup($root.'/'.$name, $directory, $relative, $meta);
         }
-        if (self::collect($root) !== $saved) throw new RuntimeException('settings_changed');
-        $value = ['schema' => 1, 'entries' => $saved['entries'], 'bytes' => $saved['bytes'], 'files' => $files];
+        foreach ($profiles as $name => $meta) {
+            $relative = 'profiles/'.$name;
+            $files[$relative] = self::copyToBackup(AsusUpdateStore::installed(self::PROFILES).'/'.$name, $directory, $relative, $meta);
+        }
+        if (self::profiles() !== $profiles || self::collect($root) !== $saved) throw new RuntimeException('settings_changed');
+        $value = ['schema' => 1, 'profiles' => $profiles, 'entries' => $saved['entries'], 'bytes' => $saved['bytes'], 'files' => $files];
         $store->writeFile($base.'/snapshot.json', json_encode($value, JSON_THROW_ON_ERROR));
         return ['directory' => $base, 'sha256' => hash_file('sha256', $directory.'/snapshot.json')];
     }
@@ -79,6 +205,7 @@ final class NfqwsKeeneticPairSnapshot
     public static function verify(AsusUpdateStore $store, array $reference, bool $new = false): void
     {
         $saved = self::load($store, $reference);$current = self::collect(AsusUpdateStore::installed('etc/nfqws2'));
+        if (isset($saved['profiles']) && self::profiles() !== $saved['profiles']) throw new RuntimeException('settings_changed');
         if (!$new && $saved['entries'] !== $current['entries']) throw new RuntimeException('settings_changed');
         foreach ($saved['entries'] as $name => $meta) {
             if ($new && NfqwsKeeneticPairPackage::factory('etc/nfqws2/'.$name)) continue;
@@ -188,7 +315,10 @@ final class NfqwsKeeneticPairSnapshot
             rename($quarantine, $root);throw new RuntimeException('recovery_required');
         }
         NfqwsKeeneticPairFs::sync(dirname($root));
-        try {self::verify($store, $reference);}
+        try {
+            self::restoreProfiles($store, $reference, $saved);
+            self::verify($store, $reference);
+        }
         catch (Throwable $failure) {
             // Preserve both trees while returning the previously intact live tree when possible.
             if (rename($root, $staging)) rename($quarantine, $root);

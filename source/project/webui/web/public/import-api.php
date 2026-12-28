@@ -96,14 +96,41 @@ final class AsusImportApi
         $picks=AsusImportAddons::requested($selection);if(!$picks)return [];
         return ($this->addons??new AsusImportAddonCatalogTransport())->resolve($picks);
     }
-    private function mutation(callable $fn): array
+    private function mutation(callable $fn,bool $includesDns=true): array
     {
-        $lease=$this->lease!==null?($this->lease)():(new AsusUpdateGuard(new AsusUpdateStore()))->mutationLease();
-        try{return $this->tx->writer(function()use($fn){
-            // Active DNS jobs own their draft too. Reading/importing is still allowed.
-            if(in_array($this->dns->status()['state'],['validating','applying','awaiting_confirmation','rolling_back','conflict'],true))throw new RuntimeException('busy');
-            $this->tx->recover();return $fn();
-        });}finally{if(is_resource($lease)){flock($lease,LOCK_UN);fclose($lease);}}
+        try {
+            $lease=$this->lease!==null?($this->lease)():(new AsusUpdateGuard(new AsusUpdateStore()))->mutationLease();
+        } catch (RuntimeException $error) {
+            if ($error->getMessage()==='busy') throw new RuntimeException('import_update');
+            throw $error;
+        }
+        try {
+            return $this->tx->writer(function() use ($fn,$includesDns) {
+                // A strategy-only import never writes a DNS draft. Keep the
+                // guard when recovery may need to finish a previous DNS job.
+                if ($includesDns || $this->tx->journalMayWriteDns()) {
+                    try {
+                        $state=$this->dns->status()['state'];
+                    } catch (RuntimeException $error) {
+                        if ($error->getMessage()==='busy') throw new RuntimeException('import_dns_lock');
+                        throw $error;
+                    }
+                    $reason=match ($state) {
+                        'validating' => 'import_dns_check',
+                        'applying' => 'import_dns_apply',
+                        'awaiting_confirmation' => 'import_dns_confirm',
+                        'rolling_back' => 'import_dns_rollback',
+                        'conflict' => 'import_dns_conflict',
+                        default => null,
+                    };
+                    if ($reason!==null) throw new RuntimeException($reason);
+                }
+                $this->tx->recover();
+                return $fn();
+            },true);
+        } finally {
+            if (is_resource($lease)) { flock($lease,LOCK_UN); fclose($lease); }
+        }
     }
     /** Internal path for documents sealed by the local picker. */
     public function applyMeasured(array $documents,string $id,callable $before,callable $activate): array
@@ -181,11 +208,11 @@ final class AsusImportApi
             $p['strategy_title']=$strategy['title']??null;
             $p['strategy_ref']=$strategy['ref']??null;
             return $this->tx->apply($p,$post['request_id'],$payload);
-        });
+        },($selection['dns']??null)!==[]);
     }
     public static function error(Throwable $e): string
     {
-        $codes=['unsupported_keenetic_strategy','invalid_request','invalid_proof','invalid_import','invalid_import_selection','invalid_import_ports','unsupported_import_version','unsupported_import_config','unsupported_import_argument','duplicate_import_category','no_importable_data','import_limit','import_not_ready','invalid_strategy','unsafe_strategy','unsupported_config','strategy_unavailable','invalid_share','unsupported_report','source_changed','invalid_state','output_limit','insufficient_space','invalid_resource','invalid_dns_resource','private_dns_url','file_too_large','resource_unavailable','busy','request_conflict','stale_preview','stale_state','stale_draft','restore_required','storage_unavailable'];
-        $codes=array_merge($codes,['supplement_incompatible','supplement_dependencies_incomplete','resource_inventory_incomplete','invalid_torrent_sites_source','invalid_addon_source','addon_scope_incompatible','catalog_invalid','catalog_signature','catalog_unavailable','catalog_runtime','catalog_dns','catalog_tls','catalog_connect','catalog_http','catalog_timeout','catalog_limit','catalog_changed','catalog_version']);return in_array($e->getMessage(),$codes,true)?$e->getMessage():'invalid_import';
+        $codes=['import_dns_check','import_dns_apply','import_dns_confirm','import_dns_rollback','import_dns_conflict','import_update','import_dns_lock','unsupported_keenetic_strategy','invalid_request','invalid_proof','invalid_import','invalid_import_selection','invalid_import_ports','unsupported_import_version','unsupported_import_config','unsupported_import_argument','duplicate_import_category','no_importable_data','import_limit','import_not_ready','invalid_strategy','unsafe_strategy','unsupported_config','strategy_unavailable','invalid_share','unsupported_report','source_changed','invalid_state','output_limit','insufficient_space','invalid_resource','invalid_dns_resource','private_dns_url','file_too_large','resource_unavailable','busy','request_conflict','stale_preview','stale_state','stale_draft','restore_required','storage_unavailable'];
+        $codes=array_merge($codes,['incompatible_lua','port_not_intercepted','supplement_incompatible','supplement_dependencies_incomplete','resource_inventory_incomplete','invalid_torrent_sites_source','invalid_addon_source','addon_scope_incompatible','catalog_invalid','catalog_signature','catalog_unavailable','catalog_runtime','catalog_dns','catalog_tls','catalog_connect','catalog_http','catalog_timeout','catalog_limit','catalog_changed','catalog_version']);return in_array($e->getMessage(),$codes,true)?$e->getMessage():'invalid_import';
     }
 }

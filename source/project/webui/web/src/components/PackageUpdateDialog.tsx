@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { errorKey as lookup, operationId } from '@/utils/errorCatalog';
+import { ErrorGuide } from '@/components/ErrorGuide';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import {
   Alert,
@@ -23,6 +25,8 @@ import type { usePackageUpdates } from '@/hooks/usePackageUpdates';
 import { useTranslation } from '@/hooks/useTranslation';
 
 import { copyText } from '@/utils/copyText';
+import { useStatus } from '@/hooks/useStatus';
+import { updatePlatform, validVersion } from '@/api/packageUpdates';
 import {
   packageUpdateErrorText,
   packageUpdateProgress,
@@ -98,7 +102,9 @@ export function PackageUpdateDialog({
   sessionError?: string;
 }) {
   const { t } = useTranslation();
+  const [guideOpen, setGuideOpen] = useState(false);
   const [copyResult, setCopyResult] = useState<{ text: string; ok: boolean }>();
+  const { csrfToken, platform } = useStatus();
   const check = updates.data?.check;
   const candidate = check?.state === 'available' ? check.candidate : null;
   const operation = visiblePackageOperation(updates.data?.operation, check);
@@ -159,74 +165,45 @@ export function PackageUpdateDialog({
       {t('smartdns.checkup.open')}
     </Button>
   );
-  const knownErrors = [
-    'timed_out',
-    'download_hash',
-    'download_failed',
-    'install_failed',
-    'web_start_failed',
-    'web_health_failed',
-    'version_mismatch',
-    'pending_packages',
-    'recovery_required',
-    'missing_dependencies',
-    'dependency_change',
-    'insufficient_space',
-    'stale_revision',
-    'busy',
-    'dns_restore_required',
-    'dns_restore_failed',
-    'dns_permissions_changed',
-    'dns_resume_stop_failed',
-    'request_failed',
-    'core_start_failed',
-    'core_stop_failed',
-    'web_stop_failed',
-    'settings_changed',
-    'experimental_runtime_active',
-    'rollback_unavailable',
-    'update_rolled_back',
-    'rollback_failed',
-  ] as const;
-  const knownError = knownErrors.find((code) => code === errorCode);
-  const errorKey = needsSession
-    ? errorCode === 'auth_required'
-      ? 'package_update.session'
-      : 'package_update.csrf'
-    : knownError
-      ? (`package_update.${knownError}` as const)
-      : 'package_update.failed';
-  const primaryKnownError = knownErrors.find(
-    (code) => code === operation?.failure_code,
-  );
+  const validatedVersion = (version?: string | null) =>
+    version && version.length <= 48 && validVersion(version) ? version : undefined;
+  const missingFailure = failed && !errorCode && !operation?.failure_code;
+  const knownError = lookup('update', errorCode);
+  const errorKey = knownError ?? 'diagnosis.unknown';
+  const primaryKnownError = lookup('update', operation?.failure_code);
+  const reportOperation = operation && {
+    ...operation,
+    package_version: validatedVersion(operation.package_version) ?? '—',
+    id: operationId(operation.id) ?? '—',
+    failure_code: primaryKnownError ? operation.failure_code : undefined,
+    code: lookup('update', operation.code) ? operation.code : null,
+  };
   const primaryFailureText =
     failed && operation?.failure_code
       ? String(
           t('package_update.primary_failure', {
-            code: operation.failure_code,
-            reason: t(
-              primaryKnownError
-                ? `package_update.${primaryKnownError}`
-                : 'package_update.failed',
-            ),
+            code: primaryKnownError ? operation.failure_code : '—',
+            reason: t(primaryKnownError ?? 'diagnosis.unknown'),
           }),
         )
       : '';
   const errorReport = packageUpdateErrorText({
-    installed: installed ?? check?.installed_version ?? undefined,
-    target: operation?.package_version ?? candidate?.package_version,
-    operation,
+    installed: validatedVersion(installed) ?? validatedVersion(check?.installed_version),
+    target: validatedVersion(operation?.package_version ?? candidate?.package_version),
+    operation: reportOperation,
     stage: stageLabel,
     state: operation
       ? t(`package_update.state_${operation.state}`)
       : t('package_update.operation_unconfirmed'),
-    errorCode,
-    errorMessage: errorCode ? t(errorKey) : '',
+    errorCode: knownError ? errorCode : null,
+    errorMessage: errorCode || missingFailure ? t(errorKey) : '',
     template: primaryFailureText
       ? `${primaryFailureText}\n${t('package_update.error_report')}`
       : t('package_update.error_report'),
   });
-  const errorText = [errorReport, settingsText, dnsText]
+  const errorText = [errorReport,
+    failed && platform === 'openwrt' ? t('package_update.native_recovery') : undefined,
+    settingsText, dnsText]
     .filter(Boolean)
     .join('\n');
   const showErrorDetails =
@@ -234,6 +211,7 @@ export function PackageUpdateDialog({
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
       <DialogTitle>{t('package_update.title')}</DialogTitle>
+      {open && guideOpen && <ErrorGuide initial={knownError ? errorCode ?? '' : primaryKnownError ? operation?.failure_code : ''} onClose={() => setGuideOpen(false)} />}
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           <Typography variant="body2">
@@ -286,7 +264,7 @@ export function PackageUpdateDialog({
               {t('package_update.progress_hint')}
             </Typography>
           </Stack>
-          {errorCode && (
+          {(errorCode || missingFailure) && (
             <Alert
               severity="warning"
               action={
@@ -294,8 +272,16 @@ export function PackageUpdateDialog({
               }
             >
               {previousFailure && `${t('package_update.previous_attempt')} `}
-              {t(errorKey)}
+              <span>{t(errorKey)}</span>
+              {knownError && (
+                <Typography component="div" variant="caption" sx={{ userSelect: 'all' }}>
+                  {errorCode}
+                </Typography>
+              )}
             </Alert>
+          )}
+          {failed && platform === 'openwrt' && (
+            <Alert severity="info">{t('package_update.native_recovery')}</Alert>
           )}
           {showErrorDetails && (
             <Stack spacing={0.5}>
@@ -304,20 +290,29 @@ export function PackageUpdateDialog({
                   {primaryFailureText}
                 </Typography>
               )}
-              {failed && operation?.code && (
+              {failed && operation?.code && reportOperation?.code && (
                 <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
                   {t('package_update.operation_error', {
                     code: operation.code,
                   })}
                 </Typography>
               )}
+              {operation && <Typography variant="caption" sx={{ userSelect: 'all' }}>
+                ID · {reportOperation?.id}
+              </Typography>}
+              <Button size="small" sx={{ alignSelf: 'flex-start' }} onClick={() => setGuideOpen(true)}>
+                {t('diagnosis.title')}
+              </Button>
               <Button
                 size="small"
                 startIcon={<ContentCopyIcon />}
                 sx={{ alignSelf: 'flex-start' }}
                 onClick={() => {
                   setCopyResult(undefined);
-                  void copyText(errorText)
+                  void (async () => {
+                    const board = csrfToken ? await updatePlatform(csrfToken).catch(() => '') : '';
+                    return copyText([['asus-entware','openwrt','keenetic-entware'].includes(platform) ? platform : '', board, errorText].filter(Boolean).join('\n'));
+                  })()
                     .then((ok) => setCopyResult({ text: errorText, ok }))
                     .catch(() => setCopyResult({ text: errorText, ok: false }));
                 }}

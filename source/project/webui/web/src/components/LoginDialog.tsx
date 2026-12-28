@@ -9,6 +9,7 @@ import {
 } from '@mui/material';
 
 import { API } from '@/api/client';
+import { useAppStore } from '@/store/useAppStore';
 
 import { useTranslation } from '@/hooks/useTranslation';
 
@@ -19,6 +20,17 @@ export const LoginDialog = ({
   onSuccess?: () => void | Promise<void>;
   onCancel?: VoidFunction;
 } = {}) => {
+  const { t } = useTranslation();
+  const accountHint = useAppStore((s) => s.accountHint);
+  const loginHelp = (() => {
+    switch (accountHint) {
+      case 'entware': return t('auth.entware_login');
+      case 'openwrt': return t('auth.openwrt_login');
+      case 'asus': return t('auth.asus_login');
+      case 'panel': return t('auth.panel_login');
+      default: return t('auth.sign_in_help');
+    }
+  })();
   const [user, setUser] = useState('');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState(false);
@@ -31,7 +43,6 @@ export const LoginDialog = ({
     };
   }, []);
 
-  const { t } = useTranslation();
 
   const handleLogin = async () => {
     if (!user || !password || pending) {
@@ -79,6 +90,7 @@ export const LoginDialog = ({
         }}
       >
         <DialogContent sx={{ pt: 4, pb: 0 }}>
+          <Alert severity="info" sx={{ mb: 2 }}>{loginHelp}</Alert>
           <TextField
             autoFocus
             autoComplete="off"

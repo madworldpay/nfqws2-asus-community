@@ -250,8 +250,10 @@ final class NfqwsDeviceProfilesRuntime
     }
     public function blocksUpdate():bool
     {
-        if(!$this->available())return false;$active=$this->store->read('active.json');$job=$this->store->read('job.json');
-        return ($active['draft']['mode']??null)==='split'||in_array($job['state']??null,['queued','running'],true);
+        // An applied split profile persists. Busy or unrecovered transactions must finish first.
+        $job=$this->store->read('job.json');
+        return in_array($job['state']??null,['queued','running'],true)
+            || ($job['code']??null)==='recovery_required';
     }
     public function dispatch(array $post):array
     {

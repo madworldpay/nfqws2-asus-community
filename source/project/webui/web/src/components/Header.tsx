@@ -34,6 +34,7 @@ import { API } from '@/api/client';
 import type { MeasuredImport } from '@/api/importClient';
 import type { ServiceActionRequest, StatusResponse } from '@/api/schema';
 import {
+  exportDnsSource,
   exportStrategy,
   ShareError,
   isDownloadShareInput,
@@ -43,6 +44,7 @@ import {
 import { CommunityActions } from '@/components/CommunityActions';
 import { CurrentVersion } from '@/components/CurrentVersion';
 import { ImportDialog } from '@/components/ImportDialog';
+import { ErrorGuide } from '@/components/ErrorGuide';
 import { OutputLogDialog } from '@/components/OutputLogDialog';
 import { PasswordDialog } from '@/components/PasswordDialog';
 import { RestartScheduleDialog } from '@/components/RestartScheduleDialog';
@@ -75,6 +77,7 @@ export const Header = ({
   onCloseCompactMenu?: VoidFunction;
 } = {}) => {
   const { t } = useTranslation();
+  const [guideOpen, setGuideOpen] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
@@ -273,13 +276,17 @@ export const Header = ({
     setExportBusy(true);
     setExportError('');
     try {
-      await exportStrategy(csrfToken, service && !pendingImport ? strategyTitle : undefined, smartDns);
+      const source = smartDns ? await exportDnsSource(csrfToken) : undefined;
+      const origin = source ? t(`community.export_${source.origin}`) : t('community.export_no_dns');
+      if (!window.confirm(t('community.export_contents') + '\n\n' + origin)) return;
+      await exportStrategy(csrfToken, service && !pendingImport ? strategyTitle : undefined, smartDns, source);
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') return;
       const code = e instanceof ShareError ? e.code : '';
       if (code === 'unauthorized') useAppStore.getState().setAuth(false);
       if (code === 'unauthorized' || code === 'forbidden' || code === 'busy')
         setExportError(t(`share.errors.${code}`));
+      else if (code === 'csrf_failed') setExportError(t('community.export_csrf'));
       else if (code === 'invalid_dns_resource' || code === 'private_dns_url')
         setExportError(t('community.export_dns_missing'));
       else if (code === 'strategy_scope_incomplete' || code === 'resource_unavailable')
@@ -294,6 +301,12 @@ export const Header = ({
       setExportBusy(false);
     }
   };
+  const errorButton = (
+    auth && <Button size="small" startIcon={<HelpOutlineIcon />}
+        onClick={() => openMenuDialog(() => setGuideOpen(true))}>
+        {t('diagnosis.title')}
+      </Button>
+  );
   const helpActions = (
     <>
       <Button
@@ -342,6 +355,8 @@ export const Header = ({
       '& .MuiButton-startIcon svg': { fontSize: 18 },
     }}>
       {helpActions}
+      {errorButton}
+
       {compact && auth && (
         <>
         <FormControlLabel
@@ -523,7 +538,7 @@ export const Header = ({
             } : { rowGap: 1, flexBasis: { xs: '100%', lg: 0 }, minWidth: 0 }}
           >
             {displayVersion}
-            {sidebarHelpSlot ? menuButtons : helpActions}
+            {sidebarHelpSlot ? menuButtons : <>{helpActions}{errorButton}</>}
             {!sidebarToolbar && canControlService && csrfToken && (
               <Button
                 variant="outlined"
@@ -681,6 +696,7 @@ export const Header = ({
       </Box>
 
       {compact && <Box hidden>{displayVersion}{menuButtons}</Box>}
+      {auth && guideOpen && <ErrorGuide onClose={() => setGuideOpen(false)} />}
       {canControlService && (
         <OutputLogDialog
           content={output}

@@ -128,12 +128,50 @@ SH;
     $p->state['flags'][ASUS_ARK_KEYS[0]] = ['present' => true, 'value' => '2']; $original = $p->state; $p->failCommits = 1;
     must($s->action('prepare', $s->status()['revision'])['status'] !== 0 && $p->state === $original, 'failed commit rolls back');
 
+    // The .10 report: four original switches, only IDS returns after reboot.
+    [$p, $s] = fixture('merlin-ids');
+    $keys = ['ark_qoe_enable', 'ark_mals_enable', 'ark_tracker_enable', 'ark_ids_enable'];
+    foreach (ASUS_ARK_KEYS as $k) $p->state['flags'][$k] = ['present'=>true, 'value'=>in_array($k, $keys, true) ? '1' : '0'];
+    $original = $p->state;
+    must($s->action('prepare', $s->status()['revision'])['status']===0, 'first preparation with four switches');
+    $saved = file_get_contents("$dir/merlin-ids.json");
+    $before = $s->status();
+    must($before['backup']['changed'] === $keys && $before['ready'], 'restore preview scope');
+    $p->writes = [];
+    $p->state['flags']['ark_ids_enable']['value'] = '1';
+    $now = $s->status();
+    must(!$now['ready'] && $now['backup']['reapply_error'] === null && !$p->writes, 'preview is read-only');
+    must($s->action('prepare', $before['revision'])['error']==='stale' && !$p->writes, 'stale retry refused');
+    must($s->action('prepare', $now['revision'])['status']===0, 'retry without restoring first');
+    must($p->writes===['ark_ids_enable'] && $s->status()['ready'], 'only the returning switch is written');
+    must(file_get_contents("$dir/merlin-ids.json")===$saved, 'keep first backup byte-for-byte');
+    $p->state['flags']['ark_iam_enable']['value']='1';
+    $p->writes=[];
+    $conflict=$s->status();
+    must($conflict['backup']['reapply_error']==='backup_active', 'new function makes retry unavailable');
+    must($s->action('prepare', $conflict['revision'])['error']==='backup_active' && !$p->writes, 'new user setting retained');
+    $p->state['flags']['ark_iam_enable']['value']='0';
+    must($s->action('restore',$s->status()['revision'])['status']===0 && $p->state===$original, 'explicit restore returns all four');
+    must(!isset($s->status()['backup']['reapply_error']), 'closed snapshot is history only');
+
+    [$p, $s] = fixture('reapply');
+    $key = ASUS_ARK_KEYS[0];
+    $p->state['flags'][$key] = ['present'=>true,'value'=>'1'];
+    must($s->action('prepare',$s->status()['revision'])['status']===0, 'first preparation');
+    $saved = file_get_contents("$dir/reapply.json");
+    $p->state['flags'][$key]['value']='1';
+    must($s->action('prepare',$s->status()['revision'])['status']===0, 'prepare again with original switch');
+    must($p->state['flags'][$key]['value']==='0' && file_get_contents("$dir/reapply.json")===$saved, 'keep original backup');
+    $p->state['flags'][$key]['value']='2'; $p->writes=[];
+    must($s->action('prepare',$s->status()['revision'])['error']==='backup_active' && !$p->writes, 'changed owner value protected');
+
     [$p, $s] = fixture('conflict');
     $p->state['flags'][ASUS_ARK_KEYS[0]] = ['present' => true, 'value' => '1'];
     must($s->action('prepare', $s->status()['revision'])['status'] === 0, 'conflict fixture prepared');
     $p->state['flags'][ASUS_ARK_KEYS[0]]['value'] = '2'; $p->writes = [];
     must($s->action('restore', $s->status()['revision'])['status'] !== 0 && !$p->writes, 'conflicting user change rejected');
     $p->state['device'] = hash('sha256', 'foreign-device');
+    must($s->status()['backup']['reapply_error']==='backup_foreign','foreign backup detected before confirmation');
     must($s->action('restore', $s->status()['revision'])['status'] !== 0 && !$p->writes, 'foreign device backup rejected');
 
     [$p, $s] = fixture('corrupt'); file_put_contents("$dir/corrupt.json", '{broken');

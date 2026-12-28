@@ -4,6 +4,10 @@
 
 [English](README.en.md) · [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat)
 
+[Build 158](CANDIDATE.md) · [Восстановление правил](CANDIDATE.md#keenetic-rule-recovery)
+
+[Обновление с профилями](CANDIDATE.md#профили-устройств) · [MTProto](CANDIDATE.md#mtproto-в-entware) · [Вход](CANDIDATE.md#доступ) · [SmartDNS](CANDIDATE.md#smartdns) · [ARK](CANDIDATE.md#ark) · [Экспорт](CANDIDATE.md#экспорт) · [Генератор и оркестратор](CANDIDATE.md#генератор-и-оркестратор) · [Коды ошибок](CANDIDATE.md#диагностика)
+
 <img align="right" width="172" src="images/nfqws2-asus-community.png" alt="NFQWS2 COMMUNITY">
 
 **Обход DPI прямо на домашнем роутере.**
@@ -14,9 +18,9 @@
 [![GitHub Stars](https://img.shields.io/github/stars/madworldpay/nfqws2-asus-community?style=flat&logo=github)](https://github.com/madworldpay/nfqws2-asus-community/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange)](LICENSE)
 
-**Build 156** — 255 готовых стратегий, улучшенная проверка YouTube в генераторе и учёт продолжения передачи видео в оркестраторе. Доступны SmartDNS, резервный VPN и настраиваемая автопроверка стратегии.
+**Build 158** включает 254 стратегии. См. [порядок обновления с Build 156](CANDIDATE.md#from-156).
 
-[Установить или обновить](#install-command) · [Скачать пакет](DOWNLOADS.md) · [Что нового в Build 156](CHANGELOG.md#build156) · [Документация](#project-guides) · [Поддержать проект](#project-support)
+[Установить или обновить](#install-command) · [Скачать пакет](DOWNLOADS.md) · [Что нового в Build 158](CANDIDATE.md) · [Документация](#project-guides) · [Поддержать проект](#project-support)
 
 <br clear="all">
 
@@ -53,9 +57,9 @@
 
 ### Если программа уже установлена
 
-Откройте панель и нажмите **«Проверить обновления»**, затем **«Установить обновление»**. [Шаги обновления через панель](PACKAGE-UPDATES.md#panel-update). Для OpenWrt с Build 153 выполните [однократный шаг обновления](PACKAGE-UPDATES.md#openwrt-153-update). Для Keenetic и Netcraze с Build 130 сначала [установите Build 150](PACKAGE-UPDATES.md#keenetic-130-to-150), затем [Build 151](PACKAGE-UPDATES.md#keenetic-150-to-151), [Build 152](PACKAGE-UPDATES.md#keenetic-151-to-152), затем [Build 153](PACKAGE-UPDATES.md#keenetic-152-to-153) и [Build 156](PACKAGE-UPDATES.md#keenetic-153-to-156). Если панель недоступна, воспользуйтесь командой выше. Для загрузки с компьютера используйте [ручную установку](PACKAGE-UPDATES.md#manual-install) и [SCP / WinSCP](PACKAGE-UPDATES.md#scp).
+В панели нажмите **«Проверить обновления» → «Подготовить пакет» → «Установить обновление»**. На ASUS и OpenWrt с раздельными профилями устройств [временно примените общий режим](PACKAGE-UPDATES.md#device-mode). Если панель недоступна, выполните команду установки выше. [Инструкция по обновлению](PACKAGE-UPDATES.md#panel-update) · [Ручная установка](PACKAGE-UPDATES.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.md#scp).
 
-### Совместимость с Build 156
+### Совместимость с Build 158
 
 | Платформа | Архитектура и формат | Генератор и оркестратор |
 | --- | --- | --- |
@@ -67,19 +71,17 @@
 
 Для RT-AC87U с Asuswrt-Merlin 384.13_10 подходит пакет ASUS ARMv7, для Keenetic Extra KN-1711 — архив `mipsel-3.4`.
 
-Для OpenWrt 24.10, других архитектур OpenWrt 25.12 и Keenetic / Netcraze с MIPS big-endian доступна [Build 128](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build128).
-
 **[Выбрать и скачать пакет](DOWNLOADS.md)** · [Поддерживаемые устройства и прошивки](COMPATIBILITY.md)
 
 <a id="внутри-панели"></a>
 
-## Панель Build 156
+## Панель Build 158
 
 1. Откройте адрес из вывода установщика. На Keenetic и Netcraze путь панели заканчивается на `/nfqws-community/`.
 2. В меню **«С чего начать»** пройдите настройку. Откройте каталог стратегий и выберите подходящий вариант.
 3. Сохраните настройки, запустите NFQWS2 и проверьте нужные сайты с телефона, компьютера или телевизора.
 
-[Работа с панелью](USAGE.md) · [Все скриншоты](SCREENSHOTS.md) · [Панель на телефоне](SCREENSHOTS.md#mobile)
+[Работа с панелью](USAGE.md) · [Все скриншоты](SCREENSHOTS.md)
 
 <a id="что-умеет-панель"></a>
 
@@ -91,13 +93,13 @@
 
 [Активная стратегия](docs/STRATEGY-AUTOMATION.md#active-strategy) · [Навигация](docs/STRATEGY-AUTOMATION.md#navigation) · [Резервный VPN](docs/STRATEGY-AUTOMATION.md#reserve-vpn) · [Автопроверка](docs/STRATEGY-AUTOMATION.md#automatic-check) · [Автоприменение](docs/STRATEGY-AUTOMATION.md#auto-apply)
 
-### 255 готовых стратегий
+### 254 готовые стратегии
 
 В комплект уже входят готовые стратегии и варианты для разных провайдеров, включая Zemidala, Flowseal, nfqws-menu и Zapret2 Magisk. Каталог доступен после установки даже при недоступном GitHub.
 
 Откройте **«Импорт стратегий → Стратегии»**, найдите нужный вариант, нажмите **«Применить»** и запустите или перезапустите NFQWS2. Можно вернуть штатную стратегию из настроек панели.
 
-[Каталог стратегий](PRESETS.md) · [Как выбрать и применить](IMPORT.md#zapret2) · [Скриншоты каталога и экспорта](SCREENSHOTS.md#import-export)
+[Каталог стратегий](PRESETS.md) · [Как выбрать и применить](IMPORT.md#zapret2)
 
 ### Подбор стратегий (бета)
 
@@ -120,7 +122,7 @@
 2. В **«Изменить сайты и стратегии»** укажите сайты. Для начала используйте **«Автоматический выбор»** кандидатов.
 3. Нажмите **«Запустить»** и пользуйтесь сервисами как обычно. Оркестратор продолжит работать в фоне. Кнопка **«Остановить»** возвращает основную стратегию.
 
-Подбор и оркестратор доступны во всех пяти пакетах Build 156 из таблицы совместимости. Обе функции экспериментальные, результат зависит от провайдера и устройства. [Подробная инструкция](docs/LOCAL-STRATEGY-PICKER.md).
+Подбор и оркестратор доступны во всех пяти пакетах Build 158 из таблицы совместимости. Обе функции экспериментальные, результат зависит от провайдера и устройства. [Подробная инструкция](docs/LOCAL-STRATEGY-PICKER.md).
 
 На совместимых роутерах оркестратор учитывает, продолжают ли поступать данные в длинных видеосоединениях. [Проверка воспроизведения](docs/LOCAL-STRATEGY-PICKER.md#media-delivery).
 
@@ -146,7 +148,7 @@ SmartDNS подключается по желанию. На ASUS и OpenWrt ес
 2. Выберите стратегию. Для возврата к основным настройкам выберите **«Общая стратегия»**.
 3. Нажмите **«Применить»**. Кнопки запуска и перезапуска NFQWS2 также сохраняют выбор и сразу включают его.
 
-[Профили устройств и ограничения](docs/DEVICE-PROFILES.md) · [Скриншоты](SCREENSHOTS.md#devices)
+[Профили устройств и ограничения](docs/DEVICE-PROFILES.md)
 
 ### Импорт и экспорт
 
@@ -156,7 +158,7 @@ SmartDNS подключается по желанию. На ASUS и OpenWrt ес
 - На другом роутере откройте **«Импорт стратегий → Из файла»**, выберите JSON, нажмите **«Применить»** и перезапустите NFQWS2.
 - SmartDNS переносится по желанию. Отметьте **«Добавить настройки SmartDNS»** при экспорте и **«Импортировать SmartDNS в черновик»** при импорте. Подключите профиль DNS отдельно, когда будете готовы.
 
-[Инструкция по переносу стратегии](IMPORT.md) · [Скриншоты](SCREENSHOTS.md#import-export)
+[Инструкция по переносу стратегии](IMPORT.md)
 
 ### DPI Detector
 

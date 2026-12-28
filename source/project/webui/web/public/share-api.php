@@ -13,7 +13,7 @@ require_once __DIR__.'/support-channel-setup.php';
 final class AsusShareApi
 {
     private const FIELDS=['sharestates'=>[],'sharesavedrefresh'=>[],'sharesavedread'=>['id'],'sharesaveddelete'=>['id'],
-        'strategyexport'=>[],'sharestrategydraft'=>[],'shareinventory'=>[],'sharednssources'=>[],'shareresourceread'=>['id','source_sha256'],'shareanalyze'=>['selection'],'shareprepare'=>['selection'],'sharesend'=>['envelope','proof','consent','submission_id'],'sharelocation'=>[],'sharechannelconnect'=>[]];
+        'strategyexport'=>[],'strategyexportinfo'=>[],'sharestrategydraft'=>[],'shareinventory'=>[],'sharednssources'=>[],'shareresourceread'=>['id','source_sha256'],'shareanalyze'=>['selection'],'shareprepare'=>['selection'],'sharesend'=>['envelope','proof','consent','submission_id'],'sharelocation'=>[],'sharechannelconnect'=>[]];
     public function __construct(private ?AsusDpiSavedStore $saved=null,private ?AsusDpiStore $legacy=null,private ?AsusSupportMail $mail=null,
         private string $configPath='/opt/etc/nfqws2/nfqws2.conf',private ?array $versions=null,private ?AsusShareSource $source=null,private ?AsusShareResources $resourceStore=null,private ?AsusShareDns $dnsStore=null)
     {$this->configPath=NfqwsPlatform::translate($this->configPath);}
@@ -23,6 +23,12 @@ final class AsusShareApi
         if($cmd==='strategyexport'&&array_key_exists('smartdns',$post)){
             if($post['smartdns']!=='1')throw new RuntimeException('invalid_request');
             unset($post['smartdns']);
+            if (isset($post['dns_source']) || isset($post['dns_sha256'])) {
+                if (!in_array($post['dns_source']??null,['active','draft','legacy'],true) ||
+                    !is_string($post['dns_sha256']??null) || !preg_match('/^[a-f0-9]{64}$/D',$post['dns_sha256']))
+                    throw new RuntimeException('invalid_request');
+                unset($post['dns_source'],$post['dns_sha256']);
+            }
         }
         $keys=array_keys($post);sort($keys);$expected=array_merge(['cmd','csrf_token'],self::FIELDS[$cmd]);sort($expected);
         if($keys!==$expected)throw new RuntimeException('invalid_request');
@@ -52,7 +58,7 @@ final class AsusShareApi
     }
     /** A local download is never a support submission. Only saved strategy
      * fields, ports and their dependencies are eligible, on every platform. */
-    private function exportStrategy(int $now,bool $includeDns):array
+    private function exportStrategy(int $now,bool $includeDns,array $request):array
     {
         require_once __DIR__.'/import-document.php';
         $original=$this->config();
@@ -64,7 +70,12 @@ final class AsusShareApi
         $context=['purpose'=>'NFQWS2','operator'=>'Unknown','comment'=>''];
         $selection=['strategy'=>['mode'=>'config','config'=>$config,'context'=>$context],
             'context'=>$context,'analysis_config_sha256'=>hash('sha256',$config)];
-        if($includeDns)$selection['dns']=$this->dns()->strategySelection();
+        if($includeDns){
+            $selection['dns']=$this->dns()->strategySelection();
+            $dns=$selection['dns'][0];
+            if(isset($request['dns_source']) && ($request['dns_source']!==$dns['source_id']
+                || !hash_equals($request['dns_sha256'],$dns['source_sha256'])))throw new RuntimeException('source_changed');
+        }
         $builder=new AsusShareContributions($this->resources()->forStrategy($config),$this->dns());
         $documents=$builder->prepare($selection,$config,$this->versions(),true);
         if($original!==$this->config())throw new RuntimeException('source_changed');
@@ -107,7 +118,10 @@ final class AsusShareApi
             case 'sharesavedrefresh':return $this->saved()->refresh();
             case 'sharesavedread':return $this->saved()->read($post['id']);
             case 'sharesaveddelete':$this->saved()->delete($post['id']);return ['deleted'=>true];
-            case 'strategyexport':return $this->exportStrategy($now,isset($post['smartdns']));
+            case 'strategyexportinfo':
+                $dns=$this->dns()->strategySelection()[0];
+                return ['origin'=>$dns['source_id'],'sha256'=>$dns['source_sha256']];
+            case 'strategyexport':return $this->exportStrategy($now,isset($post['smartdns']),$post);
             case 'sharestrategydraft':
                 $config=$this->config();$draft=AsusShareStrategy::discover($config);$draft['config']=$config;return $draft;
             case 'shareprepare':

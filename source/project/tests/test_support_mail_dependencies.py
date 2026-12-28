@@ -46,9 +46,19 @@ class MailPackageTests(unittest.TestCase):
                     import importlib.util
                     spec=importlib.util.spec_from_file_location('mail_profile_overlay',ROOT/'experimental/device-profiles/native_overlay.py')
                     overlay=importlib.util.module_from_spec(spec);spec.loader.exec_module(overlay)
-                    expected=overlay.patch_index(expected.decode(),(ROOT/'experimental/device-profiles/dispatcher-hook.php.inc').read_text()).encode()
+                    expected=overlay.patch_index(expected.decode(),(ROOT/'asus/device-profiles/dispatcher-hook.php.inc').read_text()).encode()
                 self.assertEqual(data['opt/share/nfqws-asus-web/'+name][1],expected)
-            self.assertFalse(any('support-relay/' in name or name.endswith('.py') for name in data))
+            self.assertFalse(any('support-relay/' in name for name in data))
+            # The panel ships five local MTProto helpers. The mail relay
+            # itself belongs on the server and must never enter an ASUS IPK.
+            directory = 'opt/lib/nfqws2-asus/mtproto/'
+            helpers = {'checkpoint.py', 'control.py', 'readiness.py', 'transition.py', 'probe.py'}
+            self.assertEqual({name for name in data if name.endswith('.py')},
+                             {directory + name for name in helpers})
+            for name in helpers:
+                source = (ROOT / 'webui/web/src/utils/mtproto-readiness.py' if name == 'probe.py'
+                          else ROOT / 'asus/mtproto' / name)
+                self.assertEqual(data[directory + name][1], source.read_bytes(), name)
             versions.append(fields['Version'])
         self.assertEqual(versions[0],versions[1])
 

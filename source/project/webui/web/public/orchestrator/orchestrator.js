@@ -3,15 +3,18 @@ const pools=['tls','http','quic'];
 const labels={tls:'TLS / HTTPS',http:'HTTP',quic:'QUIC'};
 const referenceId='000000000000000000000000';
 const reasons={reply:'HTTP-ответ',sampled:'Ответ в выборке',complete:'Получено 64 КБ',udp_reply:'Два UDP-ответа',conntrack_delivery:'Ответный трафик продолжился',rst:'Сброс соединения',retrans:'Повторные отправки',redirect:'Подозрительное перенаправление',tls_alert:'Отказ TLS',silent:'Нет ответа',udp_silent:'UDP без ответа',throttled:'Замедление по выборке',partial:'Неполная выборка',short:'Короткий ответ',strategy_error:'Ошибка исполнения стратегии'};
-const errors={auth:'Войдите в панель и откройте оркестратор снова.',busy:'Роутер занят другой операцией. Завершите текущий подбор или обновление.',invalid_domain:'Укажите корректные домены без URL и портов.',invalid_request:'Выберите домены и минимум две стратегии.',incompatible_config:'В действующих настройках уже задано несовместимое управление conntrack или каталог записи Lua.',incompatible_lua:'Для оркестратора нужна установленная версия штатных Lua-файлов.',port_not_intercepted:'Порт выбранного протокола отсутствует в настройках NFQWS2.',service_failed:'Запуск оркестратора не подтверждён. Исходная конфигурация службы восстановлена.',restore_required:'Требуется проверка состояния службы.',unsupported_runtime:'Оркестратор пока недоступен на этой платформе.'};
+const errors={csrf_failed:'Проверка запроса не прошла. Обновите страницу панели и повторите действие.',invalid_response:'Панель вернула неожиданный ответ. Проверьте адрес панели и повторите запрос.',auth:'Войдите в панель и откройте оркестратор снова.',busy:'Роутер занят другой операцией. Завершите текущий подбор или обновление.',invalid_domain:'Укажите корректные домены без URL и портов.',invalid_request:'Выберите домены и минимум две стратегии.',incompatible_config:'В действующих настройках уже задано несовместимое управление conntrack или каталог записи Lua.',incompatible_lua:'Для оркестратора нужна установленная версия штатных Lua-файлов.',port_not_intercepted:'Порт выбранного протокола отсутствует в настройках NFQWS2.',service_failed:'Запуск оркестратора не подтверждён. Исходная конфигурация службы восстановлена.',restore_required:'Требуется проверка состояния службы.',unsupported_runtime:'Оркестратор пока недоступен на этой платформе.'};
 let csrf='',catalog=null,selected=Object.fromEntries(pools.map(p=>[p,[]])),status=null,busy=false;
 const names=new Map();
 function element(tag,value,cls){const node=document.createElement(tag);if(value!==undefined)node.textContent=value;if(cls)node.className=cls;return node;}
-async function call(cmd,extra={}){
+async function call(cmd,extra={},controller=new AbortController()){
  const body=new URLSearchParams({cmd,...(cmd==='status'?{}:{csrf_token:csrf}),...extra});
- const controller=new AbortController();const changing=cmd==='orchestratorstart'||cmd==='orchestratorstop';
+ const changing=cmd==='orchestratorstart'||cmd==='orchestratorstop';
  const timer=setTimeout(()=>controller.abort(),changing?300000:80000);
- try{const response=await fetch(new URL('index.php',base),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded'},body,signal:controller.signal});if(response.status===401||response.status===403)throw new Error('auth');const data=await response.json();if(!response.ok||data.error)throw new Error(data.error||'invalid_state');return data;}finally{clearTimeout(timer);}
+ try{const response=await fetch(new URL('index.php',base),{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded'},body,signal:controller.signal});if(response.status===401)throw new Error('auth');
+ const data=await response.json().catch(()=>({error:'invalid_response'}));
+ if(data.error==='auth_required')throw new Error('auth');
+ if(!response.ok||data.error)throw new Error(data.error||'invalid_state');return data;}finally{clearTimeout(timer);}
 }
 function showError(code){$('error').hidden=!code;$('error').textContent=code?(errors[code]||'Не удалось выполнить операцию. Проверьте состояние и повторите попытку.'):'';}
 function domains(){return [...new Set($('domains').value.toLowerCase().split(/[\s,;]+/).filter(Boolean))];}
@@ -94,8 +97,38 @@ function render(){
  }
  setButtons();
 }
-async function refresh(){if(busy)return;try{status=await call('orchestratorstatus');render();}catch(e){showError(e.message);}}
-async function apply(enable){if(busy)return;busy=true;setButtons();showError('');try{let extra={};if(enable){const chosen=domains();if(!chosen.length||chosen.length>16||selectionCount()<2)throw new Error('invalid_request');extra={selection:JSON.stringify({domains:chosen,choices:selected,reference:catalog.reference.sha256})};}status=await call(enable?'orchestratorstart':'orchestratorstop',extra);render();}catch(e){showError(e.message);}finally{busy=false;setButtons();}}
+let pendingRead=null;
+function staleStatus(message){
+ $('state').textContent='Данные устарели';
+ $('state').className='warn';
+ $('status-detail').textContent=message;
+}
+async function refresh(){
+ if(busy||pendingRead)return;
+ const request=new AbortController();
+ pendingRead=request;
+ const slow=setTimeout(()=>{
+   if(pendingRead===request)staleStatus('Панель ждёт ответ роутера. Ниже показаны предыдущие данные.');
+ },15000);
+ try{
+   const next=await call('orchestratorstatus',{},request);
+   if(pendingRead!==request)return;
+   status=next;
+   render();
+ }catch(e){
+   if(pendingRead!==request)return;
+   staleStatus(e.message==='auth'?errors.auth:'Не удалось обновить состояние. Панель повторит запрос автоматически.');
+ }finally{
+   clearTimeout(slow);
+   if(pendingRead===request)pendingRead=null;
+ }
+}
+async function apply(enable){if(busy)return;busy=true;setButtons();showError('');try{let extra={};if(enable){const chosen=domains();if(!chosen.length||chosen.length>16||selectionCount()<2)throw new Error('invalid_request');extra={selection:JSON.stringify({domains:chosen,choices:selected,reference:catalog.reference.sha256})};}
+ if(pendingRead){
+   pendingRead.abort();
+   pendingRead=null;
+ }
+ status=await call(enable?'orchestratorstart':'orchestratorstop',extra);render();}catch(e){showError(e.message);}finally{busy=false;setButtons();}}
 if (window.top===window && new URLSearchParams(location.search).get('orchestrator')==='1' &&
     !new URLSearchParams(location.search).has('standalone')) {
   location.replace(base.pathname+(base.pathname==='/'?'tools/orchestrator':'#/tools/orchestrator'));

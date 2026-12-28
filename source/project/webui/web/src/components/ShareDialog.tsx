@@ -1,5 +1,5 @@
+import { errorKey } from '@/utils/errorCatalog';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { TranslationSchema } from '@/context/TranslationProvider';
 import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import {
   Alert,
@@ -80,7 +80,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 
 import { shareMailUnavailableReason } from '@/utils/shareAvailability';
 
-type ShareErrorCode = keyof TranslationSchema['share']['errors'];
+type Failure = { scope: 'report' | 'share'; code: string };
 type BulkMaterial = 'strategy' | 'resources' | 'dns' | 'report';
 function FrankComment({
   value,
@@ -215,7 +215,7 @@ export const ShareDialog = ({
   const [result, setResult] = useState<SupportMailResult>();
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState('');
-  const [error, setError] = useState<ShareErrorCode | ''>('');
+  const [error, setError] = useState<Failure>();
   const [help, setHelp] = useState(false);
   const [previewNotice, setPreviewNotice] = useState(false);
   const [bulkUnavailable, setBulkUnavailable] = useState<BulkMaterial[]>([]);
@@ -228,38 +228,13 @@ export const ShareDialog = ({
     setSnapshot(undefined);
     setResult(undefined);
     setSaved(undefined);
-    setError('');
+    setError(undefined);
   }, []);
   const fail = useCallback((e: unknown) => {
-    const code =
-      e instanceof ShareError || e instanceof SupportReportError
-        ? e.code
-        : 'unavailable';
+    const scope = e instanceof SupportReportError ? 'report' : 'share';
+    const code = e instanceof ShareError || e instanceof SupportReportError ? e.code : 'unavailable';
     if (code === 'unauthorized') useAppStore.getState().setAuth(false);
-    setError(
-      [
-        'unsafe_strategy',
-        'invalid_strategy',
-        'unsupported_config',
-        'strategy_unavailable',
-        'unsupported_report',
-        'source_changed',
-        'insufficient_space',
-        'invalid_proof',
-        'busy',
-        'forbidden',
-        'unauthorized',
-        'output_limit',
-        'identity_unavailable',
-        'incomplete_reason_required',
-        'invalid_resource',
-        'invalid_dns_resource',
-        'private_dns_url',
-        'file_too_large',
-      ].includes(code)
-        ? (code as ShareErrorCode)
-        : 'unavailable',
-    );
+    setError({ scope, code: errorKey(scope, code) ? code : 'unavailable' });
   }, []);
   const updateForm = useCallback(
     (update: (old: ShareStrategyForm) => ShareStrategyForm) => {
@@ -338,7 +313,7 @@ export const ShareDialog = ({
     pending.current = true;
     setBusy(true);
     setPhase(name);
-    setError('');
+    setError(undefined);
     try {
       await fn();
     } catch (e) {
@@ -569,7 +544,7 @@ export const ShareDialog = ({
     if (!snapshot || pending.current) return;
     pending.current = true;
     setBusy(true);
-    setError('');
+    setError(undefined);
     void saveShare(snapshot)
       .then(
         (value) => {
@@ -766,7 +741,10 @@ export const ShareDialog = ({
           )}
           <Divider />
           {error && (
-            <Alert severity="error">{t(`share.errors.${error}`)}</Alert>
+            <Alert severity="error">
+              <span>{t(errorKey(error.scope, error.code) ?? 'diagnosis.unknown')}</span>
+              {error.code !== 'unavailable' && <code> {error.code}</code>}
+            </Alert>
           )}
           <FrankComment
             value={form.context.comment}

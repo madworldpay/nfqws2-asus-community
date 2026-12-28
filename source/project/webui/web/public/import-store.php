@@ -112,13 +112,22 @@ final class AsusImportStore
     }
     public function remove(string $name): void
     {if($this->read($name)!==null&&!@unlink($this->path($name)))throw new RuntimeException('storage_unavailable');}
-    public function locked(callable $fn): mixed
+    public function locked(callable $fn,bool $waitBriefly=false): mixed
     {
         if($this->depth)return $fn();$this->directory(true);$path=$this->path('writer.lock');$this->read('writer.lock',0);$mask=umask(0077);
         // Detached probes must not retain the writer lease after its owner dies.
         try{$f=@fopen($path,'c+be');}finally{umask($mask);}if(!$f)throw new RuntimeException('invalid_state');
-        try{$opened=fstat($f);clearstatcache(true,$path);$named=lstat($path);if(!$opened||!$named||$opened['ino']!==$named['ino']||$opened['dev']!==$named['dev']||!$this->reader->directory($this->root)||($opened['mode']&0777)!==0600||$opened['uid']!==$this->owner||$opened['nlink']!==1)throw new RuntimeException('invalid_state');
-            if(!flock($f,LOCK_EX|LOCK_NB))throw new RuntimeException('busy');$this->depth++;try{return $fn();}finally{$this->depth--;}
+        try {
+            // Retry admission only. Once the callback starts it may already
+            // have committed files, so never repeat it based on its error.
+            $until=hrtime(true)+($waitBriefly?400000000:0);
+            while (!flock($f,LOCK_EX|LOCK_NB,$contended)) {
+                if (!$contended || hrtime(true)>=$until) throw new RuntimeException('busy');
+                usleep(20000);
+            }
+            // The named lock may have been replaced while waiting.
+            $opened=fstat($f);clearstatcache(true,$path);$named=lstat($path);if(!$opened||!$named||$opened['ino']!==$named['ino']||$opened['dev']!==$named['dev']||!$this->reader->directory($this->root)||($opened['mode']&0777)!==0600||$opened['uid']!==$this->owner||$opened['nlink']!==1)throw new RuntimeException('invalid_state');
+            $this->depth++;try{return $fn();}finally{$this->depth--;}
         }finally{flock($f,LOCK_UN);fclose($f);}
     }
     public function state(): array

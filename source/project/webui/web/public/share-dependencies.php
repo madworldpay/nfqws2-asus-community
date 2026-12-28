@@ -11,14 +11,14 @@ final class AsusShareDependencies
         'zapret-lib.lua'=>'6bf528fef1f0fc3c65e189216fc8a06bb873f6e25d1c29d2bfa4695a09b73440',
         'zapret-antidpi.lua'=>'6d1fa9168e5de1682fef91fd174f68b58c50f6739ef00f42ca7db2b940b6246d',
     ];
-    // Match whole reviewed pairs in the static dependency audit. Synthesis
-    // eligibility is separate and still uses its original pinned resources.
+    // The generator accepts complete reviewed sets only, in provider load order.
     private const CLONE_LUA_109=[
         'zapret-lib.lua'=>'e5a0e83ca363f8df8ff8e7460fa1dc5e3b4a930932be1048593a9465fffbd944',
         'zapret-antidpi.lua'=>'89f7185d50f9313fd0678ee71edfee96b1d5a88925226067824ee0396f2d9bee',
     ];
+    private const AUTO_LUA_109='a098ed59ca27285f2e2676d78af8b9348e61a118e4629978f006d0cd1aff9e61';
     private const NON_OVERRIDING_LUA=[
-        'a098ed59ca27285f2e2676d78af8b9348e61a118e4629978f006d0cd1aff9e61', // zapret-auto.lua 1.0.9
+        self::AUTO_LUA_109,
         'aeceea3b375b93a2744fa93e746a45c7637e4dd9596f50cb12e56fb3c534c19a', // zapret-obfs.lua 1.0.9
 
         '23a9b99a776d868d92f4cc0ee5110f5c1f12fe746620d9c0337022dbc2f52df0', // zapret-auto
@@ -118,13 +118,16 @@ final class AsusShareDependencies
      * must separately bind these SHA facts to the actual resource snapshot. */
     public static function synthesisInitializers(array $paths,array $resources):bool
     {
-        if(!array_is_list($paths)||count($paths)!==count(self::CLONE_LUA))return false;
-        $expected=array_values(self::CLONE_LUA);
-        foreach($paths as $i=>$path){
+        if(!array_is_list($paths)||!in_array(count($paths),[2,3],true))return false;
+        $actual=[];
+        foreach($paths as $path){
             if(!is_string($path)||($canonical=NfqwsResourcePaths::canonical($path))===null||
-                ($resources[$canonical]??null)!==$expected[$i])return false;
+                !isset($resources[$canonical]))return false;
+            $actual[]=$resources[$canonical];
         }
-        return true;
+        $pair=array_values(self::CLONE_LUA_109);
+        return $actual===array_values(self::CLONE_LUA)||$actual===$pair||
+            $actual===[...$pair,self::AUTO_LUA_109];
     }
 
     /** Do not read learned domains, including a non-default list or an alias. */

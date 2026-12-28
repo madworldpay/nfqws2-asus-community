@@ -162,12 +162,84 @@ class PackageRollbackTests(unittest.TestCase):
         self.assertIn('value', self.call('verify'))
         self.assertIn('Version: 1.3.2-asus6+b80', self.status.read_text())
 
+    def test_fresh_checkpoint_after_second_install_keeps_owner_edits(self):
+        profiles = self.split_profile_files(self.opt)
+        candidate = self.base/'second.ipk'
+        self.package(candidate, 81, b'new executable\n')
+
+        def compare():
+            self.assertEqual({p: p.read_text() for p in profiles}, profiles)
+            self.assertEqual({p.stat().st_mode & 0o777 for p in profiles}, {0o600})
+
+        for generation in ('first', 'second'):
+            with self.subTest(generation=generation):
+                # Apply actual content changes across every independent copy.
+                for path, text in profiles.items():
+                    if path.suffix == '.json':
+                        new = {**json.loads(text), 'owner_revision': generation}
+                        if path.name == 'active.json':
+                            new['draft']['devices'] = ['client-' + generation]
+                        if path.name == 'draft.json':
+                            new['devices'] = ['draft-' + generation]
+                        if path.name.startswith('saved-'):
+                            new['name'] = 'personal-' + generation
+                        profiles[path] = json.dumps(new) + '\n'
+                    else:
+                        profiles[path] = generation + '.example\n'
+                    path.write_text(profiles[path])
+                    path.chmod(0o600)
+                shutil.rmtree(self.settings)
+                self.assertIn('value', self.call('settings'))
+                self.assertIn('value', self.call('capture'))
+                self.assertEqual(self.opkg(candidate).returncode, 0)
+                compare()
+                self.assertEqual(self.opkg(self.snapshot/'package.ipk').returncode, 0)
+                self.assertIn('value', self.call('verify'))
+                compare()
+                shutil.rmtree(self.snapshot)
+        self.assertEqual(self.opkg(candidate).returncode, 0)
+        compare()
+
     def approval(self, names, mode=0o600):
         path = self.opt / APPROVED_WARMUP
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({'version': 1, 'profile_hash': 'e'*64, 'domains': names}))
         path.chmod(mode)
         return path
+
+    @staticmethod
+    def split_profile_files(opt):
+        # Distinct contents catch file swaps and silent promotion of a draft.
+        # These are storage fixtures, not runnable device configurations.
+        lab = opt / 'etc/nfqws-asus-web/device-profiles-lab'
+        (lab / 'library').mkdir(parents=True, exist_ok=True)
+        lists = opt / 'etc/nfqws2/device-profiles/saved-1234567890abcdef/lists'
+        lists.mkdir(parents=True, exist_ok=True)
+        return {lab / 'active.json': '{"draft":{"mode":"split","devices":["client"]}}',
+                    lab / 'draft.json': '{"devices":["draft-only"]}',
+                    lab / 'last-good.json': '{"revision":"prior"}',
+                    lab / 'library/saved-1234567890abcdef.json': '{"name":"example"}',
+                    lists / 'custom.list': 'owner.example\n'}
+
+    def test_split_profiles_survive_package_replacement_and_rollback(self):
+        lab = self.opt / 'etc/nfqws-asus-web/device-profiles-lab'
+        profiles = self.split_profile_files(self.opt)
+        for path, data in profiles.items():
+            path.write_text(data)
+        shutil.rmtree(self.settings)
+        self.assertIn('value', self.call('settings'))
+        self.assertIn('value', self.call('capture'))
+        self.package(self.base/'candidate.ipk', 81, b'new executable\n')
+        self.assertEqual(self.opkg(self.base/'candidate.ipk').returncode, 0)
+        self.assertEqual({p: p.read_text() for p in profiles}, profiles)
+        (lab / 'job.json').write_text('transient')
+        self.assertEqual(self.opkg(self.snapshot/'package.ipk').returncode, 0)
+        self.assertIn('value', self.call('verify'))
+        self.assertEqual({p: p.read_text() for p in profiles}, profiles)
+        for path, data in profiles.items():
+            path.write_text('broken')
+            self.assertNotIn('value', self.call('verify'))
+            path.write_text(data)
 
     def test_smartdns_active_warmup_is_checked_and_restored_with_the_old_package(self):
         warmup = self.approval(['first.example'])
@@ -680,6 +752,10 @@ class PublishedPayloadRollbackTests(unittest.TestCase):
                             source=(case.opt/'share/nfqws2-asus/defaults/blobs'/name[5:]) if name.startswith('blob/') else Path(str(target)+'.notactive');self.assertTrue(source.is_file(),str(source))
                             target.parent.mkdir(parents=True,exist_ok=True);target.parent.chmod(0o755);shutil.copy2(source,target)
                     case.settings_file.parent.mkdir(exist_ok=True);case.settings_file.write_text('OWNER MODIFIED ACTIVE CONFIG\n');case.settings_file.chmod(0o600)
+                    profiles = case.split_profile_files(case.opt)
+                    for path, content in profiles.items():
+                        path.write_text(content)
+                        path.chmod(0o600)
                     self.assertIn('value',case.call('settings'))
                     case.reader=case.base/'candidate.ipk';shutil.copyfile(package,case.reader);case.reader.chmod(0o600)
                     defaults=case.call('defaults');self.assertIn('value',defaults,defaults);self.assertGreater(len(defaults['value']),5);case.defaults=defaults['value']
@@ -699,6 +775,12 @@ class PublishedPayloadRollbackTests(unittest.TestCase):
                     self.assertGreater(len(result['value']['payload']),250)
                     self.assertIn('value',case.call('verify'))
                     self.assertEqual(case.settings_file.read_text(),'OWNER MODIFIED ACTIVE CONFIG\n')
+                    for path, content in profiles.items():
+                        self.assertEqual(path.read_text(), content)
+                        path.write_text('unexpected change')
+                        self.assertIn('error', case.call('verify'), path.name)
+                        path.write_text(content)
+                    self.assertIn('value', case.call('verify'))
                     target=case.opt/'usr/bin/nfqws2';target.write_bytes(b'one corrupted immutable file')
                     self.assertIn('error',case.call('verify'))
                 finally:case.doCleanups()

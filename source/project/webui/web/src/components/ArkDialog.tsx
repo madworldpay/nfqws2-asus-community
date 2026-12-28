@@ -1,3 +1,4 @@
+import { errorKey } from '@/utils/errorCatalog';
 import { useCallback, useEffect, useState } from 'react';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import {
@@ -26,6 +27,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 
 import {
   classifyArkReadiness,
+  isArkFlagKey,
   normalizeArkDiagnostics,
   type ArkReadiness,
 } from '@/utils/arkReadiness';
@@ -185,6 +187,23 @@ export const ArkFlagsTable = ({ flags }: { flags: ArkReadiness['flags'] }) => {
   );
 };
 
+export const ArkActionConfirmation = ({
+  action,
+  repeat,
+  names,
+}: {
+  action: 'arkprepare' | 'arkrestore';
+  repeat: boolean;
+  names: string[];
+}) => {
+  const { t } = useTranslation();
+  const functions = names.filter(isArkFlagKey).map((key) => t(`ark.functions.${key}`)).join(', ') || t('ark.none');
+  const prompt = action === 'arkrestore'
+    ? 'ark.confirm_restore'
+    : repeat ? 'ark.confirm_retry' : 'ark.confirm_prepare';
+  return <Alert severity="warning">{t(prompt, { functions })}</Alert>;
+};
+
 export const ArkDialog = ({ onClose, embedded = false }: { onClose: VoidFunction; embedded?: boolean }) => {
   const { t } = useTranslation();
   const { csrfToken } = useStatus();
@@ -277,7 +296,9 @@ export const ArkDialog = ({ onClose, embedded = false }: { onClose: VoidFunction
   };
 
   const canAct = status?.status === 0 && !!csrfToken && !pending;
-  const activeBackup = status?.backup && !status.backup.restored;
+  const activeBackup = status?.backup && !status.backup.restored ? status.backup : null;
+  const retryError = activeBackup?.reapply_error;
+  const foreignBackup = retryError === 'backup_foreign';
   const readiness = classifyArkReadiness(status);
   const absent = readiness.result === 'absent';
   const showDetails = !absent && !checkingArk && status?.status === 0;
@@ -298,6 +319,13 @@ export const ArkDialog = ({ onClose, embedded = false }: { onClose: VoidFunction
             <>
               <Typography variant="body2">{t('ark.about')}</Typography>
               <Alert severity="info">{t('ark.model_hint')}</Alert>
+              {activeBackup && (
+                <Alert severity={retryError ? 'warning' : 'info'}>
+                  {retryError
+                    ? t(`ark.errors.${retryError}`)
+                    : t(enabled.length ? 'ark.retry_hint' : 'ark.ready_hint')}
+                </Alert>
+              )}
               {status?.model && status.model !== 'GT-BE19000AI' && (
                 <Alert severity="warning">
                   {t('ark.other_model_warning', { model: status.model })}
@@ -346,19 +374,19 @@ export const ArkDialog = ({ onClose, embedded = false }: { onClose: VoidFunction
             </Typography>
           )}
           {confirm && (
-            <Alert severity="warning">
-              {confirm === 'arkprepare'
-                ? t('ark.confirm_prepare', {
-                    functions:
-                      enabled
-                        .map((flag) => t(`ark.functions.${flag.key}`))
-                        .join(', ') || t('ark.none'),
-                  })
-                : t('ark.confirm_restore')}
-            </Alert>
+            <ArkActionConfirmation
+              action={confirm}
+              repeat={!!activeBackup}
+              names={confirm === 'arkprepare' ? enabled.map((flag) => flag.key) : (activeBackup?.changed ?? [])}
+            />
           )}
           {message && <Alert severity="success">{t(`ark.${message}`)}</Alert>}
-          {error && <Alert severity="error">{t(`ark.errors.${error}`)}</Alert>}
+          {error && (
+            <Alert severity="error">
+              {t(errorKey('ark', error) ?? 'diagnosis.unknown')}
+              {errorKey('ark', error) && <code> {error}</code>}
+            </Alert>
+          )}
         </Stack>
       </DialogContent>
       <DialogActions sx={{ flexWrap: 'wrap' }}>
@@ -399,7 +427,7 @@ export const ArkDialog = ({ onClose, embedded = false }: { onClose: VoidFunction
           <>
             {(!absent || activeBackup) && (
               <Button
-                disabled={!canAct || !activeBackup}
+                disabled={!canAct || !activeBackup || foreignBackup}
                 onClick={() => setConfirm('arkrestore')}
               >
                 {t('ark.restore')}
@@ -410,12 +438,12 @@ export const ArkDialog = ({ onClose, embedded = false }: { onClose: VoidFunction
                 variant="contained"
                 disabled={
                   !canAct ||
-                  !!activeBackup ||
+                  (!!activeBackup && (!!retryError || enabled.length === 0)) ||
                   typeof status?.ark_loaded !== 'boolean'
                 }
                 onClick={() => setConfirm('arkprepare')}
               >
-                {t('ark.prepare')}
+                {t(activeBackup ? 'ark.repeat_prepare' : 'ark.prepare')}
               </Button>
             )}
           </>

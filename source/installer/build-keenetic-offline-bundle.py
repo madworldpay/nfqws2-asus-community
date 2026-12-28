@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tarfile
 import tempfile
 
@@ -45,7 +46,62 @@ def package_order(version, pattern):
     return stock, (int(match[2]), int(match[3]))
 
 
-def verified_release(directory, verify_dir):
+# Legacy panels require a third row even though they never offer it after
+# Build 128. These domain-separated digests describe absence, not IPK files.
+RETIRED_ABI = 'mips-3.4'
+ACTIVE_ABIS = ARCHITECTURES - {RETIRED_ABI}
+
+
+def retirement_fields(core, panel):
+    def notice(component):
+        text = f'keenetic-pair-v2\tretired\t{RETIRED_ABI}\t{core}\t{panel}\t{component}\n'
+        return hashlib.sha256(text.encode('ascii')).hexdigest()
+    return RETIRED_ABI, core, notice('core'), panel, notice('panel')
+
+
+def package_digest(directory, name, version, abi):
+    # Check the embedded identity before preparing any input for signing.
+    path = directory / f'{name}_{version}_{abi}.ipk'
+    data = read_file(path, MAX_IPK)
+    with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as archive:
+        raw = member_bytes(archive, 'control.tar.gz', 1024 * 1024)
+    with tarfile.open(fileobj=io.BytesIO(raw), mode='r:gz') as controls:
+        control = member_bytes(controls, 'control', 65536).decode('utf-8')
+    for key, expected in [('Package', name), ('Version', version), ('Architecture', abi)]:
+        values = [line.partition(':')[2].strip() for line in control.splitlines()
+                  if line.startswith(key + ':')]
+        if values != [expected]:
+            raise ValueError(f'Unexpected {key} in {path.name}')
+    return hashlib.sha256(data).hexdigest()
+
+
+def member_bytes(archive, name, limit):
+    matches = [item for item in archive if item.name.removeprefix('./') == name]
+    if len(matches) != 1 or not matches[0].isfile() or not 0 < matches[0].size <= limit:
+        raise ValueError(f'Invalid archive member: {name}')
+    return archive.extractfile(matches[0]).read()
+
+
+def unsigned_pair_index(directory, core, panel):
+    # Produce signing input only. Readers always authenticate the entire file.
+    stock, panel_order = package_order(panel, PANEL)
+    provider, core_order = package_order(core, CORE)
+    if (stock != provider or stock < (1, 5, 2) or panel_order[0] <= 156
+            or core_order < (112, 1) or core_order[0] > panel_order[0]):
+        raise ValueError('Unsupported release pair')
+    lines = []
+    for abi in sorted(ARCHITECTURES):
+        if abi == RETIRED_ABI:
+            row = retirement_fields(core, panel)
+        else:
+            engine = package_digest(directory, 'nfqws2-keenetic', core, abi)
+            ui = package_digest(directory, 'nfqws2-keenetic-community', panel, abi)
+            row = abi, core, engine, panel, ui
+        lines.append('\t'.join(row) + '\n')
+    return ''.join(lines).encode('ascii')
+
+
+def verified_release(directory, verify_dir, architecture=None):
     manifest = read_file(directory / MANIFEST, 1024)
     signature = read_file(directory / (MANIFEST + '.sig'), 384)
     if len(signature) != 384:
@@ -84,14 +140,22 @@ def verified_release(directory, verify_dir):
     if rows.keys() != ARCHITECTURES or len(versions) != 1:
         raise ValueError(f'Incomplete signed architecture matrix: {directory}')
 
+    core, panel, stock, core_order, panel_order = versions.pop()
+    if panel_order[0] > 156:
+        if architecture not in ACTIVE_ABIS:
+            raise ValueError('A current release requires an active ABI')
+        if tuple(rows[RETIRED_ABI].values()) != retirement_fields(core, panel)[2::2]:
+            raise ValueError('Invalid retirement record')
     archives = {}
-    for row in rows.values():
+    # Build 156 readers require the complete signed matrix, including the
+    # retired ABI. Only the selected payloads go into a single-ABI archive.
+    selected = rows.values() if architecture is None else (rows[architecture],)
+    for row in selected:
         for name, digest in row.items():
             data = read_file(directory / name, MAX_IPK)
             if hashlib.sha256(data).hexdigest() != digest:
                 raise ValueError(f'Archive does not match the signed release: {name}')
             archives[name] = data
-    core, panel, stock, core_order, panel_order = versions.pop()
     return core, panel, stock, core_order, panel_order, manifest, signature, archives
 
 
@@ -120,6 +184,14 @@ def write_bundle(destination, prefix, files, *, private_members=False):
 
 
 def main():
+    if sys.argv[1:2] == ['index']:
+        parser = argparse.ArgumentParser(description='Write an unsigned Entware index to stdout for separate signing.')
+        parser.add_argument('directory', type=Path)
+        parser.add_argument('core')
+        parser.add_argument('panel')
+        args = parser.parse_args(sys.argv[2:])
+        sys.stdout.buffer.write(unsigned_pair_index(args.directory, args.core, args.panel))
+        return
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--candidate', type=Path, required=True, help='signed candidate assets')
     parser.add_argument('--rollback', type=Path, required=True, help='exact signed previous release assets')
@@ -129,8 +201,8 @@ def main():
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as temporary:
         verify_dir = Path(temporary)
-        core, panel, stock, core_order, panel_order, manifest, signature, packages = verified_release(args.candidate, verify_dir)
-        old_core, old_panel, old_stock, old_core_order, old_panel_order, old_manifest, old_signature, old_packages = verified_release(args.rollback, verify_dir)
+        core, panel, stock, core_order, panel_order, manifest, signature, packages = verified_release(args.candidate, verify_dir, args.architecture)
+        old_core, old_panel, old_stock, old_core_order, old_panel_order, old_manifest, old_signature, old_packages = verified_release(args.rollback, verify_dir, args.architecture)
     build = panel_order[0]
     if build > 128 and args.architecture not in ('aarch64-3.10', 'mipsel-3.4'):
         raise ValueError('This release requires a supported architecture-specific archive')
@@ -141,9 +213,6 @@ def main():
             raise ValueError(f'One package name refers to different archives: {name}')
 
     files = packages | old_packages
-    if args.architecture:
-        suffix = f'_{args.architecture}.ipk'
-        files = {name: data for name, data in files.items() if name.endswith(suffix)}
     for name in INSTALL_FILES:
         files[name] = read_file(HERE / name, 8 * 1024 * 1024)
     files.update({MANIFEST: manifest, MANIFEST + '.sig': signature,

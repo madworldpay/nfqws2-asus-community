@@ -98,7 +98,7 @@ export const Footer = ({ sidebarSlot }: { sidebarSlot?: HTMLDivElement | null } 
           onClose={() => setMtprotoOpen(false)}
           csrfToken={csrfToken}
           routerMode={
-            platform === 'asus-entware'
+            platform === 'asus-entware' || platform === 'keenetic-entware'
               ? authenticated
                 ? 'install'
                 : 'login'

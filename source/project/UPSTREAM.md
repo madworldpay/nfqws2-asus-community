@@ -22,7 +22,7 @@
 - `webui/`: https://github.com/nfqws/nfqws-keenetic-web — импорт коммита
   `c225df3`; MIT, исходное авторство сохранено. Интерфейс адаптирован для ASUS.
 - Современная пара Keenetic/Netcraze использует пакет Community core
-  `nfqws2-keenetic` версии `1.6.2+community137-1`. Служба, шаблоны и заводские
+  `nfqws2-keenetic` версии `1.6.2+community158-1`. Служба, шаблоны и заводские
   ресурсы основаны на [`nfqws2-keenetic 1.6.2`](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2)
   (`65bf522639ab2bf7e295cdbac47b59177ba92805`) с адаптацией запуска SmartDNS.
   В этот пакет входят общий движок zapret2 1.0.9 и Lua сборки поставщика

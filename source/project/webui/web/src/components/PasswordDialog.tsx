@@ -17,22 +17,24 @@ import { useTranslation } from '@/hooks/useTranslation';
 
 export const PasswordDialog = ({ onClose }: { onClose: VoidFunction }) => {
   const { t } = useTranslation();
-  const { csrfToken, username } = useStatus();
+  const { csrfToken, username, authenticated } = useStatus();
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
 
-  const handleSave = async () => {
+  const handleSave = async (disable = false) => {
     if (pending || !csrfToken) return;
-    if (password !== confirmation) {
+    if (disable && (!authenticated || !window.confirm(t('auth.disable_confirm')))) return;
+    if (!disable && !password) {
+      setError(t('auth.password_hint'));
+      return;
+    }
+    if (!disable && password !== confirmation) {
       setError(t('auth.password_mismatch'));
       return;
     }
-    if (
-      new TextEncoder().encode(password).length > 72 ||
-      password.includes('\0')
-    ) {
+    if (!disable && (new TextEncoder().encode(password).length > 72 || password.includes('\0'))) {
       setError(t('auth.password_invalid'));
       return;
     }
@@ -40,9 +42,10 @@ export const PasswordDialog = ({ onClose }: { onClose: VoidFunction }) => {
     setPending(true);
     try {
       const { data } = await API.changePassword(
-        password,
-        confirmation,
+        disable ? '' : password,
+        disable ? '' : confirmation,
         csrfToken,
+        disable,
       );
       if (data?.status === 0) {
         await API.invalidateStatus();
@@ -110,13 +113,19 @@ export const PasswordDialog = ({ onClose }: { onClose: VoidFunction }) => {
         )}
       </DialogContent>
       <DialogActions>
+        {authenticated && (
+          <Button type="button" color="error" disabled={pending || !csrfToken}
+            onClick={() => void handleSave(true)}>
+            {t('auth.disable_password')}
+          </Button>
+        )}
         <Button onClick={onClose} disabled={pending}>
           {t('common.cancel')}
         </Button>
         <Button
           type="submit"
           variant="contained"
-          disabled={pending || !csrfToken}
+          disabled={pending || !csrfToken || !password}
         >
           {t('common.save')}
         </Button>

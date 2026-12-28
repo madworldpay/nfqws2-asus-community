@@ -221,7 +221,10 @@ components:
           enum: [password]
         password:
           type: string
-          description: New panel password. Empty disables authentication.
+          description: Empty requires a separate explicit confirmation.
+        disable_password:
+          type: string
+          enum: [confirm]
         confirmation:
           type: string
         csrf_token:
@@ -644,6 +647,7 @@ components:
             created: { type: string }
             changed: { type: array, items: { type: string } }
             restored: { type: boolean }
+            reapply_error: { type: [string, 'null'], enum: [backup_active, backup_foreign, null] }
       additionalProperties: false
 
     AsusDiagnostics:

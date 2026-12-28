@@ -49,9 +49,6 @@ After an incomplete update, save the error and the installer’s reported log di
 # ASUS / Entware
 /opt/bin/opkg status nfqws2-asus
 
-# OpenWrt 24.10
-opkg status nfqws2-native
-
 # OpenWrt 25.12
 apk info -a nfqws2-native
 ```

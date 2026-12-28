@@ -142,6 +142,26 @@ class ProcReadiness:
             identities.append(_inode(entry))
         return tuple(identities)
 
+    def _shared_proc_tables(self, process):
+        # Netcraze may omit both ns/net and the embedded kernel config.
+        # Compare actual procfs entries, never the text of the TCP tables.
+        if os.readlink(self._proc / 'net') != 'self/net':
+            return False
+        mounts = self._read('self/mountinfo', 1024 * 1024).splitlines()
+        proc_mounts = []
+        for line in mounts:
+            fields, separator, fs = line.partition(b' - ')
+            parts = fields.split()
+            if not separator or len(parts) < 6:
+                return False
+            if parts[4] == b'/proc' or parts[4].startswith(b'/proc/'):
+                proc_mounts.append((parts[3], parts[4], fs.split()[:1]))
+        if proc_mounts != [(b'/', b'/proc', [b'proc'])]:
+            return False
+        tables = self._network_tables('net')
+        return all(self._network_tables(directory) == tables
+                   for directory in ('self/net', '1/net', f'{process}/net'))
+
     def _network_namespace(self, process):
         link = self._proc / f'{process}/ns/net'
         try:
@@ -156,7 +176,14 @@ class ProcReadiness:
                     raise ReadinessError('listener_namespace_unverified')
             # Firmware without network namespaces omits ns/net. Linux looks up
             # each PID's TCP tables under its task's net->proc_net.
-            if self._single_network_namespace():
+            try:
+                (self._proc / 'config.gz').lstat()
+            except FileNotFoundError:
+                if self._shared_proc_tables(process):
+                    return ('shared-proc-net', *self._network_tables('net'))
+            else:
+                if not self._single_network_namespace():
+                    raise ReadinessError('listener_namespace_unverified')
                 tables = self._network_tables(f'{process}/net')
                 if tables == self._network_tables('net'):
                     return ('proc-net', *tables)

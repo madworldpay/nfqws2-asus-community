@@ -36,6 +36,7 @@ class TorrentSitesApiTests(unittest.TestCase):
             for name in ['zapret-lib.lua','zapret-antidpi.lua']:
                 data = ('-- fixture packaged ' + name + '\n').encode()
                 (root/'resources/lua'/name).write_bytes(data)
+                (root/'resources/lua'/name).chmod(0o644)  # Match packaged Lua even with a group-writable umask.
                 manifest['lua/'+name] = {'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()}
             (root/'resources/blobs/tls_clienthello.bin').write_bytes((ROOT/'asus/blobs/files/tls_clienthello.bin').read_bytes())
             code = '''require $argv[1].'/import-api.php';require_once $argv[1].'/profile-catalog-transport.php';$v=json_decode(stream_get_contents(STDIN),true);$r=$argv[2];$u=(int)$argv[3];

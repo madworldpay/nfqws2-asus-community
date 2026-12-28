@@ -1,5 +1,6 @@
 """Exercise the router button with the production store and detached worker in a private /opt."""
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -10,6 +11,14 @@ from test_dpi_normalize import PHP, PUBLIC, ROOT
 
 
 class RouterInstallTests(unittest.TestCase):
+    def test_entware_targets_do_not_accept_cross_abi_or_big_endian(self):
+        script = '''require $argv[1].'/mtproto-install-api.php';
+        foreach ([['aarch64-3.10','aarch64',8,true],['mipsel-3.4','mips',4,true],
+                  ['mipsel-3.4','mips',4,false],['mips-3.4','mips',4,true],
+                  ['aarch64-3.10','mipsel',4,true],['aarch64-3.10','aarch64',4,true]] as $target)
+            echo (int)AsusMtprotoInstall::supportedEntware(...$target);'''
+        self.assertEqual(subprocess.check_output([PHP,'-n','-r',script,PUBLIC]),b'110000')
+
     def test_rejects_untrusted_programs_actions_paths_and_ports(self):
         script = """require $argv[1].'/mtproto-install-api.php';
         $base=['cmd'=>'mtprotoinstall','csrf_token'=>'test','request_id'=>str_repeat('a',32),
@@ -38,11 +47,38 @@ class RouterInstallTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which('bwrap') and shutil.which('busybox'), 'requires a private Linux mount and network namespace')
     def test_live_job_reopen_retry_and_telegram_failure_in_isolated_entware(self):
+        self.exercise_jobs(False)
+
+    @unittest.skipUnless(shutil.which('bwrap') and shutil.which('busybox'), 'requires isolated Entware')
+    def test_keenetic_jobs_with_emulated_cpu_and_offline_telegram(self):
+        self.exercise_jobs(True)
+
+    @unittest.skipUnless(os.environ.get('NFQWS_TEST_ENTWARE_PHP_ROOTS') and
+                             os.environ.get('NFQWS_TEST_QEMU_DIR') and shutil.which('bwrap') and
+                             shutil.which('busybox'), 'local Entware PHP roots and QEMU required')
+    def test_entware_guest_jobs_without_replacing_php_machine(self):
+        # Offline, unpacked runtime fixtures: <arch>/opt/{bin/php-cgi,lib}.
+        for arch, cpu in [('aarch64-3.10', 'aarch64'), ('mipsel-3.4', 'mipsel')]:
+            with self.subTest(arch=arch):
+                self.exercise_jobs(True, arch, cpu)
+
+    def exercise_jobs(self, keenetic, arch='aarch64-3.10', cpu=None):
         with tempfile.TemporaryDirectory() as directory:
             opt = Path(directory)
             for rel in ['bin', 'libexec/nfqws2-asus', 'lib/nfqws2-asus/mtproto', 'share', 'etc/init.d']:
                 (opt/rel).mkdir(parents=True, exist_ok=True)
-            (opt/'bin/php-cgi').symlink_to(Path(PHP).resolve())
+            if cpu:
+                guest = Path(os.environ['NFQWS_TEST_ENTWARE_PHP_ROOTS']) / arch / 'opt'
+                emulator = Path(os.environ['NFQWS_TEST_QEMU_DIR']) / ('qemu-' + cpu)
+                shutil.copytree(guest/'lib', opt/'lib', dirs_exist_ok=True, symlinks=True)
+                shutil.copyfile(guest/'bin/php-cgi', opt/'bin/php-real')
+                (opt/'bin/php-real').chmod(0o755)
+                wrapper = opt/'bin/php-cgi'
+                wrapper.write_text('#!/bin/sh\nexec /qemu /opt/bin/php-real -d display_errors=0 '
+                                   '-d log_errors=0 -d cgi.force_redirect=0 -q "$@"\n')
+                wrapper.chmod(0o755)
+            else:
+                (opt/'bin/php-cgi').symlink_to(Path(PHP).resolve())
             (opt/'bin/opkg').symlink_to('/bin/false')
             python = opt/'bin/python3'
             python.write_text('''#!/bin/sh
@@ -54,7 +90,32 @@ fi
 ''')
             python.chmod(0o755)
             (opt/'libexec/nfqws2-asus/busybox').symlink_to(shutil.which('busybox'))
-            (opt/'share/nfqws-asus-web').symlink_to(PUBLIC)
+            web = opt/'share/nfqws-asus-web'
+            if keenetic:
+                shutil.copytree(PUBLIC, web)
+                web.chmod(0o755)
+                web.parent.chmod(0o755)
+                (web/'platform-profile.json').write_text('{"schema_version":1,"platform":"keenetic-entware"}')
+                (opt/'bin/busybox').symlink_to(shutil.which('busybox'))
+                (opt/'libexec/nfqws2-asus/busybox').unlink()
+                (opt/'bin/opkg').unlink()
+                (opt/'bin/opkg').write_text('''#!/bin/sh
+[ "$1" = status ] && [ "$2" = nfqws2-keenetic-community ] || exit 1
+echo "Package: $2"
+echo 'Status: install ok installed'
+cat /opt/fixture-arch
+echo 'Version: 1.6.2'
+''')
+                (opt/'bin/opkg').chmod(0o755)
+                (opt/'fixture-arch').write_text('Architecture: ' + arch + '\n')
+                if not cpu:
+                    # The host runs x86_64 PHP. Keep the application, guard and ABI checks intact.
+                    api = web/'mtproto-install-api.php'
+                    script = api.read_text()
+                    self.assertEqual(script.count("php_uname('m')"), 1)
+                    api.write_text(script.replace("php_uname('m')","'aarch64'"))
+            else:
+                web.symlink_to(PUBLIC)
             lib = opt/'lib/nfqws2-asus/mtproto'
             shutil.copyfile(ROOT/'asus/mtproto/worker.php', lib/'worker.php')
             (lib/'control.py').touch()
@@ -122,8 +183,33 @@ echo json_encode($out);
             args = ['bwrap','--unshare-user','--uid','0','--gid','0','--unshare-net','--unshare-pid',
                     '--ro-bind','/','/','--bind',str(opt),'/opt','--proc','/proc','--dev','/dev',
                     '/opt/bin/php-cgi','-n','-f','/opt/test.php']
+            if cpu:
+                # The actual PHP executable queries its own word size, byte order
+                # and machine. Only the package status stanza is supplied by us.
+                args[args.index('--ro-bind'):] = [
+                    '--ro-bind', '/usr', '/usr', '--symlink', 'usr/bin', '/bin',
+                    '--symlink', 'usr/lib', '/lib', '--symlink', 'usr/lib64', '/lib64',
+                    '--tmpfs', '/tmp', '--proc', '/proc', '--dev', '/dev',
+                    '--bind', str(opt), '/opt', '--ro-bind', str(emulator), '/qemu',
+                    '--clearenv', '--setenv', 'PATH', '/usr/bin:/bin',
+                    '/opt/bin/php-cgi', '-n', '-f', '/opt/test.php',
+                ]
+                self.assertEqual((web/'mtproto-install-api.php').read_bytes(),
+                                 (PUBLIC/'mtproto-install-api.php').read_bytes())
+                (opt/'verify.php').write_text('''<?php
+require '/opt/share/nfqws-asus-web/mtproto-install-api.php';
+$check=new ReflectionMethod(AsusMtprotoInstall::class,'checkTarget');
+try { $check->invoke(null); echo 'accepted'; }
+catch (RuntimeException $e) { echo $e->getMessage(); }
+''')
+                wrong = 'mipsel-3.4' if cpu == 'aarch64' else 'aarch64-3.10'
+                for label, expected in [(wrong, 'unsupported_runtime'), (arch, 'accepted')]:
+                    (opt/'fixture-arch').write_text('Architecture: ' + label + '\n')
+                    probe = subprocess.run(args[:-1]+['/opt/verify.php'], capture_output=True, text=True, timeout=10)
+                    self.assertEqual(probe.returncode, 0)
+                    self.assertEqual(probe.stdout, expected)
             run = subprocess.run(args, capture_output=True, text=True, timeout=25)
-            if run.returncode and run.stderr.startswith('bwrap:'):
+            if not cpu and run.returncode and run.stderr.startswith('bwrap:'):
                 self.skipTest(run.stderr.strip())
             self.assertEqual(run.returncode, 0, run.stdout+run.stderr)
             self.assertEqual(json.loads(run.stdout), ['queued',True,'busy','telegram_unreachable','completed',

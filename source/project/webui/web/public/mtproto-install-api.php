@@ -2,7 +2,7 @@
 require_once __DIR__.'/update-guard.php';
 require_once __DIR__.'/dpi-runtime.php';
 
-/** Serializes local ASUS Entware MTProto maintenance. */
+/** Serializes local Entware MTProto maintenance. */
 final class AsusMtprotoInstall
 {
     private AsusUpdateStore $store;
@@ -15,8 +15,21 @@ final class AsusMtprotoInstall
     ];
     public function __construct(?AsusUpdateStore $store=null)
     {
-        if (NfqwsPlatform::current()!=='asus-entware') throw new RuntimeException('unsupported_runtime');
+        if (!in_array(NfqwsPlatform::current(),['asus-entware','keenetic-entware'],true)) throw new RuntimeException('unsupported_runtime');
         $this->store=$store??new AsusUpdateStore(AsusDpiStore::optPath('/var/lib/nfqws2-asus/mtproto-installer'));
+    }
+    public static function supportedEntware(string $arch, string $machine, int $word, bool $little): bool
+    {
+        return ($arch === 'aarch64-3.10' && $machine === 'aarch64' && $word === 8 && $little)
+            || ($arch === 'mipsel-3.4' && in_array($machine,['mips','mipsel'],true) && $word === 4 && $little);
+    }
+    private static function checkTarget(): void
+    {
+        if (NfqwsPlatform::current() !== 'keenetic-entware') return;
+        require_once __DIR__.'/entware-package.php';
+        $panel = NfqwsEntwarePackage::installed('nfqws2-keenetic-community');
+        if (!self::supportedEntware($panel['architecture'] ?? '', php_uname('m'), PHP_INT_SIZE,
+            pack('L',1) === "\x01\x00\x00\x00")) throw new RuntimeException('unsupported_runtime');
     }
     public static function validate(array $post): void
     {
@@ -106,7 +119,9 @@ final class AsusMtprotoInstall
                 return ['job'=>self::summary($job)];
             }
             if(in_array($job['state']??null,['queued','running'],true))throw new RuntimeException('busy');
-            if(!is_executable('/opt/bin/opkg')||!is_executable(self::PROGRAM))throw new RuntimeException('unsupported_runtime');
+            if ($action !== 'rollback') self::checkTarget();
+            if(!is_executable('/opt/bin/opkg')||!is_executable(self::PROGRAM)||
+                !is_executable('/opt/bin/php-cgi')||!is_executable(AsusDpiRuntime::busybox()))throw new RuntimeException('unsupported_runtime');
             $job=['id'=>$id,'state'=>'queued','code'=>null,
                 'boot'=>AsusUpdateStore::boot(),'since'=>AsusUpdateStore::uptime()];
             if ($action==='install') {
@@ -190,6 +205,7 @@ final class AsusMtprotoInstall
     public function command(array $arguments): ?string
     {
         $action=$arguments[0]??null;
+        if ($action === 'update') self::checkTarget();
         if ($arguments!==['update'] && ($action!=='rollback' || count($arguments)!==2 ||
             !is_string($arguments[1]??null) || !preg_match('/^[a-f0-9]{32}$/D',$arguments[1])))
             throw new RuntimeException('invalid_request');

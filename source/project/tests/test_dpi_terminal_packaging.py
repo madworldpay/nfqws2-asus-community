@@ -4,6 +4,8 @@ from pathlib import Path
 import os
 import unittest
 
+# An isolated root guest can own its runtime directly. Never ask for a password.
+PRIVILEGED = [] if os.geteuid() == 0 else ['sudo', '-n']
 ROOT=Path(__file__).resolve().parents[1]
 def load(name,path):
  spec=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
@@ -41,12 +43,12 @@ class TerminalTransitionTests(unittest.TestCase):
    script=root/'preinst';script.write_bytes(b'#!/bin/sh\n'+hook.shutdown_hook(php,runtime=str(run),temporary_parent=str(root)))
    # Root-owned runtime, no installed public controller/helper at all: this is
    # the first upgrade from a private prototype/older package.
-   subprocess.run(['sudo','-n','chown','root:root',str(run)],check=True)
+   subprocess.run(PRIVILEGED+['chown','root:root',str(run)],check=True)
    try:
-    result=subprocess.run(['sudo','-n','sh',str(script)],capture_output=True,text=True,timeout=10)
+    result=subprocess.run(PRIVILEGED+['sh',str(script)],capture_output=True,text=True,timeout=10)
     self.assertEqual(result.returncode,0,result.stdout+result.stderr)
     self.assertFalse(list(root.glob('.nfqws-dpi-stop.*')))
-   finally:subprocess.run(['sudo','-n','rm','-rf',str(run)],check=True)
+   finally:subprocess.run(PRIVILEGED+['rm','-rf',str(run)],check=True)
  def test_first_install_without_a_terminal_does_not_require_php_yet(self):
   import subprocess,tempfile
   hook=load('dpi_first_install_hook',ROOT/'asus/dpi/package_hook.py')
@@ -93,26 +95,26 @@ int main(void){signal(SIGTERM,SIG_IGN);signal(SIGHUP,SIG_IGN);pid_t p=fork();if(
 ''')
    detector=base/'detector';subprocess.run(['gcc','-O2',str(source),'-o',str(detector)],check=True);detector.chmod(0o755)
    script=base/'preinst';script.write_bytes(b'#!/bin/sh\n'+hook.shutdown_hook(php,runtime=str(run),temporary_parent=str(base)))
-   subprocess.run(['sudo','-n','chown','-R','root:root',str(base)],check=True)
+   subprocess.run(PRIVILEGED+['chown','-R','root:root',str(base)],check=True)
    try:
-    started=subprocess.run(['sudo','-n',str(helper),str(run),str(detector),str(base),'100','30','en'],capture_output=True,timeout=6)
+    started=subprocess.run(PRIVILEGED+[str(helper),str(run),str(detector),str(base),'100','30','en'],capture_output=True,timeout=6)
     self.assertEqual(started.returncode,0,started.stderr)
     raw=b'';until=time.monotonic()+3
     while b'CHILD=' not in raw and time.monotonic()<until:
-     time.sleep(.03);raw=subprocess.check_output(['sudo','-n','cat',str(run/'output')])
+     time.sleep(.03);raw=subprocess.check_output(PRIVILEGED+['cat',str(run/'output')])
     import re
     match=re.search(rb'PARENT=(\d+) CHILD=(\d+)',raw);self.assertIsNotNone(match,raw)
     pids=[int(x) for x in match.groups()]
-    stopped=subprocess.run(['sudo','-n','sh',str(script)],capture_output=True,timeout=10)
+    stopped=subprocess.run(PRIVILEGED+['sh',str(script)],capture_output=True,timeout=10)
     self.assertEqual(stopped.returncode,0,stopped.stderr)
-    self.assertTrue(subprocess.check_output(['sudo','-n','cat',str(run/'status')]).startswith(b'stopped '))
+    self.assertTrue(subprocess.check_output(PRIVILEGED+['cat',str(run/'status')]).startswith(b'stopped '))
     for pid in pids:
-     state=subprocess.run(['sudo','-n','cat',f'/proc/{pid}/stat'],capture_output=True)
+     state=subprocess.run(PRIVILEGED+['cat',f'/proc/{pid}/stat'],capture_output=True)
      if state.returncode==0:self.assertEqual(state.stdout.split(b') ')[1][:1],b'Z')
-    self.assertEqual(subprocess.run(['sudo','-n','test','-S',str(run/'control.sock')]).returncode,1)
+    self.assertEqual(subprocess.run(PRIVILEGED+['test','-S',str(run/'control.sock')]).returncode,1)
    finally:
     # Fixed operator-owned runtime only; always stop our broker on assertion failure.
-    subprocess.run(['sudo','-n','sh',str(script)],capture_output=True,timeout=10)
-    subprocess.run(['sudo','-n','chown','-R',f'{os.getuid()}:{os.getgid()}',str(base)],check=True)
+    subprocess.run(PRIVILEGED+['sh',str(script)],capture_output=True,timeout=10)
+    subprocess.run(PRIVILEGED+['chown','-R',f'{os.getuid()}:{os.getgid()}',str(base)],check=True)
 
 if __name__=='__main__':unittest.main()

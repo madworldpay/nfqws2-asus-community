@@ -12,6 +12,9 @@ const FLAG_KEYS = [
   'ark_ids_enable',
 ] as const;
 
+export const isArkFlagKey = (name: string): name is (typeof FLAG_KEYS)[number] =>
+  FLAG_KEYS.some((key) => key === name);
+
 type FlagState = 'enabled' | 'disabled' | 'absent' | 'unknown';
 export type ArkReadiness = {
   result:

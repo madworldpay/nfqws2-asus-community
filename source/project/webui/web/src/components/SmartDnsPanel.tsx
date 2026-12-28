@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Box, Button, Link, Stack, Typography } from '@mui/material';
 
+import { DpiError } from '@/api/dpiClient';
 import {
   changeSmartDnsEngine,
   getSmartDnsStatus,
@@ -8,7 +9,6 @@ import {
   type SmartDnsEngineAction,
   type SmartDnsStatus,
 } from '@/api/smartDnsClient';
-import { DpiError } from '@/api/dpiClient';
 import type { Checkup } from '@/api/smartDnsConfigClient';
 import { newSupportSubmissionId } from '@/api/supportReport';
 
@@ -20,20 +20,7 @@ import { SmartDnsConfigurator } from '@/components/SmartDnsConfigurator';
 import { useStatus } from '@/hooks/useStatus';
 import { useTranslation } from '@/hooks/useTranslation';
 
-const engineErrors = {
-  engine_requires_stopped: 'smartdns.engine_requires_stopped',
-  engine_changed: 'smartdns.engine_changed',
-  engine_rollback_unavailable: 'smartdns.engine_rollback_unavailable',
-  dns_unconfirmed: 'smartdns.engine_dns_unconfirmed',
-  engine_previous_restored: 'smartdns.engine_previous_restored',
-  engine_restore_required: 'smartdns.engine_restore_required',
-} as const;
-
-function engineErrorKey(code: string | null) {
-  return code && Object.prototype.hasOwnProperty.call(engineErrors, code)
-    ? engineErrors[code as keyof typeof engineErrors]
-    : 'smartdns.engine_change_failed';
-}
+import { errorKey, operationId } from '@/utils/errorCatalog';
 
 export const SmartDnsPanel = () => {
   const { csrfToken, platform } = useStatus();
@@ -42,7 +29,11 @@ export const SmartDnsPanel = () => {
   const [error, setError] = useState('');
   const [checkup, setCheckup] = useState<Checkup>();
   const [submitting, setSubmitting] = useState(false);
-  const [engineChange, setEngineChange] = useState<SmartDnsEngineAction | null>(null);
+  const [engineChange, setEngineChange] = useState<SmartDnsEngineAction | null>(
+    null,
+  );
+  const job = data?.job;
+  const failure = errorKey('dns', job?.code);
   const active =
     data?.job?.state === 'queued' || data?.job?.state === 'running';
   const load = useCallback(async () => {
@@ -64,35 +55,38 @@ export const SmartDnsPanel = () => {
     const timer = setInterval(() => void load(), 1500);
     return () => clearInterval(timer);
   }, [active, load]);
+  const confirmFailure = async (e: unknown, requestId: string) => {
+    // A lost HTTP reply does not cancel the detached operation. Only a
+    // matching job can resolve that uncertainty, never a previous success.
+    const current = await load();
+    if (current?.job?.id === requestId) return;
+    const code = e instanceof DpiError ? e.code : null;
+    const key = errorKey('dns', code);
+    setError(key ? t(key) + ' (' + code + ')' : t('diagnosis.unknown'));
+  };
   const install = async () => {
     if (!csrfToken || submitting) return;
+    const requestId = newSupportSubmissionId().replace(/-/g, '');
     setSubmitting(true);
     try {
-      await installSmartDns(
-        csrfToken,
-        newSupportSubmissionId().replace(/-/g, ''),
-      );
+      await installSmartDns(csrfToken, requestId);
       await load();
-    } catch {
-      setError(t('smartdns.request_error'));
-      // A lost HTTP reply does not cancel the detached installation.
-      await load();
+    } catch (e) {
+      await confirmFailure(e, requestId);
     } finally {
       setSubmitting(false);
     }
   };
   const changeEngine = async (action: SmartDnsEngineAction) => {
-    if (!csrfToken || submitting || active || !data?.engine_actions?.[action]) return;
+    if (!csrfToken || submitting || active || !data?.engine_actions?.[action])
+      return;
     const requestId = newSupportSubmissionId().replace(/-/g, '');
     setSubmitting(true);
     try {
       await changeSmartDnsEngine(csrfToken, requestId, action);
       await load();
     } catch (e) {
-      const status = await load();
-      if (status?.job?.id !== requestId) {
-        setError(t(engineErrorKey(e instanceof DpiError ? e.code : null)));
-      }
+      await confirmFailure(e, requestId);
     } finally {
       setSubmitting(false);
     }
@@ -167,12 +161,26 @@ export const SmartDnsPanel = () => {
         )}
         {active && (
           <Alert severity="info">
-            {t(data?.job?.action ? 'smartdns.engine_changing' : 'smartdns.installing')}
+            {t(
+              data?.job?.action
+                ? 'smartdns.engine_changing'
+                : 'smartdns.installing',
+            )}
           </Alert>
         )}
-        {data?.job && ['failed', 'interrupted'].includes(data.job.state) && (
+        {job && ['failed', 'interrupted'].includes(job.state) && (
           <Alert severity="warning">
-            {t(data.job.action ? engineErrorKey(data.job.code) : 'smartdns.failed')}
+            <span>{t(failure ?? 'diagnosis.unknown')}</span>
+            {failure && <code> {job.code}</code>}
+            {operationId(job.id) && (
+              <Typography
+                variant="caption"
+                component="div"
+                sx={{ overflowWrap: 'anywhere' }}
+              >
+                ID · {job.id}
+              </Typography>
+            )}
           </Alert>
         )}
         {error && <Alert severity="warning">{error}</Alert>}

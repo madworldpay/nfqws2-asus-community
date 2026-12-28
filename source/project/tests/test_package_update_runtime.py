@@ -18,7 +18,9 @@ SYSROOT=AUDIT/(ABI+'-sysroot')
 
 class PackageUpdateRuntimeTests(unittest.TestCase):
     def test_excess_application_files_are_rejected_before_staging(self):
-        for n in range(161):
+        # The worker bounds the serialized index at 128 KiB. Even the shortest
+        # fixture record uses more than 100 bytes, independently of host libraries.
+        for n in range(131072 // 100 + 1):
             file=self.application/f'bounded-fixture-{n}.php'
             file.write_text('<?php')
             file.chmod(0o644)

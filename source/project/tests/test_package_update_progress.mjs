@@ -71,4 +71,11 @@ for(const required of ['1.3.2-asus6+b86','1.3.2-asus6+b87','Installation did not
 assert.ok(!text.includes('PRIVATE_CANARY'),'copy diagnostics selects only update fields');
 const local=packageUpdateErrorText({installed:undefined,target:undefined,operation:null,stage:'Unknown',state:'Not confirmed',errorCode:'auth_required',errorMessage:'Sign in again.'});
 assert.match(local,/auth_required/);assert.doesNotMatch(local,/failed|undefined|null/);
+for(const [model,firmware,expected] of [
+  ['NC-1812','5.02.A.9.0-0','NC-1812 · 5.02.A.9.0-0'], ['GT-BE19000AI','3.0.0.6.102.1','GT-BE19000AI · 3.0.0.6.102.1'],
+  ['192.0.2.6','198.51.100.2','— · —'], ['private-canary','password=hidden','— · —'],
+]) {
+  globalThis.fetch = async () => Response.json({model,firmware,token:'private-canary'});
+  assert.equal(await api.updatePlatform('test'),expected);
+}
 console.log('PASS copied error contains versions, stage and original/current codes without router data');

@@ -81,7 +81,7 @@ class PackageTests(unittest.TestCase):
                     import importlib.util
                     spec=importlib.util.spec_from_file_location('profile_overlay',ROOT/'experimental/device-profiles/native_overlay.py')
                     overlay=importlib.util.module_from_spec(spec);spec.loader.exec_module(overlay)
-                    expected=overlay.patch_index(expected.decode(),(ROOT/'experimental/device-profiles/dispatcher-hook.php.inc').read_text()).encode()
+                    expected=overlay.patch_index(expected.decode(),(ROOT/'asus/device-profiles/dispatcher-hook.php.inc').read_text()).encode()
                 self.assertEqual(data[path][1],expected)
             for name in ['dpi-saved.schema.json','strategy.schema.json','share-envelope.schema.json','report.schema.json',
                          'strategy-v2.schema.json','resources.schema.json','resources-v2.schema.json','dns-share.schema.json','share-v4.schema.json']:
@@ -178,7 +178,7 @@ class PackageTests(unittest.TestCase):
             for source,name in [('support/profile-catalog.schema.json','profile-catalog.schema.json'),('asus/profile-catalog-public.pem','profile-catalog-public.pem')]:
                 self.assertEqual(data['opt/share/nfqws2-asus/'+name][1],(ROOT/source).read_bytes())
             scripts=b'\n'.join(value[1] for path,value in data.items() if path.startswith('opt/share/nfqws-asus-web/assets/') and path.endswith('.js'))
-            for phrase in ['Из облака','From cloud','Глобальные стратегии','Global strategies','Фрэнк одобряет...','Frank approves...']:
+            for phrase in ['Из списка','From the list','Глобальные стратегии','Global strategies','Фрэнк одобряет...','Frank approves...']:
                 self.assertIn(phrase.encode(),scripts)
             self.assertFalse(any('private.pem' in p or '/profile-catalog/files/' in p for p in data))
 

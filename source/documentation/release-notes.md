@@ -1,4 +1,4 @@
-# NFQWS2 COMMUNITY · Build 156
+# NFQWS2 COMMUNITY · Build 158
 
 ## Установка и обновление одной командой
 
@@ -25,21 +25,24 @@
 
 ## Что нового
 
-- [Проверка YouTube](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/docs/LOCAL-STRATEGY-PICKER.md#youtube-check) — Проверяются API и сервер видео. Это помогает точнее выбирать стратегии для воспроизведения.
-- [Два прогона по умолчанию](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/docs/LOCAL-STRATEGY-PICKER.md#search-runs) — Второй развивает удачные варианты первого и экономит время на повторном поиске.
-- [Стабильность подбора](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/docs/LOCAL-STRATEGY-PICKER.md#picker-continuity) — Подбор переживает краткий сбой панели, сохраняя начатую работу.
-- [Оркестратор и видео](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/docs/LOCAL-STRATEGY-PICKER.md#media-delivery) — На совместимых роутерах учёт видеоданных помогает избегать преждевременной смены стратегии.
-- [Обновление OpenWrt](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.md#openwrt-153-update) — Исправлена блокировка обновления Build 153, переход на новые версии стал надёжнее.
-- [Обновление Keenetic и Netcraze](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.md#keenetic-153-to-156) — Исправлены подготовка пакетов и запуск оркестратора. Упрощён переход со старой версии.
-- Багфиксы.
+- [Восстановление правил на Keenetic и Netcraze](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md#keenetic-rule-recovery)
+- [Сохранение профилей устройств при обновлении](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md#devices)
+- [Как узнать, что мешает импорту](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md#profile-import)
+- [Что входит в экспорт](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md#export)
+- [Проверка файлов OpenWrt перед обновлением](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md#openwrt)
+- [Установка MTProto на Entware](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md#mtproto)
+- [Вход и отключение пароля](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md#access)
+- [Настройка SmartDNS](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md#dns)
+- [Повторная подготовка ARK с резервной копией](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md#ark-check)
+- [Как скопировать код ошибки для поддержки](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md#diagnostics)
+- [Изменения в каталоге](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md#catalog)
 
-В каталоге 255 стратегий. После Build 153 добавлено 0, обновлено 0 по всем авторам.
+В «Импорте» оставили одну [стратегию Дом.ру v2](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/PRESETS.md#стратегии-по-провайдерам), обновили правила для YouTube и Instagram. Теперь в списке 254 стратегии. По сравнению с Build 156 у nfqws2-asus-community добавлено 0, обновлено 1, убрано 1. У остальных авторов изменений нет.
 
-## Как обновиться
+## Способы обновления
 
-- [Через кнопку панели](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.md#panel-update)
-- [Вручную](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.md#manual-install)
-- [Передать пакет по SCP или WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.md#scp)
-- [Выбрать файл для своего роутера](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/DOWNLOADS.md)
+- [Обновить через панель](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/PACKAGE-UPDATES.md#panel-update)
+- [Установить вручную](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/PACKAGE-UPDATES.md#manual-install)
+- [Передать через SCP или WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/PACKAGE-UPDATES.md#scp)
 
 [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat)

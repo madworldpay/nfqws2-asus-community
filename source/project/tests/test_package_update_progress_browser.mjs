@@ -9,6 +9,11 @@ const {chromium}=await import(process.env.NFQWS_PLAYWRIGHT_MODULE || 'playwright
 const web=fileURLToPath(new URL('../webui/web/',import.meta.url));
 let server,browser;
 try {
+  // The dialog reads platform information from the app status hook.
+  const statusFixture={name:'isolated-status',setup(context){
+    context.onResolve({filter:/^@\/hooks\/useStatus$/},()=>({path:'status',namespace:'fixture'}));
+    context.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:"export const useStatus=()=>({platform:'asus-entware'})"}));
+  }};
   const bundle=await build({stdin:{resolveDir:web,loader:'tsx',contents:`
     import React,{useState} from 'react';import {createRoot} from 'react-dom/client';
     import {PackageUpdateDialog} from './src/components/PackageUpdateDialog';
@@ -18,9 +23,9 @@ try {
     const t=(key,params)=>{const text=key.split('.').reduce((v,k)=>v?.[k],pack);return params?text.replace(/{{(\\w+)}}/g,(_,k)=>String(params[k]??'')):text;};
     const base={pending:false,checking:false,error:null,refresh(){},prepare(){},apply(){},data:{check:{state:'current',code:null,candidate:null,installed_version:'1.3.2-asus6+b86'},operation:null}};
     function App(){const [props,setProps]=useState({updates:base});window.fixture={set:(value)=>setProps({updates:{...base,...value}})};
-      return <TranslationContext.Provider value={{t}}><PackageUpdateDialog open onClose={()=>{}} installed="1.3.2-asus6+b86" {...props}/></TranslationContext.Provider>;}
+      return <TranslationContext.Provider value={{t,langcode:pack===ru?"ru":"en"}}><PackageUpdateDialog open onClose={()=>{}} installed="1.3.2-asus6+b86" {...props}/></TranslationContext.Provider>;}
     createRoot(document.getElementById('root')).render(<App/>);
-  `},bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',tsconfig:join(web,'tsconfig.app.json'),logLevel:'silent'});
+  `},plugins:[statusFixture],bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',tsconfig:join(web,'tsconfig.app.json'),logLevel:'silent'});
   server=createServer((req,res)=>{res.setHeader('Content-Type',req.url.startsWith('/fixture.js')?'text/javascript':'text/html');res.end(req.url.startsWith('/fixture.js')?bundle.outputFiles[0].contents:'<!doctype html><html><body><div id="root"></div><script src="/fixture.js"></script></body></html>');});
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   browser=await chromium.launch({headless:true,...(process.env.NFQWS_CHROMIUM_EXECUTABLE?{executablePath:process.env.NFQWS_CHROMIUM_EXECUTABLE}:{})});
@@ -66,6 +71,39 @@ try {
     await p.getByRole('status').filter({hasText:pack.error_copied}).waitFor();
     const copied=await p.evaluate(()=>window.copied);
     for(const text of ['1.3.2-asus6+b86','1.3.2-asus6+b87',pack.stage_installing,'install_failed','update_rolled_back','auth_required','c'.repeat(32)])assert.ok(copied.includes(text),`${text}: ${JSON.stringify(copied)}`);
+    const info=locale.diagnosis;
+    const guide=p.getByRole('dialog',{name:info.title});
+    await p.getByRole('button',{name:info.title,exact:true}).click();
+    const search=guide.getByRole('searchbox');
+    assert.equal(await search.inputValue(),'auth_required');
+    await search.fill('  [DOWNLOAD_FAILED] ');
+    await guide.getByText(pack.download_failed,{exact:true}).waitFor();
+    assert.equal(await guide.getByRole('listitem').count(),1);
+    await search.fill('busy');
+    assert.ok(await guide.getByRole('listitem').count()>=3);
+    await search.fill('[install_unknown]');
+    await guide.getByText('install_unknown',{exact:true}).waitFor();
+    await search.fill('constructor');
+    await guide.getByText(info.unknown).waitFor();
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+    await guide.getByRole('button',{name:info.close,exact:true}).click();
+    await guide.waitFor({state:'hidden'});
+    // Old receipts can have no code at all. Show only a real ID, never a fabricated cause.
+    await set({...failed,code:null,failure_code:undefined});
+    await p.getByRole('alert').filter({hasText:info.unknown}).waitFor();
+    await p.getByText('ID · '+operation.id).waitFor();
+    const foreign={...failed,package_version:"PRIVATE_CANARY",code:'private_canary',failure_code:'constructor'};
+    await set(foreign,{error:'user:token@192.0.2.7',installed:'password=PRIVATE_CANARY'});
+    await p.getByRole('alert').filter({hasText:info.unknown}).waitFor();
+    await p.getByText(pack.primary_failure.split('{{')[0],{exact:false}).first().waitFor();
+    await p.getByRole('button',{name:pack.copy_error,exact:true}).click();
+    await p.getByRole('status').filter({hasText:pack.error_copied}).waitFor();
+    const safeText=await p.evaluate(()=>window.copied);
+    assert.ok(safeText.includes(operation.id) && safeText.includes(info.unknown));
+    assert.doesNotMatch(safeText,/private_canary|constructor|PRIVATE_CANARY|user:token|192\.0\.2\.7/);
+    await set(failed,{error:'auth_required'});
+    await p.getByRole('alert').filter({hasText:pack.session}).waitFor();
+    await p.getByRole('button',{name:pack.copy_error,exact:true}).focus();
     assert.equal(await p.getByRole('button',{name:pack.copy_error,exact:true}).evaluate(el=>el===document.activeElement),true,'copy restores button focus');
     await p.evaluate(()=>{document.execCommand=()=>false;});
     await p.getByRole('button',{name:pack.copy_error,exact:true}).click();

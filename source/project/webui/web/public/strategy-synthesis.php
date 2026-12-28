@@ -1191,12 +1191,14 @@ final class NfqwsStrategySynthesis
             }
             if($pairs[$key]&&$previousNew)self::supplementBad();
         }
-        if(!AsusShareDependencies::synthesisInitializers($initializers,$resources))self::supplementBad();
+        if(!AsusShareDependencies::synthesisInitializers($initializers,$resources))
+            throw new RuntimeException('incompatible_lua');
         if(trim($values['NFQWS_ARGS']??'')==='')self::supplementBad();
         $profiles=[];$exclusions=self::currentExclusions($values);
         foreach(['http','tls','quic']as $protocol){
             if($recipe[$protocol]['method']==='pass')continue;
-            if(!self::supplementPort($values[$protocol==='quic'?'UDP_PORTS':'TCP_PORTS']??'',$protocol==='http'?80:443))self::supplementBad();
+            if(!self::supplementPort($values[$protocol==='quic'?'UDP_PORTS':'TCP_PORTS']??'',$protocol==='http'?80:443))
+                throw new RuntimeException('port_not_intercepted');
             $profiles[]=self::rule($protocol,$recipe[$protocol],$domains).$exclusions.' --comment=nfqws2-supplement-preview-v1';
         }
         if(!$profiles)self::supplementBad();

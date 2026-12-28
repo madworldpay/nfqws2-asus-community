@@ -63,6 +63,38 @@ class ReadinessTests(unittest.TestCase):
     def capture(self):
         return self.reader.capture(self.PID, self.runner)
 
+    def test_entware_without_kernel_config_requires_matching_procfs_entries(self):
+        self.config.unlink()
+        self.table.unlink()
+        (self.proc / 'net').rmdir()
+        (self.proc / 'net').symlink_to('self/net')
+        (self.proc / '1/net').mkdir(parents=True)
+        init_table = self.proc / '1/net/tcp'
+        os.link(self.table, init_table)
+        mounts = self.proc / 'self/mountinfo'
+        proc_mount = '1 0 0:4 / /proc ro,nodev - proc proc ro\n'
+        mounts.write_text(proc_mount)
+        process = self.capture()
+        self.reader.verify_ready(process, self.PORT, lambda: True)
+        for value in ('', proc_mount.replace(' - proc ', ' - tmpfs '),
+                      proc_mount + '2 1 0:5 / /proc/net rw - tmpfs tmpfs rw\n'):
+            with self.subTest(mount=value):
+                mounts.write_text(value)
+                with self.assertRaisesRegex(ReadinessError, 'listener_namespace_unverified'):
+                    self.capture()
+        mounts.write_text(proc_mount)
+        init_table.unlink()
+        init_table.write_bytes(self.table.read_bytes())
+        with self.assertRaisesRegex(ReadinessError, 'listener_namespace_unverified'):
+            self.capture()
+        init_table.unlink()
+        os.link(self.table, init_table)
+        target = self.task / 'net/tcp'
+        target.unlink()
+        target.write_bytes(self.table.read_bytes())
+        with self.assertRaisesRegex(ReadinessError, 'listener_namespace_unverified'):
+            self.capture()
+
     def test_explicit_single_namespace_proves_socket_before_and_after_probe(self):
         table6 = self.proc / 'net/tcp6'
         table6.write_text(self.TCP_HEADER)

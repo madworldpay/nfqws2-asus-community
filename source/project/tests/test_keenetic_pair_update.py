@@ -45,7 +45,9 @@ catch(Throwable $e){echo $e->getMessage();}"""
         self.assertTrue(primitive.exists(), 'Pair transaction needs the existing actor guards')
         manual = (project.parent / 'installer/install.sh').read_text()
         start = manual.index('file_hash() {', manual.index('keenetic_emit_worker()'))
-        end = manual.index('factory_path() {', start)
+        # The following per-firmware file inventory is installer data, not a process guard.
+        end = manual.index("legacy_factory_paths=", start)
+        self.assertIn('wait_for_engine_exit() {', manual[start:end])
         self.assertIn(manual[start:end], primitive.read_text(), 'Actor guards must match the reviewed manual worker')
     @classmethod
     def setUpClass(cls):

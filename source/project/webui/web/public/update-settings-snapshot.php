@@ -12,6 +12,9 @@ final class AsusUpdateSnapshot
     private const SMARTDNS_LAYOUT = 'etc/nfqws-asus-web/smartdns/layout.json';
     private const WEB_FILES = [
         'etc/nfqws-asus-web/auth.json',
+        'etc/nfqws-asus-web/device-profiles-lab/active.json',
+        'etc/nfqws-asus-web/device-profiles-lab/draft.json',
+        'etc/nfqws-asus-web/device-profiles-lab/last-good.json',
         self::SMARTDNS_LAYOUT,
         'etc/nfqws-asus-web/support-relay.json',
         'etc/nfqws-asus-web/update-channel.json',
@@ -78,6 +81,25 @@ final class AsusUpdateSnapshot
     {
         AsusUpdateStore::noLinks($opt);
         foreach (self::WEB_FILES as $name) {
+            // Keep the manifest byte-sorted and leave transient job/lock files out.
+            if ($name === self::SMARTDNS_LAYOUT) {
+                $library = 'etc/nfqws-asus-web/device-profiles-lab/library';
+                AsusUpdateStore::noLinks($opt.'/'.$library);
+                if (file_exists($opt.'/'.$library)) {
+                    if (!is_dir($opt.'/'.$library)) throw new RuntimeException('invalid_state');
+                    $entries = @scandir($opt.'/'.$library, SCANDIR_SORT_NONE);
+                    if ($entries === false) throw new RuntimeException('invalid_state');
+                    sort($entries, SORT_STRING);
+                    foreach ($entries as $entry) {
+                        if (!preg_match('~^saved-[a-f0-9]{16}\.json$~D', $entry)) continue;
+                        $item = $library.'/'.$entry;
+                        AsusUpdateStore::noLinks($opt.'/'.$item);
+                        $meta = lstat($opt.'/'.$item);
+                        if (!$meta) throw new RuntimeException('settings_changed');
+                        yield $item => self::record($opt.'/'.$item, $item, $meta, $owner);
+                    }
+                }
+            }
             $path = $opt.'/'.$name;
             AsusUpdateStore::noLinks($path);
             clearstatcache(true, $path);

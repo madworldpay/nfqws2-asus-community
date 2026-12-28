@@ -30,6 +30,9 @@ class OpenWrtNativeRuntimeTests(unittest.TestCase):
         cls.sh('mkdir -p /usr/lib/nfqws2/update /usr/share/nfqws2-web; chmod 755 /usr/lib/nfqws2/update /usr/share/nfqws2-web')
         for name in ['service-guard.php','service-lease.sh']:cls.write('/usr/lib/nfqws2/update/'+name,(ROOT/'openwrt/update'/name).read_text())
         for source in (ROOT/'webui/web/public').glob('*.php'):cls.write('/usr/share/nfqws2-web/'+source.name,source.read_text())
+        # The boot path resolves the picker libraries next to the packaged PHP.
+        for source in (ROOT/'experimental/device-profiles').glob('device-profiles-*.php'):
+            cls.write('/usr/share/nfqws2-web/' + source.name, source.read_text())
         cls.write('/usr/share/nfqws2-web/platform-profile.json','{"schema_version":1,"platform":"openwrt"}')
         cls.sh('chmod 755 /usr/lib/nfqws2/control.sh')
         # A process-boundary fixture, never a fake parser/firewall implementation.
@@ -66,9 +69,9 @@ exit 0
     def test_nft_atomic_apply_reload_and_restore_keeps_other_fw4_rules(self):
         script='''
 set -e
-. "$PWD/source/project/openwrt/firewall.sh"
+. /usr/lib/nfqws2/firewall.sh
 NFQWS_RUN=/tmp/nfqws-native-nft; mkdir -p "$NFQWS_RUN"; chmod 700 "$NFQWS_RUN"
-NFQWS_LIB="$PWD/source/project/openwrt"
+NFQWS_LIB=/usr/lib/nfqws2
 NFQUEUE_NUM=300; TCP_PORTS=80,443; UDP_PORTS=443,3478:3481; IPV6_ENABLED=1
 ASUS_CLIENT_MODE=include; ASUS_CLIENTS4='192.168.87.10 192.168.87.20/32'; ASUS_CLIENTS6='2001:db8::/64'
 NFQWS_WAN='pppoe-wan eth0.20'

@@ -121,6 +121,20 @@ class StrategyFileTests(unittest.TestCase):
             self.assertGreaterEqual(code, 400)
             self.assertNotIn('files', reply)
 
+    def test_preview_has_only_source_and_digest_and_detects_a_changed_choice(self):
+        self.profiles.write_text(json.dumps({'draft':self.profile}))
+        status, preview = self.request(self.post | {'cmd':'strategyexportinfo'})
+        self.assertEqual(status, 200)
+        self.assertEqual(set(preview), {'origin','sha256'})
+        self.assertEqual(preview['origin'], 'draft')
+        params = dict(smartdns='1',dns_source='draft',dns_sha256=preview['sha256'])
+        self.assertIn('dns',self.export(**params))
+        code, reply = self.request(self.post | params | {'dns_sha256':'0'*64})
+        self.assertEqual((code,reply),(409,{'error':'source_changed'}))
+        self.profiles.write_text(json.dumps({'active':self.profile}))
+        code, reply = self.request(self.post | params)
+        self.assertEqual((code,reply),(409,{'error':'source_changed'}))
+
     def test_dns_explicit_only_one_complete_active_profile_then_draft(self):
         draft = json.loads(json.dumps(self.profile))
         draft['upstreams'][0]['address'] = '192.0.2.2'

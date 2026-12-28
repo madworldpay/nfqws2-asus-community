@@ -314,10 +314,10 @@ function main(): void
   $auth = asusWebReadAuth();
   if ($auth === null) {
     http_response_code(503);
-    if(NfqwsPlatform::native()){
-      header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
-      echo json_encode(['error'=>'auth_unconfigured']);
-    }
+    header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
+    $problem = ['error'=>'auth_unconfigured'];
+    if (!NfqwsPlatform::native()) $problem['platform'] = NfqwsPlatform::current();
+    echo json_encode($problem);
     exit();
   }
   $authEnabled = $auth['mode'] === 'system' || $auth['password_hash'] !== '';
@@ -331,6 +331,15 @@ function main(): void
   if ($authEnabled && !$sessionValid) {
     if ($_POST['cmd'] !== 'login' || !is_string($_POST['user'] ?? null) ||
         !is_string($_POST['password'] ?? null) || !asusWebAuthenticate($_POST['user'], $_POST['password'], $auth)) {
+      // The first status call precedes platform discovery. Keep 401 empty and
+      // expose only the credential source needed to explain sign-in.
+      $source = $auth['mode'] === 'password' ? 'panel' : match (NfqwsPlatform::current()) {
+          'keenetic-entware' => 'entware',
+          'openwrt' => 'openwrt',
+          default => 'asus',
+      };
+      header('Cache-Control: no-store');
+      header('X-NFQWS-Account: '.$source);
       http_response_code(401);
       exit();
     } else {
@@ -345,7 +354,7 @@ function main(): void
   // These components administer ASUS or OpenWrt firmware or their package
   // channels. The companion uses the existing KeeneticOS service and web server.
   if (NfqwsPlatform::current() === 'keenetic-entware' &&
-      !in_array($_POST['cmd'], ['smartdnsconfigstatus','smartdnsdraft','smartdnslayout','smartdnsipv6status','smartdnslinkstatus','smartdnslinksave','smartdnsstatus','smartdnsinstall','smartdnskeeneticstart','smartdnskeeneticstop'], true) &&
+      !in_array($_POST['cmd'], ['mtprotoinstall','mtprotoinstallupdate','mtprotoinstallrollback','mtprotoinstallstatus','mtprotoinstalllink','smartdnsconfigstatus','smartdnsdraft','smartdnslayout','smartdnsipv6status','smartdnslinkstatus','smartdnslinksave','smartdnsstatus','smartdnsinstall','smartdnskeeneticstart','smartdnskeeneticstop'], true) &&
       preg_match('/^(?:ark|smartdns|restartschedule|technical|iphealth|mtprotoinstall|routercheckup|wanaddresses|deviceprofiles)/D', $_POST['cmd'])) {
     header('Content-Type: application/json; charset=utf-8');
     http_response_code(400);
@@ -539,6 +548,38 @@ function main(): void
     exit();
   }
 
+  if ($_POST['cmd'] === 'updateplatform') {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    if (!$authEnabled || !$sessionValid) { http_response_code(403); echo json_encode(['error'=>'auth_required']); exit(); }
+    require_once __DIR__.'/support-report.php';
+    if (!is_string($_POST['csrf_token']??null) || !hash_equals($_SESSION['csrf_token'],$_POST['csrf_token']) || !asusReportSameOrigin()) {
+      http_response_code(403); echo json_encode(['error'=>'csrf_failed']); exit();
+    }
+    session_write_close();
+    $model = $firmware = null;
+    try {
+      if (NfqwsPlatform::native()) {
+        require_once __DIR__.'/openwrt-report.php';
+        $board = NfqwsOpenWrtReport::platform();
+        $model = $board['model'];
+        $firmware = $board['release'];
+      } elseif (NfqwsPlatform::current() === 'keenetic-entware') {
+        require_once __DIR__.'/keenetic-stock.php';
+        $board = NfqwsKeeneticStock::board();
+        $model = $board['model'];
+        $firmware = $board['firmware'];
+      } else {
+        require_once __DIR__.'/share-source.php';
+        $board = (new AsusShareSource())->capture(false,[]);
+        $model = $board['model'];
+        $firmware = implode('.',array_filter($board['firmware'],'is_string'));
+      }
+    } catch (Throwable $ignored) {}
+    echo json_encode(['model'=>$model, 'firmware'=>$firmware]);
+    exit();
+  }
+
   if (in_array($_POST['cmd'], ['packageupdatecheck','packageupdateprepare','packageupdateapply','packageupdatestatus'], true)) {
     header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
     if (($authEnabled && !$sessionValid) ||
@@ -651,7 +692,7 @@ function main(): void
       if(!isset($_SESSION['import_key']))$_SESSION['import_key']=bin2hex(random_bytes(32));
       $key=$_SESSION['import_key'];session_write_close();$result=(new AsusImportApi())->handle($_POST,$key,time());
       $raw=json_encode($result,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);if(strlen($raw)>4194304)throw new RuntimeException('output_limit');http_response_code(200);echo $raw;
-    }catch(Throwable $e){$code=AsusImportApi::error($e);http_response_code($code==='invalid_proof'?403:(in_array($code,['busy','source_changed','stale_preview','stale_state','stale_draft','request_conflict','restore_required'],true)?409:400));echo json_encode(['error'=>$code]);}
+    }catch(Throwable $e){$code=AsusImportApi::error($e);http_response_code($code==='invalid_proof'?403:(in_array($code,['import_dns_check','import_dns_apply','import_dns_confirm','import_dns_rollback','import_dns_conflict','import_update','import_dns_lock','busy','source_changed','stale_preview','stale_state','stale_draft','request_conflict','restore_required'],true)?409:400));echo json_encode(['error'=>$code]);}
     exit();
   }
 
@@ -695,7 +736,7 @@ function main(): void
     exit();
   }
 
-  if (in_array($_POST['cmd'], ['sharestates','sharesavedrefresh','sharesavedread','sharesaveddelete','strategyexport','sharestrategydraft','shareinventory','sharednssources','shareresourceread','shareanalyze','shareprepare','sharesend','sharelocation','sharechannelconnect'], true)) {
+  if (in_array($_POST['cmd'], ['sharestates','sharesavedrefresh','sharesavedread','sharesaveddelete','strategyexport','strategyexportinfo','sharestrategydraft','shareinventory','sharednssources','shareresourceread','shareanalyze','shareprepare','sharesend','sharelocation','sharechannelconnect'], true)) {
     require_once __DIR__.'/support-report.php';require_once __DIR__.'/share-api.php';
     header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
     try {
@@ -920,6 +961,11 @@ function main(): void
       if (NfqwsPlatform::current() === 'keenetic-entware') { http_response_code(403); exit(); }
       if (!hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])) {
         http_response_code(403);
+        exit();
+      }
+      if ($_POST['password'] === '' && (!$authEnabled || !$sessionValid || ($_POST['disable_password'] ?? null) !== 'confirm')) {
+        http_response_code(400);
+        echo json_encode(['error'=>'password_disable_confirmation_required']);
         exit();
       }
       if ($_POST['password'] !== $_POST['confirmation'] || strlen($_POST['password']) > 72 || str_contains($_POST['password'], "\0")) {

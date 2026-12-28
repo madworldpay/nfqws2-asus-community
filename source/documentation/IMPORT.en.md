@@ -16,7 +16,6 @@ Open **Import strategies → Strategies**. The list includes ready-made strategi
 2. Select the strategy. Open **View details** to see **Contents** and **Changes**.
 3. Select **Apply** to save it. Use **Restart** or **Start** when you are ready to run NFQWS2 with these settings.
 
-[Build 130 screenshots](SCREENSHOTS.en.md#import-export) · [Archived import screenshots](SCREENSHOTS-ARCHIVE.en.md#zapret2).
 
 ## Transfer a strategy between routers
 

@@ -49,9 +49,6 @@ ARK показывается отдельно; если подготовка в�
 # ASUS / Entware
 /opt/bin/opkg status nfqws2-asus
 
-# OpenWrt 24.10
-opkg status nfqws2-native
-
 # OpenWrt 25.12
 apk info -a nfqws2-native
 ```

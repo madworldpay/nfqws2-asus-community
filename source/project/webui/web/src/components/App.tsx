@@ -57,7 +57,7 @@ export function App({
   const collapseLabel = langcode === 'ru' ? 'Свернуть меню' : 'Collapse menu';
   const sidebarLabel = sidebarOpen ? collapseLabel : expandLabel;
 
-  const { isPending, status, authUnavailable } = useStatus();
+  const { isPending, status, authUnavailable, authErrorCode, platform } = useStatus();
   const nfqwsInstalled = isPending || status;
 
   const {
@@ -197,7 +197,12 @@ export function App({
       <Box component="main" sx={{ gridArea: 'content', minWidth: 0, display: 'flex', position: 'relative' }}>
         {authUnavailable ? (
           <Alert severity="info" sx={{ m: 2 }}>
-            {t('openwrt.auth_required')}
+            {t(authErrorCode === 'platform_profile_unavailable'
+              ? 'diagnosis.platform_profile_unavailable'
+              : platform === 'openwrt'
+              ? 'openwrt.auth_required'
+              : platform === 'keenetic-entware' ? 'auth.entware_unavailable' : 'auth.unavailable')}
+            {authErrorCode && <code> {authErrorCode}</code>}
           </Alert>
         ) : auth === false ? (
           // A status refetch after a 401 is pending until the next response.

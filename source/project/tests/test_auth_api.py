@@ -76,6 +76,7 @@ class PasswordApiTests(unittest.TestCase):
     def change(self, password, token, session='user-one', confirmation=None):
         return self.request({'cmd': 'password', 'password': password,
                              'confirmation': password if confirmation is None else confirmation,
+                             **({'disable_password': 'confirm'} if password == '' else {}),
                              'csrf_token': token}, session)
 
     def test_password_change_requires_login_and_csrf_and_revokes_other_sessions(self):
@@ -95,7 +96,12 @@ class PasswordApiTests(unittest.TestCase):
 
     def test_empty_password_opens_panel_and_can_be_protected_again(self):
         token = self.login()
-        self.assertEqual(self.change('', token)[0], 200)
+        self.assertEqual(self.request({'cmd':'password','password':'','confirmation':'',
+                                       'csrf_token':token}, 'user-one')[0], 400)
+        disable = {'cmd':'password', 'password':'', 'confirmation':'', 'csrf_token':token,
+                   'disable_password':'confirm'}
+        self.assertEqual(self.request(dict(disable, csrf_token='invalid'), 'user-one')[0], 403)
+        self.assertEqual(self.request(disable, 'user-one')[0], 200)
         code, data = self.request({'cmd': 'login'}, 'anonymous')
         self.assertEqual(code, 200)
         self.assertEqual(self.request({'cmd': 'filenames'}, 'visitor')[0], 200)

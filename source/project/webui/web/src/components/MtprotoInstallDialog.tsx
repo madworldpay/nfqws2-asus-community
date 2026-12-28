@@ -256,7 +256,7 @@ export function MtprotoInstallDialog({
                   setNative(e.target.value as 'entware' | 'linux')
                 }
               >
-                <MenuItem value="entware">ASUS / Entware</MenuItem>
+                <MenuItem value="entware">Entware · ASUS / Keenetic / Netcraze</MenuItem>
                 <MenuItem value="linux">Linux / systemd</MenuItem>
               </Select>
             </FormControl>

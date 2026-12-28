@@ -1,5 +1,6 @@
+import { errorKey, operationId } from '@/utils/errorCatalog';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Link, Stack } from '@mui/material';
+import { Alert, Button, Link, Stack, Typography } from '@mui/material';
 
 import { DpiError } from '@/api/dpiClient';
 import {
@@ -16,6 +17,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { mtprotoLink, type MtprotoValues } from '@/utils/mtprotoInstall';
 
 function reason(code: string | null, action?: RouterInstallJob['action']) {
+  if (code === 'unsupported_runtime') return 'router_runtime';
   if (code === 'already_installed') return 'router_exists';
   if (
     code === 'telegram_unreachable' &&
@@ -243,6 +245,12 @@ export function MtprotoRouterInstall({
           {relevant && job.state === 'failed' && !error && (
             <Alert severity="error">
               {t(`mtproto.${reason(job.code, job.action)}`)}
+              {errorKey('mtproto', job.code) && <code> {job.code}</code>}
+              {operationId(job.id) && (
+                <Typography variant="caption" component="div" sx={{ overflowWrap: 'anywhere' }}>
+                  ID · {job.id}
+                </Typography>
+              )}
             </Alert>
           )}
           {relevant &&
@@ -289,6 +297,7 @@ export function MtprotoRouterInstall({
                     ? 'mtproto.router_status_failed'
                     : `mtproto.${reason(error.code, error.action)}`,
                 )}
+                {errorKey('mtproto', error.code) && <code> {error.code}</code>}
               </Alert>
               <Button disabled={busy} onClick={() => setRefresh((n) => n + 1)}>
                 {t('mtproto.router_check')}

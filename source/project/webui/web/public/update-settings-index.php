@@ -23,10 +23,13 @@ final class AsusUpdateSettingsIndex
     {
         $config = in_array($relative, [
             'etc/nfqws-asus-web/auth.json',
+            'etc/nfqws-asus-web/device-profiles-lab/active.json',
+            'etc/nfqws-asus-web/device-profiles-lab/draft.json',
+            'etc/nfqws-asus-web/device-profiles-lab/last-good.json',
             'etc/nfqws-asus-web/smartdns/layout.json',
             'etc/nfqws-asus-web/support-relay.json',
             'etc/nfqws-asus-web/update-channel.json',
-        ], true);
+        ], true) || preg_match('~^etc/nfqws-asus-web/device-profiles-lab/library/saved-[a-f0-9]{16}\.json$~D', $relative) === 1;
         if (!$config && (strlen($relative) > 4095 ||
             preg_match('~^etc/nfqws2/(?:[a-zA-Z0-9_.-]{1,128}/)*[a-zA-Z0-9_.-]{1,128}$~D', $relative) !== 1 ||
             array_intersect(explode('/', $relative), ['.', '..']))) {

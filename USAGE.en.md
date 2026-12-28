@@ -83,6 +83,8 @@ local IP address. For example, **Only listed devices** with two addresses
 enables processing only for those two devices. In exclusion mode, the same
 addresses instead remain without NFQWS2 processing. This does not disable their internet access.
 
+**If a phone is listed but the exclusion has no effect**, check the “Process traffic” setting. In “All devices” mode the router ignores the saved list. To exclude the whole phone, select “All except listed devices”, check every address in the list against the devices’ current addresses, save and apply the settings, then try a new connection. This affects every service on that phone for the selected address family. To exclude only one connection, keep “All devices” and use a separate strategy rule.
+
 IPv4 and IPv6 are selected separately; the package's IPv6 processing is enabled
 with its own checkbox and does not disable IPv6 in the firmware. In Only listed devices mode, an empty list for one address family leaves that family's traffic unprocessed. Adding a device's IPv4 address does not automatically select its IPv6 traffic. NFQWS2 client selection does not define
 the scope of SmartDNS: its profile is connected separately.

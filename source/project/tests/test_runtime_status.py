@@ -21,8 +21,13 @@ class RuntimeStatusTests(unittest.TestCase):
         opkg.chmod(0o755)
         init = self.base/'opt/etc/init.d/S51nfqws2'
         init.parent.mkdir(parents=True)
-        init.write_text('#!/bin/sh\necho "nfqws2 is running"\n')
+        init.write_text('#!/bin/sh\necho "Service NFQWS2 is running"\n')
         init.chmod(0o755)
+        # The authenticated status route also reads the active strategy.
+        # This fixture has no imported profiles and never opens a router store.
+        (self.base / 'import-transaction.php').write_text(
+            '<?php class AsusImportTransaction { public function activeStrategy(): ?array { return null; } }'
+        )
         index = self.base/'index.php'
         source = index.read_text().replace("define('ROOT_DIR', NfqwsPlatform::settings()['root']);", "define('ROOT_DIR', '"+str(self.base/'opt')+"');")
         source = source.replace('/sys/module',str(self.module.parent)).replace('/proc/modules',str(self.modules))

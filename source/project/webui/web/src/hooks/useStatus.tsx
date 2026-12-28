@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { API } from '@/api/client';
 import type { StatusResponse } from '@/api/schema';
 
-import { isAuthUnconfigured } from '@/utils/authError';
+import { authPlatform, authFailureCode } from '@/utils/authError';
 import { parsePackageVersion, type Version } from '@/utils/packageVersion';
 
 export const useVersionCheck = (url: string, enabled = true) => {
@@ -33,6 +33,7 @@ type UseStatusResult = {
   strategyPicker: boolean;
   strategyAutomation: boolean;
   authUnavailable?: boolean;
+  authErrorCode?: 'auth_unconfigured' | 'platform_profile_unavailable';
   status: boolean;
   nfqws2: boolean;
   service: boolean;
@@ -108,10 +109,11 @@ export const useStatus = (): UseStatusResult => {
     }
 
     return {
-      platform: 'asus-entware',
+      platform: authPlatform(error),
       strategyPicker: false,
       strategyAutomation: false,
-      authUnavailable: isError && isAuthUnconfigured(error),
+      authUnavailable: isError && !!authFailureCode(error),
+      authErrorCode: isError ? authFailureCode(error) : undefined,
       status: isError || isPending,
       nfqws2: true,
       service: false,

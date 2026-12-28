@@ -7,8 +7,8 @@
       "url": "https://t.me/bypassblock",
       "feed": "https://t.me/s/bypassblock",
       "review_before_build": true,
-      "last_reviewed_on": "2026-12-22",
-      "last_visible_post": 2380,
+      "last_reviewed_on": "2026-12-28",
+      "last_visible_post": 2397,
       "scope": "Zapret releases, DPI experiments, strategy leads and upstream links; verify original code and measurements before adopting changes"
     },
     {
@@ -17,12 +17,12 @@
       "url": "https://github.com/zapret-discordyoutube/zapretgui",
       "releases": "https://github.com/zapret-discordyoutube/zapretgui/releases",
       "review_before_build": true,
-      "last_reviewed_on": "2026-12-22",
+      "last_reviewed_on": "2026-12-28",
       "reviewed_stable_release": "22.0.0.1",
-      "reviewed_prerelease": "22.0.1.15",
-      "reviewed_commit": "178876405df1cb505b4a141f8d09dd893728b317",
-      "previous_reviewed_commit": "178876405df1cb505b4a141f8d09dd893728b317",
-      "scope": "Orchestrator observation, strategy selection and search, confidence of blocking classification and lifecycle portability to router NFQUEUE; latest source commit unchanged since the previous review"
+      "reviewed_prerelease": "22.0.1.142",
+      "reviewed_commit": "9a62930e517c5021bbfc5957a060fd4d744c1587",
+      "previous_reviewed_commit": "445641becdffc8de8f2089e9e4a29138e904de1d",
+      "scope": "Reviewed GUI release notes through 22.0.1.142 and repository changes from the previous observation. Compared six changes in the source range. No router integration is inferred from this review."
     },
     {
       "id": "zapretgui-googlevideo-discovery",

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { TranslationSchema } from '@/context/TranslationProvider';
-import en from '@/translations/en.json';
+import { errorKey } from '@/utils/errorCatalog';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import {
@@ -146,11 +146,9 @@ export const ImportDialog = ({
   const fail = useCallback((e: unknown) => {
     if (mounted.current) {
       const code = e instanceof ShareError ? e.code : 'unavailable';
-      setError(
-        Object.prototype.hasOwnProperty.call(en.import.errors, code)
-          ? (code as keyof TranslationSchema['import']['errors'])
-          : 'unavailable',
-      );
+      setError(errorKey('import', code)
+        ? (code as keyof TranslationSchema['import']['errors'])
+        : 'unavailable');
     }
   }, []);
   useEffect(() => {
@@ -565,7 +563,8 @@ export const ImportDialog = ({
           {needSave && <Alert severity="info">{t('import.save_first')}</Alert>}
           {!!error && (
             <Alert severity="info">
-              {t(`import.errors.${error}`) || t('import.error')}
+              <span>{t(errorKey('import', error) ?? 'import.error')}</span>
+              {error !== 'unavailable' && errorKey('import', error) && <code> {error}</code>}
             </Alert>
           )}
           {uncertain && (

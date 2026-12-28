@@ -1,4 +1,4 @@
-# Загрузки · Build 156
+# Загрузки · Build 158
 
 Выберите один из пяти файлов по прошивке и архитектуре роутера.
 
@@ -8,12 +8,12 @@
 
 | Платформа и архитектура | Скачать один файл |
 | --- | --- |
-| ASUS · AArch64 · Entware `aarch64-3.10` | [Скачать IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build156/nfqws2-asus_1.3.2-asus6%2Bb156_aarch64-3.10.ipk) |
-| ASUS · ARMv7 · Entware `armv7-2.6` / `armv7-3.2` | [Скачать IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build156/nfqws2-asus_1.3.2-asus6%2Bb156_armv7.ipk) |
-| OpenWrt 25.12 · `aarch64_cortex-a53` | [Скачать APK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build156/nfqws2-native_1.3.2-r156_aarch64_cortex-a53.apk) |
-| Keenetic / Netcraze · `aarch64-3.10` | [Скачать архив](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build156/nfqws2-keenetic-netcraze-build156-offline_aarch64-3.10.tar.gz) |
-| Keenetic / Netcraze · `mipsel-3.4` | [Скачать архив](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build156/nfqws2-keenetic-netcraze-build156-offline_mipsel-3.4.tar.gz) |
+| ASUS · AArch64 · Entware `aarch64-3.10` | [Скачать IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build158/nfqws2-asus_1.3.2-asus6%2Bb158_aarch64-3.10.ipk) |
+| ASUS · ARMv7 · Entware `armv7-2.6` / `armv7-3.2` | [Скачать IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build158/nfqws2-asus_1.3.2-asus6%2Bb158_armv7.ipk) |
+| OpenWrt 25.12 · `aarch64_cortex-a53` | [Скачать APK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build158/nfqws2-native_1.3.2-r158_aarch64_cortex-a53.apk) |
+| Keenetic / Netcraze · `aarch64-3.10` | [Скачать архив](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build158/nfqws2-keenetic-netcraze-build158-offline_aarch64-3.10.tar.gz) |
+| Keenetic / Netcraze · `mipsel-3.4` | [Скачать архив](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build158/nfqws2-keenetic-netcraze-build158-offline_mipsel-3.4.tar.gz) |
 
 В Entware проверьте `/opt/bin/opkg print-architecture`. В OpenWrt сверьте выпуск и `DISTRIB_ARCH` в `/etc/openwrt_release`. Перед ручной установкой сверьте SHA-256 по файлу `SHA256SUMS` того же выпуска.
 
-Для Keenetic Extra KN-1711 подходит `mipsel-3.4`. Каждый архив рассчитан на переход с опубликованной Build 153 по SSH в Entware и включает файлы возврата. Используйте тот же внешний USB-накопитель с ext4. Собирать пару вручную не требуется. Для первой установки используйте общую команду.
+Для Keenetic Extra KN-1711 подходит `mipsel-3.4`. Каждый архив рассчитан на переход с опубликованной Build 156 по SSH в Entware и включает файлы возврата. Используйте тот же внешний USB-накопитель с ext4. Собирать пару вручную не требуется. Для первой установки используйте общую команду.

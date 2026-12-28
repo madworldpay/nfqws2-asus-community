@@ -114,14 +114,14 @@ PY
 )
 
 if [ "$NFQWS_MT_METHOD" = docker ]; then
-    findexe docker >/dev/null || fail 'Docker CLI is missing. Run this on the Docker host.' 'Нет Docker CLI. Выполните команду на устройстве с Docker.'
-    docker info >/dev/null 2>&1 || fail 'Docker daemon is unavailable.' 'Служба Docker недоступна.'
+    findexe docker >/dev/null || fail '[proxy_docker] Docker CLI is missing. Run this on the Docker host.' '[proxy_docker] Нет Docker CLI. Выполните команду на устройстве с Docker.'
+    docker info >/dev/null 2>&1 || fail '[proxy_docker] Docker daemon is unavailable.' '[proxy_docker] Служба Docker недоступна.'
     if docker container inspect nfqws-mtproto >/dev/null 2>&1; then
         old_image=$(docker inspect --format '{{.Config.Image}}' nfqws-mtproto)
         old_command=$(docker inspect --format '{{json .Config.Cmd}}' nfqws-mtproto)
         case "$old_image:$old_command" in
             lordarrin/tg-ws-proxy@sha256:*proxy/tg_ws_proxy.py*) ;;
-            *) fail 'This container is not our previous MTProto installation; nothing was changed.' 'Этот контейнер не является нашей прежней установкой MTProto; ничего не изменено.';;
+            *) fail '[proxy_owner] This container is not our previous MTProto installation; nothing was changed.' '[proxy_owner] Этот контейнер не является нашей прежней установкой MTProto; ничего не изменено.';;
         esac
         # Go-quoted rows keep embedded newlines visible to strict validation;
         # they must not turn into unrelated environment entries or be decoded.
@@ -131,14 +131,14 @@ if [ "$NFQWS_MT_METHOD" = docker ]; then
         while IFS= read -r item; do
             case "$item" in
                 \"*\") item=${item#\"}; item=${item%\"};;
-                *) fail 'Ambiguous previous proxy environment; nothing was changed.' 'Прежние параметры прокси неоднозначны; ничего не изменено.';;
+                *) fail '[proxy_previous] Ambiguous previous proxy environment; nothing was changed.' '[proxy_previous] Прежние параметры прокси неоднозначны; ничего не изменено.';;
             esac
             name=${item%%=*}
             case "$name" in
                 PROXY_SECRET|PROXY_HOST|PROXY_PORT|PROXY_DC_IPS|PROXY_POOL_SIZE|CFPROXY_DOMAIN)
-                    case " $known_env " in *" $name "*) fail 'Ambiguous previous proxy environment; nothing was changed.' 'Прежние параметры прокси неоднозначны; ничего не изменено.';; esac
+                    case " $known_env " in *" $name "*) fail '[proxy_previous] Ambiguous previous proxy environment; nothing was changed.' '[proxy_previous] Прежние параметры прокси неоднозначны; ничего не изменено.';; esac
                     known_env="$known_env $name";;
-                PROXY_*|CFPROXY_*) fail 'Unsupported previous proxy parameters; nothing was changed.' 'Прежние параметры прокси не поддерживаются; ничего не изменено.';;
+                PROXY_*|CFPROXY_*) fail '[proxy_previous] Unsupported previous proxy parameters; nothing was changed.' '[proxy_previous] Прежние параметры прокси не поддерживаются; ничего не изменено.';;
             esac
             case "$item" in
                 PROXY_SECRET=*) NFQWS_MT_KEY=${item#*=};;
@@ -152,41 +152,41 @@ if [ "$NFQWS_MT_METHOD" = docker ]; then
 $old_env
 EOF
         for name in PROXY_SECRET PROXY_HOST PROXY_PORT PROXY_DC_IPS PROXY_POOL_SIZE CFPROXY_DOMAIN; do
-            case " $known_env " in *" $name "*) ;; *) fail 'Incomplete previous proxy parameters; nothing was changed.' 'Прежние параметры прокси неполны; ничего не изменено.';; esac
+            case " $known_env " in *" $name "*) ;; *) fail '[proxy_previous] Incomplete previous proxy parameters; nothing was changed.' '[proxy_previous] Прежние параметры прокси неполны; ничего не изменено.';; esac
         done
-        case "$proxy_port:$pool_size" in *[!0-9:]*) fail 'Invalid previous proxy parameters; nothing was changed.' 'Прежние параметры прокси некорректны; ничего не изменено.';; esac
+        case "$proxy_port:$pool_size" in *[!0-9:]*) fail '[proxy_previous] Invalid previous proxy parameters; nothing was changed.' '[proxy_previous] Прежние параметры прокси некорректны; ничего не изменено.';; esac
         [ -n "$proxy_port" ] && [ "${#proxy_port}" -le 5 ] && [ "$proxy_port" -ge 1 ] && [ "$proxy_port" -le 65535 ] &&
-            [ -n "$pool_size" ] && [ "${#pool_size}" -le 5 ] && [ "$pool_size" -ge 1 ] && [ "$pool_size" -le 65535 ] || fail 'Invalid previous proxy parameters; nothing was changed.' 'Прежние параметры прокси некорректны; ничего не изменено.'
-        case "$proxy_host" in ''|*[!a-zA-Z0-9.:-]*) fail 'Invalid previous listening address; nothing was changed.' 'Прежний адрес прослушивания некорректен; ничего не изменено.';; esac
+            [ -n "$pool_size" ] && [ "${#pool_size}" -le 5 ] && [ "$pool_size" -ge 1 ] && [ "$pool_size" -le 65535 ] || fail '[proxy_previous] Invalid previous proxy parameters; nothing was changed.' '[proxy_previous] Прежние параметры прокси некорректны; ничего не изменено.'
+        case "$proxy_host" in ''|*[!a-zA-Z0-9.:-]*) fail '[proxy_previous] Invalid previous listening address; nothing was changed.' '[proxy_previous] Прежний адрес прослушивания некорректен; ничего не изменено.';; esac
         [ "${#proxy_host}" -le 253 ] && [ "${#cf_domain}" -le 253 ] &&
             printf '%s\n' "$cf_domain" | grep -Eq '^([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$' &&
-            printf '%s\n' "$dc_ips" | grep -Eq '^[1-5]:[][0-9a-fA-F.:-]+( [1-5]:[][0-9a-fA-F.:-]+)*$' || fail 'Invalid previous relay parameters; nothing was changed.' 'Прежние параметры соединений некорректны; ничего не изменено.'
+            printf '%s\n' "$dc_ips" | grep -Eq '^[1-5]:[][0-9a-fA-F.:-]+( [1-5]:[][0-9a-fA-F.:-]+)*$' || fail '[proxy_previous] Invalid previous relay parameters; nothing was changed.' '[proxy_previous] Прежние параметры соединений некорректны; ничего не изменено.'
         binding=$(docker inspect --format "{{if eq (len .HostConfig.PortBindings) 1}}{{with index .HostConfig.PortBindings \"$proxy_port/tcp\"}}{{if eq (len .) 1}}{{(index . 0).HostIp}}|{{(index . 0).HostPort}}{{else}}invalid{{end}}{{else}}invalid{{end}}{{else}}invalid{{end}}" nfqws-mtproto)
-        case "$binding" in *'|'*) publish_host=${binding%%|*}; NFQWS_MT_PORT=${binding#*|};; *) fail 'Ambiguous previous published port; nothing was changed.' 'Прежний опубликованный порт неоднозначен; ничего не изменено.';; esac
-        case "$publish_host" in *[!0-9a-fA-F.:]*) fail 'Invalid previous port binding; nothing was changed.' 'Прежняя привязка порта некорректна; ничего не изменено.';; esac
-        case "$NFQWS_MT_KEY" in ''|*[!0-9a-fA-F]*) fail 'Invalid existing proxy secret; nothing was changed.' 'Некорректный прежний ключ прокси; ничего не изменено.';; esac
-        [ "${#NFQWS_MT_KEY}" = 32 ] || fail 'Invalid existing proxy secret.' 'Некорректный прежний ключ прокси.'
-        case "$NFQWS_MT_PORT" in ''|*[!0-9]*) fail 'Cannot read the existing proxy port.' 'Не удалось прочитать прежний порт прокси.';; esac
-        [ "$NFQWS_MT_PORT" -ge 1 ] && [ "$NFQWS_MT_PORT" -le 65535 ] || fail 'Invalid existing proxy port.' 'Некорректный прежний порт прокси.'
+        case "$binding" in *'|'*) publish_host=${binding%%|*}; NFQWS_MT_PORT=${binding#*|};; *) fail '[proxy_previous] Ambiguous previous published port; nothing was changed.' '[proxy_previous] Прежний опубликованный порт неоднозначен; ничего не изменено.';; esac
+        case "$publish_host" in *[!0-9a-fA-F.:]*) fail '[proxy_previous] Invalid previous port binding; nothing was changed.' '[proxy_previous] Прежняя привязка порта некорректна; ничего не изменено.';; esac
+        case "$NFQWS_MT_KEY" in ''|*[!0-9a-fA-F]*) fail '[proxy_credentials] Invalid existing proxy secret; nothing was changed.' '[proxy_credentials] Некорректный прежний ключ прокси; ничего не изменено.';; esac
+        [ "${#NFQWS_MT_KEY}" = 32 ] || fail '[proxy_credentials] Invalid existing proxy secret.' '[proxy_credentials] Некорректный прежний ключ прокси.'
+        case "$NFQWS_MT_PORT" in ''|*[!0-9]*) fail '[proxy_port] Cannot read the existing proxy port.' '[proxy_port] Не удалось прочитать прежний порт прокси.';; esac
+        [ "$NFQWS_MT_PORT" -ge 1 ] && [ "$NFQWS_MT_PORT" -le 65535 ] || fail '[proxy_port] Invalid existing proxy port.' '[proxy_port] Некорректный прежний порт прокси.'
         if [ "$(docker inspect --format '{{.State.Running}}' nfqws-mtproto)" = true ]; then previous_running=yes; fi
         updating=yes
         refresh_link
     fi
 else
-    [ "$(id -u)" = 0 ] || fail 'Run this command as root (sudo sh).' 'Выполните команду от root (sudo sh).'
+    [ "$(id -u)" = 0 ] || fail '[proxy_root] Run this command as root (sudo sh).' '[proxy_root] Выполните команду от root (sudo sh).'
     if [ "$NFQWS_MT_METHOD" = entware ]; then
-        [ -x /opt/bin/opkg ] && [ -d /opt/etc/init.d ] || fail 'Entware is required.' 'Нужен установленный Entware.'
+        [ -x /opt/bin/opkg ] && [ -d /opt/etc/init.d ] || fail '[proxy_runtime] Entware is required.' '[proxy_runtime] Нужен установленный Entware.'
         candidate=/opt/share/nfqws-mtproto
         service=/opt/etc/init.d/S98nfqws-mtproto
     else
-        [ -d /run/systemd/system ] && findexe systemctl >/dev/null || fail 'This method requires Linux with systemd. On ASUS choose Entware.' 'Нужен Linux с systemd. Для ASUS выберите Entware.'
+        [ -d /run/systemd/system ] && findexe systemctl >/dev/null || fail '[proxy_runtime] This method requires Linux with systemd. On ASUS choose Entware.' '[proxy_runtime] Нужен Linux с systemd. Для ASUS выберите Entware.'
         candidate=/usr/local/share/nfqws-mtproto
         service=/etc/systemd/system/nfqws-mtproto.service
     fi
     if [ -e "$candidate" ] || [ -L "$candidate" ] || [ -e "$service" ] || [ -L "$service" ]; then
         if [ "${NFQWS_MT_FRESH_ONLY:-no}" = yes ]; then exit 18; fi
-        [ -d "$candidate" ] && [ ! -L "$candidate" ] && [ -f "$candidate/config.json" ] && [ ! -L "$candidate/config.json" ] && [ -f "$candidate/run.py" ] && [ -f "$service" ] && [ ! -L "$service" ] || fail 'Incomplete previous MTProto installation; nothing was changed.' 'Прежняя установка MTProto неполна; ничего не изменено.'
-        owned_native_service && grep -F 'from proxy.tg_ws_proxy import main' "$candidate/run.py" >/dev/null || fail 'These files are not our previous MTProto installation; nothing was changed.' 'Эти файлы не являются нашей прежней установкой MTProto; ничего не изменено.'
+        [ -d "$candidate" ] && [ ! -L "$candidate" ] && [ -f "$candidate/config.json" ] && [ ! -L "$candidate/config.json" ] && [ -f "$candidate/run.py" ] && [ -f "$service" ] && [ ! -L "$service" ] || fail '[proxy_owner] Incomplete previous MTProto installation; nothing was changed.' '[proxy_owner] Прежняя установка MTProto неполна; ничего не изменено.'
+        owned_native_service && grep -F 'from proxy.tg_ws_proxy import main' "$candidate/run.py" >/dev/null || fail '[proxy_owner] These files are not our previous MTProto installation; nothing was changed.' '[proxy_owner] Эти файлы не являются нашей прежней установкой MTProto; ничего не изменено.'
         if [ "$NFQWS_MT_METHOD" = entware ]; then
             settings_python=/opt/bin/python3
         else
@@ -213,7 +213,7 @@ assert type(c['port']) is int and 1024 <= c['port'] <= 65535
 assert isinstance(c['secret'], str) and re.fullmatch(r'[0-9a-fA-F]{32}', c['secret'])
 print(str(c['port']) + ':' + c['secret'])
 PY
-) || fail 'Invalid or ambiguous previous proxy configuration; nothing was changed.' 'Прежняя конфигурация прокси некорректна или неоднозначна; ничего не изменено.'
+) || fail '[proxy_previous] Invalid or ambiguous previous proxy configuration; nothing was changed.' '[proxy_previous] Прежняя конфигурация прокси некорректна или неоднозначна; ничего не изменено.'
         NFQWS_MT_PORT=${settings%%:*}
         NFQWS_MT_KEY=${settings#*:}
         updating=yes
@@ -222,7 +222,7 @@ PY
             if "$service" status >/dev/null 2>&1; then previous_running=yes; fi
         elif systemctl is-active --quiet nfqws-mtproto.service; then previous_running=yes; fi
     elif [ "$NFQWS_MT_METHOD" = linux ] && systemctl cat nfqws-mtproto.service >/dev/null 2>&1; then
-        fail 'Another MTProto unit exists; nothing was changed.' 'Уже существует другая служба MTProto; ничего не изменено.'
+        fail '[proxy_owner] Another MTProto unit exists; nothing was changed.' '[proxy_owner] Уже существует другая служба MTProto; ничего не изменено.'
     fi
 fi
 
@@ -230,8 +230,8 @@ fi
 # An explicit update/removal never installs over an absent or foreign instance.
 case "${NFQWS_MT_ACTION:-install}" in
     install) ;;
-    update|remove) [ "$updating" = yes ] || fail 'Our previous proxy installation was not found; nothing was changed.' 'Наша прежняя установка прокси не найдена; ничего не изменено.';;
-    *) fail 'Unknown proxy action.' 'Неизвестное действие с прокси.';;
+    update|remove) [ "$updating" = yes ] || fail '[proxy_owner] Our previous proxy installation was not found; nothing was changed.' '[proxy_owner] Наша прежняя установка прокси не найдена; ничего не изменено.';;
+    *) fail '[proxy_action] Unknown proxy action.' '[proxy_action] Неизвестное действие с прокси.';;
 esac
 probe_host=$proxy_host
 case "$probe_host" in 0.0.0.0|'') probe_host=127.0.0.1;; ::) probe_host=::1;; esac
@@ -241,18 +241,18 @@ case "$publish_host" in
     *) published="$publish_host:$NFQWS_MT_PORT:$proxy_port";;
 esac
 if [ "$NFQWS_MT_METHOD" != docker ]; then
-    case "$NFQWS_MT_PORT" in ''|*[!0-9]*) fail 'Invalid proxy port; nothing was changed.' 'Некорректный порт прокси; ничего не изменено.';; esac
-    [ "$NFQWS_MT_PORT" -ge 1024 ] && [ "$NFQWS_MT_PORT" -le 65535 ] || fail 'Native service requires a port from 1024 to 65535.' 'Для запуска без Docker выберите порт от 1024 до 65535.'
+    case "$NFQWS_MT_PORT" in ''|*[!0-9]*) fail '[proxy_port] Invalid proxy port; nothing was changed.' '[proxy_port] Некорректный порт прокси; ничего не изменено.';; esac
+    [ "$NFQWS_MT_PORT" -ge 1024 ] && [ "$NFQWS_MT_PORT" -le 65535 ] || fail '[proxy_port] Native service requires a port from 1024 to 65535.' '[proxy_port] Для запуска без Docker выберите порт от 1024 до 65535.'
 fi
 if [ "${NFQWS_MT_ACTION:-install}" = remove ]; then
     if [ "$NFQWS_MT_METHOD" = docker ]; then
         old_id=$(docker inspect --format '{{.Id}}' nfqws-mtproto)
-        case "$old_id" in ''|*[!0-9a-f]*) fail 'Cannot identify the previous container.' 'Не удалось определить прежний контейнер.';; esac
+        case "$old_id" in ''|*[!0-9a-f]*) fail '[proxy_owner] Cannot identify the previous container.' '[proxy_owner] Не удалось определить прежний контейнер.';; esac
         old_name="nfqws-mtproto-removed-$old_id"
         docker rename nfqws-mtproto "$old_name"
         previous_container=$old_name
         docker stop "$old_name" >/dev/null
-        [ "$(docker inspect --format '{{.State.Running}}' "$old_name")" = false ] || fail 'The proxy is still running.' 'Прокси ещё работает.'
+        [ "$(docker inspect --format '{{.State.Running}}' "$old_name")" = false ] || fail '[proxy_stopping] The proxy is still running.' '[proxy_stopping] Прокси ещё работает.'
         saved="$old_name"
     else
         saved_root=$(mktemp -d "$candidate.removed.XXXXXX")
@@ -279,8 +279,8 @@ if [ "${NFQWS_MT_ACTION:-install}" = remove ]; then
 fi
 
 if [ "$NFQWS_MT_METHOD" != docker ]; then
-curlbin=$(findexe curl) || fail 'curl is required.' 'Нужна программа curl.'
-printf '' | sha256sum >/dev/null 2>&1 || fail 'sha256sum is required.' 'Нужна программа sha256sum.'
+curlbin=$(findexe curl) || fail '[proxy_tools] curl is required.' '[proxy_tools] Нужна программа curl.'
+printf '' | sha256sum >/dev/null 2>&1 || fail '[proxy_tools] sha256sum is required.' '[proxy_tools] Нужна программа sha256sum.'
 work=$(mktemp -d /tmp/nfqws-mtproto.XXXXXX)
 msg 'Downloading verified proxy source...' 'Скачивание исходников прокси с проверкой...'
 # Flowseal v1.12.0: pin the reviewed source archive, independent of Docker.
@@ -306,7 +306,7 @@ SH
     docker pull "$image"
     if [ "$updating" = yes ]; then
         old_id=$(docker inspect --format '{{.Id}}' nfqws-mtproto)
-        case "$old_id" in ''|*[!0-9a-f]*) fail 'Cannot identify the previous container.' 'Не удалось определить прежний контейнер.';; esac
+        case "$old_id" in ''|*[!0-9a-f]*) fail '[proxy_owner] Cannot identify the previous container.' '[proxy_owner] Не удалось определить прежний контейнер.';; esac
         old_name="nfqws-mtproto-previous-$old_id"
         # Rename first, so a failure while stopping still has a rollback target.
         docker rename nfqws-mtproto "$old_name"
@@ -325,8 +325,8 @@ SH
         "$image" -- /bin/sh -c "$launcher")
     docker start "$container" >/dev/null
     sleep 3
-    [ "$(docker inspect --format '{{.State.Running}}' "$container")" = true ] || fail 'Proxy stopped. Check Docker logs.' 'Прокси остановился. Проверьте журнал Docker.'
-    docker exec "$container" /opt/venv/bin/python -c "$probe" "$probe_host" "$proxy_port" 15 || fail 'Telegram did not respond; the new container was rolled back.' 'Telegram не ответил; новый контейнер удалён.'
+    [ "$(docker inspect --format '{{.State.Running}}' "$container")" = true ] || fail '[proxy_stopped] Proxy stopped. Check Docker logs.' '[proxy_stopped] Прокси остановился. Проверьте журнал Docker.'
+    docker exec "$container" /opt/venv/bin/python -c "$probe" "$probe_host" "$proxy_port" 15 || fail '[proxy_no_reply] Telegram did not respond; the new container was rolled back.' '[proxy_no_reply] Telegram не ответил; новый контейнер удалён.'
 else
     if [ "$updating" = yes ]; then root=$(mktemp -d "$candidate.new.XXXXXX")
     else mkdir "$candidate"; root=$candidate; fi
@@ -361,8 +361,8 @@ PY
             exit "$?"
         fi
     else
-        python=$(findexe python3) || fail 'Install Python 3 and python3-venv first.' 'Сначала установите Python 3 и python3-venv.'
-        "$python" -m venv "$root/venv" || fail 'Install python3-venv and retry.' 'Установите python3-venv и повторите команду.'
+        python=$(findexe python3) || fail '[proxy_tools] Install Python 3 and python3-venv first.' '[proxy_tools] Сначала установите Python 3 и python3-venv.'
+        "$python" -m venv "$root/venv" || fail '[proxy_tools] Install python3-venv and retry.' '[proxy_tools] Установите python3-venv и повторите команду.'
         python="$root/venv/bin/python"
         "$python" -m pip install --disable-pip-version-check --timeout 15 --retries 2 'cryptography==46.0.5' 'httpx[http2]==0.28.1' certifi
         chmod -R a+rX "$root/venv"

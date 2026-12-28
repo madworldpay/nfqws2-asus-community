@@ -4,6 +4,10 @@
 
 [Русский](README.md) · [Telegram community chat](https://t.me/nfqws2AsusCommunityChat)
 
+[Build 158](CANDIDATE.en.md) · [Rule recovery](CANDIDATE.en.md#keenetic-rule-recovery)
+
+[Device profiles](CANDIDATE.en.md#device-profiles) · [MTProto](CANDIDATE.en.md#mtproto-on-entware) · [Sign-in](CANDIDATE.en.md#sign-in) · [SmartDNS](CANDIDATE.en.md#smartdns) · [ARK](CANDIDATE.en.md#ark) · [Export](CANDIDATE.en.md#export) · [Generator and orchestrator](CANDIDATE.en.md#generator-and-orchestrator) · [Error codes](CANDIDATE.en.md#diagnostics)
+
 <img align="right" width="172" src="images/nfqws2-asus-community.png" alt="NFQWS2 COMMUNITY">
 
 **DPI bypass directly on your home router.**
@@ -14,9 +18,9 @@ A web panel for ASUS with Asuswrt-Merlin, OpenWrt, Keenetic and Netcraze. Choose
 [![GitHub Stars](https://img.shields.io/github/stars/madworldpay/nfqws2-asus-community?style=flat&logo=github)](https://github.com/madworldpay/nfqws2-asus-community/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange)](LICENSE)
 
-**Build 156** — 255 ready-made strategies, improved YouTube checks in the strategy generator and better tracking of video transfers in the orchestrator. SmartDNS, reserve VPN and configurable automatic strategy checks are available.
+**Build 158** includes 254 strategies. See the [update steps for Build 156](CANDIDATE.en.md#from-156).
 
-[Install or update](#install-command) · [Download a package](DOWNLOADS.en.md) · [What's new in Build 156](CHANGELOG.md#build156) · [Guides](#project-guides) · [Support the project](#project-support)
+[Install or update](#install-command) · [Download a package](DOWNLOADS.en.md) · [What's new in Build 158](CANDIDATE.en.md) · [Guides](#project-guides) · [Support the project](#project-support)
 
 <br clear="all">
 
@@ -55,7 +59,7 @@ Paste the whole block into the router’s SSH shell. The installer detects your 
 
 In the panel, select **Check for updates → Prepare package → Install update**. On ASUS and OpenWrt, [temporarily apply Common mode](PACKAGE-UPDATES.en.md#device-mode) when per-device profiles are active. If the panel is unavailable, use the installation command above. [Update guide](PACKAGE-UPDATES.en.md#panel-update) · [Manual installation](PACKAGE-UPDATES.en.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp).
 
-### Build 156 compatibility
+### Build 158 compatibility
 
 | Platform | Architecture and format | Generator and orchestrator |
 | --- | --- | --- |
@@ -71,7 +75,7 @@ For RT-AC87U running Asuswrt-Merlin 384.13_10, use the ASUS ARMv7 package. For K
 
 <a id="inside-the-panel"></a>
 
-## Build 156 panel
+## Build 158 panel
 
 1. Open the address printed by the installer. On Keenetic and Netcraze the path ends in `/nfqws-community/`.
 2. Follow the panel's getting-started steps, open the strategy catalog and choose a suitable strategy.
@@ -89,7 +93,7 @@ The strategy name in the header helps you find the current preset in Import. The
 
 [Active strategy](docs/STRATEGY-AUTOMATION.en.md#active-strategy) · [Navigation](docs/STRATEGY-AUTOMATION.en.md#navigation) · [Reserve VPN](docs/STRATEGY-AUTOMATION.en.md#reserve-vpn) · [Automatic check](docs/STRATEGY-AUTOMATION.en.md#automatic-check) · [Auto-apply](docs/STRATEGY-AUTOMATION.en.md#auto-apply)
 
-### 255 ready-made strategies
+### 254 ready-made strategies
 
 The package includes general and ISP-specific strategies, including Zemidala, Flowseal, nfqws-menu and Zapret2 Magisk presets. The catalog is available after installation even when GitHub is inaccessible.
 
@@ -118,7 +122,7 @@ Helps when selected sites fail repeatedly. Apply your main strategy, and the orc
 2. Under **Edit sites and strategies**, choose the sites. Start with automatic candidate selection.
 3. Select **Start** and use your sites as usual. The orchestrator keeps running in the background. Select **Stop** to restore your main strategy.
 
-The picker and orchestrator are included in all five Build 156 packages in the compatibility table. Both are experimental, and results depend on the ISP and device. [Detailed guide](docs/LOCAL-STRATEGY-PICKER.en.md).
+The picker and orchestrator are included in all five Build 158 packages in the compatibility table. Both are experimental, and results depend on the ISP and device. [Detailed guide](docs/LOCAL-STRATEGY-PICKER.en.md).
 
 The orchestrator can use continued transfer on long video connections as additional evidence, where the router supports it. [Video playback checks](docs/LOCAL-STRATEGY-PICKER.en.md#media-delivery).
 
@@ -134,7 +138,7 @@ Choose DNS servers for selected sites and for other queries, including encrypted
 2. Check the DNS answers, add a backup server if needed, and enable SmartDNS.
 3. On supported routers, link the DNS group to the strategy. New addresses are added automatically, and expired addresses are removed.
 
-SmartDNS is optional. ASUS and OpenWrt provide a DNS setup wizard; on ARM64 Keenetic and Netcraze, select SmartDNS in the router's DNS settings separately. [Setup, verification and restoring your previous DNS](SMARTDNS.en.md).
+SmartDNS is optional. ASUS and OpenWrt provide a DNS setup wizard; on Keenetic and Netcraze with Entware, select SmartDNS in the router's DNS settings separately. [Setup, verification and restoring your previous DNS](SMARTDNS.en.md).
 
 ### Assign a strategy to a device
 

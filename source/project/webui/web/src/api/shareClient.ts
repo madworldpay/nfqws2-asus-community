@@ -179,9 +179,15 @@ export async function shareRequest(
     body: new URLSearchParams({ cmd, csrf_token: csrf, ...params }),
     signal: AbortSignal.timeout(timeout),
   });
-  if (response.status === 401 || response.status === 403) {
+  if (response.status === 401) {
     void response.body?.cancel().catch(() => {});
-    throw new ShareError(response.status === 401 ? 'unauthorized' : 'forbidden');
+    throw new ShareError('unauthorized');
+  }
+  if (response.status === 403) {
+    const problem = await read(response, 4096).catch(() => null);
+    if (object(problem) && problem.error === 'csrf_failed') throw new ShareError('csrf_failed');
+    if (object(problem) && problem.error === 'auth_required') throw new ShareError('unauthorized');
+    throw new ShareError('forbidden');
   }
   const value = await read(response, max);
   if (!response.ok)
@@ -684,11 +690,25 @@ export async function saveShare(
 
 /** Only the local, importable strategy and its dependencies. No mail,
  * diagnostic snapshot or installation identity. SmartDNS is opt-in. */
-export function exportStrategy(csrf: string, title?: string | null, smartDns = false) {
+type ExportDnsOrigin = 'active' | 'draft' | 'legacy';
+export async function exportDnsSource(csrf: string) {
+  const value = await shareRequest(csrf, 'strategyexportinfo');
+  if (!exact(value, ['origin', 'sha256']) ||
+      (value.origin !== 'active' && value.origin !== 'draft' && value.origin !== 'legacy') ||
+      typeof value.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(value.sha256))
+    throw new ShareError('invalid_response');
+  return { origin: value.origin as ExportDnsOrigin, sha256: value.sha256 };
+}
+
+export function exportStrategy(csrf: string, title?: string | null, smartDns = false,
+  source?: { origin: ExportDnsOrigin; sha256: string }) {
   const name = title?.replace(/[^\p{L}\p{N}_.-]+/gu, '_').slice(0, 60);
   const stamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
   return saveJsonFile('NFQWS2_' + (name || 'Strategy') + '_' + stamp + '.json', async () => {
-    const value = await shareRequest(csrf, 'strategyexport', smartDns ? { smartdns: '1' } : {}, 2097152, 45000);
+    const value = await shareRequest(csrf, 'strategyexport', smartDns ? {
+      smartdns: '1',
+      ...(source ? { dns_source: source.origin, dns_sha256: source.sha256 } : {}),
+    } : {}, 2097152, 45000);
     if (
       !exact(value, ['version', 'submission_id', 'files']) ||
       value.version !== 4 ||

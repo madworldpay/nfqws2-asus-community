@@ -2,7 +2,8 @@ import { create } from 'zustand';
 
 type AppStore = {
   auth: boolean | undefined;
-  setAuth: (v: boolean) => void;
+  accountHint?: string;
+  setAuth: (v: boolean, accountHint?: string) => void;
 
   needSave: boolean;
   setNeedSave: (v: boolean) => void;
@@ -19,7 +20,7 @@ type AppStore = {
 
 export const useAppStore = create<AppStore>((set) => ({
   auth: undefined,
-  setAuth: (auth) => set({ auth }),
+  setAuth: (auth, accountHint) => set({ auth, accountHint }),
 
   needSave: false,
   setNeedSave: (needSave) => set({ needSave }),

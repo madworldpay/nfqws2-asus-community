@@ -1,6 +1,15 @@
 # SmartDNS
 
-The SmartDNS wizard is available on ASUS with Entware and OpenWrt. The `dnsmasq.postconf` hook and `/opt` paths below describe ASUS. OpenWrt uses its own dnsmasq integration. On ARM64 Keenetic and Netcraze, the panel starts SmartDNS on `127.0.0.1:6054`. Select it separately in the router DNS settings.
+The SmartDNS wizard is available on ASUS with Entware and OpenWrt. The `dnsmasq.postconf` hook and `/opt` paths below describe ASUS. OpenWrt uses its own dnsmasq integration.
+
+### Keenetic and Netcraze
+
+The installer selects one of two Entware packages. UDP and TCP answers, TTL and recovery were tested on Netcraze Ultra NC-1812 (`aarch64-3.10`) and Keenetic Extra KN-1711 (`mipsel-3.4`). Other models need separate verification.
+
+1. Open **SmartDNS**, install the utility and check the profile. Starting a local DNS service alone does not switch clients.
+2. Record the current DNS settings in KeeneticOS or NetcrazeOS. On the router itself set the server to `127.0.0.1` and port to `6054`. Loopback works only on the router.
+3. Check resolution from a client using the router. Restore the original firmware DNS settings before stopping SmartDNS.
+
 
 ## SmartDNS and the NFQWS2 strategy
 

@@ -7,6 +7,17 @@ mkdir($root.'/usr/bin',0755,true);$dpi=$root.'/usr/bin/nfqws2-dpi';file_put_cont
 $dv=NfqwsOpenWrtUpdatePayload::fromPaths(['/usr/bin/nfqws2-dpi'],$root,$owner);ok(NfqwsOpenWrtUpdatePayload::unchanged($dv,$root,$owner),'owned native optional DPI launcher is included');
 file_put_contents($dpi,"#!/bin/sh\nexit 1\n");ok(!NfqwsOpenWrtUpdatePayload::unchanged($dv,$root,$owner),'DPI launcher replacement is detected');
 refused(fn()=>NfqwsOpenWrtUpdatePayload::fromPaths(['/usr/bin/unrelated'],$root,$owner));
+$media='/usr/libexec/nfqws2-orchestrator-media';
+mkdir($root.'/usr/libexec',0755,true);
+file_put_contents($root.$media,"#!/bin/sh\nexit 0\n");chmod($root.$media,0755);
+$mediaInventory=NfqwsOpenWrtUpdatePayload::fromPaths([$media],$root,$owner);
+ok(NfqwsOpenWrtUpdatePayload::unchanged($mediaInventory,$root,$owner),'exact packaged media launcher accepted');
+file_put_contents($root.$media,"#!/bin/sh\nexit 1\n");
+ok(!NfqwsOpenWrtUpdatePayload::unchanged($mediaInventory,$root,$owner),'a replaced media launcher blocks restart');
+foreach([$media.'.bak','/usr/libexec/other']as $other){
+    copy($root.$media,$root.$other);
+    refused(fn()=>NfqwsOpenWrtUpdatePayload::fromPaths([$other],$root,$owner));
+}
 $paths=['/usr/share/nfqws2/fixture'];$v=NfqwsOpenWrtUpdatePayload::fromPaths($paths,$root,$owner);
 ok(NfqwsOpenWrtUpdatePayload::unchanged($v,$root,$owner),'unchanged original payload');
 file_put_contents($p,'new bytes');ok(!NfqwsOpenWrtUpdatePayload::unchanged($v,$root,$owner),'partial replacement must not restart old services');file_put_contents($p,'old bytes');

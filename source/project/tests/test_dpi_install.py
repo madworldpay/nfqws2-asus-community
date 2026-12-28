@@ -11,6 +11,14 @@ from test_dpi_normalize import PHP, PUBLIC
 
 
 class DpiInstallTests(unittest.TestCase):
+    @staticmethod
+    def managed_directory(parent):
+        # The service requires the exact mode even under an SSH umask of 077.
+        root = Path(parent) / 'managed'
+        root.mkdir(mode=0o711)
+        root.chmod(0o711)
+        return root
+
     def test_killed_installer_stage_is_reconciled(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)/'managed'
@@ -41,7 +49,7 @@ class DpiInstallTests(unittest.TestCase):
 
     def test_orphan_stages_are_swept_without_touching_current_or_manual_files(self):
         with tempfile.TemporaryDirectory() as directory:
-            root=Path(directory)/'managed';root.mkdir(mode=0o711)
+            root = self.managed_directory(directory)
             names=['.stage-'+('a'*32),'.active-'+('a'*32),'.stage-'+('b'*32),'manual','.stage-not-ours']
             for name in names:(root/name).write_text('canary');(root/name).chmod(0o600)
             outside=Path(directory)/'outside';outside.write_text('keep')
@@ -95,7 +103,8 @@ class DpiInstallTests(unittest.TestCase):
 
     def test_uninstall_preserves_reports_manual_files_and_is_idempotent(self):
         with tempfile.TemporaryDirectory() as directory:
-            p=Path(directory);root=p/'managed';root.mkdir(mode=0o711)
+            p = Path(directory)
+            root = self.managed_directory(p)
             payload=b'owned detector';digest=hashlib.sha256(payload).hexdigest()
             (root/digest).write_bytes(payload);(root/digest).chmod(0o755)
             (root/'active.json').write_text(json.dumps({'version':'v5.0.0-alpha.21','sha256':digest}));(root/'active.json').chmod(0o600)
@@ -111,7 +120,9 @@ class DpiInstallTests(unittest.TestCase):
 
     def test_uninstall_refuses_binary_link_and_preserves_target(self):
         with tempfile.TemporaryDirectory() as directory:
-            p=Path(directory);root=p/'managed';root.mkdir(mode=0o711);payload=b'owned detector';digest=hashlib.sha256(payload).hexdigest()
+            p = Path(directory)
+            root = self.managed_directory(p)
+            payload=b'owned detector';digest=hashlib.sha256(payload).hexdigest()
             outside=p/'outside';outside.write_bytes(payload);outside.chmod(0o755);(root/digest).symlink_to(outside)
             (root/'active.json').write_text(json.dumps({'version':'v5.0.0-alpha.21','sha256':digest}));(root/'active.json').chmod(0o600)
             code='''require $argv[1].'/dpi-install.php';$i=new AsusDpiInstaller($argv[2],(int)$argv[4],['size'=>14,'sha256'=>$argv[3]]);

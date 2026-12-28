@@ -39,6 +39,7 @@ try {
   for (const [platform, width] of [['keenetic-entware', 1280], ['asus-entware', 390]]) {
     const page = await browser.newPage({ viewport: { width, height: 900 }, serviceWorkers: 'block' });
     const errors = [], calls = [];
+    let hint = platform === 'keenetic-entware' ? 'entware' : 'asus';
     let session = false, release, version;
     const setVersion = build => {version = platform === 'keenetic-entware'
       ? '1.5.4+b' + build + '-5' : '1.3.2-asus6+b' + build};
@@ -69,7 +70,7 @@ try {
       }
       if (!session) {
         if (cmd === 'status' && release) await release;
-        return route.fulfill({ status:401, body:'' });
+        return route.fulfill({ status:401, headers:hint ? {'X-NFQWS-Account':hint} : {}, body:'' });
       }
       if (cmd === 'status') return route.fulfill({ json:{
         platform, version, status:0, nfqws2:true, service:false, anonym:false, authenticated:true,
@@ -95,7 +96,19 @@ try {
       if(width<600) await page.keyboard.press('Escape');
       assert.equal(await password.count(),0);
     };
-    await page.goto(origin);
+    const expected = hint === 'entware' ? 'На Keenetic и Netcraze' : 'Используйте имя и пароль администратора ASUS';
+    for (const [source, message] of [
+      ['openwrt', 'Войдите как root'],
+      ['panel', 'Введите имя пользователя и отдельный пароль'],
+      ['unknown', 'Проверьте учётную запись'],
+      ['', 'Проверьте учётную запись'],
+      [hint, expected],
+    ]) {
+      hint = source;
+      await page.goto(origin);
+      await page.getByText(message).first().waitFor();
+      assert.equal(await panel.count(), 0);
+    }
     await username.fill('test');
     await password.fill('wrong');
     const before=statuses();

@@ -145,7 +145,12 @@ close(0);close(1);close(2);while(1)pause();}''')
                 os.kill(pid,15)
                 for _ in range(50):
                     stat=Path('/proc')/str(pid)/'stat'
-                    if not stat.exists()or stat.read_text().split(') ')[-1].startswith('Z '):break
+                    try:
+                        state = stat.read_text().split(') ')[-1]
+                    except (FileNotFoundError, ProcessLookupError):
+                        break  # The child exited while procfs was being read.
+                    if state.startswith('Z '):
+                        break
                     time.sleep(0.01)
                 p=self.shell('nfqws_lab_entware_stop',env)
                 self.assertEqual(p.returncode,0,p.stderr)

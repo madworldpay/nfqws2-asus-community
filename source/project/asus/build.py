@@ -158,6 +158,30 @@ def local(path, executable=False):
     return (ROOT/path).read_bytes(), 0o755 if executable else 0o644
 
 
+def mtproto_payload(*, keenetic=False):
+    core = {}
+    core['opt/lib/nfqws2-asus/mtproto/install.sh'] = mtproto_router_installer()
+    core['opt/lib/nfqws2-asus/mtproto/worker.php'] = local('asus/mtproto/worker.php')
+    core['opt/lib/nfqws2-asus/mtproto/command.php'] = local('asus/mtproto/command.php')
+    for name in ('checkpoint.py', 'control.py', 'readiness.py', 'transition.py'):
+        core['opt/lib/nfqws2-asus/mtproto/'+name] = local('asus/mtproto/'+name)
+    core['opt/lib/nfqws2-asus/mtproto/probe.py'] = local('webui/web/src/utils/mtproto-readiness.py')
+    if keenetic:
+        path = 'opt/lib/nfqws2-asus/mtproto/install.sh'
+        body, mode = core[path]
+        # The service calls Entware's BusyBox. Both the shell ownership
+        # check and the update controller must trust that exact service.
+        asus_pin = b'85649350bdda9fbce2e55c9619b4bd36589626d2076042a86455ef25a499c634'
+        keenetic_pin = b'5831db55df969a11fcbf917dd35754a112d6d228b8a863dabc700fde0d7137ef'
+        core[path] = body.replace(b'/opt/libexec/nfqws2-asus/busybox', b'/opt/bin/busybox'), mode
+        for program in (path, 'opt/lib/nfqws2-asus/mtproto/control.py'):
+            code, mode = core[program]
+            if code.count(asus_pin) != 1:
+                raise ValueError('Review MTProto service pins for both Entware layouts')
+            core[program] = code.replace(asus_pin, keenetic_pin), mode
+    return core
+
+
 def mtproto_router_installer():
     sources = ROOT/'webui/web/src/utils'
     script = (sources/'mtproto-install.sh').read_bytes()
@@ -667,12 +691,7 @@ def build_one(cache, output, offline, arch, build_number=None, web_dist=None, *,
             raise RuntimeError('Unexpected DPI BusyBox path')
         core[path] = data.replace(dispatcher, resolved), mode
     core['opt/bin/nfqws2-dpi'] = local('asus/dpi/cli.sh', True)
-    core['opt/lib/nfqws2-asus/mtproto/install.sh'] = mtproto_router_installer()
-    core['opt/lib/nfqws2-asus/mtproto/worker.php'] = local('asus/mtproto/worker.php')
-    core['opt/lib/nfqws2-asus/mtproto/command.php'] = local('asus/mtproto/command.php')
-    for name in ('checkpoint.py', 'control.py', 'readiness.py', 'transition.py'):
-        core['opt/lib/nfqws2-asus/mtproto/'+name] = local('asus/mtproto/'+name)
-    core['opt/lib/nfqws2-asus/mtproto/probe.py'] = local('webui/web/src/utils/mtproto-readiness.py')
+    core.update(mtproto_payload())
     core.update(dpi_terminal_payload(arch))
     if family == 'armv7':
         legacy_dpi = (ROOT/'asus/dpi/legacy/dpi-detector-armv5te').read_bytes()

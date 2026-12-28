@@ -29,6 +29,10 @@ class NativeWebRequests(unittest.TestCase):
             if p.name=='asus.php':
                 for a,b in [('/opt/etc/nfqws-asus-web/auth.json',cls.base+'/auth.json'),('/etc/passwd',cls.base+'/passwd'),('/etc/shadow',cls.base+'/shadow')]:source=source.replace(a,b)
             cls.sh('cat > '+cls.base+'/'+p.name,input=source)
+        # The real package includes the signed strategy library consulted by JSON previews.
+        cls.sh('mkdir -p '+cls.base+'/zapret2-pack')
+        for path in (ROOT/'webui/web/public/zapret2-pack').glob('*.json'):
+            cls.sh('cat > '+cls.base+'/zapret2-pack/'+path.name, input=path.read_text())
         cls.sh('mkdir -p '+cls.base+'/strategy-picker')
         for name in ['index.html','picker.js','picker.css']:
             cls.sh('cat > '+cls.base+'/strategy-picker/'+name,
@@ -58,6 +62,24 @@ require $argv[1].'/index.php';'''
     def login(self):
         status,data=self.request({'cmd':'login','user':'root','password':'native-test-password'})
         self.assertEqual(status,200);return data['csrf_token']
+
+    def test_native_password_disable_requires_explicit_session_confirmation(self):
+        self.session='native-explicit-disable'
+        saved=self.sh('cat '+self.base+'/auth.json').stdout
+        try:
+            token=self.login()
+            post={'cmd':'password','password':'','confirmation':'','csrf_token':token}
+            self.assertEqual(self.request(post)[0],400)
+            self.assertEqual(self.sh('cat '+self.base+'/auth.json').stdout,saved)
+            self.assertEqual(self.request(post | {'disable_password':'confirm','csrf_token':'expired'})[0],403)
+            self.assertEqual(self.request(post | {'disable_password':'confirm'}),(200,{'status':0}))
+            self.session='fresh-after-confirmation'
+            code,data=self.request({'cmd':'status'})
+            self.assertEqual(code,200)
+            self.assertTrue(data['anonym'])
+            self.assertEqual(self.request(post | {'disable_password':'confirm','csrf_token':data['csrf_token']})[0],400)
+        finally:
+            self.sh('cat > '+self.base+'/auth.json; chmod 600 '+self.base+'/auth.json',input=saved)
 
     def test_native_auth_config_and_status(self):
         self.session='native-read';self.login()
@@ -143,16 +165,21 @@ require $argv[1].'/index.php';'''
             self.assertNotIn('root:',body)
         finally:self.sh('rm '+path+'; mv '+path+'.saved '+path)
 
-    def test_native_picker_entry_stays_disabled_even_with_local_marker(self):
+    def test_native_picker_distinguishes_public_and_trusted_local_marker(self):
         marker=self.base+'/strategy-picker-build'
         try:
             for mode in ('public','local'):
                 with self.subTest(mode=mode):
                     self.sh('printf "'+mode+'\\n" > '+marker)
                     head,body=self.picker_get()
-                    self.assertIn('Status: 404',head)
                     self.assertIn('Cache-Control: no-store',head)
-                    self.assertEqual(json.loads(body),{'error':'not_found'})
+                    if mode == 'public':
+                        self.assertIn('Status: 404',head)
+                        self.assertEqual(json.loads(body),{'error':'not_found'})
+                    else:
+                        self.assertNotIn('Status: 404',head)
+                        self.assertIn('id="pool-value"',body)
+                        self.assertIn('picker.js',body)
         finally:self.sh('printf "public\\n" > '+marker)
 
     def test_native_file_writer_and_symlink_rejection(self):
@@ -209,9 +236,18 @@ require $argv[1].'/index.php';'''
                 value['trace']=diagnostic.stdout+diagnostic.stderr
             self.assertEqual(code,200,value)
             documents={x['type']:json.loads(base64.b64decode(x['data_base64']))for x in value['files']}
-            self.assertIn('@/opt/etc/nfqws2/lua/native-builtin.lua',documents['strategy']['config'])
+            config=documents['strategy']['config']
+            self.assertIn('--lua-init=RESOURCE_1',config)
+            self.assertIn('--blob=demo:@RESOURCE_2',config)
+            self.assertNotIn('/etc/nfqws2/',config)
             resources=documents['resources'];self.assertTrue(resources['audit']['complete'],resources['audit'])
-            self.assertEqual(len(resources['files']),1);self.assertTrue(resources['files'][0]['aliases'])
+            lua,=resources['package_files']
+            self.assertEqual((lua['name'],lua['sha256']),('native-builtin.lua',hashlib.sha256(b'return 1\n').hexdigest()))
+            self.assertIn('RESOURCE_1',lua['aliases'])
+            self.assertNotIn('data_base64',lua)
+            blob,=resources['files']
+            self.assertIn('RESOURCE_2',blob['aliases'])
+            self.assertEqual(base64.b64decode(blob['data_base64'],validate=True),b'native-blob')
         finally:
             self.sh('cat > /etc/nfqws2/nfqws2.conf',input=before)
             self.sh('rm -f /etc/nfqws2/lua/native-builtin.lua /etc/nfqws2/blobs/native-export.bin')
@@ -252,16 +288,21 @@ require $argv[1].'/index.php';'''
         post={'cmd':'importprepare','csrf_token':token,'documents':json.dumps(documents()),'selection':json.dumps(selection())}
         code,preview=self.request(post)
         self.assertEqual(code,200,preview);self.assertTrue(preview['ready'],preview['problems'])
-        self.assertIn('--blob=hello:@/etc/nfqws2/blobs/hello.bin',preview['config'])
+        # Import uses content-addressed paths, not the original untrusted file names.
+        blob_path='blobs/imported/'+hashlib.sha256(BLOB).hexdigest()+'.bin'
+        lua_path='lua/imported/'+hashlib.sha256(LUA).hexdigest()+'.lua'
+        self.assertIn('--blob=hello:@/etc/nfqws2/'+blob_path,preview['config'])
+        self.assertIn('--lua-init=@/etc/nfqws2/'+lua_path,preview['config'])
         code,result=self.request(post|{'cmd':'importapply','proof':preview['proof'],'request_id':'1'*32})
         self.assertEqual((code,result['state']),(200,'committed'))
-        for name,raw in [('blobs/hello.bin',BLOB),('lua/custom.lua',LUA)]:
+        for name,raw in [(blob_path,BLOB),(lua_path,LUA)]:
             actual=subprocess.check_output(['docker','exec',CONTAINER,'cat','/etc/nfqws2/'+name])
             self.assertEqual(actual,raw)
         code,status=self.request({'cmd':'importstatus','csrf_token':token});self.assertEqual(code,200)
         code,result=self.request({'cmd':'importundo','csrf_token':token,'id':status['id'],'proof':status['undo_proof']})
         self.assertEqual((code,result['state']),(200,'undone'))
         self.assertEqual(self.sh('cat /etc/nfqws2/nfqws2.conf').stdout,before)
-        self.sh('test ! -e /etc/nfqws2/blobs/hello.bin; test ! -e /etc/nfqws2/lua/custom.lua')
+        for name in (blob_path,lua_path,'blobs/hello.bin','lua/custom.lua'):
+            self.sh('test ! -e /etc/nfqws2/'+name)
 
 if __name__=='__main__':unittest.main()

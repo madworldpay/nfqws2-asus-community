@@ -2,6 +2,22 @@
 
 [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat)
 
+<a id="build158"></a>
+
+## Build 158
+
+- [Восстановление правил на Keenetic и Netcraze](CANDIDATE.md#keenetic-rule-recovery)
+- [Сохранение профилей устройств при обновлении](CANDIDATE.md#devices)
+- [Как узнать, что мешает импорту](CANDIDATE.md#profile-import)
+- [Что входит в экспорт](CANDIDATE.md#export)
+- [Проверка файлов OpenWrt перед обновлением](CANDIDATE.md#openwrt)
+- [Установка MTProto на Entware](CANDIDATE.md#mtproto)
+- [Вход и отключение пароля](CANDIDATE.md#access)
+- [Настройка SmartDNS](CANDIDATE.md#dns)
+- [Повторная подготовка ARK с резервной копией](CANDIDATE.md#ark-check)
+- [Как скопировать код ошибки для поддержки](CANDIDATE.md#diagnostics)
+- [Изменения в каталоге](CANDIDATE.md#catalog)
+
 <a id="build156"></a>
 
 ## Build 156

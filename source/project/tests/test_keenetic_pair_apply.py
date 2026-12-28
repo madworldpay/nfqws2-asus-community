@@ -12,7 +12,9 @@ import tempfile
 import unittest
 
 import test_keenetic_pair_update as pair
-from test_dpi_normalize import PHP, PUBLIC
+from test_dpi_normalize import PHP, PUBLIC, ROOT
+
+OPKG = ROOT / ".work/packaging-audit-20261012/opkg-x64"
 
 
 def archive(entries):
@@ -24,13 +26,18 @@ def archive(entries):
     return gzip.compress(raw.getvalue(), mtime=0)
 
 
-def package(name, version, files, core_version=None, extra_dependency=False):
+def package(name, version, files, core_version=None, extra_dependency=False, postinst=None):
     control = f'Package: {name}\nVersion: {version}\nArchitecture: mipsel-3.4\n'
     if core_version:
         control += f'Depends: nfqws2-keenetic (= {core_version})'
         control += ', php8-cgi\n' if extra_dependency else '\n'
+    metadata = {'control': (control.encode(), 0o644)}
+    if name == 'nfqws2-keenetic':
+        metadata['conffiles'] = (b'/opt/etc/nfqws2/nfqws2.conf\n/opt/etc/nfqws2/lists/user.list\n', 0o644)
+    if postinst:
+        metadata['postinst'] = (postinst, 0o755)
     return archive({'debian-binary': (b'2.0\n', 0o644),
-                    'control.tar.gz': (archive({'control': (control.encode(), 0o644), 'conffiles': (b'/opt/etc/nfqws2/nfqws2.conf\n/opt/etc/nfqws2/lists/user.list\n' if name == 'nfqws2-keenetic' else b'', 0o644)}), 0o644),
+                    'control.tar.gz': (archive(metadata), 0o644),
                     'data.tar.gz': (archive(files), 0o644)})
 
 
@@ -86,11 +93,22 @@ esac
             old_panel = {'opt/share/www/nfqws/nfqws-community/index.php': (b'old panel\n', 0o644)}
             new_panel = {'opt/share/www/nfqws/nfqws-community/index.php': (b'new panel\n', 0o644),
                          'opt/share/www/nfqws/nfqws-community/new-file.txt': (b'new only\n', 0o644)}
+            postinst = None
+            if failure == 'opkg-profile-change':
+                self.assertTrue(actual_opkg)
+                postinst = b'''#!/bin/sh
+set -e
+cd /opt/etc/nfqws-asus-web/device-profiles-lab
+test -s draft.json
+echo simulated-change >active.json
+rm -f draft.json
+cp active.json /opt/change-proof
+'''
             packages = {
                 'old_core': package('nfqws2-keenetic', pair.OLD_CORE, old_files),
                 'old_panel': package('nfqws2-keenetic-community', pair.BRIDGE, old_panel, pair.OLD_CORE, failure.startswith('panel-unpacked')),
                 'core': package('nfqws2-keenetic', pair.CORE, new_files),
-                'panel': package('nfqws2-keenetic-community', pair.FINAL, new_panel, pair.CORE, failure.startswith('panel-unpacked')),
+                'panel': package('nfqws2-keenetic-community', pair.FINAL, new_panel, pair.CORE, failure.startswith('panel-unpacked'), postinst=postinst),
             }
             hashes = {key: hashlib.sha256(value).hexdigest() for key, value in packages.items()}
             for key, data in packages.items():
@@ -105,6 +123,26 @@ esac
             else:
                 config.write_bytes(b'owner config retained\n')
             (opt / 'etc/nfqws2/lists/custom.txt').write_bytes(b'owner list retained\n')
+            # Preserve live, draft and recovery data independently, including
+            # Entware panel state outside the core configuration directory.
+            (opt / 'external-note.txt').write_text('unrelated data')
+            profiles = opt / 'etc/nfqws-asus-web/device-profiles-lab'
+            lists = opt / 'etc/nfqws2/device-profiles/saved-1234567890abcdef/lists'
+            (profiles / 'library').mkdir(mode=0o700, parents=True, exist_ok=True)
+            lists.mkdir(mode=0o700, parents=True, exist_ok=True)
+            unrelated = profiles / 'runtime.lock'
+            unrelated.write_text('preexisting job lock')
+            split_files = {
+                profiles / 'active.json': '{"draft":{"mode":"split","devices":["active"]}}',
+                profiles / 'draft.json': '{"devices":["draft"]}',
+                profiles / 'last-good.json': '{"revision":"prior"}',
+                profiles / 'library/saved-1234567890abcdef.json': '{"name":"example"}',
+                lists / 'custom.list': 'owner.example\n',
+            }
+            for path, data in split_files.items():
+                path.write_text(data)
+                path.chmod(0o600)
+
             if owner_new_blob:
                 (opt / 'etc/nfqws2/blobs').mkdir()
                 (opt / 'etc/nfqws2/blobs/quic_initial2.bin').write_bytes(b'owner blob retained')
@@ -236,6 +274,20 @@ if failure.startswith('sidecar-') and not rollback:
  (opt/'etc/nfqws2/lists/user.list-opkg').write_bytes(b'unknown sidecar' if failure=='sidecar-unknown' else b'new signed default list\\n');(opt/'etc/nfqws2/lists/user.list-opkg').chmod(0o644)
 if failure=='unexpected-default-list' and not rollback:(opt/'etc/nfqws2/lists/user.list').write_text('unrecognized replacement')
 if failure=='missing-new-blob' and not rollback:(opt/'etc/nfqws2/blobs/quic_initial2.bin').unlink()
+if failure in ('split-changed', 'split-missing', 'split-user-added', 'split-link', 'split-runtime-only') and not rollback:
+ root=opt/'etc/nfqws-asus-web/device-profiles-lab'
+ if failure=='split-runtime-only':
+  (root/'runtime.lock').write_text('runtime phase changed')
+ elif failure=='split-link':
+  (root/'active.json').unlink()
+  (root/'active.json').symlink_to(opt/'external-note.txt')
+ elif failure=='split-user-added':
+  (root/'library/saved-1234567890abcdee.json').write_text('{"name":"concurrent"}')
+ elif failure=='split-missing':
+  (root/'draft.json').unlink()
+ else:
+  for leaf in ['active.json','draft.json','last-good.json','library/saved-1234567890abcdef.json']:
+   (opt/'etc/nfqws-asus-web/device-profiles-lab'/leaf).write_text('unexpected mutation')
 if failure=='settings-changed' and not rollback:(opt/'etc/nfqws2/lists/custom.txt').write_text('unexpected mutation')
 '''
             (opt / 'bin/opkg').write_text(mock); (opt / 'bin/opkg').chmod(0o755)
@@ -307,10 +359,28 @@ finally {NfqwsPlatform::run(['/opt/etc/init.d/S51nfqws2','stop']);}
             try: answer = json.loads(result.stdout)
             except ValueError: self.fail(result.stdout + result.stderr)
             answer['var_uid'] = (opt / 'var').stat().st_uid
-            answer['versions'] = json.loads((opt / 'versions.json').read_text())
+            if actual_opkg:
+                answer['actual_status'] = (opt / 'lib/opkg/status').read_text()
+                answer['versions'] = {}
+                for block in answer['actual_status'].split('\n\n'):
+                    fields = dict(line.split(': ', 1) for line in block.splitlines() if ': ' in line)
+                    if fields.get('Status', '').endswith(' installed'):
+                        answer['versions'][fields['Package']] = fields['Version']
+                if failure == 'opkg-profile-change':
+                    self.assertEqual((opt / 'change-proof').read_text(), 'simulated-change\n')
+            else:
+                answer['versions'] = json.loads((opt / 'versions.json').read_text())
             answer['engine'] = hashlib.sha256((opt / 'usr/bin/nfqws2').read_bytes()).hexdigest()
             answer['expected_old_engine'] = hashlib.sha256(old_files['opt/usr/bin/nfqws2'][0]).hexdigest()
             answer['expected_new_engine'] = hashlib.sha256(new_files['opt/usr/bin/nfqws2'][0]).hexdigest()
+            self.assertEqual((opt / 'external-note.txt').read_text(), 'unrelated data')
+            if failure == 'split-user-added':
+                self.assertEqual((profiles / 'library/saved-1234567890abcdee.json').read_text(), '{"name":"concurrent"}')
+            if failure == 'split-runtime-only':
+                self.assertEqual(unrelated.read_text(), 'runtime phase changed')
+            if failure in ('', 'split-changed', 'split-missing', 'split-runtime-only', 'opkg-profile-change'):
+                self.assertEqual({p: p.read_text() for p in split_files}, split_files)
+                self.assertTrue(all(p.stat().st_mode & 0o777 == 0o600 for p in split_files))
             answer['config'] = (opt / 'etc/nfqws2/nfqws2.conf').read_bytes().decode()
             answer['config_mode'] = (opt / 'etc/nfqws2/nfqws2.conf').stat().st_mode & 0o777
             answer['active_default_list'] = (opt / 'etc/nfqws2/lists/user.list').read_text()
@@ -325,9 +395,8 @@ finally {NfqwsPlatform::run(['/opt/etc/init.d/S51nfqws2','stop']);}
                 answer['proofs'] = {p.name: json.loads(p.read_text()) for p in operation.glob('*result.json')}
                 for name in ['quiesce.json', 'rollback-failure.json']:
                     if (operation / name).exists(): answer['proofs'][name] = json.loads((operation / name).read_text())
-            if actual_opkg:
-                answer['actual_status'] = (opt / 'lib/opkg/status').read_text()
-                if evidence: shutil.copytree(opt, evidence, symlinks=True)
+            if actual_opkg and evidence:
+                shutil.copytree(opt, evidence, symlinks=True)
             return answer
 
     def test_pair_retains_signed_active_factory_config_and_its_mode(self):
@@ -533,6 +602,49 @@ finally {NfqwsPlatform::run(['/opt/etc/init.d/S51nfqws2','stop']);}
                 self.assertNotEqual(value.get('job', {}).get('state'), 'succeeded')
                 self.assertEqual(value['events'], [])
                 self.assertEqual(value['engine'], value['expected_old_engine'])
+
+    @unittest.skipUnless(OPKG.is_file(), 'actual Entware opkg fixture required')
+    def test_real_opkg_restores_changed_panel_profiles_and_both_packages(self):
+        for failure in ('', 'opkg-profile-change'):
+            with self.subTest(failure=failure):
+                value = self.run_transaction(failure, detached=True, actual_opkg=OPKG)
+                self.assertEqual(value['events'], [])
+                self.assertTrue(value['service']['service'])
+                self.assertEqual(value['config'], 'owner config retained\n')
+                self.assertEqual(value['list'], 'owner list retained\n')
+                if failure:
+                    self.assertEqual(value['job']['state'], 'failed')
+                    self.assertEqual(value['job']['code'], 'settings_changed')
+                    self.assertTrue(value['proofs']['rollback-result.json']['restored'])
+                    self.assertEqual(value['versions'], {'nfqws2-keenetic': pair.OLD_CORE, 'nfqws2-keenetic-community': pair.BRIDGE})
+                    self.assertEqual(value['engine'], value['expected_old_engine'])
+                    self.assertEqual(value['panel'], 'old panel\n')
+                else:
+                    self.assertEqual(value['job']['state'], 'succeeded')
+                    self.assertEqual(value['versions'], {'nfqws2-keenetic': pair.CORE, 'nfqws2-keenetic-community': pair.FINAL})
+                    self.assertEqual(value['engine'], value['expected_new_engine'])
+                    self.assertEqual(value['panel'], 'new panel\n')
+
+    def test_pair_keeps_device_assignments_separate_from_drafts_and_restores_them_on_failure(self):
+        for failure, expected, events in [
+            ('', 'succeeded', ['install']),
+            ('split-changed', 'failed', ['install', 'rollback']),
+            ('split-missing', 'failed', ['install', 'rollback']),
+            ('split-runtime-only', 'succeeded', ['install']),
+        ]:
+            with self.subTest(failure=failure):
+                value = self.run_transaction(failure)
+                self.assertEqual(value.get('job', {}).get('state'), expected, value)
+                self.assertEqual(value['events'], events)
+                self.assertTrue(value['service']['service'])
+
+    def test_rollback_does_not_follow_a_replaced_profile_link_or_remove_a_concurrent_save(self):
+        for failure in ('split-link', 'split-user-added'):
+            with self.subTest(failure=failure):
+                value = self.run_transaction(failure)
+                self.assertEqual(value['job']['state'], 'failed')
+                self.assertEqual(value['job']['code'], 'recovery_required')
+                self.assertNotIn('rollback-result.json', value.get('proofs', {}))
 
     def test_verification_failure_restores_changed_settings_before_restart(self):
         value = self.run_transaction('settings-changed')

@@ -27,6 +27,8 @@ return renderToStaticMarkup(<TranslationContext.Provider value={{t}}><PackageUpd
     plugins:[{name:'render-dialog-content',setup(b){
       // A portal is absent during SSR; replace only its shell, keeping actual
       // MUI controls and the production dialog's branches and text.
+      b.onResolve({filter:/^@\/hooks\/useStatus$/},()=>({path:'status',namespace:'router-state'}));
+      b.onLoad({filter:/.*/,namespace:'router-state'},()=>({contents:"export const useStatus=()=>({platform:'asus-entware'})"}));
       b.onResolve({filter:/^@mui\/material$/},()=>({path:'mui',namespace:'fixture'}));
       b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:`
 export * from ${JSON.stringify(join(web,'node_modules/@mui/material/index.js'))};

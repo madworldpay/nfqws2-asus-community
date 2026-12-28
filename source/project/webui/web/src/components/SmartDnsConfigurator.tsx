@@ -1,3 +1,4 @@
+import { errorKey } from '@/utils/errorCatalog';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Divider, Stack, Typography } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
@@ -501,55 +502,8 @@ export const SmartDnsConfigurator = ({
       }
       return data.status;
     });
-  const explanation = (code: string) => {
-    if (code === 'hook_permissions')
-      return t('smartdns.errors.hook_permissions');
-    if (
-      [
-        'native_fallback_unavailable',
-        'primary_dns_unverified',
-        'baseline_unavailable',
-      ].includes(code)
-    )
-      return t('smartdns.errors.native');
-    if (
-      [
-        'hook_conflict',
-        'existing_dns_rules',
-        'invalid_state',
-        'recovery_unavailable',
-      ].includes(code)
-    )
-      return t('smartdns.errors.conflict');
-    if (
-      [
-        'stale_draft',
-        'stale_preview',
-        'stale_baseline',
-        'stale_state',
-      ].includes(code)
-    )
-      return t('smartdns.errors.stale');
-    if (
-      [
-        'dns_validation_failed',
-        'invalid_configuration',
-        'validation_failed',
-      ].includes(code)
-    )
-      return t('smartdns.errors.validation');
-    if (code === 'dns_restore_failed' || code === 'runtime_stop_failed')
-      return t('smartdns.errors.restore_failed');
-    if (code === 'dns_restart_failed') return t('smartdns.errors.restart');
-    if (code === 'insufficient_memory') return t('smartdns.errors.memory');
-    if (code === 'invalid_profile') return t('smartdns.form.invalid');
-    if (code === 'category_route_overlap')
-      return t('smartdns.category_routes.overlap');
-    if (code === 'restore_required') return t('smartdns.restore_first');
-    if (code === 'busy') return t('smartdns.errors.busy');
-    if (code === 'timed_out') return t('smartdns.errors.timed_out');
-    return t('smartdns.request_error');
-  };
+  const explanation = (code: string) =>
+    t(errorKey('dns', code) ?? 'smartdns.request_error');
   const livePending =
     liveOperation?.state === 'validating' ||
     liveOperation?.state === 'applying';
@@ -1035,7 +989,10 @@ export const SmartDnsConfigurator = ({
       {statusUnavailable ? (
         <Alert severity="warning">{t('smartdns.request_error')}</Alert>
       ) : alertCode && !(blockedIncludes.length && alertCode === 'existing_dns_rules') && (
-        <Alert severity="info">{explanation(alertCode)}</Alert>
+        <Alert severity="info">
+          <span>{explanation(alertCode)}</span>
+          {errorKey('dns', alertCode) && <code> {alertCode}</code>}
+        </Alert>
       )}
       {freshStatus && alertCode === 'hook_permissions' && !connected && (
         <Stack spacing={1}>

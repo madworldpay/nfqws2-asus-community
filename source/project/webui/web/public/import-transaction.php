@@ -17,7 +17,14 @@ final class AsusImportTransaction
         $this->store=$store??new AsusImportStore();$this->dns=$dns??new AsusSmartDnsStore();$this->root=$resourceRoot??AsusDpiStore::optPath('/etc/nfqws2');$this->config=$configPath??$this->root.'/nfqws2.conf';
         $this->reader=$resourceRoot===null?NfqwsPlatform::reader($owner,true):new AsusShareRead($owner,null,null,true);$this->resources=$deps['resources']??new AsusShareResources($resourceRoot,$owner);
     }
-    public function writer(callable $fn): mixed {return $this->store->locked($fn);}
+    /** Only inspect the journal while holding the import writer lock.
+     * Recovery, warmup settlement or undo can still touch an earlier DNS draft. */
+    public function journalMayWriteDns(): bool
+    {
+        $job=$this->store->state()['current'];
+        return $job!==null && ($job['dns_changed']??true)!==false;
+    }
+    public function writer(callable $fn,bool $waitBriefly=false): mixed {return $this->store->locked($fn,$waitBriefly);}
     /** Read a supplement proposal under the same mutex as panel saves/imports.
      * No recovery, journal commit, service action or mutation lease is used. */
     private function supplementRead(callable $fn,?callable $verify=null):array
