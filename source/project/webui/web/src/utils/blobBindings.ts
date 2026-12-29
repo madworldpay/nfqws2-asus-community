@@ -137,6 +137,33 @@ export function parseBlobBindings(source: string): {
   };
 }
 
+// Like the upstream web 3.1.5 dependency check, only count references
+// in the selected rules. An unknown expression never deletes a declaration.
+export function blobReferences(source: string): Set<string> {
+  const parsed = words(source);
+  const names = new Set<string>();
+  if (!parsed || parsed.unsafe) return names;
+  const { tokens } = parsed;
+  for (let i = 0; i < tokens.length; i++) {
+    const option = tokens[i].text;
+    if (option !== '--lua-desync' && !option.startsWith('--lua-desync='))
+      continue;
+    const value =
+      option === '--lua-desync'
+        ? tokens[i + 1]?.text
+        : option.slice('--lua-desync='.length);
+    if (!value || value.startsWith('--')) continue;
+    for (const field of value.split(':').slice(1)) {
+      const match =
+        /^(?:blob|seqovl_pattern|pattern|seqovl)=([a-zA-Z_][a-zA-Z_0-9]*)$/.exec(
+          field,
+        );
+      if (match) names.add(match[1]);
+    }
+  }
+  return names;
+}
+
 export function replaceBlobBinding(
   current: string,
   binding: BlobBinding,
@@ -149,7 +176,7 @@ export function replaceBlobBinding(
       ) ||
       /^\/(?:opt\/)?etc\/nfqws2\/blobs\/imported\/[a-f0-9]{64}\.bin$/.test(path)
     ) ||
-    /[\x00-\x1f\x7f]/.test(path) ||
+    Array.from(path).some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127) ||
     path.slice(path.lastIndexOf('/') + 1).length > 128
   )
     throw new Error('invalid_path');

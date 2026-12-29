@@ -159,7 +159,9 @@ export function PackageUpdateDialog({
   const dnsNeedsAttention =
     dnsOutcome === 'failed' || dnsOutcome === 'unconfirmed';
   const dnsBlocked =
-    errorCode === 'dns_restore_required' || errorCode === 'dns_restore_failed';
+    errorCode === 'dns_preparation_interrupted' ||
+    errorCode === 'dns_restore_required' ||
+    errorCode === 'dns_restore_failed';
   const smartDnsAction = !working && !recovering && !needsSession && (
     <Button size="small" href={`${panelBase}smartdns`}>
       {t('smartdns.checkup.open')}

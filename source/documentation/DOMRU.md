@@ -1,6 +1,6 @@
 # Дом.ру v2 в каталоге стратегий
 
-[English](DOMRU.en.md) · [Главная](README.md) · [Выпуск 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+[English](DOMRU.en.md) · [Главная](README.md) · [Выпуск 159](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159)
 
 Откройте **«Импорт стратегий → Стратегии → По провайдерам»** и найдите **Дом.ру v2**. В Build 158 в каталоге остался один вариант. Перед применением сохраните текущую стратегию через [экспорт в файл](IMPORT.md#export-158).
 

@@ -1,6 +1,6 @@
 # Работа с панелью
 
-[English](USAGE.en.md) · [Главная](README.md) · [Выпуск 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+[English](USAGE.en.md) · [Главная](README.md) · [Выпуск 159](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159)
 
 [Войти в панель](#access-158) · [Профили устройств](docs/DEVICE-PROFILES.md) · [Найти код ошибки](DIAGNOSTICS.md#report-158) · [Скриншоты 158](SCREENSHOTS.md#build158)
 

@@ -81,6 +81,53 @@ for(;;)sleep(1);}
             if($mode==='native_detacher')$foreignsh=proc_open(['/bin/sh','-c','while :; do sleep 1; done'],[0=>['file','/dev/null','r'],1=>['file','/dev/null','a'],2=>['file','/dev/null','a']],$unused);
             $backend=new AsusSmartDnsNativeBackend($store,$installer,$paths,$deps);
             try{$profile=json_decode(stream_get_contents(STDIN),true);$hash=$store->saveDraft($profile);$base=($deps['baseline'])()['hash'];$id=str_repeat('c',32);$preview=str_repeat('b',32);
+              if(str_starts_with($mode,'prepared_')){
+                require_once $argv[1].'/smartdns-config-api.php';
+                touch($root.'/app/smartdns/config.lock');
+                file_put_contents($root.'/dnsmasq.conf',"server=9.9.9.9\n");
+                file_put_contents($root.'/lib/primary-dns.sh',"#!/bin/sh\necho 123 456\n");
+                $paths['config']=$root.'/dnsmasq.conf';$backend=new AsusSmartDnsNativeBackend($store,$installer,$paths,$deps);
+                $store->beginValidation($id,$hash,$base);
+                $store->savePreview(['id'=>$preview,'profile_hash'=>$hash,'baseline_hash'=>$base,'expires_uptime'=>$clock()+600,'checks'=>[['stage'=>'profile','name'=>'example.com','ok'=>true]]]);
+                $store->transition($id,['validating'],['state'=>'preview_ready','preview_id'=>$preview]);
+                $job=$store->transaction();
+                $backend->prepare(['request_id'=>str_repeat('d',32),'profile_hash'=>$hash],['candidate_profile'=>$profile,'baseline'=>$backend->baseline()['snapshot']]);
+                $jobs=new AsusSmartDnsConfigJobs($store,$backend);
+                if(!$jobs->blocksUpdate())throw new RuntimeException('missed_block');
+                require_once $argv[1].'/update-worker.php';
+                $worker=new AsusUpdateWorker(new AsusUpdateStore($root.'/app/updates',$owner),null,null,
+                  ['owner'=>$owner,'dns_store'=>$store,'dns_backend'=>$backend]);
+                $check=new ReflectionMethod($worker,'assertDnsUpdateReady');
+                try{$check->invoke($worker);throw new RuntimeException('premature_update');}
+                catch(RuntimeException $e){if(AsusUpdatePrepare::code($e)!=='dns_preparation_interrupted')throw $e;}
+                $ticket=$backend->pendingPreparation();if(!$ticket)throw new RuntimeException('no_ticket');
+                $path=$root.'/jffs/nfqws2-asus-smartdns';
+                $context=['store'=>$store,'backend'=>$backend,'lease'=>fn()=>null,'writer'=>fn($fn)=>$fn()];
+                $call=fn($post)=>AsusSmartDnsConfigApi::dispatch($post+['csrf_token'=>'token'],$context);
+                $view=$call(['cmd'=>'smartdnsconfigstatus']);
+                if(($view['prepared_rollback_id']??null)!==$ticket)throw new RuntimeException('missing_button');
+                if($mode==='prepared_stale')$ticket=str_repeat('f',32);
+                if(in_array($mode,['prepared_failed_dns','prepared_package_fail'],true))touch($root.'/probe-fail');
+                if($mode==='prepared_busy'){$held=fopen($path.'/state.lock','r');flock($held,LOCK_EX);}
+                if($mode==='prepared_config_busy'){$held=fopen($root.'/app/smartdns/config.lock','r');flock($held,LOCK_EX);}
+
+                if($mode==='prepared_forward')file_put_contents($root.'/dnsmasq.conf',"no-resolv\nserver=127.0.0.1#6054\n");
+                if($mode==='prepared_changed')file_put_contents($root.'/scripts/dnsmasq.postconf',"# NFQWS2 SMARTDNS MANAGED\n",FILE_APPEND);
+                if($mode==='prepared_runtime')file_put_contents($path.'/state',str_replace(["runtime_pid\t0","runtime_ticks\t0","runtime_exe\t\n"],["runtime_pid\t99","runtime_ticks\t1","runtime_exe\t/bin/mock\n"],file_get_contents($path.'/state')));
+                if($mode==='prepared_guard')file_put_contents($path.'/state',str_replace(["guard_pid\t0","guard_ticks\t0"],["guard_pid\t99","guard_ticks\t1"],file_get_contents($path.'/state')));
+                $before=$backend->state();
+                $code='ok';
+                try {
+                    if(str_starts_with($mode,'prepared_package'))
+                        $check->invoke($worker,true);
+                    else $call(['cmd'=>'smartdnsrollback','request_id'=>$ticket]);
+                } catch(Throwable $e){$code=$e->getMessage();}
+                if($code==='ok')$check->invoke($worker);
+                echo json_encode(['code'=>$code,'phase'=>$backend->state()['phase'],'held'=>$jobs->blocksUpdate(),
+                  'unchanged'=>$backend->state()===$before,'journal'=>$store->transaction()===$job,
+                  'pending'=>$backend->pendingPreparation()!==null,'draft'=>$store->draft()===$profile]);
+                exit;
+              }
               $store->savePreview(['id'=>$preview,'profile_hash'=>$hash,'baseline_hash'=>$base,'expires_uptime'=>$clock()+600,'checks'=>[['stage'=>'profile','name'=>'example.com','ok'=>true]]]);
               $connection=new AsusSmartDnsConnection($store,$backend->dependencies()+['uptime'=>$clock]);$states=[];
               $states[]=$connection->apply($id,$preview,$hash,$base);$native=$backend->state();
@@ -112,6 +159,18 @@ for(;;)sleep(1);}
             p=subprocess.run([PHP,'-n','-r',php,str(public),str(root),str(os.getuid()),mode],input=json.dumps(profile()),capture_output=True,text=True,timeout=30)
             self.assertEqual(p.returncode,0,p.stdout+p.stderr);self.assertEqual(p.stderr,'');out=json.loads(p.stdout)
             self.assertNotIn('error',out)
+            if mode.startswith('prepared_'):
+                self.assertTrue(out['journal'] and out['draft'],out)
+                if mode in ('prepared_ok','prepared_package'):
+                    self.assertEqual(out['code'],'ok',out)
+                    self.assertFalse(out['held'] or out['pending'])
+                    self.assertEqual(out['phase'],'rolled_back')
+                else:
+                    self.assertNotEqual(out['code'],'ok',out)
+                    self.assertTrue(out['held'] and out['unchanged'],out)
+                    if mode in ('prepared_guard','prepared_runtime'):self.assertFalse(out['pending'])
+                if mode!='prepared_changed':self.assertEqual(hook.read_bytes(),original)
+                return
             if mode=='browser_loss':
                 import fcntl,time
                 def wait_for(predicate):
@@ -143,6 +202,17 @@ for(;;)sleep(1);}
             self.assertNotIn('127.0.0.1#6054',(root/'dnsmasq.conf').read_text())
             if out['runtime_pid']!='0':self.assertFalse(Path('/proc/'+out['runtime_pid']).exists())
             if mode=='occupied_run':self.assertEqual((root/'app/smartdns/jobs'/('c'*32)/'unrelated').read_text(),'untouched')
+
+    def test_interrupted_preparation_after_a_new_preview(self):
+        for case in ('ok','package','package_fail','stale','busy','config_busy','listener','forward','failed_dns','changed','guard','runtime'):
+            with self.subTest(case=case):
+                if case=='listener':
+                    import socket
+                    with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as listener:
+                        listener.bind(('127.0.0.1',6054))
+                        self.exercise('prepared_'+case)
+                else:
+                    self.exercise('prepared_'+case)
 
     def test_resume_waits_for_validator_releasing_the_config_lease(self):self.exercise('upgrade_resume_handoff')
 

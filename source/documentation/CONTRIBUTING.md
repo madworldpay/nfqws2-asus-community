@@ -1,6 +1,6 @@
 # Как помочь проекту
 
-[English](CONTRIBUTING.en.md) · [Главная](README.md) · [Выпуск 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+[English](CONTRIBUTING.en.md) · [Главная](README.md) · [Выпуск 159](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159)
 
 **Делитесь рабочими стратегиями.** Одна и та же стратегия
 может вести себя по-разному у разных провайдеров и в разных регионах. Ваш профиль
@@ -38,7 +38,7 @@
 
 Предложения, исправления документации и Pull Request приветствуются. Опишите,
 какую проблему решает изменение и как его проверили. Для кода проекта используйте
-[source/project/](../project/); актуальные инструкции находятся в корне репозитория.
+[source/project/](source/project/); актуальные инструкции находятся в корне репозитория.
 Сведения о происхождении и лицензиях компонентов — в [UPSTREAM.md](UPSTREAM.md).
 
 [Документация проекта](README.md#документация).

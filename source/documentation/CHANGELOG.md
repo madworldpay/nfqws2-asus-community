@@ -2,6 +2,18 @@
 
 [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat)
 
+<a id="build159"></a>
+
+## Build 159
+
+[Выпуск и файлы](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159) · [Что проверили](CANDIDATE.md#checks) · [English](BUILD159.en.md)
+
+- [Как обновить ASUS после прерванной настройки SmartDNS](SMARTDNS.md#dns-recovery)
+- [Где используется файл профиля](IMPORT.md#profile-files)
+- [Как установщик проверяет веб-пакет 3.1.5 на Keenetic и Netcraze](UPSTREAM.md#entware-web)
+
+В каталоге 254 стратегии. По сравнению с Build 158 у каждого автора добавлено 0, обновлено 0, удалено 0.
+
 <a id="build158"></a>
 
 ## Build 158

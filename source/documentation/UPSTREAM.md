@@ -1,10 +1,15 @@
 # Происхождение компонентов
 
-[English](UPSTREAM.en.md) · [Главная](README.md) · [Выпуск 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+<a id="entware-web"></a>
+## Веб-пакет Keenetic и Netcraze
 
-[Проверенные модели](COMPATIBILITY.md) · [Состав исходников 158](../metadata/build158-source.json) · [Авторы и лицензии](THIRD-PARTY-NOTICES.txt)
+В Build 159 для новой установки Keenetic и Netcraze выбран [штатный веб-пакет 3.1.5](https://github.com/nfqws/nfqws-keenetic-web/releases/tag/v3.1.5). Перед установкой проверяется SHA-256 архива. Изменённую владельцем стартовую страницу установщик сохраняет и останавливает замену.
 
-В Build 158 пара Keenetic/Netcraze использует Community core `1.6.2+community158-1` на основе [nfqws2-keenetic v1.6.2](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2), коммит `65bf522639ab2bf7e295cdbac47b59177ba92805`. Движок остаётся на проверенном zapret2 1.0.9 и Lua поставщика 1.5.4. Архив исходников — `source/sources/provider162-source.tar.gz`. Ниже сохранены сведения о предыдущих версиях.
+[English](UPSTREAM.en.md) · [Главная](README.md) · [Выпуск 159](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159)
+
+[Проверенные модели](COMPATIBILITY.md) · [Состав исходников 159](source/metadata/build159-source.json) · [Авторы и лицензии](THIRD-PARTY-NOTICES.txt)
+
+В Build 159 пара Keenetic/Netcraze использует Community core `1.6.2+community158-1` на основе [nfqws2-keenetic v1.6.2](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2), коммит `65bf522639ab2bf7e295cdbac47b59177ba92805`. Движок остаётся на проверенном zapret2 1.0.9 и Lua поставщика 1.5.4. Архив исходников — `source/sources/provider162-source.tar.gz`. Ниже сохранены сведения о предыдущих версиях.
 
 Подбор и оркестратор используют штатный интерфейс выполнения цепочек Zapret 2. При разработке также изучалась идея автоматического подбора из [Zapret GUI 22.0.0.9](https://github.com/zapret-discordyoutube/zapretgui/releases/tag/22.0.0.9).
 

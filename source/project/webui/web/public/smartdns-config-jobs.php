@@ -420,6 +420,13 @@ final class AsusSmartDnsConfigJobs
         }
         return $this->status();
     }
+    /** Narrow, read-only diagnosis. A failed assessment still blocks the update. */
+    public function preparedRollbackId(): ?string
+    {
+        if (!$this->backend instanceof AsusSmartDnsNativeBackend) return null;
+        try {return $this->backend->pendingPreparation();}
+        catch (Throwable $e) {return null;}
+    }
     public function blocksUpdate(): bool
     {
         $job=$this->store->transaction();

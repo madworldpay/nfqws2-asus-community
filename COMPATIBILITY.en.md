@@ -1,8 +1,8 @@
 # Compatibility
 
-[Русский](COMPATIBILITY.md) · [Home](README.en.md) · [Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+[Русский](COMPATIBILITY.md) · [Home](README.en.md) · [Build 159](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159)
 
-[Files for all five targets](DOWNLOADS.en.md) · [Tests from Build 156](CANDIDATE.en.md#checks)
+[Files for all five targets](DOWNLOADS.en.md) · [Tests from Build 158](CANDIDATE.en.md#checks)
 
 [Download the matching package](DOWNLOADS.en.md) · [Installation and updates](QUICKSTART.en.md)
 
@@ -11,11 +11,11 @@
 
 ## Verified on physical routers
 
-Build 158 has been installed and verified on all four routers below. The table shows the specific models, firmware versions and architectures used in testing.
+Build 159 has been installed and verified on all four routers below. The table shows the specific models, firmware versions and architectures used in testing.
 
 | Router | Tested firmware | Architecture and package | SmartDNS |
 | --- | --- | --- | --- |
-| ASUS ROG Rapture GT-BE19000AI | Asuswrt-Merlin 3006.102.9_0 | IPK · `aarch64-3.10` | Router DNS integration and restoration verified |
+| ASUS ROG Rapture GT-BE19000AI | Asuswrt-Merlin 3006.102.9_0 | IPK · `aarch64-3.10` | Isolated UDP/TCP checks passed. Router DNS settings preserved |
 | ASUS RT-AC87U | Asuswrt-Merlin 384.13_10 | IPK · `armv7-2.6` | Isolated mode verified, router DNS integration limited by the kernel |
 | Netcraze Ultra NC-1812 | NetcrazeOS 5.2 Alpha 9 (5.02.A.9.0-0) | Offline archive · `aarch64-3.10` | UDP and TCP queries, TTL and restoration verified |
 | Keenetic Extra KN-1711 | KeeneticOS 4.3.11 (4.03.C.11.0-0) | Offline archive · `mipsel-3.4` | UDP and TCP queries, TTL and restoration verified |
@@ -51,8 +51,8 @@ Two Entware architectures are supported. Enable OPKG → Kernel modules for Netf
 
 | Entware architecture | Verified model | Package |
 | --- | --- | --- |
-| `aarch64-3.10` | Netcraze Ultra NC-1812 | [Build 158 offline archive](DOWNLOADS.en.md#keenetic) |
-| `mipsel-3.4` | Keenetic Extra KN-1711 | [Build 158 offline archive](DOWNLOADS.en.md#keenetic) |
+| `aarch64-3.10` | Netcraze Ultra NC-1812 | [Build 159 offline archive](DOWNLOADS.en.md#keenetic) |
+| `mipsel-3.4` | Keenetic Extra KN-1711 | [Build 159 offline archive](DOWNLOADS.en.md#keenetic) |
 
 Run `/opt/bin/opkg print-architecture` to check your architecture. For installation, use the [shared command](QUICKSTART.en.md#install-command). For an offline update, download a single archive for your architecture. It includes the engine, panel and rollback files.
 
@@ -60,13 +60,13 @@ Run `/opt/bin/opkg print-architecture` to check your architecture. For installat
 
 ## OpenWrt
 
-Build 158 includes a native APK for **OpenWrt 25.12**, `DISTRIB_ARCH=aarch64_cortex-a53`. In an isolated ARM64 environment, APK replaced Build 156 with Build 158, restored 156 and installed 158 again. We checked package files and settings with APK scripts disabled. The update scripts were tested separately. Physical OpenWrt verification is pending.
+Build 159 includes a native APK for **OpenWrt 25.12**, `DISTRIB_ARCH=aarch64_cortex-a53`. In an isolated ARM64 environment, APK replaced Build 158 with Build 159, restored 158 and installed 159 again. We checked package files and settings with APK scripts disabled. The update scripts were tested separately. Physical OpenWrt verification is pending.
 
 Check the OpenWrt series and `DISTRIB_ARCH` in `/etc/openwrt_release`.
 [OpenWrt installation guide](OPENWRT.en.md#devices-and-package-compatibility).
 
 ## Strategy picker and orchestrator
 
-Both beta features are included in packages for all five supported Build 158 targets. The strategy picker requires an installed DPI Detector. See the [strategy picker](README.en.md#strategy-picker-beta) and [orchestrator](README.en.md#orchestrator-beta) guides.
+Both beta features are included in packages for all five supported Build 159 targets. The strategy picker requires an installed DPI Detector. See the [strategy picker](README.en.md#strategy-picker-beta) and [orchestrator](README.en.md#orchestrator-beta) guides.
 
 [Project documentation](README.en.md#documentation).

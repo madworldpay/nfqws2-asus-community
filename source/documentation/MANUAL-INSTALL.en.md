@@ -1,8 +1,8 @@
 # Manual update and installation
 
-[Русский](MANUAL-INSTALL.md) · [Home](README.en.md) · [Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+[Русский](MANUAL-INSTALL.md) · [Home](README.en.md) · [Build 159](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159)
 
-[Select a Build 158 file](DOWNLOADS.en.md) · [Verify SHA-256](DOWNLOADS.en.md#verify-download) · [Keep settings when updating](PACKAGE-UPDATES.en.md#device-mode)
+[Select a Build 159 file](DOWNLOADS.en.md) · [Verify SHA-256](DOWNLOADS.en.md#verify-download) · [Keep settings when updating](PACKAGE-UPDATES.en.md#device-mode)
 
 ## Manual update over SSH
 
@@ -144,7 +144,7 @@ Dependencies are downloaded from Entware. If an error occurs, save the installat
 
 ## 4. Open the panel
 
-After signing in, check **Build 158**, the service state, saved lists and device assignments. If the service was stopped, check that it stayed stopped. On Keenetic and Netcraze sign in with the Entware account. [Which password to use](QUICKSTART.en.md#first-login).
+After signing in, check **Build 159**, the service state, saved lists and device assignments. If the service was stopped, check that it stayed stopped. On Keenetic and Netcraze sign in with the Entware account. [Which password to use](QUICKSTART.en.md#first-login).
 
 Open `http://ROUTER_IP:90`.
 

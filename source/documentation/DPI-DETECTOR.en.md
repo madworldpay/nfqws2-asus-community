@@ -1,6 +1,6 @@
 # DPI Detector
 
-[Русский](DPI-DETECTOR.md) · [Home](README.en.md) · [Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+[Русский](DPI-DETECTOR.md) · [Home](README.en.md) · [Build 159](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159)
 
 [Compare reports](docs/DETECTOR-COMPARISON.en.md) · [Prepare a bug report](DIAGNOSTICS.en.md#report-158)
 

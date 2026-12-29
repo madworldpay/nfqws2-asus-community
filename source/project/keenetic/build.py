@@ -40,8 +40,8 @@ BRIDGE_CORE_SHA256 = {
     'mips-3.4': '1439875f2fcfc8231c5741f880402e6205053f7a80f1b82de9645590d2cffd11',
     'mipsel-3.4': '1e09b97229d3de0394fed08b9be48d77c3466a5ef4e4a15069ed340207b35af7',
 }
-WEB_STOCK = 'nfqws-keenetic-web_3.1.4_all_entware.ipk'
-WEB_SHA = 'c5d5148d5e3ed3ec87027f57e1124d49dd08eb5ceef84af0a258dabc2dae5c07'
+WEB_STOCK = 'nfqws-keenetic-web_3.1.5_all_entware.ipk'
+WEB_SHA = '81de5cc35f5e885512b3d51cababe363434f9b271eb1a7a56111f6b92351f8a3'
 TARGETS = {
     'aarch64-3.10': ('arm64', '09ae2a2e5c42017691d918b006575698b8f3dc7488ae3b196e385a384525ae2f'),
     'mips-3.4': ('mips', 'fb03144104dc50d56809852387d19149e10f994589cd8beb927558a85be3fbce'),

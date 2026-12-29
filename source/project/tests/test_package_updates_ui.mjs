@@ -148,7 +148,7 @@ return renderToStaticMarkup(h(TranslationContext.Provider,{value:{t}},h(PackageU
   assert.doesNotMatch(html,/Установка завершена\.|Обновление установлено\./,'remove duplicated generic messages');
  }
  console.log('PASS RU/EN success receipt names the completed release, including older persisted operations');
- for(const lang of ['ru','en'])for(const code of ['dns_restore_required','dns_restore_failed']) {
+ for(const lang of ['ru','en'])for(const code of ['dns_preparation_interrupted','dns_restore_required','dns_restore_failed']) {
   const html=render(lang,{...operation,state:'failed',code});
   // The dialog also renders a separate, selectable code after the explanation.
   const alert=html.match(/<div data-severity="(?:warning|error)">(.*?)<\/div>/s)?.[1];

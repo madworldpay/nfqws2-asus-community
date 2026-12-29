@@ -44,6 +44,15 @@ final class AsusSmartDnsLifecycle
     {
         $jobs=new AsusSmartDnsConfigJobs($this->store,$this->backend,$this->deps['jobs_deps']??[]);
         $status=$jobs->reconcile();
+        // The signed standalone installer can be the first code with this
+        // repair on a router whose older panel refuses to prepare the update.
+        if (($status['state']??null)==='preview_ready' && $this->backend instanceof AsusSmartDnsNativeBackend) {
+            $ticket=$jobs->preparedRollbackId();
+            if ($ticket!==null) {
+                $this->backend->finishPreparation($ticket);
+                $status=$jobs->reconcile();
+            }
+        }
         return $jobs->blocksUpdate()?$this->recoverPackageConflict($jobs,$this->store->transaction()):$status;
     }
 

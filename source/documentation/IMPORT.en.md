@@ -1,6 +1,6 @@
 # Importing and sharing profiles
 
-[Русский](IMPORT.md) · [Home](README.en.md) · [Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+[Русский](IMPORT.md) · [Home](README.en.md) · [Build 159](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159)
 
 On ASUS with Entware, OpenWrt, Keenetic and Netcraze, the panel imports strategies and their files. It keeps the WAN interface and device selection from the receiving router.
 
@@ -55,3 +55,8 @@ In Import, select “Paste a Keenetic strategy”, paste the complete NFQWS2 str
 or configuration and choose “Convert for ASUS”. The panel adapts resource paths
 and previews changes before saving. The other router’s interface, account, queue
 and policy are not transferred. Paste NFQWS2 text up to 64 KiB without shell commands; strategies for the older NFQWS are not translated automatically. If a required file is missing, the panel names it. Add lists and blobs separately or correct their references, then preview again. A missing helper Lua requires a compatible package containing it: this import does not install arbitrary Lua files. Referenced files are not downloaded automatically.
+
+<a id="profile-files"></a>
+## Where a profile uses a file
+
+Open the file list in the current profile editor. For files with explicit references, the panel shows the names of the sections that use them. It ignores comments and preserves unrecognized expressions. Check custom syntax before deleting a file.

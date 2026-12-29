@@ -935,6 +935,7 @@
     "insufficient_space": "Not enough free space. The service has not been stopped.",
     "stale_revision": "The channel has a different release. Check for updates again.",
     "busy": "Another operation is in progress. Wait for it to finish.",
+    "dns_preparation_interrupted": "SmartDNS setup stopped before the service started. Open SmartDNS and select “Check DNS and finish recovery”. After a successful check, retry update preparation.",
     "dns_restore_required": "Finish setting up SmartDNS or restore the router’s previous DNS before updating.",
     "dns_restore_failed": "Could not restore the router’s DNS. Check its status in SmartDNS.",
     "dns_permissions_changed": "The router could not verify DNS file permissions. The update stopped before replacing the package.",
@@ -1117,6 +1118,7 @@
       "stopped": "off",
       "external": "running outside the panel",
       "trial": "awaiting confirmation",
+      "interrupted": "setup interrupted",
       "switching": "switching",
       "unknown": "status unknown"
     },
@@ -1140,6 +1142,9 @@
     "domain_dns": "DNS for specific sites",
     "dhcp_dns_unspecified": "The router reported no separate DNS servers for devices.",
     "client_dns_scope": "Devices can use their own DNS, for example through a browser or VPN. These are the router’s settings.",
+    "interrupted_preparation": "SmartDNS setup stopped before startup. The panel will close the interrupted operation only if the router’s own DNS passes the checks. Your draft will be kept. Retry the update after the check.",
+    "preparation_finished": "The router’s DNS responded. Recovery is complete. You can now retry update preparation.",
+    "finish_preparation": "Check DNS and finish recovery",
     "restore_guidance": "Select “Restore previous DNS” to disconnect SmartDNS from the home network.",
     "intro": "SmartDNS lets you choose a DNS server for your home network or for specific sites. You can also set a fixed IP for a site.",
     "scope": "After installation, check your settings and select “Connect SmartDNS” to switch your home network’s DNS.",
@@ -1390,6 +1395,7 @@
       "details": "Checks and changes"
     },
     "errors": {
+      "port_in_use": "The SmartDNS port is in use. Check for another DNS service and retry when the port is free.",
       "native": "Could not verify that the router can restore its previous DNS. Open “Router checks” and review the current DNS settings.",
       "conflict": "The current DNS settings need attention before a new profile can be connected. Your draft is saved.",
       "stale": "Settings changed since the last check, or the preview expired. Check the profile again.",

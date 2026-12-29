@@ -253,6 +253,7 @@ function RouteComponent() {
                 onChange={changeHandler('NFQWS_BASE_ARGS')}
               />
               <BlobPicker
+                config={form}
                 value={form.NFQWS_BASE_ARGS}
                 getValue={() => formRef.current?.NFQWS_BASE_ARGS ?? ''}
                 onChange={(value) => {

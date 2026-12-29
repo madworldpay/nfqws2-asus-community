@@ -1,6 +1,6 @@
 # Using the panel
 
-[Русский](USAGE.md) · [Home](README.en.md) · [Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+[Русский](USAGE.md) · [Home](README.en.md) · [Build 159](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159)
 
 [Sign in](#access-158) · [Device profiles](docs/DEVICE-PROFILES.en.md) · [Look up an error](DIAGNOSTICS.en.md#report-158) · [Build 158 screenshots](SCREENSHOTS.en.md#build158)
 

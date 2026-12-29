@@ -4,7 +4,7 @@
 
 [Русский](README.md) · [Telegram community chat](https://t.me/nfqws2AsusCommunityChat) · [All guides](#project-guides) · [Support the project](#project-support)
 
-[Download Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158) · [What changed](CANDIDATE.en.md) · [Screenshots](SCREENSHOTS.en.md#build158) · [Release history](CHANGELOG.md#build158)
+[Download Build 159](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159) · [What changed](BUILD159.en.md) · [Screenshots](SCREENSHOTS.en.md#build158) · [Release history](CHANGELOG.md#build159)
 
 <img align="right" width="172" src="images/nfqws2-asus-community.png" alt="NFQWS2 COMMUNITY">
 
@@ -16,22 +16,21 @@ A web panel for ASUS with Asuswrt-Merlin, OpenWrt, Keenetic and Netcraze. Choose
 [![GitHub Stars](https://img.shields.io/github/stars/madworldpay/nfqws2-asus-community?style=flat&logo=github)](https://github.com/madworldpay/nfqws2-asus-community/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange)](LICENSE)
 
-**Build 158** includes 254 strategies. [Choose one of five downloads](DOWNLOADS.en.md) by router, firmware and architecture. [Tested hardware](COMPATIBILITY.en.md) · [Upgrading from 156](PACKAGE-UPDATES.en.md#device-mode).
+**Build 159** includes 254 strategies. [Choose one of five downloads](DOWNLOADS.en.md) by router, firmware and architecture. [Tested hardware](COMPATIBILITY.en.md) · [Upgrading from 158](PACKAGE-UPDATES.en.md#device-mode).
 
 [First install](#install-command) · [Get the right file](DOWNLOADS.en.md) · [Manual installation](PACKAGE-UPDATES.en.md#manual-install) · [Look up an error](DIAGNOSTICS.en.md#report-158)
 
-We tested the **156 → 158** panel update on two ASUS routers, a Keenetic Extra and a Netcraze. We tested the OpenWrt APK in an isolated ARM64 environment. [Test coverage by device](CANDIDATE.en.md#checks).
+We used the panel Update button on two ASUS routers, a Keenetic Extra and a Netcraze. Each ran **158 → 159 → 158 → 159**. We checked package files and settings after each step. We tested the OpenWrt APK in an isolated ARM64 environment with package scripts disabled and checked the scripts separately. Physical OpenWrt testing is pending. [Checks](CANDIDATE.en.md#checks).
 
 <br clear="all">
 
-## What changed in Build 158
+## What changed in Build 159
 
-| Task | Instructions |
-| --- | --- |
-| Keep assignments during updates | [Device profiles](CANDIDATE.en.md#devices) · [OpenWrt](CANDIDATE.en.md#openwrt) · [Keenetic and Netcraze](CANDIDATE.en.md#keenetic-rule-recovery) |
-| Move a strategy to another router | [Import](CANDIDATE.en.md#profile-import) · [JSON contents](CANDIDATE.en.md#export) · [Catalog](CANDIDATE.en.md#catalog) |
-| Set up a service | [Telegram proxy](CANDIDATE.en.md#mtproto) · [SmartDNS](CANDIDATE.en.md#dns) |
-| Troubleshoot a problem | [Sign-in](CANDIDATE.en.md#access) · [ARK](CANDIDATE.en.md#ark-check) · [Generator and orchestrator](CANDIDATE.en.md#generator) · [Error codes](CANDIDATE.en.md#diagnostics) |
+- [Resume an update after SmartDNS setup stopped on ASUS](SMARTDNS.en.md#dns-recovery)
+- [See where a profile uses a file](IMPORT.en.md#profile-files)
+- [Keenetic and Netcraze installer checks for web package 3.1.5](UPSTREAM.en.md#entware-web)
+
+The catalog contains 254 strategies. Compared with Build 158, each author has 0 additions, 0 updates and 0 removals.
 
 ## Quick start
 
@@ -72,7 +71,7 @@ On ASUS and OpenWrt with panel 158, you can update in per-device mode. When upgr
 
 If the panel is unavailable, use the installation command above. [Update guide](PACKAGE-UPDATES.en.md#panel-update) · [Manual installation](PACKAGE-UPDATES.en.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp).
 
-### Build 158 compatibility
+### Build 159 compatibility
 
 | Platform | Architecture and format | Generator and orchestrator |
 | --- | --- | --- |
@@ -135,7 +134,7 @@ Helps when selected sites fail repeatedly. Apply your main strategy, and the orc
 2. Under **Edit sites and strategies**, choose the sites. Start with automatic candidate selection.
 3. Select **Start** and use your sites as usual. The orchestrator keeps running in the background. Select **Stop** to restore your main strategy.
 
-The picker and orchestrator are included in all five Build 158 packages in the compatibility table. Both are experimental, and results depend on the ISP and device. [Detailed guide](docs/LOCAL-STRATEGY-PICKER.en.md).
+The picker and orchestrator are included in all five Build 159 packages in the compatibility table. Both are experimental, and results depend on the ISP and device. [Detailed guide](docs/LOCAL-STRATEGY-PICKER.en.md).
 
 The orchestrator can use continued transfer on long video connections as additional evidence, where the router supports it. [Video playback checks](docs/LOCAL-STRATEGY-PICKER.en.md#media-delivery).
 
@@ -220,8 +219,8 @@ Keep the connection link private. Use **Update** for a proxy managed by the pane
 | Install a Telegram proxy | [Entware installation and updates](CANDIDATE.en.md#mtproto) · [Panel view](SCREENSHOTS.en.md#telegram) |
 | Troubleshoot a problem | [Diagnostics](DIAGNOSTICS.en.md) · [DPI Detector](DPI-DETECTOR.en.md) |
 | Check compatibility | [ASUS / Entware](COMPATIBILITY.en.md) · [Keenetic and Netcraze](COMPATIBILITY.en.md#keenetic) · [OpenWrt](OPENWRT.en.md) |
-| Check an update and recover settings | [Test coverage](CANDIDATE.en.md#checks) · [Upgrade from 156](PACKAGE-UPDATES.en.md#device-mode) · [Error codes](CANDIDATE.en.md#diagnostics) |
-| See the interface and release history | [Screenshots](SCREENSHOTS.en.md) · [Changelog](CHANGELOG.md) · [Release notes](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158) |
+| Check an update and recover settings | [Test coverage](CANDIDATE.en.md#checks) · [Upgrade from 158](PACKAGE-UPDATES.en.md#device-mode) · [Error codes](CANDIDATE.en.md#diagnostics) |
+| See the interface and release history | [Screenshots](SCREENSHOTS.en.md) · [Changelog](CHANGELOG.md) · [Release notes](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159) |
 | Help the project | [Contributing](CONTRIBUTING.en.md) |
 
 Discuss settings with other users in the [community chat](https://t.me/nfqws2AsusCommunityChat). For bug reports, use [GitHub Issues](https://github.com/madworldpay/nfqws2-asus-community/issues). [Message Frank](https://t.me/Profy13).

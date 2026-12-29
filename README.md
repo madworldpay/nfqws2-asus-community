@@ -4,7 +4,7 @@
 
 [English](README.en.md) · [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat) · [Все инструкции](#project-guides) · [Поддержать проект](#project-support)
 
-[Скачать Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158) · [Что изменилось](CANDIDATE.md) · [Скриншоты](SCREENSHOTS.md#build158) · [История выпусков](CHANGELOG.md#build158)
+[Скачать Build 159](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159) · [Что изменилось](BUILD159.md) · [Скриншоты](SCREENSHOTS.md#build158) · [История выпусков](CHANGELOG.md#build159)
 
 <img align="right" width="172" src="images/nfqws2-asus-community.png" alt="NFQWS2 COMMUNITY">
 
@@ -16,22 +16,21 @@
 [![GitHub Stars](https://img.shields.io/github/stars/madworldpay/nfqws2-asus-community?style=flat&logo=github)](https://github.com/madworldpay/nfqws2-asus-community/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange)](LICENSE)
 
-**Build 158** включает 254 стратегии. [Выберите один из пяти пакетов](DOWNLOADS.md) по модели, прошивке и архитектуре. [Проверенные роутеры](COMPATIBILITY.md) · [Переход с 156](PACKAGE-UPDATES.md#device-mode).
+**Build 159** включает 254 стратегии. [Выберите один из пяти пакетов](DOWNLOADS.md) по модели, прошивке и архитектуре. [Проверенные роутеры](COMPATIBILITY.md) · [Переход с 158](PACKAGE-UPDATES.md#device-mode).
 
 [Новая установка](#install-command) · [Скачать под свою архитектуру](DOWNLOADS.md) · [Установить вручную](PACKAGE-UPDATES.md#manual-install) · [Найти код ошибки](DIAGNOSTICS.md#report-158)
 
-Переход **156 → 158** через панель проверили на двух ASUS, Keenetic Extra и Netcraze. На OpenWrt проверили APK в изолированной среде ARM64. [Что проверяли на каждом устройстве](CANDIDATE.md#checks).
+На двух ASUS, Keenetic Extra и Netcraze проверили обновление кнопкой в панели, откат и повторную установку **158 → 159 → 158 → 159**. После каждого шага сверили файлы пакетов и настройки. Для OpenWrt проверили замену APK в изолированной среде ARM64 с отключёнными сценариями пакета. Сценарии проверили отдельно. На физическом устройстве OpenWrt эту сборку не проверяли. [Проверки](CANDIDATE.md#checks).
 
 <br clear="all">
 
-## Что нового в Build 158
+## Что нового в Build 159
 
-| Задача | Куда перейти |
-| --- | --- |
-| Обновить роутер и сохранить назначения | [Профили устройств](CANDIDATE.md#devices) · [OpenWrt](CANDIDATE.md#openwrt) · [Keenetic и Netcraze](CANDIDATE.md#keenetic-rule-recovery) |
-| Перенести стратегию на другой роутер | [Импорт](CANDIDATE.md#profile-import) · [Состав JSON](CANDIDATE.md#export) · [Каталог](CANDIDATE.md#catalog) |
-| Подключить сервис | [Прокси Telegram](CANDIDATE.md#mtproto) · [SmartDNS](CANDIDATE.md#dns) |
-| Проверить настройки и найти причину сбоя | [Вход](CANDIDATE.md#access) · [ARK](CANDIDATE.md#ark-check) · [Генератор и оркестратор](CANDIDATE.md#generator) · [Коды ошибок](CANDIDATE.md#diagnostics) |
+- [Как обновить ASUS после прерванной настройки SmartDNS](SMARTDNS.md#dns-recovery)
+- [Где используется файл профиля](IMPORT.md#profile-files)
+- [Как установщик проверяет веб-пакет 3.1.5 на Keenetic и Netcraze](UPSTREAM.md#entware-web)
+
+В каталоге 254 стратегии. По сравнению с Build 158 у каждого автора добавлено 0, обновлено 0, удалено 0.
 
 ## Быстрый старт
 
@@ -72,7 +71,7 @@
 
 Если панель недоступна, выполните команду установки выше. [Инструкция по обновлению](PACKAGE-UPDATES.md#panel-update) · [Ручная установка](PACKAGE-UPDATES.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.md#scp).
 
-### Совместимость с Build 158
+### Совместимость с Build 159
 
 | Платформа | Архитектура и формат | Генератор и оркестратор |
 | --- | --- | --- |
@@ -135,7 +134,7 @@
 2. В **«Изменить сайты и стратегии»** укажите сайты. Для начала используйте **«Автоматический выбор»** кандидатов.
 3. Нажмите **«Запустить»** и пользуйтесь сервисами как обычно. Оркестратор продолжит работать в фоне. Кнопка **«Остановить»** возвращает основную стратегию.
 
-Подбор и оркестратор доступны во всех пяти пакетах Build 158 из таблицы совместимости. Обе функции экспериментальные, результат зависит от провайдера и устройства. [Подробная инструкция](docs/LOCAL-STRATEGY-PICKER.md).
+Подбор и оркестратор доступны во всех пяти пакетах Build 159 из таблицы совместимости. Обе функции экспериментальные, результат зависит от провайдера и устройства. [Подробная инструкция](docs/LOCAL-STRATEGY-PICKER.md).
 
 На совместимых роутерах оркестратор учитывает, продолжают ли поступать данные в длинных видеосоединениях. [Проверка воспроизведения](docs/LOCAL-STRATEGY-PICKER.md#media-delivery).
 
@@ -220,8 +219,8 @@ SmartDNS подключается по желанию. На ASUS и OpenWrt ес
 | Установить прокси Telegram | [Entware и обновление](CANDIDATE.md#mtproto) · [Настройка в панели](SCREENSHOTS.md#telegram) |
 | Разобраться с проблемой | [Диагностика](DIAGNOSTICS.md) · [DPI Detector](DPI-DETECTOR.md) |
 | Проверить совместимость | [ASUS / Entware](COMPATIBILITY.md) · [Keenetic и Netcraze](COMPATIBILITY.md#keenetic) · [OpenWrt](OPENWRT.md) |
-| Проверить обновление и вернуть настройки | [Что проверяли](CANDIDATE.md#checks) · [Переход с 156](PACKAGE-UPDATES.md#device-mode) · [Коды ошибок](CANDIDATE.md#diagnostics) |
-| Посмотреть интерфейс и историю изменений | [Скриншоты](SCREENSHOTS.md) · [Изменения](CHANGELOG.md) · [Примечания к выпуску](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158) |
+| Проверить обновление и вернуть настройки | [Что проверяли](CANDIDATE.md#checks) · [Переход с 158](PACKAGE-UPDATES.md#device-mode) · [Коды ошибок](CANDIDATE.md#diagnostics) |
+| Посмотреть интерфейс и историю изменений | [Скриншоты](SCREENSHOTS.md) · [Изменения](CHANGELOG.md) · [Примечания к выпуску](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159) |
 | Помочь проекту | [Как помочь](CONTRIBUTING.md) |
 
 Обсудить настройки с другими пользователями можно в [чате сообщества](https://t.me/nfqws2AsusCommunityChat). Для ошибок используйте [GitHub Issues](https://github.com/madworldpay/nfqws2-asus-community/issues). [Написать Фрэнку](https://t.me/Profy13).

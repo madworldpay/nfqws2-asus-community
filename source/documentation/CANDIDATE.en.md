@@ -1,12 +1,19 @@
+<a id="build159"></a>
 <a id="build158"></a>
 
-# Build 158 · Features and upgrade checks
+# Build 159 · Features and upgrade checks
 
 [Upgrade from 156](#from-156) · [Test coverage](#checks) · [Error codes](#diagnostics) · [Русский](CANDIDATE.md)
 
-With panel 158, you can leave per-device profiles enabled for the next update. Keenetic and Netcraze can now host a Telegram proxy directly. If an update fails, copy its code and operation ID from the update dialog.
+If an interrupted SmartDNS setup blocks an update on ASUS, check the router DNS and finish recovery in the panel. You can also see where a profile uses a file before replacing it.
 
-[Get a package](DOWNLOADS.en.md) · [Update](PACKAGE-UPDATES.en.md#panel-update) · [Screenshots](SCREENSHOTS.en.md#build158) · [All changes](CHANGELOG.md#build158)
+- [Resume an update after SmartDNS setup stopped on ASUS](SMARTDNS.en.md#dns-recovery)
+- [See where a profile uses a file](IMPORT.en.md#profile-files)
+- [Keenetic and Netcraze installer checks for web package 3.1.5](UPSTREAM.en.md#entware-web)
+
+## Features carried over from Build 158
+
+[Get a package](DOWNLOADS.en.md) · [Update](PACKAGE-UPDATES.en.md#panel-update) · [Screenshots](SCREENSHOTS.en.md#build158) · [All changes](CHANGELOG.md#build159)
 
 <a id="keenetic-rule-recovery"></a>
 
@@ -18,7 +25,7 @@ At startup the service checks whether its rules survived a network table rebuild
 
 ## Strategy catalog
 
-Import now offers one [Дом.ру v2 strategy](PRESETS.en.md#provider-strategies) with revised YouTube and Instagram rules. There are 254 strategies. Compared with Build 156, nfqws2-asus-community added 0, updated 1 and removed 1. Other authors’ entries are unchanged.
+In Build 158, Import added one [Дом.ру v2 strategy](PRESETS.en.md#provider-strategies) with revised YouTube and Instagram rules. There are 254 strategies. Compared with Build 156, nfqws2-asus-community added 0, updated 1 and removed 1. Other authors’ entries are unchanged.
 
 <a id="profile-import"></a>
 
@@ -88,11 +95,11 @@ Before starting, check the selected strategy against its packaged Lua files. For
 
 <a id="checks"></a>
 
-## How we tested Build 158
+## How we tested Build 159
 
-We updated two ASUS routers, a Keenetic Extra and a Netcraze from public Build 156 to 158 using the panel button. We then verified package versions, installed files, settings and service state. On the Extra the dialog timed out during installation. The log and a fresh sign-in confirmed that the same operation succeeded. Check the version before trying again.
+We used the panel Update button on two ASUS routers, a Keenetic Extra and a Netcraze. Each ran **158 → 159 → 158 → 159**. We checked package files and settings after each step. We tested the OpenWrt APK in an isolated ARM64 environment with package scripts disabled and checked the scripts separately. Physical OpenWrt testing is pending.
 
-The temporary MTProto proxy on Netcraze received two replies from Telegram. The connection test for Keenetic Extra ran under MIPS emulation. For OpenWrt, we checked the APK files and settings during installation, rollback to 156 and a second upgrade to 158 in an isolated ARM64 environment. We tested the package scripts separately. [Models, firmware and limitations](COMPATIBILITY.en.md).
+On each router, we exported a profile and checked it using the import preview. We left the active settings in place.
 
 <a id="diagnostics"></a>
 
@@ -119,6 +126,7 @@ For SmartDNS, compare the last job ID with the current request. For package roll
 | Update | `csrf_failed` | Select “Refresh sign-in”, then repeat the action you wanted. |
 | Update | `dependency_change` | Check package dependencies. On OpenWrt, check that the feeds and modules match the running kernel. On Entware, check component versions with opkg. |
 | Update | `dns_permissions_changed` | The router could not verify DNS file permissions. The update stopped before replacing the package. |
+| Update | `dns_preparation_interrupted` | SmartDNS setup stopped before the service started. Open SmartDNS and select “Check DNS and finish recovery”. After a successful check, retry update preparation. |
 | Update | `dns_restore_failed` | Could not restore the router’s DNS. Check its status in SmartDNS. |
 | Update | `dns_restore_required` | Finish setting up SmartDNS or restore the router’s previous DNS before updating. |
 | Update | `dns_resume_stop_failed` | A background DNS task could not be stopped for the update. Try again later. |

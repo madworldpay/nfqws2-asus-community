@@ -1,10 +1,10 @@
 # OpenWrt: installation and compatibility
 
-[Русский](OPENWRT.md) · [Home](README.en.md) · [Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+[Русский](OPENWRT.md) · [Home](README.en.md) · [Build 159](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159)
 
-[Build 158 package](DOWNLOADS.en.md) · [Updating with profiles](PACKAGE-UPDATES.en.md#device-mode) · [Verify the installed APK](PACKAGE-UPDATES.en.md#openwrt-package-state)
+[Build 159 package](DOWNLOADS.en.md) · [Updating with profiles](PACKAGE-UPDATES.en.md#device-mode) · [Verify the installed APK](PACKAGE-UPDATES.en.md#openwrt-package-state)
 
-For **Build 158**, use the [APK for OpenWrt 25.12](DOWNLOADS.en.md) with `DISTRIB_ARCH=aarch64_cortex-a53`.
+For **Build 159**, use the [APK for OpenWrt 25.12](DOWNLOADS.en.md) with `DISTRIB_ARCH=aarch64_cortex-a53`.
 
 The native `nfqws2-native` package uses OpenWrt's `procd`, `netifd` and
 `firewall4` / `nftables`. It does not require Entware. It includes our shared
@@ -46,10 +46,10 @@ If Samba/ksmbd is already configured on OpenWrt, open the USB share in File Expl
 for example as `\\192.168.1.1\USB`, and copy the file normally.
 On Linux and macOS, use `smb://192.168.1.1/USB`. Find the router's local path in
 **LuCI → System → Mount Points** and the share settings.
-If the USB drive is mounted at `/mnt/usb`, run this command in the router’s SSH shell to copy the Build 158 APK. The destination filename matches the manual update instructions.
+If the USB drive is mounted at `/mnt/usb`, run this command in the router’s SSH shell to copy the Build 159 APK. The destination filename matches the manual update instructions.
 
 ```sh
-cp "/mnt/usb/nfqws2-native_1.3.2-r158_aarch64_cortex-a53.apk" /tmp/nfqws2-native.apk
+cp "/mnt/usb/nfqws2-native_1.3.2-r159_aarch64_cortex-a53.apk" /tmp/nfqws2-native.apk
 ```
 
 `USB`, `/mnt/usb` and the filename are examples; the share must point to
@@ -60,7 +60,7 @@ the drive containing your copied package. A file transfer does not install anyth
 1. Open the address printed by the installer, `http://router-IP:90`. The default login uses the OpenWrt `root` account. A separate panel password can be set through **Change password**.
 2. Keep automatic WAN discovery or choose an OpenWrt logical interface such as `wan` or `wan6`. PPPoE devices are resolved through `netifd`.
 3. Select devices and a strategy. In **Only listed devices**, `192.168.1.20` and `192.168.1.30`, one per line, select two devices. `192.168.1.0/24` selects that entire subnet. Reserve individual device addresses in **LuCI → Network → DHCP and DNS → Static leases**.
-4. Open **Import strategies** and choose a catalog strategy or select **From file** to load your own JSON. In Build 158, review your selection and click **Apply**. The panel adapts supported file paths to OpenWrt and keeps this router’s WAN settings and device selection.
+4. Open **Import strategies** and choose a catalog strategy or select **From file** to load your own JSON. In Build 159, review your selection and click **Apply**. The panel adapts supported file paths to OpenWrt and keeps this router’s WAN settings and device selection.
 5. For domain-specific DNS, open SmartDNS, prepare a profile, test the connection and confirm it. The original `dnsmasq` configuration is retained; without confirmation, the previous DNS is restored.
 6. Start NFQWS2. Check increasing packet counters, then test websites, video playback and voice from a selected client.
 
@@ -70,7 +70,7 @@ in place. NFQWS2 settings live in `/etc/nfqws2/`; panel settings live in
 software flow offloading can bypass NFQUEUE; the panel checks for this and
 explains the necessary action.
 
-In Build 158, save your changes and select **Export to file** to download the JSON.
+In Build 159, save your changes and select **Export to file** to download the JSON.
 To include SmartDNS, open the arrow next to the button and select **Include SmartDNS settings** before exporting.
 On the other router, you can [import those settings as a draft](IMPORT.en.md) without changing the active DNS settings.
 
@@ -108,6 +108,6 @@ If APK reports a kernel conflict or cannot find a module, match the repositories
 `apk del nfqws2-native` stops our
 services and removes their rules while retaining user settings. It removes the
 application; the OpenWrt firmware remains installed.
-Native integration source: [source/project/openwrt](../project/openwrt/).
+Native integration source: [source/project/openwrt](source/project/openwrt/).
 
 [Project documentation](README.en.md#documentation).

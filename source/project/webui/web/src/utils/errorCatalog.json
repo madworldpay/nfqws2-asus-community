@@ -19,6 +19,7 @@
       "insufficient_space": "package_update.insufficient_space",
       "stale_revision": "package_update.stale_revision",
       "busy": "package_update.busy",
+      "dns_preparation_interrupted": "package_update.dns_preparation_interrupted",
       "dns_restore_required": "package_update.dns_restore_required",
       "dns_restore_failed": "package_update.dns_restore_failed",
       "dns_permissions_changed": "package_update.dns_permissions_changed",
@@ -102,6 +103,7 @@
     "codes": {
       "native_fallback_unavailable": "smartdns.errors.native",
       "primary_dns_unverified": "smartdns.errors.native",
+      "port_busy": "smartdns.errors.port_in_use",
       "baseline_unavailable": "smartdns.errors.native",
       "hook_conflict": "smartdns.errors.conflict",
       "existing_dns_rules": "smartdns.errors.conflict",

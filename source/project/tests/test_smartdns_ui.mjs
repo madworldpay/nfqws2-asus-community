@@ -26,6 +26,7 @@ try {
    ['confirmed','unknown','unknown'], ['conflict','inactive','unknown'],
  ]) assert.equal(m.smartDnsConnectionState({status:{state},routing}),expected);
  assert.equal(m.smartDnsConnectionState(), 'unknown');
+ assert.equal(m.smartDnsConnectionState({status:{state:'preview_ready'},routing:'inactive',prepared_rollback_id:'c'.repeat(32)}),'interrupted');
  assert.ok(form.includes('Готовый сервер DoT / DoH'));assert.ok(form.includes('По умолчанию'));assert.ok(form.includes('Сайты для этого DNS'));assert.ok(form.includes('FIELD_ERROR'));assert.ok(form.includes('Фиксированные ответы'));
  assert.ok(!form.includes('__MISSING__'));assert.ok((m.form(true).match(/aria-disabled=\"true\"/g)||[]).length>=2,'both custom selects must be disabled during switching');const preview=m.preview();assert.ok(preview.includes('&lt;script&gt;'));assert.ok(!preview.includes('<script>PRIVATE'));assert.match(preview,/disabled=""/);
  const commands=[];globalThis.fetch=async(_url,options)=>{

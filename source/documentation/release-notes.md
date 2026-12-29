@@ -1,8 +1,4 @@
-# NFQWS2 COMMUNITY · Build 158
-
-[Инструкция на русском](https://github.com/madworldpay/nfqws2-asus-community/blob/main/CANDIDATE.md) · [English guide](https://github.com/madworldpay/nfqws2-asus-community/blob/main/CANDIDATE.en.md) · [Актуальные снимки 158](https://github.com/madworldpay/nfqws2-asus-community/blob/main/SCREENSHOTS.md#build158)
-
-**Перед переходом с 156** сохраните настройки. Если панель требует общий режим, [переключите его по запросу старой версии](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/PACKAGE-UPDATES.md#device-mode). Кнопку обновления проверили с публичной версии 156 на четырёх роутерах. На Extra после тайм-аута откройте панель заново и проверьте версию перед повторной попыткой. Для OpenWrt проверили APK в изолированной среде ARM64. [Подробности проверки](https://github.com/madworldpay/nfqws2-asus-community/blob/main/CANDIDATE.md#checks).
+# NFQWS2 COMMUNITY · Build 159
 
 ## Установка и обновление одной командой
 
@@ -29,24 +25,18 @@
 
 ## Что нового
 
-- [Восстановление правил на Keenetic и Netcraze](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md#keenetic-rule-recovery)
-- [Сохранение профилей устройств при обновлении](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md#devices)
-- [Как узнать, что мешает импорту](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md#profile-import)
-- [Что входит в экспорт](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md#export)
-- [Проверка файлов OpenWrt перед обновлением](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md#openwrt)
-- [Установка MTProto на Entware](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md#mtproto)
-- [Вход и отключение пароля](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md#access)
-- [Настройка SmartDNS](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md#dns)
-- [Повторная подготовка ARK с резервной копией](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md#ark-check)
-- [Как скопировать код ошибки для поддержки](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md#diagnostics)
-- [Изменения в каталоге](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md#catalog)
+- [Как обновить ASUS после прерванной настройки SmartDNS](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/SMARTDNS.md#dns-recovery)
+- [Где используется файл профиля](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/IMPORT.md#profile-files)
+- [Как установщик проверяет веб-пакет 3.1.5 на Keenetic и Netcraze](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/UPSTREAM.md#entware-web)
 
-В «Импорте» оставили одну [стратегию Дом.ру v2](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/PRESETS.md#стратегии-по-провайдерам), обновили правила для YouTube и Instagram. Теперь в списке 254 стратегии. По сравнению с Build 156 у nfqws2-asus-community добавлено 0, обновлено 1, убрано 1. У остальных авторов изменений нет.
+В каталоге 254 стратегии. По сравнению с Build 158 у каждого автора добавлено 0, обновлено 0, удалено 0.
+
+[Результаты проверки](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/CANDIDATE.md#checks)
 
 ## Способы обновления
 
-- [Обновить через панель](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/PACKAGE-UPDATES.md#panel-update)
-- [Установить вручную](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/PACKAGE-UPDATES.md#manual-install)
-- [Передать через SCP или WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/PACKAGE-UPDATES.md#scp)
+- [Обновить через панель](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/PACKAGE-UPDATES.md#panel-update)
+- [Установить вручную](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/PACKAGE-UPDATES.md#manual-install)
+- [Передать через SCP или WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/PACKAGE-UPDATES.md#scp)
 
 [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat)

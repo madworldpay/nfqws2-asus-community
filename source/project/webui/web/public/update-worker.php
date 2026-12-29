@@ -24,6 +24,8 @@ final class AsusUpdateWorker
         if (AsusSmartDnsEngineTransitionRuntime::pending()) throw new RuntimeException('dns_restore_required');
         $jobs=$this->dnsJobs();$jobs->reconcile();
         if (!$jobs->blocksUpdate()) return;
+        if (!$manualRecovery && $jobs->preparedRollbackId()!==null)
+            throw new RuntimeException('dns_preparation_interrupted');
         if ($manualRecovery && NfqwsPlatform::current()==='asus-entware') {
             $store=$this->options['dns_store']??new AsusSmartDnsStore();
             $backend=$this->options['dns_backend']??null;

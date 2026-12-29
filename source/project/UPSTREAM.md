@@ -21,6 +21,13 @@
   `afd9f6a8a1be6b7ca28afc722a1be81946c41c6b`, пакет v1.3.3; MIT, исходное авторство сохранено.
 - `webui/`: https://github.com/nfqws/nfqws-keenetic-web — импорт коммита
   `c225df3`; MIT, исходное авторство сохранено. Интерфейс адаптирован для ASUS.
+  Для проверки пересечений файлов и первой установки в Entware используется
+  [штатный пакет 3.1.5](https://github.com/nfqws/nfqws-keenetic-web/releases/tag/v3.1.5)
+  (MIT, [коммит релиза](https://github.com/nfqws/nfqws-keenetic-web/commit/8cbf68cf99eb362ed7db0b61148767d7d534db9b)).
+  В редакторе учтена идея проверки зависимостей по отдельным блокам из
+  [3b0888db](https://github.com/nfqws/nfqws-keenetic-web/commit/3b0888db7750885d945cd57a79be7487abc77770).
+  Панель показывает, в каких блоках есть явные ссылки на шаблон. Сохраняет
+  неизвестные выражения и неиспользуемые объявления.
 - Современная пара Keenetic/Netcraze использует пакет Community core
   `nfqws2-keenetic` версии `1.6.2+community158-1`. Служба, шаблоны и заводские
   ресурсы основаны на [`nfqws2-keenetic 1.6.2`](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2)
@@ -32,7 +39,7 @@
   движок и Lua — в `core/engine-release.json`.
   [Исходный код zapret2 1.0.9](https://github.com/bol-van/zapret2/tree/7ed891086e276c9b749825d4d4b4d4e23180a593).
   Community использует отдельную панель. Для современной пары штатная веб-панель
-  Keenetic устанавливается отдельно. Чистая установка получает штатную версию 3.1.4, существующие установки поддерживаются с версии 3.0.24.
+  Keenetic устанавливается отдельно. Чистая установка получает штатную версию 3.1.5, существующие установки поддерживаются с версии 3.0.24.
 - Из Entware armv7sf-k3.2/aarch64-k3.10 взяты lighttpd 1.4.85-1 и mod_cgi той же версии
   (BSD-3-Clause). Устанавливаются по частным путям без стандартного S80lighttpd.
   [Исходники lighttpd](https://download.lighttpd.net/lighttpd/releases-1.4.x/lighttpd-1.4.85.tar.xz).

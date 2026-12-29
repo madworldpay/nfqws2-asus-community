@@ -227,6 +227,14 @@
     "commit": "037802ca0964f3a922fb343394f4ab5ed24733fc"
   },
   {
+    "file": "web315-source.tar.gz",
+    "url": "https://codeload.github.com/nfqws/nfqws-keenetic-web/tar.gz/8cbf68cf99eb362ed7db0b61148767d7d534db9b",
+    "sha256": "88c3a09ac6228780e5c3bd1987f48628c97e5aa58863d700722e9a6b4c2f4aa9",
+    "bytes": 1475874,
+    "tar_members": 142,
+    "commit": "8cbf68cf99eb362ed7db0b61148767d7d534db9b"
+  },
+  {
     "file": "zapret2-7ed89108.tar.gz",
     "url": "https://codeload.github.com/bol-van/zapret2/tar.gz/7ed891086e276c9b749825d4d4b4d4e23180a593",
     "sha256": "23b0670ef9227b990df8136c36bf6bf2530a668f0629830d2ff72eb28e4aef62",

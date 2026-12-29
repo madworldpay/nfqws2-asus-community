@@ -8,7 +8,7 @@ const dir = await mkdtemp(join(tmpdir(), 'blob-bindings-'));
 try {
   const root = fileURLToPath(new URL('../webui/web/src/', import.meta.url));
   await build({ entryPoints: [join(root, 'utils/blobBindings.ts')], outfile: join(dir, 'bindings.mjs'), bundle: true, platform: 'node', format: 'esm', logLevel: 'silent' });
-  const { parseBlobBindings: parse, replaceBlobBinding: replace } = await import(pathToFileURL(join(dir, 'bindings.mjs')));
+  const { parseBlobBindings: parse, replaceBlobBinding: replace, blobReferences: references } = await import(pathToFileURL(join(dir, 'bindings.mjs')));
   const source = "  --debug=0\n--blob='hello:@/opt/etc/nfqws2/blobs/old.bin'  \\\n --blob \"quic:@/opt/etc/nfqws2/blobs/q.bin\" --lua-init=@/keep.lua\n--lua-desync=fake:blob=hello";
   const parsed = parse(source);
   assert.deepEqual(parsed.bindings.map(({ alias, path }) => ({ alias, path })), [{ alias: 'hello', path: '/opt/etc/nfqws2/blobs/old.bin' }, { alias: 'quic', path: '/opt/etc/nfqws2/blobs/q.bin' }]);
@@ -31,5 +31,14 @@ try {
   assert.throws(() => replace(source, parsed.bindings[0], '/opt/etc/nfqws2/blobs/../evil.bin'), /invalid_path/);
   assert.match(replace(source,parsed.bindings[0],'/opt/etc/nfqws2/blobs/imported/'+'a'.repeat(64)+'.bin'),/blobs\/imported\/a{64}\.bin/);
   assert.throws(()=>replace(source,parsed.bindings[0],'/opt/etc/nfqws2/blobs/imported/not-a-hash.bin'),/invalid_path/);
+  const rules = [
+    '# --lua-desync=fake:blob=disabled',
+    ' --lua-desync="fake:blob=tls:pattern=tls2" --lua-desync split:seqovl_pattern=second',
+    ' --lua-desync=third:seqovl=repeat:blob=tls # --lua-desync=unused:blob=hidden',
+    '--blob=declared:@/other.bin --lua-desync=foo:blob=0x0102',
+  ].join('\n');
+  assert.deepEqual([...references(rules)], ['tls', 'tls2', 'second', 'repeat']);
+  for (const v of ["# --lua-desync=fake:blob=x", "--lua-desync='x:blob=untouched", "--lua-desync=foo:blob=$NAME", "--lua-desync=foo:blob=other; exit", "--lua-desync=foo:notblob=skip"])
+    assert.equal(references(v).size, 0);
   console.log('PASS named blob bindings: quoted/split/escaped operands, exact surrounding layout, duplicates, unsupported syntax and stale edits');
 } finally { await rm(dir, { recursive: true, force: true }); }

@@ -118,6 +118,8 @@ export const SmartDnsConfigurator = ({
   const [savedProfile, setSavedProfile] = useState<Profile | null>(null);
   const [resumeInfo, setResumeInfo] = useState<string | null>(null);
   const [routing, setRouting] = useState('unknown');
+  const [preparedRollback, setPreparedRollback] = useState<string>();
+  const [finishedPreview, setFinishedPreview] = useState<string>();
   const [dnsObservation, setDns] = useState<ConfigView['dns']>();
   const [activeProfile, setActiveProfile] = useState<Profile | null>(null);
   const [warmupSupported, setWarmupSupported] = useState(false);
@@ -178,6 +180,7 @@ export const SmartDnsConfigurator = ({
       setSavedProfile(data.confirmed_profile || null);
       setResumeInfo(data.resume_code || null);
       setRouting(data.routing || 'unknown');
+      setPreparedRollback(data.prepared_rollback_id);
       setDns(data.dns);
       setActiveProfile(data.active_profile);
       setWarmupSupported(data.warmup_supported === true);
@@ -1013,6 +1016,33 @@ export const SmartDnsConfigurator = ({
           </Button>
         </Stack>
       )}
+      {freshStatus &&
+        !preparedRollback &&
+        status?.state === 'preview_ready' &&
+        finishedPreview &&
+        status.request_id === finishedPreview && (
+          <Alert severity="success">{t('smartdns.preparation_finished')}</Alert>
+        )}
+      {freshStatus && preparedRollback && status?.state === 'preview_ready' && (
+        <Alert severity="warning">
+          <Typography>{t('smartdns.interrupted_preparation')}</Typography>
+          <Button
+            disabled={busy || livePending || liveConflict}
+            onClick={() =>
+              void perform(async () => {
+                const s = await rollbackSmartDns(csrf, preparedRollback);
+                if (alive.current) {
+                  setPreparedRollback(undefined);
+                  setFinishedPreview(status.request_id ?? undefined);
+                }
+                return s;
+              })
+            }
+          >
+            {t('smartdns.finish_preparation')}
+          </Button>
+        </Alert>
+      )}
       {restoreRequest && (
         <Button
           color="warning"
@@ -1118,7 +1148,7 @@ export const SmartDnsConfigurator = ({
         </Typography>
       )}
       {!liveChanged && activeGroupHealth}
-      {freshStatus && checkedPreview && !dirty.current && (
+      {freshStatus && !preparedRollback && checkedPreview && !dirty.current && (
         <SmartDnsPreview
           profile={editor.profile}
           preview={checkedPreview}

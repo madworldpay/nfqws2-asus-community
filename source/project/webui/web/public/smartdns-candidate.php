@@ -190,7 +190,7 @@ final class AsusSmartDnsCandidate
         }
         return $out;
     }
-    private function freePort(int $port): void
+    public static function freePort(int $port): void
     {
         $sockets=[];
         try {
@@ -218,7 +218,7 @@ final class AsusSmartDnsCandidate
         if ($deadline<=$this->now()) throw new RuntimeException('timed_out');
         $bundle=isset($this->deps['bundle'])?($this->deps['bundle'])():$this->installer->binaryDirectory();
         if (realpath($request['bundle'])===false || realpath($bundle)!==realpath($request['bundle'])) throw new RuntimeException('invalid_state');
-        $probe=$this->probe();$this->freePort($request['port']);
+        $probe=$this->probe();self::freePort($request['port']);
         (new AsusSmartDnsStore($this->root,$this->owner))->directory(true);
         $dir=$this->root;
         foreach (['jobs',$this->id,'attempt-'.(++$this->attempt)] as $part) {

@@ -22,18 +22,22 @@ import { useStatus } from '@/hooks/useStatus';
 import { useTranslation } from '@/hooks/useTranslation';
 
 import {
+  blobReferences,
   parseBlobBindings,
   replaceBlobBinding,
   type BlobBinding,
 } from '@/utils/blobBindings';
+import { STRATEGY_CONFIG_KEYS, type NfqwsConfig } from '@/utils/configParser';
 
 export function BlobPicker({
   value,
+  config,
   getValue,
   onChange,
   disabled = false,
 }: {
   value: string;
+  config: NfqwsConfig;
   getValue: () => string;
   onChange: (value: string) => void;
   disabled?: boolean;
@@ -49,6 +53,17 @@ export function BlobPicker({
   const [error, setError] = useState('');
   const [uploaded, setUploaded] = useState('');
   const parsed = parseBlobBindings(value);
+  const references = STRATEGY_CONFIG_KEYS.map((key) => ({
+    label: t(`form.${key}`),
+    names: blobReferences(config[key]),
+  }));
+  const description = (alias: string) => {
+    const labels = references.filter(({ names }) => names.has(alias));
+    const slot = `${t('blobs.slot')}: ${alias}`;
+    return labels.length
+      ? `${slot} · ${labels.map(({ label }) => label).join(', ')}`
+      : slot;
+  };
 
   const format = (file: BlobFile) =>
     file.format === 'other'
@@ -225,11 +240,7 @@ export function BlobPicker({
                 value={binding.path}
                 disabled={disabled || busy}
                 onChange={(event) => select(binding, event.target.value)}
-                helperText={
-                  parsed.bindings.length > 1
-                    ? `${t('blobs.slot')}: ${binding.alias}`
-                    : undefined
-                }
+                helperText={description(binding.alias)}
                 slotProps={{ select: { native: true } }}
               >
                 {!inventory.files.some(

@@ -256,6 +256,8 @@ final class AsusSmartDnsConfigApi
             if (self::supportsIpv6Status()) $view['ipv6_status_supported']=true;
             require_once __DIR__.'/smartdns-link-runtime.php';
             if (NfqwsSmartDnsLinkRuntime::supported()) $view['smartdns_link_supported']=true;
+            if ($status['state']==='preview_ready' && ($ticket=$jobs->preparedRollbackId())!==null)
+                $view['prepared_rollback_id']=$ticket;
             // An unreadable layout must not hide the status of the DNS service.
             try {$view['layout']=$store->layout();}catch (RuntimeException $e) {}
             if ($live instanceof AsusSmartDnsLiveApi) {
@@ -338,6 +340,11 @@ final class AsusSmartDnsConfigApi
                 return $live->retry($post['request_id']);
             }
             if ($cmd==='smartdnsapply') $jobs->awaitValidationRelease($post['preview_id']);
+            if ($cmd==='smartdnsrollback' && $backend instanceof AsusSmartDnsNativeBackend &&
+                ($store->transaction()['state']??null)==='preview_ready') {
+                $backend->finishPreparation($post['request_id']);
+                return $store->status();
+            }
             $connection=new AsusSmartDnsConnection($store,$backend->dependencies());
             $result=match ($cmd) {
                 'smartdnsapply'=>$connection->apply($post['request_id'],$post['preview_id'],$post['profile_hash'],$post['baseline_hash']),

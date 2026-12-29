@@ -81,6 +81,7 @@ export type ConfigView = {
   smartdns_link_supported?: true;
   live_capability?: SmartDnsLiveCapability;
   live_operation?: SmartDnsLiveOperation;
+  prepared_rollback_id?: string;
   live_retryable_request_id?: string;
   resume_code?: string | null;
   confirmed_profile?: Profile | null;
@@ -218,6 +219,12 @@ export async function getSmartDnsConfigStatus(
 ): Promise<ConfigView> {
   const c = (await call(csrf, 'smartdnsconfigstatus')) as ConfigView;
   status(c?.status);
+  if (
+    c.status.state !== 'preview_ready' ||
+    typeof c.prepared_rollback_id !== 'string' ||
+    !ID.test(c.prepared_rollback_id)
+  )
+    delete c.prepared_rollback_id;
   if (c.layout !== undefined && !isSmartDnsLayout(c.layout))
     throw new DpiError('invalid_response');
   if (c.warmup_supported !== true) delete c.warmup_supported;
@@ -260,6 +267,7 @@ export function smartDnsVerifiedActiveHash(view: ConfigView): string | null {
 
 export function smartDnsConnectionState(view?: ConfigView) {
   if (view?.keenetic_runtime) return view.keenetic_runtime;
+  if (view?.prepared_rollback_id) return 'interrupted';
   if (
     !view?.routing ||
     view.routing === 'unknown' ||

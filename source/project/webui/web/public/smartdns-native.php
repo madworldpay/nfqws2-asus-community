@@ -439,6 +439,60 @@ final class AsusSmartDnsNativeBackend implements NfqwsSmartDnsBackend
         if ($this->state()!==$state || $this->identity($state,'runtime')!==null) throw new RuntimeException('stale_state');
     }
 
+    // A validated draft can outlive an interrupted native prepare. Never
+    // attribute that native request to the newer draft or use its backup.
+    private function preparedTicket(array $state): ?string
+    {
+        if ($state['phase']!=='prepared' || $state['guard_pid']!=='0' || $state['runtime_pid']!=='0' ||
+            $state['deadline']!=='0.000' || ($state['runtime_pointer']??'')!=='' ||
+            ($state['runtime_request_id']??$state['request_id'])!==$state['request_id'] ||
+            ($state['runtime_port']??'6054')!=='6054' || $this->liveBusy()) return null;
+        $view=$this->store->view();$job=$view['job'];
+        if (($job['state']??null)!=='preview_ready' || $job['backup_id']!==null ||
+            $view['active']!==null || $this->store->intent()!==null ||
+            in_array($view['live_operation']['state']??null,['validating','applying','conflict'],true)) return null;
+        // Bind the explicit rollback to both generations, including their boot IDs.
+        return substr(hash('sha256',json_encode(['prepared',$state,$job],JSON_THROW_ON_ERROR)),0,32);
+    }
+    public function pendingPreparation(): ?string
+    {
+        $state=$this->state();
+        return $state===null?null:$this->preparedTicket($state);
+    }
+
+    /** Caller holds the updater lease and the panel writer. No DNS rewrite or restart. */
+    public function finishPreparation(string $ticket): void
+    {
+        $root=$this->paths['native'];$config=$this->store->directory(false);
+        if ($config===null) throw new RuntimeException('stale_state');
+        $locks=[];
+        try {
+            foreach ([$config.'/config.lock',$root.'/state.lock'] as $path) {
+                $this->regular($path,0,true);
+                $lock=@fopen($path,'r');
+                if (!$lock) throw new RuntimeException('invalid_state');
+                $locks[$path]=$lock;
+                if (!flock($lock,LOCK_EX|LOCK_NB) || !$this->samePrefillLock($path,$lock)) throw new RuntimeException('busy');
+            }
+            $state=$this->state();
+            if ($state===null || $this->preparedTicket($state)!==$ticket) throw new RuntimeException('stale_state');
+            AsusSmartDnsCandidate::freePort(6054);
+            if ($state['schema']==='2') AsusSmartDnsCandidate::freePort(6055);
+            $baseline=$this->baseline();
+            if (!$this->stockVerified($state,$baseline['hash'])) throw new RuntimeException('native_fallback_unavailable');
+            foreach ($locks as $path=>$lock) if (!$this->samePrefillLock($path,$lock)) throw new RuntimeException('stale_state');
+            if ($this->preparedTicket($state)!==$ticket || $this->state()!==$state) throw new RuntimeException('stale_state');
+            // Do not write to the router's DNS settings, script or draft.
+            // Retain every native field and the backup for the normal next prepare.
+            $state['phase']='rolled_back';
+            if (!self::validState($state)) throw new RuntimeException('invalid_state');
+            $raw='';
+            foreach ($state as $key=>$value) $raw.=$key."\t".$value."\n";
+            $this->write($root.'/state',$raw,0600);
+            if ($this->state()!==$state) throw new RuntimeException('invalid_state');
+        } finally {foreach (array_reverse($locks) as $lock) fclose($lock);}
+    }
+
     /** Read-only fallback proof before retrying a rejected boot preview. */
     public function resumeStockHealthy(string $baselineHash): bool
     {
@@ -446,14 +500,18 @@ final class AsusSmartDnsNativeBackend implements NfqwsSmartDnsBackend
             $state=$this->state();
             if ($state!==null && ($state['phase']!=='rolled_back' || $this->identity($state,'guard')!==null ||
                 $this->identity($state,'runtime')!==null)) return false;
-            if ($this->liveBusy() || $this->forwarding()!=='external') return false;
-            $primary=$this->primaryIdentity();$baseline=$this->baseline();
-            if ($baseline['hash']!==$baselineHash || $baseline['conflicts'] || ($baseline['includes_need_repair']??false) ||
-                str_contains($baseline['snapshot']['hook']['value'],'NFQWS2 SMARTDNS MANAGED')) return false;
-            $tools=$this->packagedTools();$probe=$this->verifiedProbe($tools);
-            return $this->loopbackAnswer(53,'udp') && $this->loopbackAnswer(53,'tcp') && $this->verifiedProbe($tools)===$probe &&
-                $this->primaryIdentity()===$primary && $this->baseline()===$baseline && $this->state()===$state && !$this->liveBusy();
+            return $this->stockVerified($state,$baselineHash);
         } catch (Throwable $e) {return false;}
+    }
+    private function stockVerified(?array $state,string $baselineHash): bool
+    {
+        if ($this->liveBusy() || $this->forwarding()!=='external') return false;
+        $primary=$this->primaryIdentity();$baseline=$this->baseline();
+        if ($baseline['hash']!==$baselineHash || $baseline['conflicts'] || ($baseline['includes_need_repair']??false) ||
+            str_contains($baseline['snapshot']['hook']['value'],'NFQWS2 SMARTDNS MANAGED')) return false;
+        $tools=$this->packagedTools();$probe=$this->verifiedProbe($tools);
+        return $this->loopbackAnswer(53,'udp') && $this->loopbackAnswer(53,'tcp') && $this->verifiedProbe($tools)===$probe &&
+            $this->primaryIdentity()===$primary && $this->baseline()===$baseline && $this->state()===$state && !$this->liveBusy();
     }
     /** The approved source must be the same root-owned main config and include graph. */
     public function repairIncludes(array $snapshot): void

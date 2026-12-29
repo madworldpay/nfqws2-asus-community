@@ -85,7 +85,7 @@ async function fixture(t, delayInitial = false, draft = profile(), ipv6Supported
         }
         const draft = structuredClone(model.draft);
         if (delayInitial && model.polls === 1) await initial;
-        data = { status: model.state, draft, active_profile: model.activeProfile, confirmed_profile: null,
+        data = { status: model.state, prepared_rollback_id: model.preparedId, draft, active_profile: model.activeProfile, confirmed_profile: null,
           routing: model.routing, dns: model.dns, resume_code: model.resumeCode,
           live_operation: model.liveOperation, live_capability: model.liveCapability,
           ipv6_status_supported: ipv6Supported || undefined };
@@ -126,6 +126,11 @@ async function fixture(t, delayInitial = false, draft = profile(), ipv6Supported
         break;
       case 'smartdnsrollback':
         model.restores.push(body.get('request_id'));
+        if (model.preparedId) {
+          model.preparedId = undefined;
+          data = model.state;
+          break;
+        }
         model.liveOperation = undefined;
         model.state = status('rolled_back');
         data = model.state;
@@ -381,6 +386,29 @@ test('a known saved hash rejects a mismatched preview at the same revision', asy
   assert.equal(model.draft.upstreams[0].label, 'My unchanged draft');
   assert.equal(await page.getByRole('button', { name: en.smartdns.connect, exact: true }).count(), 0,
     'a matching editor revision cannot override the known submitted profile hash');
+});
+
+test('a prepared orphan requires an explicit DNS check and keeps the saved preview', async t => {
+  const { page, model, release } = await fixture(t, true);
+  model.state = { ...status('preview_ready'), request_id: 'b'.repeat(32), preview_id: 'c'.repeat(32) };
+  model.preview = {
+    schema_version: 1, id: 'c'.repeat(32), profile_hash: 'e'.repeat(64), baseline_hash: 'd'.repeat(64),
+    config: '# saved configuration', groups: [], overlaps: [], checks: [], expires_uptime: 600,
+    scope: 'configuration_only', service_success_tested: false,
+  };
+  model.preparedId = 'a'.repeat(32);
+  release();
+  const finish = page.getByRole('button', { name: en.smartdns.finish_preparation });
+  const connect = page.getByRole('button', { name: en.smartdns.connect, exact: true });
+  await finish.waitFor();
+  assert.equal(await connect.count(), 0);
+  assert.deepEqual(model.restores, []);
+  await finish.click();
+  await connect.waitFor({ timeout: 5000 });
+  await page.getByText(en.smartdns.preparation_finished).waitFor({ timeout: 3000 });
+  assert.deepEqual(model.restores, ['a'.repeat(32)]);
+  assert.equal(model.saves.length, 0);
+  assert.equal(model.checks, 0);
 });
 
 test('an initial saved preview can resume before this editor has submitted a hash', async t => {

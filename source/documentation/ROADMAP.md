@@ -1,6 +1,6 @@
 # Что дальше
 
-[English](ROADMAP.en.md) · [Главная](README.md) · [Выпуск 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+[English](ROADMAP.en.md) · [Главная](README.md) · [Выпуск 159](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159)
 
 [Выпущено в 158](CANDIDATE.md) · [Статус проверки](COMPATIBILITY.md) · [Помочь с проверкой](CONTRIBUTING.md#report-158)
 
