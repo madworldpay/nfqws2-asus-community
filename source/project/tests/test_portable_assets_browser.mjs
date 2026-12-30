@@ -44,7 +44,7 @@ try {
       else if(cmd==='importaddoncatalog')body={schema_version:1,revision:1,build:100,addons:[]};
       else if(cmd==='importprepare'){
         const s=JSON.parse(post.get('selection'));selections.push(s);
-        body={ready:!!s.trusted_lua,problems:s.trusted_lua?[]:[{code:'lua_trust'}],warnings:[],required:{files:[],shared:[]},affected_blocks:[],changes:[{key:'NFQWS_ARGS',before:'old',after:'new'}],config:'fixture',files:[],draft:null,old_draft:null,digest:'f'.repeat(64),proof:s.trusted_lua?'fixture':null};
+        body={ready:!!s.trusted_lua,problems:s.trusted_lua?[]:[{code:'lua_trust'}],warnings:[{kind:'lua_dependencies_unchecked',source:'lua'}],required:{files:[],shared:[]},affected_blocks:[],changes:[{key:'NFQWS_ARGS',before:'old',after:'new'}],config:'fixture',files:[],draft:null,old_draft:null,digest:'f'.repeat(64),proof:s.trusted_lua?'fixture':null};
       } else if(cmd==='importapply'){committed=true;requestId=post.get('request_id');if(lostReply){await route.abort();return;}body={state:'committed',id:requestId,can_undo:true,config_saved:configSaved,dns_draft_saved:!configSaved};}
       else if(cmd==='importundo'){undone=undoReply!=='restore_required';if(undoReply==='lost'||undoReply==='restore_required'){await route.abort();return;}body={state:'undone',id:requestId,can_undo:false,config_saved:false,dns_draft_saved:false};}
       else if(cmd==='restart'||cmd==='start')body=await new Promise(resolve=>{releaseAction=()=>resolve(actionResult);});
@@ -54,17 +54,17 @@ try {
     await page.goto(`http://127.0.0.1:${server.address().port}/?lang=${lang}${query}`);
     await page.locator('input[type=file]').setInputFiles({name:'strategy.json',mimeType:'application/json',buffer:Buffer.from('{}')});
     await page.getByRole('button',{name:tr.import.preview,exact:true}).first().click();
-    await page.getByText(tr.import.problems.lua_trust,{exact:true}).waitFor();
+    await page.getByText(tr.import.lua_notice,{exact:true}).waitFor();
     assert.deepEqual(selections[0].files,bareLua?[]:[{id:'a'.repeat(32)}],'required Lua is selected as data, trust is separate');
-    assert.equal(selections[0].trusted_lua,false);
+    assert.equal(selections[0].trusted_lua,true);
+    assert.ok(!calls.includes('importapply') && !calls.includes('restart') && !calls.includes('start'));
     if(!bareLua)await page.getByRole('alert').filter({hasText:'official.lua'}).waitFor();
-    await page.getByRole('checkbox',{name:tr.import.trust_lua,exact:true}).click();
     const apply=page.getByRole('button',{name:tr.import.apply,exact:true});
     await apply.and(page.locator(':enabled')).waitFor();
     assert.equal(selections.at(-1).trusted_lua,true);
     await page.getByRole('button',{name:tr.import.preview,exact:true}).first().click();
     await apply.click();
-    assert.equal(selections.at(-1).trusted_lua,true,'preview of the same selection retains explicit Lua consent');
+    assert.equal(selections.at(-1).trusted_lua,true,'saving the preview explicitly accepts the selected Lua');
     if(lostReply){await page.getByText(tr.import.uncertain,{exact:true}).waitFor();await page.getByRole('button',{name:tr.import.check_status,exact:true}).click();}
     await page.getByText(tr.import.saved,{exact:true}).waitFor();
     assert.equal(calls.filter(c=>['restart','start'].includes(c)).length,0,'save never restarts automatically');

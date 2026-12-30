@@ -1,8 +1,8 @@
 # Что дал тест RT-AC87U
 
-[Build 160](BUILD160.md#overview) · [Что и где проверено](CANDIDATE.md#checks)
+[Build 161](BUILD161.md#overview) · [Что и где проверено](CANDIDATE.md#checks)
 
-На RT-AC87U с Asuswrt-Merlin и Entware ARMv7 проверили переход с Build 159 на **Build 160** через кнопку обновления в панели. После установки сверили файлы, настройки и работу DNS. SmartDNS проверили на отдельном порту. [Порядок повторной подготовки ARK](CANDIDATE.md#ark-check).
+На RT-AC87U с Asuswrt-Merlin и Entware ARMv7 проверили переход с Build 160 на **Build 161** через кнопку обновления в панели. После установки сверили файлы, настройки и работу DNS. SmartDNS проверили на отдельном порту. [Порядок повторной подготовки ARK](CANDIDATE.md#ark-check).
 
 RT-AC87U показал возможность адаптации NFQWS2 к старому ASUS:
 для Merlin **384.13_10** понадобились совместимый userspace и точный модуль NFQUEUE.

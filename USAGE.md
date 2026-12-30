@@ -1,12 +1,12 @@
 # Работа с панелью
 
-[English](USAGE.en.md) · [Главная](README.md) · [Выпуск 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160)
+[English](USAGE.en.md) · [Главная](README.md) · [Выпуск 161](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build161)
 
 [Войти в панель](#access-158) · [Профили устройств](docs/DEVICE-PROFILES.md) · [Найти код ошибки](DIAGNOSTICS.md#report-158) · [Скриншоты 160](SCREENSHOTS.md#build160)
 
-**Build 160** · [Проверить видео](BUILD160.md#playback) · [Оценить сборку](BUILD160.md#feedback) · [Индикаторы в меню](BUILD160.md#sidebar)
+**Build 161** · [Окно обновления](BUILD161.md#updates) · [Проверить видео](BUILD160.md#playback) · [Оценить сборку](BUILD160.md#feedback) · [Индикаторы в меню](BUILD160.md#sidebar)
 
-Названия ниже относятся к Build 160. На Keenetic и Netcraze список разделов зависит от установленного пакета. Вкладка раздельных профилей там скрыта.
+Названия ниже относятся к Build 161. На Keenetic и Netcraze список разделов зависит от установленного пакета. Вкладка раздельных профилей там скрыта.
 
 Вход: `http://IP-роутера:90`. **«С чего начать»** показывает порядок настройки
 и состояние этапов. **«?»** даёт пояснение к полю или действию.

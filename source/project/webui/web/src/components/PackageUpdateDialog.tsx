@@ -119,12 +119,9 @@ export function PackageUpdateDialog({
     operation?.state === 'preparing' || operation?.state === 'applying';
   const rollbackBusy =
     rollback?.working || rollback?.operation?.state === 'recovery_required';
-  const showProgress =
-    updates.pending ||
-    working ||
-    recovering ||
-    updates.checking ||
-    check?.state === 'checking';
+  // A passive refresh must not unmount the feedback form or move the dialog.
+  const showProgress = updates.pending || working || recovering;
+  const checking = updates.checking || check?.state === 'checking';
   const prepared =
     operation?.state === 'prepared' &&
     operation.revision === candidate?.revision;
@@ -213,7 +210,15 @@ export function PackageUpdateDialog({
     !!errorCode || failed || settingsVerified === false || dnsNeedsAttention;
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>{t('package_update.title')}</DialogTitle>
+      <DialogTitle sx={{ position: 'relative' }}>
+        {t('package_update.title')}
+        {checking && !showProgress && !progress && (
+          <LinearProgress
+            aria-label={t('package_update.check')}
+            sx={{ position: 'absolute', insetInline: 0, bottom: 0 }}
+          />
+        )}
+      </DialogTitle>
       {open && guideOpen && <ErrorGuide initial={knownError ? errorCode ?? '' : primaryKnownError ? operation?.failure_code : ''} onClose={() => setGuideOpen(false)} />}
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>

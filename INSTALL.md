@@ -1,8 +1,8 @@
 # Установка и удаление
 
-[English](INSTALL.en.md) · [Главная](README.md) · [Выпуск 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160)
+[English](INSTALL.en.md) · [Главная](README.md) · [Выпуск 161](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build161)
 
-[Выбрать файл для Build 160](DOWNLOADS.md) · [Сверить SHA-256](DOWNLOADS.md#verify-download) · [Сохранить настройки при обновлении](PACKAGE-UPDATES.md#device-mode)
+[Выбрать файл для Build 161](DOWNLOADS.md) · [Сверить SHA-256](DOWNLOADS.md#verify-download) · [Сохранить настройки при обновлении](PACKAGE-UPDATES.md#device-mode)
 
 Если роутер видит GitHub, начните с [общей команды установки](QUICKSTART.md#install-command). Она определит прошивку и архитектуру, чтобы выбрать подходящий пакет.
 

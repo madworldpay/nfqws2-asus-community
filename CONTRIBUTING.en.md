@@ -1,6 +1,6 @@
 # How to contribute
 
-[Русский](CONTRIBUTING.md) · [Home](README.en.md) · [Build 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160)
+[Русский](CONTRIBUTING.md) · [Home](README.en.md) · [Build 161](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build161)
 
 **Share working strategies.** The same strategy
 may behave differently across ISPs and regions. A profile

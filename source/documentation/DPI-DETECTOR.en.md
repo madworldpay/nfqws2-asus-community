@@ -1,6 +1,6 @@
 # DPI Detector
 
-[Русский](DPI-DETECTOR.md) · [Home](README.en.md) · [Build 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160)
+[Русский](DPI-DETECTOR.md) · [Home](README.en.md) · [Build 161](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build161)
 
 [Compare reports](docs/DETECTOR-COMPARISON.en.md) · [Prepare a bug report](DIAGNOSTICS.en.md#report-158)
 
@@ -39,7 +39,7 @@ DNS availability in the original menu is an **independent check of its public re
 
 Test the required service from a selected device after changing a strategy. **Collect diagnostics** gathers router information and does not run Detector network tests.
 
-**Build 160 uses [DPI Detector 5.0.0-alpha.22](BUILD160.en.md#detector).** Check the version in the diagnostics section and install it if offered. Saved alpha.21 results remain available.
+**Build 161 uses [DPI Detector 5.0.0-alpha.22](BUILD160.en.md#detector).** Check the version in the diagnostics section and install it if offered. Saved alpha.21 results remain available.
 
 <a id="dns-results"></a>
 

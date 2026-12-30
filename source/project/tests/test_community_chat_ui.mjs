@@ -16,6 +16,10 @@ const succeeded=new URLSearchParams(location.search).get('state')!=='failed';
 const updates={pending:false,error:null,data:{check:{state:'current'},operation:{state:succeeded?'succeeded':'failed',package_version:'1.3.2-asus6+b80',installed_version:'1.3.2-asus6+b80',code:succeeded?null:'request_failed'}},refresh(){},prepare(){},apply(){}};
 createRoot(document.getElementById('root')).render(<Layout><PackageUpdateDialog open onClose={()=>{}} installed="1.3.2-asus6+b80" updates={updates}/></Layout>);
 ` },
+    plugins: [{ name: 'chat-status', setup(ctx) {
+      ctx.onResolve({filter: /^@\/hooks\/useStatus$/}, () => ({path:'status', namespace:'fixture'}));
+      ctx.onLoad({filter: /.*/, namespace:'fixture'}, () => ({contents:"export const useStatus=()=>({platform:'asus-entware'})"}));
+    } }],
     bundle: true, platform: 'browser', format: 'iife', write: false,
     jsx: 'automatic', logLevel: 'silent', tsconfig: web+'tsconfig.app.json', loader: {'.sh':'text','.py':'text'},
   });

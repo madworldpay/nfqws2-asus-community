@@ -354,7 +354,7 @@ export const CurrentVersion = ({
         />
       </Tooltip>
     );
-  const panelRevision = platform === 'asus-entware'
+  const panelRevision = platform === 'asus-entware' && typeof document !== 'undefined'
     ? document.documentElement.dataset.panelRevision
     : undefined;
   const displayVersion = formatPackageVersion(packageVersion);

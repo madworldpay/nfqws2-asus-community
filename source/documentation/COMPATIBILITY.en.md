@@ -1,8 +1,8 @@
 # Compatibility
 
-[Русский](COMPATIBILITY.md) · [Home](README.en.md) · [Build 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160)
+[Русский](COMPATIBILITY.md) · [Home](README.en.md) · [Build 161](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build161)
 
-[Files for all five targets](DOWNLOADS.en.md) · [Build 159 to 160 upgrade checks](CANDIDATE.en.md#checks)
+[Files for all five targets](DOWNLOADS.en.md) · [Build 160 to 161 upgrade checks](CANDIDATE.en.md#checks)
 
 [Download the matching package](DOWNLOADS.en.md) · [Installation and updates](QUICKSTART.en.md)
 
@@ -11,7 +11,7 @@
 
 ## Verified on physical routers
 
-Build 160 has been installed and verified on all four routers below. The table shows the specific models, firmware versions and architectures used in testing.
+Build 161 has been installed and verified on all four routers below. The table shows the specific models, firmware versions and architectures used in testing.
 
 | Router | Tested firmware | Architecture and package | SmartDNS |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ Build 160 has been installed and verified on all four routers below. The table s
 | Netcraze Ultra NC-1812 | NetcrazeOS 5.2 Alpha 9 (5.02.A.9.0-0) | Offline archive · `aarch64-3.10` | UDP and TCP queries, TTL and restoration verified |
 | Keenetic Extra KN-1711 | KeeneticOS 4.3.11 (4.03.C.11.0-0) | Offline archive · `mipsel-3.4` | UDP and TCP queries, TTL and restoration verified |
 
-On each router, we used the panel to update from Build 159 to 160, checked the installed files, settings and lists, and ran DPI Detector 5.0.0-alpha.22. We tested SmartDNS on a separate port and checked that cached responses expired. Each router kept its previous NFQWS2 service state.
+On each router, we used the panel to update from Build 160 to 161, checked the installed files, settings and lists, and ran DPI Detector 5.0.0-alpha.22. We tested SmartDNS on a separate port and checked that cached responses expired. Each router kept its previous NFQWS2 service state.
 
 ### ASUS RT-AC87U notes
 
@@ -49,8 +49,8 @@ Two Entware architectures are supported. Enable OPKG → Kernel modules for Netf
 
 | Entware architecture | Verified model | Package |
 | --- | --- | --- |
-| `aarch64-3.10` | Netcraze Ultra NC-1812 | [Build 160 offline archive](DOWNLOADS.en.md#keenetic) |
-| `mipsel-3.4` | Keenetic Extra KN-1711 | [Build 160 offline archive](DOWNLOADS.en.md#keenetic) |
+| `aarch64-3.10` | Netcraze Ultra NC-1812 | [Build 161 offline archive](DOWNLOADS.en.md#keenetic) |
+| `mipsel-3.4` | Keenetic Extra KN-1711 | [Build 161 offline archive](DOWNLOADS.en.md#keenetic) |
 
 Run `/opt/bin/opkg print-architecture` to check your architecture. For installation, use the [shared command](QUICKSTART.en.md#install-command). For an offline update, download a single archive for your architecture. It includes the engine, panel and rollback files.
 
@@ -58,13 +58,13 @@ Run `/opt/bin/opkg print-architecture` to check your architecture. For installat
 
 ## OpenWrt
 
-For **OpenWrt 25.12** with `DISTRIB_ARCH=aarch64_cortex-a53`, we checked APK replacement 159 → 160 → 159 → 160 in isolation with package scripts disabled. We tested the update scripts separately. We did not test a physical OpenWrt device.
+For **OpenWrt 25.12** with `DISTRIB_ARCH=aarch64_cortex-a53`, we checked APK replacement 160 → 161 → 160 → 161 in isolation with package scripts disabled. We tested the update scripts separately. We did not test a physical OpenWrt device.
 
 Check the OpenWrt series and `DISTRIB_ARCH` in `/etc/openwrt_release`.
 [OpenWrt installation guide](OPENWRT.en.md#devices-and-package-compatibility).
 
 ## Strategy picker and orchestrator
 
-Both beta features are included in packages for all five supported Build 160 targets. The strategy picker requires an installed DPI Detector. See the [strategy picker](README.en.md#strategy-picker-beta) and [orchestrator](README.en.md#orchestrator-beta) guides.
+Both beta features are included in packages for all five supported Build 161 targets. The strategy picker requires an installed DPI Detector. See the [strategy picker](README.en.md#strategy-picker-beta) and [orchestrator](README.en.md#orchestrator-beta) guides.
 
 [Project documentation](README.en.md#documentation).

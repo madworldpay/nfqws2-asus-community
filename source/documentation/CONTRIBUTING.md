@@ -1,6 +1,6 @@
 # Как помочь проекту
 
-[English](CONTRIBUTING.en.md) · [Главная](README.md) · [Выпуск 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160)
+[English](CONTRIBUTING.en.md) · [Главная](README.md) · [Выпуск 161](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build161)
 
 **Делитесь рабочими стратегиями.** Одна и та же стратегия
 может вести себя по-разному у разных провайдеров и в разных регионах. Ваш профиль

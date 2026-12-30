@@ -4,7 +4,7 @@
 
 [English](README.en.md) · [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat) · [Все инструкции](#project-guides) · [Поддержать проект](#project-support)
 
-[Выбрать файл для Build 160](DOWNLOADS.md) · [Выпуск на GitHub](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160) · [Обзор Build 160](BUILD160.md#overview) · [Скриншоты](SCREENSHOTS.md#build160) · [История выпусков](CHANGELOG.md#build160)
+[Выбрать файл для Build 161](DOWNLOADS.md) · [Выпуск на GitHub](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build161) · [Обзор Build 161](BUILD161.md#overview) · [Скриншоты](SCREENSHOTS.md#build160) · [История выпусков](CHANGELOG.md#build161)
 
 <img align="right" width="172" src="images/nfqws2-asus-community.png" alt="NFQWS2 COMMUNITY">
 
@@ -22,14 +22,15 @@
 
 <br clear="all">
 
-## Что нового в Build 160
+## Что нового в Build 161
 
-- [Проверка видео](BUILD160.md#playback) — включите ролик и за две минуты посмотрите, когда на выбранном устройстве прерывалась и возобновлялась передача.
-- [Оценка сборки](BUILD160.md#feedback) — в окне обновления можно оценить установленную версию и сообщить о проблеме.
-- [Фрэнк и ёлка](BUILD160.md#sidebar) — гирлянда горит, когда служба запущена. Звезда сообщает о доступном обновлении.
-- [DPI Detector 5.0.0-alpha.22](BUILD160.md#detector) — при потере первого ответа проверка DNS повторяет запрос.
+- [Окно обновления](BUILD161.md#updates) остаётся на месте, пока панель проверяет версию. Начатый отзыв можно продолжить без повторного ввода.
+- [Инструкции](BUILD161.md#guides) помогают выбрать файл для своей платформы, войти в панель и при необходимости вернуться к предыдущей сборке.
+- [Каталог](BUILD161.md#catalog) сохранил 254 стратегии и 628 отдельных правил.
 
-[Пять вариантов установки](DOWNLOADS.md) · [Проверенные устройства](COMPATIBILITY.md) · [Результаты проверок 160](CANDIDATE.md#checks).
+Из Build 160 доступны [проверка видео](BUILD160.md#playback), [оценка сборки](BUILD160.md#feedback), [индикаторы в меню](BUILD160.md#sidebar) и [DPI Detector alpha.22](BUILD160.md#detector).
+
+[Пять вариантов установки](DOWNLOADS.md) · [Проверенные устройства](COMPATIBILITY.md) · [Результаты проверок 161](CANDIDATE.md#checks).
 
 ## Быстрый старт
 
@@ -72,7 +73,7 @@
 
 Если панель недоступна, выполните команду установки выше. [Инструкция по обновлению](PACKAGE-UPDATES.md#panel-update) · [Ручная установка](PACKAGE-UPDATES.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.md#scp).
 
-### Совместимость с Build 160
+### Совместимость с Build 161
 
 | Платформа | Архитектура и формат | Генератор и оркестратор |
 | --- | --- | --- |
@@ -135,7 +136,7 @@
 2. В **«Изменить сайты и стратегии»** укажите сайты. Для начала используйте **«Автоматический выбор»** кандидатов.
 3. Нажмите **«Запустить»** и пользуйтесь сервисами как обычно. Оркестратор продолжит работать в фоне. Кнопка **«Остановить»** возвращает основную стратегию.
 
-Подбор и оркестратор доступны во всех пяти пакетах Build 160 из таблицы совместимости. Обе функции экспериментальные, результат зависит от провайдера и устройства. [Подробная инструкция](docs/LOCAL-STRATEGY-PICKER.md).
+Подбор и оркестратор доступны во всех пяти пакетах Build 161 из таблицы совместимости. Обе функции экспериментальные, результат зависит от провайдера и устройства. [Подробная инструкция](docs/LOCAL-STRATEGY-PICKER.md).
 
 На совместимых роутерах оркестратор учитывает, продолжают ли поступать данные в длинных видеосоединениях. [Проверка воспроизведения](docs/LOCAL-STRATEGY-PICKER.md#media-delivery). В Build 160 можно [проверить передачу видео за две минуты](BUILD160.md#playback).
 
@@ -221,7 +222,7 @@ SmartDNS подключается по желанию. На ASUS и OpenWrt ес
 | Разобраться с проблемой | [Диагностика](DIAGNOSTICS.md) · [DPI Detector](DPI-DETECTOR.md) |
 | Проверить совместимость | [ASUS / Entware](COMPATIBILITY.md) · [Keenetic и Netcraze](COMPATIBILITY.md#keenetic) · [OpenWrt](OPENWRT.md) |
 | Проверить обновление и вернуть настройки | [Что проверяли](CANDIDATE.md#checks) · [Обновление с профилями устройств](PACKAGE-UPDATES.md#device-mode) · [Коды ошибок](CANDIDATE.md#diagnostics) |
-| Посмотреть интерфейс и историю изменений | [Скриншоты](SCREENSHOTS.md) · [Изменения](CHANGELOG.md) · [Примечания к выпуску](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160) |
+| Посмотреть интерфейс и историю изменений | [Скриншоты](SCREENSHOTS.md) · [Изменения](CHANGELOG.md) · [Примечания к выпуску](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build161) |
 | Помочь проекту | [Как помочь](CONTRIBUTING.md) |
 
 Обсудить настройки с другими пользователями можно в [чате сообщества](https://t.me/nfqws2AsusCommunityChat). Для ошибок используйте [GitHub Issues](https://github.com/madworldpay/nfqws2-asus-community/issues). [Написать Фрэнку](https://t.me/Profy13).

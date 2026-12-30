@@ -1,6 +1,6 @@
 # Device profiles
 
-[Русский](DEVICE-PROFILES.md) · [Home](../README.en.md) · [Build 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160)
+[Русский](DEVICE-PROFILES.md) · [Home](../README.en.md) · [Build 161](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build161)
 
 1. Open **Devices** on ASUS with Entware or OpenWrt. Search by name, IP or MAC and select a device.
 2. Pick a strategy. You can browse the catalog before selecting a device. Repeat for other devices or select **Общая стратегия** (shared strategy) to use the shared settings again.

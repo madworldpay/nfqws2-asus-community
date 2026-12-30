@@ -1,6 +1,6 @@
 # What's next
 
-[Русский](ROADMAP.md) · [Home](README.en.md) · [Build 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160)
+[Русский](ROADMAP.md) · [Home](README.en.md) · [Build 161](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build161)
 
 [Shipped in 158](CANDIDATE.en.md) · [Test coverage](COMPATIBILITY.en.md) · [Help test a device](CONTRIBUTING.en.md#report-158)
 

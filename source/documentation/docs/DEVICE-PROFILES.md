@@ -1,6 +1,6 @@
 # Профили устройств
 
-[English](DEVICE-PROFILES.en.md) · [Главная](../README.md) · [Выпуск 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160)
+[English](DEVICE-PROFILES.en.md) · [Главная](../README.md) · [Выпуск 161](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build161)
 
 1. Откройте **«Устройства»** на ASUS с Entware или OpenWrt. Нажмите строку устройства. Найти его можно по имени, IP или MAC.
 2. Выберите стратегию. Можно заранее открыть каталог и посмотреть варианты. Повторите выбор для других устройств. Для возврата к основным настройкам выберите **«Общая стратегия»**.

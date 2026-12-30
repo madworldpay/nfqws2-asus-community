@@ -7,10 +7,11 @@ const web = fileURLToPath(new URL('../webui/web/', import.meta.url));
 let browser, server;
 try {
   const result = await build({ stdin: { resolveDir: web, loader: 'tsx', contents: `
+    import {parseConfig} from './src/utils/configParser';
     import React,{useRef,useState}from'react';import{createRoot}from'react-dom/client';
     import{Layout}from'./src/components/Layout';import{BlobPicker}from'./src/components/BlobPicker';import{Editor}from'./src/components/Editor';
     const initial='--debug=0 --blob=tls:@/opt/etc/nfqws2/blobs/old.bin';
-    function Fixture(){const[value,setValue]=useState(initial),[revision,setRevision]=useState(0),ref=useRef(initial);const edit=v=>{ref.current=v;setValue(v)};const replace=v=>{edit(v);setRevision(r=>r+1)};return <Layout><BlobPicker value={value} getValue={()=>ref.current} onChange={replace}/><Editor key={revision} type='arg' value={value} onChange={edit}/><output id='draft'>{value}</output><button onClick={()=>replace(initial)}>Reset fixture</button><button onClick={()=>edit(initial+' --props=1')}>External props fixture</button></Layout>}
+    function Fixture(){const[value,setValue]=useState(initial),[revision,setRevision]=useState(0),ref=useRef(initial);const edit=v=>{ref.current=v;setValue(v)};const replace=v=>{edit(v);setRevision(r=>r+1)};return <Layout><BlobPicker config={{...parseConfig(''), NFQWS_BASE_ARGS: value, NFQWS_ARGS:'--lua-desync=fake:blob=tls'}} value={value} getValue={()=>ref.current} onChange={replace}/><Editor key={revision} type='arg' value={value} onChange={edit}/><output id='draft'>{value}</output><button onClick={()=>replace(initial)}>Reset fixture</button><button onClick={()=>edit(initial+' --props=1')}>External props fixture</button></Layout>}
     createRoot(document.getElementById('root')).render(<Fixture/>);
   ` }, bundle: true, platform: 'browser', format: 'iife', write: false, jsx: 'automatic', logLevel: 'silent', tsconfig: joinPath(web, 'tsconfig.app.json'), plugins: [{ name: 'status-boundary', setup(b) { b.onLoad({ filter: /hooks\/useStatus\.tsx$/ }, () => ({ contents: 'export const useStatus=()=>({csrfToken:"fixture-csrf"});', loader: 'tsx' })); } }] });
   server = createServer((req, res) => { res.setHeader('Content-Type', req.url === '/fixture.js' ? 'text/javascript' : 'text/html'); res.end(req.url === '/fixture.js' ? result.outputFiles[0].contents : '<!doctype html><html><body><div id="root"></div><script src="/fixture.js"></script></body></html>'); });

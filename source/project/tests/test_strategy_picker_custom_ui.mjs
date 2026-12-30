@@ -571,12 +571,23 @@ test('A delayed preview cannot approve a newer draft',async()=>{
   },{preview:()=>new Promise(r=>{finish=r;})});
 });
 
+test('A rejected CSRF token is not treated as an expired login and does not apply the preview',async()=>{
+  await withUi(async ui=>{
+    ui.set('custom-enabled',{checked:true});ui.set('custom-sites',{value:'alpha.example.com'});ui.fire('custom-enabled','change');
+    await ui.click('start');
+    assert.equal(ui.nodes.get('confirmation').hidden,true);
+    assert.equal(ui.nodes.get('start').disabled,false);
+    assert.equal(ui.requests.some(p=>p.cmd==='pickersynthesize'),false);
+    assert.match(ui.nodes.get('error').textContent,/Обновите страницу панели|Refresh the panel/i);
+  },{preview:()=>({fixture_status:403,error:'csrf_failed'})});
+});
+
 test('Session expiry during preview or confirmation clears actions until reload',async()=>{
   await withUi(async ui=>{
     ui.set('custom-enabled',{checked:true});ui.set('custom-sites',{value:'alpha.example.com'});ui.fire('custom-enabled','change');
     await ui.click('start');assert.equal(ui.nodes.get('confirmation').hidden,true);assert.equal(ui.nodes.get('start').disabled,true);
     await ui.click('confirm-submit');assert.equal(ui.requests.some(p=>p.cmd==='pickersynthesize'),false);
-  },{preview:()=>({fixture_status:403})});
+  },{preview:()=>({fixture_status:403,error:'auth_required'})});
   await withUi(async ui=>{
     ui.set('custom-enabled',{checked:true});ui.set('custom-sites',{value:'alpha.example.com'});ui.fire('custom-enabled','change');
     await ui.click('start');assert.equal(ui.nodes.get('confirmation').hidden,false);

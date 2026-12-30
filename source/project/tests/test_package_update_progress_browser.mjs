@@ -12,7 +12,7 @@ try {
   // The dialog reads platform information from the app status hook.
   const statusFixture={name:'isolated-status',setup(context){
     context.onResolve({filter:/^@\/hooks\/useStatus$/},()=>({path:'status',namespace:'fixture'}));
-    context.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:"export const useStatus=()=>({platform:'asus-entware'})"}));
+    context.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:"export const useStatus=()=>({platform:'asus-entware',csrfToken:'test-session'})"}));
   }};
   const bundle=await build({stdin:{resolveDir:web,loader:'tsx',contents:`
     import React,{useState} from 'react';import {createRoot} from 'react-dom/client';
@@ -32,6 +32,14 @@ try {
   for(const lang of ['ru','en']) for(const width of [1280,390]) {
     const p=await browser.newPage({viewport:{width,height:844}});p.setDefaultTimeout(2500);
     const errors=[];p.on('pageerror',e=>errors.push(e.message));
+    await p.route('**/*',route=>{
+      const req=route.request();
+      if (req.method()!=='POST') return route.continue();
+      const fields=new URLSearchParams(req.postData()??'');
+      if (fields.get('cmd')!=='buildfeedbackinfo') return route.continue();
+      assert.equal(fields.get('installed'),'1.3.2-asus6+b86');
+      return route.fulfill({json:{available:true,build:86,model:null,firmware:null,platform:'asus-entware'}});
+    });
     await p.goto(`http://127.0.0.1:${server.address().port}/?${lang}`);
     const locale=JSON.parse(await readFile(join(web,`src/translations/${lang}.json`),'utf8'));
     const pack=locale.package_update;
@@ -40,10 +48,26 @@ try {
     const set=async (operation,extra={})=>{await p.evaluate(({operation,check,extra})=>window.fixture.set({data:{check,operation},...extra}),{operation,check,extra});};
     await p.getByRole('dialog').waitFor();
     // Passive checks must use the same reserved space whether idle or polling.
+    await p.getByRole('button',{name:locale.build_feedback.down,exact:true}).waitFor();
     const idleHeight=(await p.getByRole('dialog').boundingBox()).height;
     await p.evaluate(()=>window.fixture.set({checking:true}));
-    await p.getByRole('progressbar').waitFor();
+    await p.getByRole('progressbar',{name:pack.check,exact:true}).waitFor();
+    assert.equal(await p.getByRole('progressbar').count(),1);
     assert.equal((await p.getByRole('dialog').boundingBox()).height,idleHeight);
+    // With a real session the feedback controls must remain mounted during polling.
+    await p.getByRole('button',{name:locale.build_feedback.down,exact:true}).click();
+    const details=p.getByRole('button',{name:locale.build_feedback.more,exact:true});
+    if (await details.isVisible()) await details.click();
+    const comment=p.getByRole('textbox',{name:locale.build_feedback.comment});
+    const feedbackDraft='Check the settings after the update';
+    await comment.fill(feedbackDraft);
+    const draftHeight=(await p.getByRole('dialog').boundingBox()).height;
+    for (const checking of [false,true,false]) {
+      await p.evaluate(flag=>window.fixture.set({checking:flag}),checking);
+      await p.getByRole('progressbar',{name:pack.check,exact:true}).waitFor({state:checking?'visible':'hidden'});
+      assert.equal(await comment.inputValue(),feedbackDraft);
+      assert.equal((await p.getByRole('dialog').boundingBox()).height,draftHeight);
+    }
     await set(operation);
     await p.waitForFunction(()=>document.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')==='71');
     assert.ok((await p.getByRole('dialog').innerText()).includes('71%'));

@@ -2,6 +2,16 @@
 
 [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat)
 
+<a id="build161"></a>
+
+## Build 161 · Окно обновления
+
+[Выпуск и файлы](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build161) · [Что изменилось](BUILD161.md#overview) · [Как обновиться](PACKAGE-UPDATES.md#panel-update) · [English](BUILD161.en.md#overview)
+
+- [Проверка обновлений](BUILD161.md#updates) больше не сдвигает окно и сохраняет введённый отзыв, пока панель ищет новую версию.
+- В [инструкциях](BUILD161.md#guides) уточнили выбор пакета, первый вход и возврат к прежней сборке.
+- В [каталоге](BUILD161.md#catalog) 254 стратегии и 628 отдельных правил. По сравнению со 160 у каждого автора 0 добавлений и 0 изменений.
+
 <a id="build160"></a>
 
 ## Build 160 · 254 стратегии и 628 отдельных правил

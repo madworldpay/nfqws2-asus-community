@@ -1,6 +1,6 @@
 # Building Keenetic and Netcraze packages
 
-Build 160 pairs panel `1.6.2+b160-6` with core `1.6.2+community158-1`. The rollback baseline is Build 159, panel `1.6.2+b159-6` with the same core. Each offline archive requires the exact installed pair as its rollback input. The supported targets are `aarch64-3.10` and `mipsel-3.4`.
+Build 161 pairs panel `1.6.2+b161-6` with core `1.6.2+community158-1`. The rollback baseline is Build 160, panel `1.6.2+b160-6` with the same core. Each offline archive requires the exact installed pair as its rollback input. The supported targets are `aarch64-3.10` and `mipsel-3.4`.
 
 After packaging, extract the data payload of each core into its own temporary directory. From the project root run `sh keenetic/test-firewall-confirm.sh "$root/opt/etc/init.d/S51nfqws2" "$root/opt/etc/ndm/netfilter.d/100-nfqws2.sh"` with `root` set to that directory. The test substitutes local stubs for the firewall and process checks. On a device, check that the service was running before the event, that its rules have returned after the network stabilizes, and that stopping it during recovery leaves it stopped.
 

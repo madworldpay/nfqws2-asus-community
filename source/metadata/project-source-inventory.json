@@ -2,7 +2,7 @@
   {
     "path": "BUILD_NUMBER",
     "bytes": 4,
-    "sha256": "1cb3ae0c7cf44aff95d12f73a367a8a51aedeb2a2a4deb4f0c4cb72d5845d2f5"
+    "sha256": "ed0f61e6f6796d3d9f1ec1eb3851c8743e8b78c793741b0b4ba541e9e8a0313c"
   },
   {
     "path": "LICENSE",
@@ -2917,7 +2917,7 @@
   {
     "path": "tests/test_appearance_browser.mjs",
     "bytes": 3219,
-    "sha256": "511ec7b7b8173ac392905bf6aae9a87738ee971eceeb17bfe5a462c8abf099e6"
+    "sha256": "a351105d6794d118e1b04e84bcfdafbfae8c35aa7f65f77a9a29946a17f7b99c"
   },
   {
     "path": "tests/test_ark.php",
@@ -2991,8 +2991,8 @@
   },
   {
     "path": "tests/test_blob_editor_ui.mjs",
-    "bytes": 4899,
-    "sha256": "e80e2a1123750137b7765e0ea8328610098552dfcfe98e99e6830fc40271ee7d"
+    "bytes": 5052,
+    "sha256": "c43106515077db8ca1844ae5db76623207386f3e014eac97905fc9fc6ba6efb0"
   },
   {
     "path": "tests/test_blob_http.py",
@@ -3006,8 +3006,8 @@
   },
   {
     "path": "tests/test_blob_picker_ui.mjs",
-    "bytes": 9059,
-    "sha256": "7dc2e66b7069163726b1707ef11da4951587df88226a8eb32e18f2ee49e4c8bb"
+    "bytes": 9212,
+    "sha256": "630a2a0826b99ca5e825b96554e069e3034367454f47bc1c451e69f8459b2306"
   },
   {
     "path": "tests/test_blob_store.py",
@@ -3056,8 +3056,8 @@
   },
   {
     "path": "tests/test_community_chat_ui.mjs",
-    "bytes": 4589,
-    "sha256": "0a91173776bbf2bd870b32aea6d3c989de69c59fb3a42bfeb8807cac8eddf91e"
+    "bytes": 4883,
+    "sha256": "ddff5ea92407e8d2d62e8f85fbc65e2ede9c0aba6a99a2835fe6919d300160c4"
   },
   {
     "path": "tests/test_config.mjs",
@@ -4166,8 +4166,8 @@
   },
   {
     "path": "tests/test_package_update_progress_browser.mjs",
-    "bytes": 15204,
-    "sha256": "4778080f05f1ca3b5c2079e105a8ca7dd95ac4f52f94f602deb5f021de1dae75"
+    "bytes": 16812,
+    "sha256": "dc33ca8c89b07bf232b3d2fad6181802add78ada9f0b3d5b88bc47eca8d8d52a"
   },
   {
     "path": "tests/test_package_update_quiesce.py",
@@ -4251,8 +4251,8 @@
   },
   {
     "path": "tests/test_panel_tools_browser.mjs",
-    "bytes": 16587,
-    "sha256": "996f563f68d5ee996dc193f27d8fb8848fab57b6b72f48bd1ce823d3f4b8c049"
+    "bytes": 17415,
+    "sha256": "34f5e1179350cb0794df109ef8996c61648c27cceebb5e740b1e3d7bf249a980"
   },
   {
     "path": "tests/test_picker_actor_consumers.py",
@@ -4546,8 +4546,8 @@
   },
   {
     "path": "tests/test_portable_assets_browser.mjs",
-    "bytes": 10107,
-    "sha256": "12f36502dfe601693e6f3f8b60eea120ffa374699735bf4c7275835ba6b0aa5b"
+    "bytes": 10163,
+    "sha256": "0cb4fa9ccc8eda0ad122a89980773b53b4ff8eb97264148dd476ae1b37ab1a17"
   },
   {
     "path": "tests/test_portable_strategy_assets.py",
@@ -4636,8 +4636,8 @@
   },
   {
     "path": "tests/test_restart_schedule_browser.mjs",
-    "bytes": 48204,
-    "sha256": "67663eaa86d4d2052951e21d929e8b2845282c2e9c0e5eab03566f9e82d7fea5"
+    "bytes": 48213,
+    "sha256": "63182e4a762de42352b9fd3009a6a385ad73974150b99e1ba6cdb9156e4b9f00"
   },
   {
     "path": "tests/test_restart_schedule_permissions.py",
@@ -5096,8 +5096,8 @@
   },
   {
     "path": "tests/test_strategy_picker_custom_ui.mjs",
-    "bytes": 59310,
-    "sha256": "28434d85e3bac89c6538643249ff0e0b1bf3ce6d0545b7304139cae69f96ddd2"
+    "bytes": 60003,
+    "sha256": "59c231b12e22d857e8c20c526e4e2eab6683f4c03b17fef740df8722c61040e7"
   },
   {
     "path": "tests/test_strategy_picker_dns.py",
@@ -7266,8 +7266,8 @@
   },
   {
     "path": "webui/web/src/components/CurrentVersion.tsx",
-    "bytes": 12537,
-    "sha256": "07b0f866b7bfb619b38ab13b7c78b479a4663335c71a49f8be87546e4e551208"
+    "bytes": 12572,
+    "sha256": "548cdcf68633833dfb8980118a285f44431965ec2be363513587cb8107fa49c9"
   },
   {
     "path": "webui/web/src/components/DpiSavedReports.tsx",
@@ -7411,8 +7411,8 @@
   },
   {
     "path": "webui/web/src/components/PackageUpdateDialog.tsx",
-    "bytes": 19430,
-    "sha256": "4f57c0c388fe32d08008342b7c14f2bfb3ced9a886aa48323708b4b8112ccfe2"
+    "bytes": 19774,
+    "sha256": "7ecef812460134ec2306acc20bcbb33a219d16fed253477c75a16da4196c5cd8"
   },
   {
     "path": "webui/web/src/components/PasswordDialog.tsx",

@@ -1,17 +1,17 @@
 # Происхождение компонентов
 
-[English](UPSTREAM.en.md) · [Главная](README.md) · [Выпуск 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160)
+[English](UPSTREAM.en.md) · [Главная](README.md) · [Выпуск 161](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build161)
 
-В Build 160 для диагностики выбран [DPI Detector alpha.22](https://github.com/Runnin4ik/dpi-detector/releases/tag/v5.0.0-alpha.22). [Как читать результаты DNS](DPI-DETECTOR.md#dns-results).
+В Build 161 для диагностики выбран [DPI Detector alpha.22](https://github.com/Runnin4ik/dpi-detector/releases/tag/v5.0.0-alpha.22). [Как читать результаты DNS](DPI-DETECTOR.md#dns-results).
 
 <a id="entware-web"></a>
 ## Веб-пакет Keenetic и Netcraze
 
-В Build 160 для новой установки Keenetic и Netcraze выбран [штатный веб-пакет 3.1.5](https://github.com/nfqws/nfqws-keenetic-web/releases/tag/v3.1.5). Перед установкой проверяется SHA-256 архива. Изменённую владельцем стартовую страницу установщик сохраняет и останавливает замену.
+В Build 161 для новой установки Keenetic и Netcraze выбран [штатный веб-пакет 3.1.5](https://github.com/nfqws/nfqws-keenetic-web/releases/tag/v3.1.5). Перед установкой проверяется SHA-256 архива. Изменённую владельцем стартовую страницу установщик сохраняет и останавливает замену.
 
-[Проверенные модели](COMPATIBILITY.md) · [Состав исходников 160](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/source/metadata/build160-source.json) · [Авторы и лицензии](THIRD-PARTY-NOTICES.txt)
+[Проверенные модели](COMPATIBILITY.md) · [Состав исходников 161](https://github.com/madworldpay/nfqws2-asus-community/blob/build161/source/metadata/build161-source.json) · [Авторы и лицензии](THIRD-PARTY-NOTICES.txt)
 
-В Build 160 пара Keenetic/Netcraze использует Community core `1.6.2+community158-1` на основе [nfqws2-keenetic v1.6.2](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2), коммит `65bf522639ab2bf7e295cdbac47b59177ba92805`. Версия панели — `1.6.2+b160-6`. Движок остаётся на проверенном zapret2 1.0.9 и Lua поставщика 1.5.4. Архив исходников — `source/sources/provider162-source.tar.gz`. Ниже сохранены сведения о предыдущих версиях.
+В Build 161 пара Keenetic/Netcraze использует Community core `1.6.2+community158-1` на основе [nfqws2-keenetic v1.6.2](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2), коммит `65bf522639ab2bf7e295cdbac47b59177ba92805`. Версия панели — `1.6.2+b161-6`. Движок остаётся на проверенном zapret2 1.0.9 и Lua поставщика 1.5.4. Архив исходников — `source/sources/provider162-source.tar.gz`. Ниже сохранены сведения о предыдущих версиях.
 
 Подбор и оркестратор используют штатный интерфейс выполнения цепочек Zapret 2. При разработке также изучалась идея автоматического подбора из [Zapret GUI 22.0.0.9](https://github.com/zapret-discordyoutube/zapretgui/releases/tag/22.0.0.9).
 

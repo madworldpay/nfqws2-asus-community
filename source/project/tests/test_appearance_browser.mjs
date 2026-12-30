@@ -47,9 +47,9 @@ try {
     const dark = mode === 'dark';
     assert.equal(await page.locator('#probe').getAttribute('data-primary'), dark ? '#91b9df' : '#245b89');
     assert.match(await page.locator('body').evaluate(body => getComputedStyle(body).backgroundImage),
-      dark ? /rgb\(28, 44, 68\)/ : /rgb\(226, 237, 249\)/);
+      dark ? /rgb\(28, 44, 68\)/ : /rgb\(203, 213, 224\)/);
     assert.equal(await page.locator('.MuiOutlinedInput-root').evaluate(input => getComputedStyle(input).backgroundColor),
-      dark ? 'rgb(14, 24, 39)' : 'rgb(246, 249, 253)');
+      dark ? 'rgb(14, 24, 39)' : 'rgb(221, 224, 228)');
   }
   await check('dark', null);
   await switcher.click();

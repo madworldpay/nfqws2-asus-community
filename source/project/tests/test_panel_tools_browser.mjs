@@ -59,7 +59,11 @@ const server=createServer(async(req,res)=>{
     choice={revision:'1'.repeat(32),monthly:params.get('monthly')==='1',interval_days:Number(params.get('interval_days')),auto_apply:params.get('auto_apply')==='1',vpn:params.get('vpn')||null,next_at:1797855000};value=snapshot();
    }else if(cmd==='automationcheck'){job={phase:'queued',code:null,probe_number:0,finished_at:null};value=snapshot();}
    else if(cmd==='automationcancel'){job={phase:'cancelled',code:null,probe_number:0,finished_at:1797855000};value=snapshot();}
-   else if(cmd==='strategyexport'){const withDns=params.get('smartdns')==='1';exports.push(withDns);value=exportBundle(withDns);}
+   else if(cmd==='strategyexportinfo')value={origin:'active',sha256:'f'.repeat(64)};
+   else if(cmd==='strategyexport'){const withDns=params.get('smartdns')==='1';
+    assert.equal(params.get('dns_source'),withDns?'active':null);
+    assert.equal(params.get('dns_sha256'),withDns?'f'.repeat(64):null);
+    exports.push(withDns);value=exportBundle(withDns);}
    else if(cmd==='dpiterminalinfo')value={available:false,installed:false,code:'unsupported_runtime'};
    else {status=503;value={error:'fixture_unavailable'};}
    res.writeHead(status,{'content-type':'application/json'});res.end(JSON.stringify(value));return;
@@ -180,8 +184,18 @@ try{
    const smartDns=dialog.getByRole('checkbox',{name:'Добавить настройки SmartDNS'});
    assert.ok(await smartDns.isVisible());assert.equal(exports.length,exportCount);
    const withDns=mode==='missing';
-   if(withDns)await smartDns.check();
-   await dialog.getByRole('button',{name:'Экспорт в файл',exact:true}).click();
+   if(withDns){
+     await smartDns.check();
+     await dialog.getByRole('button',{name:'Экспорт в файл',exact:true}).and(page.locator(':enabled')).waitFor();
+   }
+   const confirmation = page.waitForEvent('dialog');
+   const exporting = dialog.getByRole('button',{name:'Экспорт в файл',exact:true}).click();
+   const prompt = await confirmation;
+   assert.equal(prompt.type(),'confirm');
+   assert.match(prompt.message(),/WAN, назначения устройств и временные правила/);
+   assert.ok(prompt.message().includes(withDns?'SmartDNS · действующий профиль':'Настройки SmartDNS исключены.'));
+   await prompt.accept();
+   await exporting;
    await page.waitForFunction(()=>typeof window.savedExport==='string');
    assert.deepEqual(JSON.parse(await page.evaluate(()=>window.savedExport)),exportBundle(withDns));
    assert.deepEqual(exports.slice(exportCount),[withDns]);

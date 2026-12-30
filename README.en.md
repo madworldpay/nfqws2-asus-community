@@ -4,7 +4,7 @@
 
 [Русский](README.md) · [Telegram community chat](https://t.me/nfqws2AsusCommunityChat) · [All guides](#project-guides) · [Support the project](#project-support)
 
-[Choose a Build 160 file](DOWNLOADS.en.md) · [GitHub release](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160) · [Build 160 highlights](BUILD160.en.md#overview) · [Screenshots](SCREENSHOTS.en.md#build160) · [Release history](CHANGELOG.md#build160)
+[Choose a Build 161 file](DOWNLOADS.en.md) · [GitHub release](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build161) · [Build 161 highlights](BUILD161.en.md#overview) · [Screenshots](SCREENSHOTS.en.md#build160) · [Release history](CHANGELOG.md#build161)
 
 <img align="right" width="172" src="images/nfqws2-asus-community.png" alt="NFQWS2 COMMUNITY">
 
@@ -22,14 +22,15 @@ A web panel for ASUS with Asuswrt-Merlin, OpenWrt, Keenetic and Netcraze. Choose
 
 <br clear="all">
 
-## Build 160 highlights
+## Build 161 highlights
 
-- [Video check](BUILD160.en.md#playback) — play a video and see when transfers to the selected device paused and resumed over two minutes.
-- [Rate this build](BUILD160.en.md#feedback) — use the update dialog to rate the installed version or report a problem.
-- [Frank and the tree](BUILD160.en.md#sidebar) — the tree lights show the service is running. The star means an update is available.
-- [DPI Detector 5.0.0-alpha.22](BUILD160.en.md#detector) — the DNS check retries after a missing first reply.
+- [The update dialog](BUILD161.en.md#updates) stays in place during a version check. You can finish your feedback without retyping it.
+- [The guides](BUILD161.en.md#guides) explain how to choose a package, sign in and return to the previous build.
+- [The catalog](BUILD161.en.md#catalog) keeps all 254 strategies and 628 individual rules.
 
-[Five package options](DOWNLOADS.en.md) · [Tested hardware](COMPATIBILITY.en.md) · [Build 160 checks](CANDIDATE.en.md#checks).
+Build 160 introduced the [video check](BUILD160.en.md#playback), [build feedback](BUILD160.en.md#feedback), [sidebar indicators](BUILD160.en.md#sidebar) and [DPI Detector alpha.22](BUILD160.en.md#detector). All four remain available.
+
+[Five package options](DOWNLOADS.en.md) · [Tested hardware](COMPATIBILITY.en.md) · [Build 161 checks](CANDIDATE.en.md#checks).
 
 ## Quick start
 
@@ -72,7 +73,7 @@ On ASUS and OpenWrt with panel 158 or later, you can update in per-device mode. 
 
 If the panel is unavailable, use the installation command above. [Update guide](PACKAGE-UPDATES.en.md#panel-update) · [Manual installation](PACKAGE-UPDATES.en.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp).
 
-### Build 160 compatibility
+### Build 161 compatibility
 
 | Platform | Architecture and format | Generator and orchestrator |
 | --- | --- | --- |
@@ -135,7 +136,7 @@ Helps when selected sites fail repeatedly. Apply your main strategy, and the orc
 2. Under **Edit sites and strategies**, choose the sites. Start with automatic candidate selection.
 3. Select **Start** and use your sites as usual. The orchestrator keeps running in the background. Select **Stop** to restore your main strategy.
 
-The picker and orchestrator are included in all five Build 160 packages in the compatibility table. Both are experimental, and results depend on the ISP and device. [Detailed guide](docs/LOCAL-STRATEGY-PICKER.en.md).
+The picker and orchestrator are included in all five Build 161 packages in the compatibility table. Both are experimental, and results depend on the ISP and device. [Detailed guide](docs/LOCAL-STRATEGY-PICKER.en.md).
 
 The orchestrator can use continued transfer on long video connections as additional evidence, where the router supports it. [Video playback checks](docs/LOCAL-STRATEGY-PICKER.en.md#media-delivery). Build 160 adds a [two-minute video transfer check](BUILD160.en.md#playback).
 
@@ -221,7 +222,7 @@ Keep the connection link private. Use **Update** for a proxy managed by the pane
 | Troubleshoot a problem | [Diagnostics](DIAGNOSTICS.en.md) · [DPI Detector](DPI-DETECTOR.en.md) |
 | Check compatibility | [ASUS / Entware](COMPATIBILITY.en.md) · [Keenetic and Netcraze](COMPATIBILITY.en.md#keenetic) · [OpenWrt](OPENWRT.en.md) |
 | Check an update and recover settings | [Test coverage](CANDIDATE.en.md#checks) · [Update with device profiles](PACKAGE-UPDATES.en.md#device-mode) · [Error codes](CANDIDATE.en.md#diagnostics) |
-| See the interface and release history | [Screenshots](SCREENSHOTS.en.md) · [Changelog](CHANGELOG.md) · [Release notes](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160) |
+| See the interface and release history | [Screenshots](SCREENSHOTS.en.md) · [Changelog](CHANGELOG.md) · [Release notes](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build161) |
 | Help the project | [Contributing](CONTRIBUTING.en.md) |
 
 Discuss settings with other users in the [community chat](https://t.me/nfqws2AsusCommunityChat). For bug reports, use [GitHub Issues](https://github.com/madworldpay/nfqws2-asus-community/issues). [Message Frank](https://t.me/Profy13).

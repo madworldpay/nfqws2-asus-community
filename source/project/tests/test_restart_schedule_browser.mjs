@@ -120,7 +120,7 @@ try {
       const errors = []; page.on('pageerror', error => errors.push(error.message));
       try {
         await page.goto(`http://127.0.0.1:${server.address().port}/`);
-        await page.getByRole('heading', { name: 'NFQWS 2', exact: true }).waitFor();
+        await page.getByRole('heading', { name: 'NFQWS2 COMMUNITY', exact: true }).waitFor();
         await test(page, fixture);
         assert.deepEqual(errors, []);
         console.log(`PASS ${id}`);

@@ -1,4 +1,4 @@
-# NFQWS2 COMMUNITY · Build 160
+# NFQWS2 COMMUNITY · Build 161
 
 ## Install or update with one command
 
@@ -25,23 +25,16 @@ Paste the whole block into the router’s SSH shell. Set up Entware first on ASU
 
 ## What’s new
 
-**Build 160 · 254 strategies and 628 individual rules.**
+[Panel updates](https://github.com/madworldpay/nfqws2-asus-community/blob/build161/BUILD161.en.md#updates) · Background checks keep the dialog height steady and preserve the feedback form. Installation progress appears separately.
 
-[October 20 – December 30](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/BUILD160.en.md#overview) · Five platform packages, on-router strategy selection and DNS diagnostics. We plan to add more strategies in 2027.
+[Guides](https://github.com/madworldpay/nfqws2-asus-community/blob/build161/BUILD161.en.md#guides) · Clarified package selection, first sign-in and rollback.
 
-- [Video check](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/BUILD160.en.md#playback) — see when transfers to a device pause and resume over two minutes.
-- [Build feedback](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/BUILD160.en.md#feedback) — rate the installed version or report a problem.
-- [Frank and the tree](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/BUILD160.en.md#sidebar) — the lights show the service is running. The star signals an update.
-- [DPI Detector 5.0.0-alpha.22](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/BUILD160.en.md#detector) — retries a DNS query if the first reply is lost.
-
-Catalog since Build 159 · 0 additions and 0 updates per author. No removals.
+[Catalog](https://github.com/madworldpay/nfqws2-asus-community/blob/build161/BUILD161.en.md#catalog) · 254 strategies and 628 individual rules. Each author has zero additions and zero updates compared with Build 160.
 
 ## Update options
 
-- [Update in the panel](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/PACKAGE-UPDATES.en.md#panel-update)
-- [Install manually](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/PACKAGE-UPDATES.en.md#manual-install)
-- [Transfer with SCP or WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/PACKAGE-UPDATES.en.md#scp)
-
-[New Year message from the author (in Russian)](https://t.me/nfqws2AsusCommunityChat/4/1940)
+- [Update in the panel](https://github.com/madworldpay/nfqws2-asus-community/blob/build161/PACKAGE-UPDATES.en.md#panel-update)
+- [Install manually](https://github.com/madworldpay/nfqws2-asus-community/blob/build161/PACKAGE-UPDATES.en.md#manual-install)
+- [Transfer with SCP or WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build161/PACKAGE-UPDATES.en.md#scp)
 
 [Telegram community chat](https://t.me/nfqws2AsusCommunityChat)

@@ -14,6 +14,7 @@ const dir = await mkdtemp(join(tmpdir(), 'blob-picker-ui-'));
 let browser, server;
 try {
   await build({ stdin: { resolveDir: web, loader: 'tsx', contents: `
+    import {parseConfig} from './src/utils/configParser';
     import React,{useRef,useState} from 'react';import{createRoot}from'react-dom/client';
     import{BlobPicker}from'./src/components/BlobPicker';import{TranslationContext}from'./src/context/TranslationContext';
     import ru from'./src/translations/ru.json';import en from'./src/translations/en.json';
@@ -21,7 +22,7 @@ try {
     const initial='--debug=0  --blob=tls:@/opt/etc/nfqws2/blobs/old.bin\\n--blob quic:@/opt/etc/nfqws2/blobs/quic.bin --lua-desync=fake:blob=tls';
     const t=(k,p={})=>(k.split('.').reduce((v,k)=>v?.[k],pack)||k).replace(/{{(\\w+)}}/g,(_,k)=>String(p[k]??k));
     function Fixture(){const[value,setValue]=useState(initial);const current=useRef(initial);const edit=v=>{current.current=v;setValue(v)};
-      return <TranslationContext.Provider value={{t,langcode:lang,setLanguage(){}}}><BlobPicker value={value} getValue={()=>current.current} onChange={edit}/><textarea aria-label='Draft' value={value} onChange={e=>edit(e.target.value)}/><button onClick={()=>edit(initial)}>Reset fixture</button><button onClick={()=>fetch('/saved',{method:'POST',body:current.current})}>Save fixture</button></TranslationContext.Provider>}
+      return <TranslationContext.Provider value={{t,langcode:lang,setLanguage(){}}}><BlobPicker config={{...parseConfig(''), NFQWS_BASE_ARGS: value, NFQWS_ARGS:'--lua-desync=fake:blob=tls'}} value={value} getValue={()=>current.current} onChange={edit}/><textarea aria-label='Draft' value={value} onChange={e=>edit(e.target.value)}/><button onClick={()=>edit(initial)}>Reset fixture</button><button onClick={()=>fetch('/saved',{method:'POST',body:current.current})}>Save fixture</button></TranslationContext.Provider>}
     createRoot(document.getElementById('root')).render(<Fixture/>);
   ` }, bundle: true, platform: 'browser', format: 'iife', outfile: join(dir, 'fixture.js'), jsx: 'automatic', logLevel: 'silent', tsconfig: join(web, 'tsconfig.app.json'), plugins: [{ name: 'status-boundary', setup(b) { b.onLoad({ filter: /hooks\/useStatus\.tsx$/ }, () => ({ contents: 'export const useStatus=()=>({csrfToken:"fixture-csrf"});', loader: 'tsx' })); } }] });
   const script = await readFile(join(dir, 'fixture.js'));

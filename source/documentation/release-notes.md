@@ -1,6 +1,6 @@
-# NFQWS2 COMMUNITY · Build 160
+# NFQWS2 COMMUNITY · Build 161
 
-[English](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/source/documentation/release-notes.en.md)
+[English](https://github.com/madworldpay/nfqws2-asus-community/blob/build161/source/documentation/release-notes.en.md)
 
 ## Установка и обновление одной командой
 
@@ -27,23 +27,16 @@
 
 ## Что нового
 
-**Build 160 · 254 стратегии и 628 отдельных правил.**
+[Обновление панели](https://github.com/madworldpay/nfqws2-asus-community/blob/build161/BUILD161.md#updates) · При фоновой проверке окно сохраняет высоту. Введённый отзыв остаётся на месте, пока панель ищет новую версию. Ход установки виден отдельно.
 
-[С 20 октября по 30 декабря](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/BUILD160.md#overview) выпустили пакеты для пяти платформ, добавили подбор стратегий на роутере и диагностику DNS. В 2027 году расширим каталог.
+[Инструкции](https://github.com/madworldpay/nfqws2-asus-community/blob/build161/BUILD161.md#guides) · Уточнили выбор файла, первый вход и порядок возврата к предыдущей сборке.
 
-- [Проверка видео](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/BUILD160.md#playback) — за две минуты покажет паузы и возобновления передачи на выбранное устройство.
-- [Оценка сборки](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/BUILD160.md#feedback) — можно оценить версию или сообщить о проблеме.
-- [Фрэнк и ёлка](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/BUILD160.md#sidebar) — гирлянда горит при работающей службе, звезда сообщает об обновлении.
-- [DPI Detector 5.0.0-alpha.22](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/BUILD160.md#detector) — повторяет DNS-запрос при потере первого ответа.
-
-Каталог с Build 159 без изменений. У каждого автора 0 добавлений и 0 обновлений. Удалений нет.
+[Каталог](https://github.com/madworldpay/nfqws2-asus-community/blob/build161/BUILD161.md#catalog) · 254 стратегии и 628 отдельных правил. По сравнению с Build 160 у каждого автора добавлено 0, обновлено 0.
 
 ## Способы обновления
 
-- [Обновить через панель](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/PACKAGE-UPDATES.md#panel-update)
-- [Установить вручную](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/PACKAGE-UPDATES.md#manual-install)
-- [Передать через SCP или WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/PACKAGE-UPDATES.md#scp)
-
-[Новогоднее обращение автора к сообществу](https://t.me/nfqws2AsusCommunityChat/4/1940)
+- [Обновить через панель](https://github.com/madworldpay/nfqws2-asus-community/blob/build161/PACKAGE-UPDATES.md#panel-update)
+- [Установить вручную](https://github.com/madworldpay/nfqws2-asus-community/blob/build161/PACKAGE-UPDATES.md#manual-install)
+- [Передать через SCP или WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build161/PACKAGE-UPDATES.md#scp)
 
 [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat)
