@@ -20,7 +20,7 @@ The signing key stays outside the source distribution. See [migration and rollba
 
 ## Manual update archives
 
-The maintainer’s offline archive builder checks a complete three-row signed matrix for backward compatibility. To reproduce this step, build all three pairs internally by omitting the two `--arch` options. Supply the original signed `keenetic-pairs.tsv` and `keenetic-pairs.tsv.sig` and all matching packages in each input directory. Only the two supported targets receive new downloads. The compatibility row for big-endian MIPS is internal. Keep using Build 128 on those devices.
+Build both supported pairs using the two `--arch` options above. The signed index contains both pairs and a compatibility record for older updaters. The index builder generates that record without another package. Supply the original `keenetic-pairs.tsv`, its `keenetic-pairs.tsv.sig` and the matching packages for the selected target in each input directory. The offline builder checks the full signed index before selecting the requested pair.
 
 From `source/`, run the builder with Python 3.11 or later and OpenSSL.
 

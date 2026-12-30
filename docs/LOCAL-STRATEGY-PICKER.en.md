@@ -1,8 +1,8 @@
 # Strategy picker and orchestrator (beta)
 
-[Русский](LOCAL-STRATEGY-PICKER.md) · [Home](../README.en.md) · [Build 158](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158)
+[Русский](LOCAL-STRATEGY-PICKER.md) · [Home](../README.en.md) · [Build 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160)
 
-Both features are available in the five Build 158 packages. They support ASUS AArch64 and ARMv7, OpenWrt 25.12 `aarch64_cortex-a53`, and Keenetic/Netcraze `aarch64-3.10` and `mipsel-3.4`. They help you find settings for your connection and keep strategies that work.
+Both features are available in the five Build 160 packages. They support ASUS AArch64 and ARMv7, OpenWrt 25.12 `aarch64_cortex-a53`, and Keenetic/Netcraze `aarch64-3.10` and `mipsel-3.4`. They help you find settings for your connection and keep strategies that work.
 
 ## Strategy picker
 

@@ -2,11 +2,11 @@
 
 [Русский](DOWNLOADS.md) · [Home](README.en.md) · [Build 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160)
 
-[Panel update](PACKAGE-UPDATES.en.md#panel-update) · [Transfer via SCP or WinSCP](PACKAGE-UPDATES.en.md#scp) · [Release guide](CANDIDATE.en.md)
+[Install or update with one command](README.en.md#install-command) · [Panel update](PACKAGE-UPDATES.en.md#panel-update) · [Manual install](PACKAGE-UPDATES.en.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp)
 
 Choose one of the five files for your router’s firmware and architecture.
 
-[Install or update with one command](README.en.md#install-command) · [Manual install](PACKAGE-UPDATES.en.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp)
+For a new Keenetic or Netcraze installation, use the command above. The archives in the table upgrade Build 159 to 160 and include the rollback files. [Read the upgrade guide](PACKAGE-UPDATES.en.md#keenetic-159-to-160).
 
 <a id="keenetic"></a>
 
@@ -20,7 +20,7 @@ Choose one of the five files for your router’s firmware and architecture.
 
 On Entware run `/opt/bin/opkg print-architecture`. On OpenWrt check the release and `DISTRIB_ARCH` in `/etc/openwrt_release`. For manual installs, compare the SHA-256 against `SHA256SUMS` from the same release.
 
-Keenetic Extra KN-1711 uses `mipsel-3.4`. Each archive updates the published Build 159 over Entware SSH and includes rollback files. Keep the existing ext4 USB drive. The archive contains the complete pair. Use the universal command for a new installation.
+For Keenetic Extra KN-1711, choose `mipsel-3.4`. Keep your current ext4 Entware USB drive connected. [Release guide](CANDIDATE.en.md).
 
 <a id="verify-download"></a>
 

@@ -1,5 +1,7 @@
 # Component origins
 
+[Русский](UPSTREAM.md) · [Home](README.en.md) · [Build 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160)
+
 Build 160 uses [DPI Detector alpha.22](https://github.com/Runnin4ik/dpi-detector/releases/tag/v5.0.0-alpha.22). [How to read DNS results](DPI-DETECTOR.en.md#dns-results).
 
 <a id="entware-web"></a>
@@ -7,14 +9,14 @@ Build 160 uses [DPI Detector alpha.22](https://github.com/Runnin4ik/dpi-detector
 
 Fresh Keenetic and Netcraze installs in Build 160 use the [vendor web package 3.1.5](https://github.com/nfqws/nfqws-keenetic-web/releases/tag/v3.1.5). The installer checks the package SHA-256 and stops if the owner edited the existing web entry.
 
-[Tested hardware](COMPATIBILITY.en.md) · [Build 160 source manifest](https://github.com/madworldpay/nfqws2-asus-community/blob/main/source/metadata/build160-source.json) · [Authors and licenses](THIRD-PARTY-NOTICES.txt)
+[Tested hardware](COMPATIBILITY.en.md) · [Build 160 source manifest](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/source/metadata/build160-source.json) · [Authors and licenses](THIRD-PARTY-NOTICES.txt)
 
-Build 159 uses Keenetic/Netcraze community core `1.6.2+community158-1`, based on [nfqws2-keenetic v1.6.2](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2), commit `65bf522639ab2bf7e295cdbac47b59177ba92805`. The engine stays on the verified zapret2 1.0.9 and provider 1.5.4 Lua inputs. Source archive: `source/sources/provider162-source.tar.gz`. The upstream sources and compatibility inputs remain pinned in the source archive.
+Build 160 uses Keenetic/Netcraze community core `1.6.2+community158-1`, based on [nfqws2-keenetic v1.6.2](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2), commit `65bf522639ab2bf7e295cdbac47b59177ba92805`. The panel version is `1.6.2+b160-6`. The engine stays on the verified zapret2 1.0.9 and provider 1.5.4 Lua inputs. Source archive: `source/sources/provider162-source.tar.gz`. The upstream sources and compatibility inputs remain pinned in the source archive.
 
 The beta strategy tools use the stock Zapret 2 execution-plan interface. We also reviewed the automatic strategy-selection ideas in [Zapret GUI 22.0.0.9](https://github.com/zapret-discordyoutube/zapretgui/releases/tag/22.0.0.9).
 
 
-The [component list](UPSTREAM.md) and [engine manifest](https://github.com/madworldpay/nfqws2-asus-community/blob/main/source/project/core/engine-release.json) document the current release.
+The [engine manifest](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/source/project/core/engine-release.json) records the exact Build 160 inputs.
 
 
 Full notices: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
@@ -36,7 +38,7 @@ The full list of attributions and terms is preserved in [THIRD-PARTY-NOTICES.txt
 This is an independent community adaptation for ASUS/Entware and OpenWrt, not an official
 package from ASUS, Entware, or the authors of the original projects.
 
-For new SmartDNS installations on ASUS and supported Keenetic/Netcraze targets, the installer selects official [Release48.5](https://github.com/smartdns/smartdns/releases/tag/Release48.5). An existing Release48.4 installation is preserved by a panel update. The optional downloaded binaries are pinned in `source/project/support/smartdns-catalog.json`; stock provider installation/init scripts are not executed. SmartDNS retains GPLv3 and its upstream notices.
+For new SmartDNS installations on ASUS and supported Keenetic/Netcraze targets, the installer selects official [Release48.5](https://github.com/smartdns/smartdns/releases/tag/Release48.5). An existing Release48.4 installation is preserved by a panel update. Optional ARM, AArch64 and MIPSel downloads are pinned in `source/project/support/smartdns-catalog.json`; stock provider installation/init scripts are not executed. SmartDNS retains GPLv3 and its upstream notices.
 
 The **native OpenWrt package** uses the system PHP, uhttpd, and firewall4.
 SmartDNS comes from official OpenWrt packages for the supported release. Enable the component separately
@@ -52,7 +54,7 @@ For the OpenWrt 25.12 Cortex-A53 candidate, we verified [SmartDNS 48.5-r1](https
   `afd9f6a8a1be6b7ca28afc722a1be81946c41c6b`, package v1.3.3; MIT, original attribution preserved.
 - `webui/`: https://github.com/nfqws/nfqws-keenetic-web — imported commit
   `c225df3`; MIT, original attribution preserved. The interface has been adapted for ASUS.
-- Build 156 uses zapret2 **1.0.9** at `7ed891086e276c9b749825d4d4b4d4e23180a593`.
+- Build 160 uses zapret2 **1.0.9** at `7ed891086e276c9b749825d4d4b4d4e23180a593`.
   The engine manifest in `source/project/core/engine-release.json` pins the binaries,
   the matching Lua files and one provider patch by SHA-256.
 - The current Keenetic/Netcraze core follows upstream v1.6.2 as described above. The pinned Lua inputs come from **nfqws2-keenetic v1.5.4**, commit `c879bccdbed30c9f482dda4d625c63bd8018961c`. New installations use the vendor web panel 3.1.4. [Provider source](https://github.com/nfqws/nfqws2-keenetic/tree/c879bccdbed30c9f482dda4d625c63bd8018961c). The MIT notices are included.

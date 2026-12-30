@@ -4,7 +4,7 @@
 
 [English](README.en.md) · [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat) · [Все инструкции](#project-guides) · [Поддержать проект](#project-support)
 
-[Скачать Build 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160) · [Обзор Build 160](BUILD160.md#overview) · [Скриншоты](SCREENSHOTS.md#build160) · [История выпусков](CHANGELOG.md#build160)
+[Выбрать файл для Build 160](DOWNLOADS.md) · [Выпуск на GitHub](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160) · [Обзор Build 160](BUILD160.md#overview) · [Скриншоты](SCREENSHOTS.md#build160) · [История выпусков](CHANGELOG.md#build160)
 
 <img align="right" width="172" src="images/nfqws2-asus-community.png" alt="NFQWS2 COMMUNITY">
 
@@ -41,7 +41,7 @@
 
 - **ASUS** — предварительно [установите Entware](INSTALL.md#asus-entware).
 - **Keenetic и Netcraze** — установите Entware на внешний USB-накопитель с ext4 и включите в родной админке компонент OPKG «Модули ядра подсистемы Netfilter». [Инструкция](INSTALL.md#keenetic).
-- **OpenWrt** — используются нативные пакеты. [Инструкция](OPENWRT.md).
+- **OpenWrt 25.12** · нативный APK для `aarch64_cortex-a53`. Entware не требуется. [Проверить платформу](OPENWRT.md).
 
 ```sh
 (
@@ -61,6 +61,8 @@
   sh "$nfqws_dir/install.sh"
 )
 ```
+
+Для [первого входа](QUICKSTART.md#first-login) откройте адрес из вывода установщика. На Keenetic и Netcraze используйте учётную запись администратора **Entware**.
 
 ### Если программа уже установлена
 
@@ -149,7 +151,7 @@
 2. Проверьте ответы, при необходимости добавьте резервный сервер и включите SmartDNS.
 3. На поддерживаемых роутерах настройте **«Привязку DNS-группы к стратегии»**. Новые адреса появятся автоматически, старые исчезнут после истечения срока их действия.
 
-SmartDNS подключается по желанию. На ASUS и OpenWrt есть мастер подключения DNS; на Keenetic и Netcraze с ARM64 SmartDNS подключается отдельно в настройках DNS роутера. [Настройка, проверка и возврат прежнего DNS](SMARTDNS.md).
+SmartDNS подключается по желанию. На ASUS и OpenWrt есть мастер подключения DNS. На поддерживаемых Keenetic и Netcraze с Entware укажите SmartDNS отдельно в настройках DNS роутера. [Настройка, проверка и возврат прежнего DNS](SMARTDNS.md).
 
 ### Разные стратегии для разных устройств
 

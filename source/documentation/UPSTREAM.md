@@ -1,5 +1,7 @@
 # Происхождение компонентов
 
+[English](UPSTREAM.en.md) · [Главная](README.md) · [Выпуск 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160)
+
 В Build 160 для диагностики выбран [DPI Detector alpha.22](https://github.com/Runnin4ik/dpi-detector/releases/tag/v5.0.0-alpha.22). [Как читать результаты DNS](DPI-DETECTOR.md#dns-results).
 
 <a id="entware-web"></a>
@@ -7,11 +9,9 @@
 
 В Build 160 для новой установки Keenetic и Netcraze выбран [штатный веб-пакет 3.1.5](https://github.com/nfqws/nfqws-keenetic-web/releases/tag/v3.1.5). Перед установкой проверяется SHA-256 архива. Изменённую владельцем стартовую страницу установщик сохраняет и останавливает замену.
 
-[English](UPSTREAM.en.md) · [Главная](README.md) · [Выпуск 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160)
+[Проверенные модели](COMPATIBILITY.md) · [Состав исходников 160](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/source/metadata/build160-source.json) · [Авторы и лицензии](THIRD-PARTY-NOTICES.txt)
 
-[Проверенные модели](COMPATIBILITY.md) · [Состав исходников 160](https://github.com/madworldpay/nfqws2-asus-community/blob/main/source/metadata/build160-source.json) · [Авторы и лицензии](THIRD-PARTY-NOTICES.txt)
-
-В Build 159 пара Keenetic/Netcraze использует Community core `1.6.2+community158-1` на основе [nfqws2-keenetic v1.6.2](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2), коммит `65bf522639ab2bf7e295cdbac47b59177ba92805`. Движок остаётся на проверенном zapret2 1.0.9 и Lua поставщика 1.5.4. Архив исходников — `source/sources/provider162-source.tar.gz`. Ниже сохранены сведения о предыдущих версиях.
+В Build 160 пара Keenetic/Netcraze использует Community core `1.6.2+community158-1` на основе [nfqws2-keenetic v1.6.2](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2), коммит `65bf522639ab2bf7e295cdbac47b59177ba92805`. Версия панели — `1.6.2+b160-6`. Движок остаётся на проверенном zapret2 1.0.9 и Lua поставщика 1.5.4. Архив исходников — `source/sources/provider162-source.tar.gz`. Ниже сохранены сведения о предыдущих версиях.
 
 Подбор и оркестратор используют штатный интерфейс выполнения цепочек Zapret 2. При разработке также изучалась идея автоматического подбора из [Zapret GUI 22.0.0.9](https://github.com/zapret-discordyoutube/zapretgui/releases/tag/22.0.0.9).
 
@@ -26,12 +26,12 @@
 Для новой установки SmartDNS на ASUS и поддерживаемых Keenetic/Netcraze используется официальный
 [Release48.5](https://github.com/smartdns/smartdns/releases/tag/Release48.5).
 Действующий SmartDNS [Release48.4](https://github.com/smartdns/smartdns/releases/tag/Release48.4)
-сохраняется при обновлении панели. Размеры и SHA-256 пакетов ARM/AArch64,
-движка и библиотек закреплены в `support/smartdns-catalog.json`.
+сохраняется при обновлении панели. Размеры и SHA-256 пакетов ARM, AArch64 и MIPSel,
+движка и библиотек закреплены в `source/project/support/smartdns-catalog.json`.
 Панель загружает бинарные файлы после согласия пользователя. Штатные init/UI
 и установочные скрипты пакета не выполняются. Лицензия движка — GPLv3.
 [Исходный код 48.5](https://github.com/smartdns/smartdns/tree/Release48.5).
-Пакеты SmartDNS для OpenWrt закреплены отдельно в `openwrt/smartdns-assets.json`.
+Пакеты SmartDNS для OpenWrt закреплены отдельно в `source/project/openwrt/smartdns-assets.json`.
 
 Для кандидата OpenWrt 25.12 на Cortex-A53 заново сверили [SmartDNS 48.5-r1](https://downloads.openwrt.org/releases/25.12.6/packages/aarch64_cortex-a53/packages/smartdns-48.5-r1.apk) с подписанными индексами OpenWrt. Редакция и версия сохранились. В исполняемом файле изменились восемь байтов даты и времени сборки. Обе контрольные суммы обновлены в исходниках кандидата. В изолированной среде с эмуляцией ARM64 проверены запуск, ответы A и AAAA и повторный запуск. На физическом роутере ещё нужна проверка.
 

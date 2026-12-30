@@ -6,7 +6,7 @@
 
 **[Build 160 highlights](BUILD160.en.md#overview)** · [Video check](BUILD160.en.md#playback) · [DPI Detector alpha.22](BUILD160.en.md#detector) · [Feedback](BUILD160.en.md#feedback) · [Frank and the tree](BUILD160.en.md#sidebar)
 
-[Upgrade from 156](#from-156) · [Test coverage](#checks) · [Error codes](#diagnostics) · [Русский](CANDIDATE.md)
+[Upgrade from 159](PACKAGE-UPDATES.en.md#panel-update) · [Upgrade from 156](#from-156) · [Test coverage](#checks) · [Error codes](#diagnostics) · [Русский](CANDIDATE.md)
 
 If an interrupted SmartDNS setup blocks an update on ASUS, check the router DNS and finish recovery in the panel. You can also see where a profile uses a file before replacing it.
 
@@ -28,7 +28,7 @@ At startup the service checks whether its rules survived a network table rebuild
 
 ## Strategy catalog
 
-In Build 158, Import added one [Дом.ру v2 strategy](PRESETS.en.md#provider-strategies) with revised YouTube and Instagram rules. There are 254 strategies. Compared with Build 156, nfqws2-asus-community added 0, updated 1 and removed 1. Other authors’ entries are unchanged.
+Build 160 includes **254 strategies and 628 individual rules**. The catalog matches Build 159. Each author has zero additions and zero updates. The provider section has one [Дом.ру v2 strategy](PRESETS.en.md#provider-strategies).
 
 <a id="profile-import"></a>
 
@@ -42,7 +42,7 @@ If the import includes DNS or an earlier transaction may need to restore DNS set
 
 ## Device profiles
 
-On ASUS and OpenWrt with panel 158, leave **Per device** enabled. Let any profile changes finish, then prepare the package. Check assignments, saved strategies and the draft after updating. If your old panel blocks the download, follow [the previous version instructions](#from-156).
+On ASUS and OpenWrt with panel 158 or later, leave **Per device** enabled. Let any profile changes finish, then prepare the package. Check assignments, saved strategies and the draft after updating. If your old panel blocks the download, follow [the previous version instructions](#from-156).
 
 Keenetic and Netcraze hide the device profiles tab. If profile files are present, the panel backs up assignments, the draft, the last working version and saved strategies before updating. If a new profile appears or a link replaces a file, recovery stops. For `recovery_required`, keep the error code and operation ID. Check the backup before retrying the update.
 
@@ -102,7 +102,7 @@ Before starting, check the selected strategy against its packaged Lua files. For
 
 On two ASUS routers, Netcraze Ultra and Keenetic Extra, we used the panel Update button to upgrade from the published Build 159. We verified versions, settings and package files, then ran DPI Detector alpha.22 and tested SmartDNS on a separate port on each router.
 
-Bench tests covered 159 → 160 → 159 → 160 with profiles, drafts and lists preserved. OpenWrt 25.12 APK replacement and the update scripts were tested separately in isolation. We did not use physical OpenWrt hardware. A service restart alone does not establish a package rollback.
+Bench tests covered 159 → 160 → 159 → 160 with profiles, drafts and lists preserved. OpenWrt 25.12 APK replacement and the update scripts were tested separately in isolation. We did not use physical OpenWrt hardware. A service restart alone does not establish a package rollback.We also tested removal and reinstallation for all five targets on the bench. OpenWrt package manager checks and service scripts ran separately.
 
 <a id="diagnostics"></a>
 

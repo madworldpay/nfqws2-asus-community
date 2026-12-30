@@ -44,4 +44,6 @@
 - [Установить вручную](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/PACKAGE-UPDATES.md#manual-install)
 - [Передать через SCP или WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/PACKAGE-UPDATES.md#scp)
 
+[Новогоднее обращение автора к сообществу](https://t.me/nfqws2AsusCommunityChat/4/1940)
+
 [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat)

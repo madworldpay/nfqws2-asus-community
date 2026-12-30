@@ -2,7 +2,7 @@
 
 [Русский](PRESETS.md) · [Home](README.en.md) · [Build 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160)
 
-[Import a file](IMPORT.en.md#export-158) · [Catalog changes in 158](CANDIDATE.en.md#catalog)
+[Import a file](IMPORT.en.md#export-158) · [Build 160 catalog](CANDIDATE.en.md#catalog)
 
 [Build 160](CANDIDATE.en.md#catalog) includes **254 strategies** and a single Дом.ру v2 entry. Before applying a preset, [export the current strategy](IMPORT.en.md#export-158) so you can switch back.
 

@@ -4,7 +4,7 @@
 
 [Русский](README.md) · [Telegram community chat](https://t.me/nfqws2AsusCommunityChat) · [All guides](#project-guides) · [Support the project](#project-support)
 
-[Download Build 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160) · [Build 160 highlights](BUILD160.en.md#overview) · [Screenshots](SCREENSHOTS.en.md#build160) · [Release history](CHANGELOG.md#build160)
+[Choose a Build 160 file](DOWNLOADS.en.md) · [GitHub release](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160) · [Build 160 highlights](BUILD160.en.md#overview) · [Screenshots](SCREENSHOTS.en.md#build160) · [Release history](CHANGELOG.md#build160)
 
 <img align="right" width="172" src="images/nfqws2-asus-community.png" alt="NFQWS2 COMMUNITY">
 
@@ -41,7 +41,7 @@ Paste the whole block into the router’s SSH shell. The installer detects your 
 
 - **ASUS** — [set up Entware](INSTALL.en.md#asus-entware) first.
 - **Keenetic and Netcraze** — install Entware on an external ext4 USB drive and enable OPKG → Kernel modules for Netfilter in the router’s own settings. [Guide](INSTALL.en.md#keenetic).
-- **OpenWrt** — native packages are used. [Guide](OPENWRT.en.md).
+- **OpenWrt 25.12** · the native APK for `aarch64_cortex-a53` works without Entware. [Check your platform](OPENWRT.en.md).
 
 ```sh
 (
@@ -61,6 +61,8 @@ Paste the whole block into the router’s SSH shell. The installer detects your 
   sh "$nfqws_dir/install.sh"
 )
 ```
+
+For [first sign-in](QUICKSTART.en.md#first-login), open the address printed by the installer. On Keenetic and Netcraze, use the **Entware** administrator account.
 
 ### Already installed?
 
@@ -149,7 +151,7 @@ Choose DNS servers for selected sites and for other queries, including encrypted
 2. Check the DNS answers, add a backup server if needed, and enable SmartDNS.
 3. On supported routers, link the DNS group to the strategy. New addresses are added automatically, and expired addresses are removed.
 
-SmartDNS is optional. ASUS and OpenWrt provide a DNS setup wizard; on Keenetic and Netcraze with Entware, select SmartDNS in the router's DNS settings separately. [Setup, verification and restoring your previous DNS](SMARTDNS.en.md).
+SmartDNS is optional. ASUS and OpenWrt provide a DNS setup wizard. On Keenetic and Netcraze with Entware, select SmartDNS in the router's DNS settings separately. [Setup, verification and restoring your previous DNS](SMARTDNS.en.md).
 
 ### Assign a strategy to a device
 

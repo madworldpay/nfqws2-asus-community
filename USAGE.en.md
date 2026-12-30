@@ -2,11 +2,11 @@
 
 [Русский](USAGE.md) · [Home](README.en.md) · [Build 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160)
 
-[Sign in](#access-158) · [Device profiles](docs/DEVICE-PROFILES.en.md) · [Look up an error](DIAGNOSTICS.en.md#report-158) · [Build 158 screenshots](SCREENSHOTS.en.md#build158)
+[Sign in](#access-158) · [Device profiles](docs/DEVICE-PROFILES.en.md) · [Look up an error](DIAGNOSTICS.en.md#report-158) · [Build 160 screenshots](SCREENSHOTS.en.md#build160)
 
 **Build 160** · [Check video](BUILD160.en.md#playback) · [Rate this build](BUILD160.en.md#feedback) · [Sidebar indicators](BUILD160.en.md#sidebar)
 
-The labels below describe Build 158. On Keenetic and Netcraze, the installed package determines which tabs appear. The per-device profiles tab is hidden there.
+The labels below describe Build 160. On Keenetic and Netcraze, the installed package determines which tabs appear. The per-device profiles tab is hidden there.
 
 Open `http://ROUTER_IP:90`. **Getting started** shows the setup sequence
 and the status of each step. **?** explains a field or action.
@@ -36,10 +36,10 @@ the strategy, use **Restart**. SmartDNS has its own connection wizard.
 ## Different strategies for devices
 
 1. Open **Devices** on ASUS with Entware or OpenWrt. Search by name, IP or MAC and select a device.
-2. Pick a strategy. You can browse the catalog before selecting a device. Repeat for other devices or select **«Общая стратегия»** to use the shared settings again.
-3. **«Применить»** saves your selection. To activate it immediately, choose **«Перезапустить NFQWS2»** (restart) or **«Запустить NFQWS2»** (start). Either action also saves your selection.
+2. Pick a strategy. You can browse the catalog before selecting a device. Repeat for other devices or select **Общая стратегия** (shared strategy) to use the shared settings again.
+3. **Применить** (Apply) saves your selection. To activate it immediately, choose **Перезапустить NFQWS2** (Restart NFQWS2) or **Запустить NFQWS2** (Start NFQWS2). Either action also saves your selection.
 
-Open **«Дополнительно»** for manual addresses, groups and the local library. DNS stays shared.
+Open **Дополнительно** (Advanced) for manual addresses, groups and the local library. DNS stays shared.
 
 [Device profiles](docs/DEVICE-PROFILES.en.md)
 

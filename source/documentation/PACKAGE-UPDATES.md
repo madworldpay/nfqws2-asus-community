@@ -34,7 +34,7 @@
 
 **Окно закрылось или время ожидания вышло.** Снова откройте панель, проверьте номер сборки и последнюю операцию. Убедитесь, что показан номер выбранной сборки и последняя операция завершилась успешно. Пока идёт проверка пакета или настроек, дождитесь результата. При ошибке нажмите **«Скопировать ошибку»** и [найдите код в справочнике](CANDIDATE.md#diagnostics).
 
-При переходе с OpenWrt Build 153 выполните [однократный шаг для планировщика](#openwrt-153-update). Для существующей установки Keenetic/Netcraze используйте [инструкцию обновления пары пакетов](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/PACKAGE-UPDATES.md#keenetic-158-to-159). Для очень старых установок Keenetic и Netcraze доступен [порядок совместимого перехода](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.md#keenetic-130-to-150).
+Для Keenetic и Netcraze см. [обновление с 159 до 160 и выбор архива](#keenetic-159-to-160). На OpenWrt с Build 153 выполните [однократный шаг для планировщика](#openwrt-153-update).
 
 **В Build 160** в этом окне можно [оценить установленную сборку](BUILD160.md#feedback). Этот шаг можно пропустить.
 
@@ -58,13 +58,13 @@
 
 На подключённом роутере воспользуйтесь обычной кнопкой обновления. Для обновления без интернета распакуйте [архив Build 160](DOWNLOADS.md#keenetic) под свою архитектуру Entware в отдельном каталоге USB и выполните `sh ./install.sh --stage-panel-update "$PWD"` из распакованной папки. В панели проверьте обновления, подготовьте пакет и установите его. Проверьте, что панель показывает Build 160. Если панель недоступна, используйте [ручной установщик](#manual-install) из того же архива.
 
-Для офлайн-перехода с 158 сначала используйте [предыдущий комплект 158 → 159](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/PACKAGE-UPDATES.md#keenetic-158-to-159).
+Для офлайн-перехода с 158 сначала используйте [предыдущий комплект 158 → 159](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/PACKAGE-UPDATES.md#keenetic-158-to-159). Когда панель покажет 159, вернитесь к [комплекту 160](#keenetic-159-to-160).
 
 <a id="keenetic-153-to-156"></a>
 
 ### Переход с 153 на Keenetic и Netcraze
 
-Сохраните настройки. [Подготовьте переход на 156 по инструкции для 153](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.md#keenetic-153-to-156). После 156 используйте [инструкцию для 156 → 158](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/PACKAGE-UPDATES.md#keenetic-156-to-158), затем [обновитесь с 158](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/PACKAGE-UPDATES.md#keenetic-158-to-159).
+Сохраните настройки. [Подготовьте переход на 156 по инструкции для 153](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.md#keenetic-153-to-156). После 156 используйте [инструкцию для 156 → 158](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/PACKAGE-UPDATES.md#keenetic-156-to-158), затем [обновитесь с 158](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/PACKAGE-UPDATES.md#keenetic-158-to-159). После установки 159 перейдите к [обновлению до 160](#keenetic-159-to-160).
 
 <a id="openwrt-153-update"></a>
 

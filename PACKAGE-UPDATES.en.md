@@ -34,7 +34,7 @@ The panel may temporarily disconnect. Keep the existing settings and lists. On A
 
 **Dialog closed or timed out?** Reopen the panel, check the installed build and look at the last operation. Confirm that the selected build is installed and the last operation succeeded. If files or settings are still being checked, wait for the outcome. On failure select **Copy error** and [look up the code](CANDIDATE.en.md#diagnostics).
 
-If updating from OpenWrt Build 153, [complete the one-time scheduler step](#openwrt-153-update). For an existing Keenetic/Netcraze installation, see [updating the installed package pair](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/PACKAGE-UPDATES.en.md#keenetic-158-to-159). For legacy Keenetic and Netcraze installations, follow the [compatible migration guide](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.en.md#keenetic-130-to-150).
+For Keenetic and Netcraze, see [upgrading from 159 to 160 and choosing an archive](#keenetic-159-to-160). On OpenWrt Build 153, [complete the one-time scheduler step](#openwrt-153-update).
 
 **Build 160** lets you [rate the installed build](BUILD160.en.md#feedback) here. This step is optional.
 
@@ -58,13 +58,13 @@ For **159 → 160**, the core and panel must target the same architecture. The c
 
 On a connected router, use the usual panel Update button. For an offline update, extract the [Build 160 archive](DOWNLOADS.en.md#keenetic) for your Entware architecture into a separate directory on the USB drive, then run `sh ./install.sh --stage-panel-update "$PWD"` in that directory. Check for updates, prepare and install the package in the panel. Verify that the panel reports Build 160. The [manual installer](#manual-install) in the same archive can update when the panel is unavailable.
 
-For an offline upgrade from 158, first use the [previous 158 → 159 bundle](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/PACKAGE-UPDATES.en.md#keenetic-158-to-159).
+For an offline upgrade from 158, first use the [previous 158 → 159 bundle](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/PACKAGE-UPDATES.en.md#keenetic-158-to-159).Once the panel reports 159, return to the [Build 160 bundle](#keenetic-159-to-160).
 
 <a id="keenetic-153-to-156"></a>
 
 ### Upgrading from 153 on Keenetic or Netcraze
 
-Back up your settings. [Follow the 153 to 156 instructions](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.en.md#keenetic-153-to-156). After 156, use the [archived 156 → 158 instructions](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/PACKAGE-UPDATES.en.md#keenetic-156-to-158), then [upgrade from 158](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/PACKAGE-UPDATES.en.md#keenetic-158-to-159).
+Back up your settings. [Follow the 153 to 156 instructions](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.en.md#keenetic-153-to-156). After 156, use the [archived 156 → 158 instructions](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/PACKAGE-UPDATES.en.md#keenetic-156-to-158), then [upgrade from 158](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/PACKAGE-UPDATES.en.md#keenetic-158-to-159).Once 159 is installed, [upgrade to 160](#keenetic-159-to-160).
 
 <a id="openwrt-153-update"></a>
 

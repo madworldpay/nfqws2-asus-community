@@ -4,7 +4,7 @@
 
 <a id="overview"></a>
 
-From our [first public release](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build62) on October 20 through December 30, the catalog grew to **254 strategies and 628 individual rules**. The project now supports five package targets, local strategy selection, connection monitoring and DNS diagnostics. We plan to expand the catalog in 2027.
+From our first public release on October 20 through December 30, the catalog grew to **254 strategies and 628 individual rules**. The project now supports five package targets, local strategy selection, connection monitoring and DNS diagnostics. We plan to expand the catalog in 2027.
 
 ## What NFQWS2 Community does
 

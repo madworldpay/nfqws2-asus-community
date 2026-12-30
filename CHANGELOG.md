@@ -6,7 +6,7 @@
 
 ## Build 160 · 254 стратегии и 628 отдельных правил
 
-[Итоги с 20 октября по 30 декабря](BUILD160.md#overview) · [English](BUILD160.en.md#overview)
+[Выпуск и файлы](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160) · [Итоги с 20 октября по 30 декабря](BUILD160.md#overview) · [Проверки](CANDIDATE.md#checks) · [English](BUILD160.en.md#overview)
 
 - [Проверка видео по устройству](BUILD160.md#playback) показывает паузы и возобновления передачи за две минуты.
 - [Отзыв об установленной сборке](BUILD160.md#feedback) можно отправить прямо в окне обновления.
@@ -19,7 +19,7 @@
 
 ## Build 159
 
-[Выпуск и файлы](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159) · [Что проверили](CANDIDATE.md#checks) · [English](BUILD159.en.md)
+[Выпуск и файлы](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159) · [Что проверили](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/CANDIDATE.md#checks) · [English](BUILD159.en.md)
 
 - [Как обновить ASUS после прерванной настройки SmartDNS](SMARTDNS.md#dns-recovery)
 - [Где используется файл профиля](IMPORT.md#profile-files)
@@ -31,7 +31,7 @@
 
 ## Build 158
 
-[Выпуск и файлы](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158) · [Переход с 156](PACKAGE-UPDATES.md#device-mode) · [Проверка на роутерах](CANDIDATE.md#checks) · [English](CANDIDATE.en.md)
+[Выпуск и файлы](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build158) · [Переход с 156](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md#from-156) · [Возможности Build 158](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.md) · [English](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/CANDIDATE.en.md)
 
 - [Восстановление правил на Keenetic и Netcraze](CANDIDATE.md#keenetic-rule-recovery)
 - [Сохранение профилей устройств при обновлении](CANDIDATE.md#devices)

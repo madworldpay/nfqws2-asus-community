@@ -57,7 +57,6 @@ Open `http://ROUTER_IP:90`.
 Sign in as the ASUS administrator. A separate panel password set earlier remains valid. If sign-in fails, [check the account in Quick start](QUICKSTART.en.md#first-login).
 
 Enter a new panel password twice on ASUS or OpenWrt. To remove the prompt, choose **Disable password** and confirm. Two empty fields keep the current sign-in mode. Restrict panel access to your local network.
-On ASUS and OpenWrt, change the panel password in the web interface. To remove the password prompt, select **Disable password** and confirm. Two empty fields keep the current sign-in mode. Restrict panel access to your local network.
 
 **ARK check** offers preparation with a backup only when needed.
 Reboot manually to apply it.

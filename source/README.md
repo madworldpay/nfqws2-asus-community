@@ -1,6 +1,8 @@
-# Build 160 source distribution
+# NFQWS2 Community source
 
-This distribution includes the community project, universal installer, upstream source archives, build recipes and license notices for ASUS/Entware, native OpenWrt, Keenetic and Netcraze. See the [localized installation guide](documentation/INSTALL.md) and [release notes](documentation/release-notes.md) for this candidate.
+For the exact Build 160 sources, use the [release tag](https://github.com/madworldpay/nfqws2-asus-community/tree/build160/source). The main branch includes later fixes. Its checksums cover the current files. Download [release packages](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160) together with the SHA256SUMS file from the same release.
+
+This distribution includes the community project, universal installer, upstream source archives, build recipes and license notices for ASUS/Entware, native OpenWrt, Keenetic and Netcraze. See the [localized installation guide](documentation/INSTALL.md) and [release notes](documentation/release-notes.md) for this release.
 
 - `project/` contains the build source, tests, static resources, exact input manifests and licenses.
 - `installer/` contains the universal installer and the Keenetic staging and offline installation tools.

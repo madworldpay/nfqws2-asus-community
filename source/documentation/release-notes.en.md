@@ -42,4 +42,6 @@ Catalog since Build 159 · 0 additions and 0 updates per author. No removals.
 - [Install manually](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/PACKAGE-UPDATES.en.md#manual-install)
 - [Transfer with SCP or WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/PACKAGE-UPDATES.en.md#scp)
 
+[New Year message from the author (in Russian)](https://t.me/nfqws2AsusCommunityChat/4/1940)
+
 [Telegram community chat](https://t.me/nfqws2AsusCommunityChat)
