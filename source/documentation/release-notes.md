@@ -1,4 +1,6 @@
-# NFQWS2 COMMUNITY · Build 159
+# NFQWS2 COMMUNITY · Build 160
+
+[English](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/source/documentation/release-notes.en.md)
 
 ## Установка и обновление одной командой
 
@@ -25,18 +27,21 @@
 
 ## Что нового
 
-- [Как обновить ASUS после прерванной настройки SmartDNS](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/SMARTDNS.md#dns-recovery)
-- [Где используется файл профиля](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/IMPORT.md#profile-files)
-- [Как установщик проверяет веб-пакет 3.1.5 на Keenetic и Netcraze](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/UPSTREAM.md#entware-web)
+**Build 160 · 254 стратегии и 628 отдельных правил.**
 
-В каталоге 254 стратегии. По сравнению с Build 158 у каждого автора добавлено 0, обновлено 0, удалено 0.
+[С 20 октября по 30 декабря](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/BUILD160.md#overview) выпустили пакеты для пяти платформ, добавили подбор стратегий на роутере и диагностику DNS. В 2027 году расширим каталог.
 
-[Результаты проверки](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/CANDIDATE.md#checks)
+- [Проверка видео](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/BUILD160.md#playback) — за две минуты покажет паузы и возобновления передачи на выбранное устройство.
+- [Оценка сборки](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/BUILD160.md#feedback) — можно оценить версию или сообщить о проблеме.
+- [Фрэнк и ёлка](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/BUILD160.md#sidebar) — гирлянда горит при работающей службе, звезда сообщает об обновлении.
+- [DPI Detector 5.0.0-alpha.22](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/BUILD160.md#detector) — повторяет DNS-запрос при потере первого ответа.
+
+Каталог с Build 159 без изменений. У каждого автора 0 добавлений и 0 обновлений. Удалений нет.
 
 ## Способы обновления
 
-- [Обновить через панель](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/PACKAGE-UPDATES.md#panel-update)
-- [Установить вручную](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/PACKAGE-UPDATES.md#manual-install)
-- [Передать через SCP или WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/PACKAGE-UPDATES.md#scp)
+- [Обновить через панель](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/PACKAGE-UPDATES.md#panel-update)
+- [Установить вручную](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/PACKAGE-UPDATES.md#manual-install)
+- [Передать через SCP или WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/PACKAGE-UPDATES.md#scp)
 
 [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat)

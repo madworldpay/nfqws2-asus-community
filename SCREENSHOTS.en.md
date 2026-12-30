@@ -2,6 +2,16 @@
 
 [Русский](SCREENSHOTS.md) · [Documentation](README.en.md)
 
+<a id="build160"></a>
+
+## Build 160 · Frank and the tree
+
+[How to read the indicators](BUILD160.en.md#sidebar). In each image, the left column shows an up-to-date installation and the right column shows an available update. The top row uses the light theme, the bottom row the dark theme.
+
+| Service running | Service stopped |
+| --- | --- |
+| [![Service running, lights on](images/screenshots/build160-on-en.png)](images/screenshots/build160-on-en.png) | [![Service stopped, lights off](images/screenshots/build160-off-en.png)](images/screenshots/build160-off-en.png) |
+
 <a id="build158"></a>
 
 ## Build 158

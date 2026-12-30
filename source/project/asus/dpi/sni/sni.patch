@@ -1,0 +1,39 @@
+--- a/crates/dpi-detector/src/json.rs
++++ b/crates/dpi-detector/src/json.rs
+@@ -227,6 +227,13 @@
+ pub(crate) struct WhitelistSni {
+     pub detected_as: usize,
+     pub found_as: usize,
++    pub matches: Vec<SniMatch>,
++}
++
++#[derive(Serialize)]
++pub(crate) struct SniMatch {
++    pub asn: String,
++    pub name: String,
+ }
+ 
+ #[derive(Serialize)]
+--- a/crates/dpi-detector/src/runner.rs
++++ b/crates/dpi-detector/src/runner.rs
+@@ -1394,6 +1394,20 @@
+                 results.whitelist_sni = Some(crate::json::WhitelistSni {
+                     detected_as: report.detected_as,
+                     found_as: report.found_as,
++                    matches: {
++                        use dpi_core::probe::whitelist::{AsVerdict, NO_SNI_TAG};
++                        let mut names = Vec::new();
++                        for row in &report.rows {
++                            let AsVerdict::Found { snis, .. } = &row.verdict else { continue };
++                            let asn = row.asn_str.strip_prefix("AS").unwrap_or(&row.asn_str);
++                            let Some(id) = asn.parse::<u32>().ok().filter(|n| *n != 0) else { continue };
++                            for (name, _) in snis {
++                                if name == NO_SNI_TAG || names.len() >= 24 { continue; }
++                                names.push(crate::json::SniMatch { asn: id.to_string(), name: name.to_ascii_lowercase() });
++                            }
++                        }
++                        names
++                    },
+                 });
+             }
+         }

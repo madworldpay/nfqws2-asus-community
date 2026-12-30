@@ -19,8 +19,8 @@ class DpiCatalogTests(unittest.TestCase):
         self.assertEqual(len(c['profile']['sni']),16)
         profile=json.dumps(c['profile'],ensure_ascii=True,sort_keys=True,separators=(',',':')).encode()
         self.assertEqual(c['profile_sha256'],hashlib.sha256(profile).hexdigest())
-        self.assertEqual(c['artifacts']['aarch64-3.10']['sha256'],'721e005cee83a72d17b403a26bd051fed280f9fd44218d517329f0a60f8ea27a')
+        self.assertEqual(c['artifacts']['aarch64-3.10']['sha256'],'d9f10fa4b332e06d1d17abe220c0c542e326aa9df4522a56564b3f772ab906a1')
         legacy=c['artifacts']['armv7-2.6']
         self.assertEqual(legacy['source'],'bundled-legacy')
-        self.assertEqual(legacy['sha256'],'c0e0045bab2ae654a9f0fef125602fc042b6f54705afdfa0d6bfc10557e74863')
+        self.assertEqual(legacy['sha256'],'57ca2faa60951b562041e5d38e852b34384e39cf76cf92282cd17cd4172c8712')
         self.assertEqual(legacy['accepted_installed'],[c['artifacts']['armv7-3.2']])

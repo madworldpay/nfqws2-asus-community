@@ -1,6 +1,6 @@
 # DPI Detector
 
-[Русский](DPI-DETECTOR.md) · [Home](README.en.md) · [Build 159](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159)
+[Русский](DPI-DETECTOR.md) · [Home](README.en.md) · [Build 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160)
 
 [Compare reports](docs/DETECTOR-COMPARISON.en.md) · [Prepare a bug report](DIAGNOSTICS.en.md#report-158)
 
@@ -9,7 +9,7 @@ The **DPI Detector** button opens the original terminal and **Service checks** d
 DPI Detector is a separate, optional tool by [Runnin4ik](https://github.com/Runnin4ik/dpi-detector). It helps compare DNS, HTTP, TLS, QUIC and connections to network targets. NFQWS2 does not require Detector. Detector does not select or change a strategy automatically.
 
 
-For Build 158, [check your router model](COMPATIBILITY.en.md) and install the detector from the panel. If preparation fails, copy the code from the operation dialog.
+[Check your router model](COMPATIBILITY.en.md) and install the detector from the panel. If preparation fails, copy the code from the operation dialog.
 
 ## Run from the panel
 
@@ -38,6 +38,16 @@ Scroll history with the wheel or a vertical swipe; buttons jump to the top, bott
 DNS availability in the original menu is an **independent check of its public resolver list**. It does not test the entire configured SmartDNS or AdGuard Home chain. An unchanged DNS-availability summary after changing a DNS profile does not by itself prove that the profile was not applied.
 
 Test the required service from a selected device after changing a strategy. **Collect diagnostics** gathers router information and does not run Detector network tests.
+
+**Build 160 uses [DPI Detector 5.0.0-alpha.22](BUILD160.en.md#detector).** Check the version in the diagnostics section and install it if offered. Saved alpha.21 results remain available.
+
+<a id="dns-results"></a>
+
+### What a DNS warning means
+
+**Resolver hijacking** concerns who handled the request. **Answer substitution** compares results against a reference. Alpha.22 retries a missed first reply. If both attempts go unanswered, look for TIMEOUT. Earlier alpha.21 reports used one attempt. For example, “1/1 UDP” means at least one mismatch for the one resolver that could be compared. It does not count affected domains.
+
+Repeat the check on the same device without changing DNS. Check the detailed results to see if a reply arrived. Fallback reference addresses may be stale. One timeout does not establish interference by an ISP.
 
 ## Service checks
 
@@ -69,13 +79,14 @@ The TXT report may contain network details. Remove private data from a copy befo
 
 The panel supports Detector on ASUS with Entware, OpenWrt, Keenetic and Netcraze where the architecture is supported. An NFQWS2 package for an architecture does not imply that a compatible Detector is available.
 
-| Family | Pinned Detector variant |
+| Platform | DPI Detector v5.0.0-alpha.22 file |
 | --- | --- |
-| ARM64, MIPS, MIPSel, x86-64; ASUS/Entware `armv7-3.2` | Official v5.0.0-alpha.21 artifact |
-| Older Entware `armv7-2.6` and native OpenWrt ARM | Compatible ARMv5TE build from the same source; the standard official ARMv7 file did not launch on the tested older RT-AC87U |
-| 32-bit x86, MIPS64 | No compatible artifact is pinned; Detector installation is unavailable |
+| ASUS AArch64, OpenWrt 25.12 Cortex-A53, Keenetic and Netcraze AArch64 | Official ARM64 build |
+| ASUS ARMv7 with Entware armv7-3.2 | Official ARMv7 build |
+| ASUS ARMv7 with Entware armv7-2.6 | Compatible build from the same sources for older ARM routers, including RT-AC87U |
+| Keenetic and Netcraze with Entware mipsel-3.4 | Official MIPSel build |
 
-This limits Detector, not NFQWS2 or SmartDNS. Artifact support and a launch check do not replace network testing on each model.
+File availability alone cannot guarantee compatibility with each model. [Check compatibility](COMPATIBILITY.en.md)
 
 ## Run over SSH
 

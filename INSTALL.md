@@ -1,8 +1,8 @@
 # Установка и удаление
 
-[English](INSTALL.en.md) · [Главная](README.md) · [Выпуск 159](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159)
+[English](INSTALL.en.md) · [Главная](README.md) · [Выпуск 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160)
 
-[Выбрать файл для Build 159](DOWNLOADS.md) · [Сверить SHA-256](DOWNLOADS.md#verify-download) · [Сохранить настройки при обновлении](PACKAGE-UPDATES.md#device-mode)
+[Выбрать файл для Build 160](DOWNLOADS.md) · [Сверить SHA-256](DOWNLOADS.md#verify-download) · [Сохранить настройки при обновлении](PACKAGE-UPDATES.md#device-mode)
 
 Если роутер видит GitHub, начните с [общей команды установки](QUICKSTART.md#install-command). Она определит прошивку и архитектуру, чтобы выбрать подходящий пакет.
 
@@ -31,7 +31,7 @@
 | `armv7-2.6` / `armv7-3.2` | ARMv7 |
 | `aarch64-3.10` | AArch64 |
 
-[Официальная инструкция Entware](https://github.com/RMerl/asuswrt-merlin.ng/wiki/Entware).
+[Официальная инструкция Entware](https://github.com/Asuswrt-Merlin/asuswrt-merlin.ng/wiki/Entware).
 
 ### Установить одной командой
 

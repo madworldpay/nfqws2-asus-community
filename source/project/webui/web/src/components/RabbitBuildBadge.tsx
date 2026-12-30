@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -15,10 +16,12 @@ export type RabbitBuildState = 'off' | 'idle' | 'update' | 'unknown';
 
 export const RabbitBuildBadge = ({
   state,
+  updateAvailable,
   serviceOff,
   confirmServiceOff,
 }: {
   state: RabbitBuildState;
+  updateAvailable: boolean;
   serviceOff: boolean;
   confirmServiceOff: () => Promise<boolean>;
 }) => {
@@ -29,8 +32,6 @@ export const RabbitBuildBadge = ({
   const visible = state !== 'unknown';
   const compact = useMediaQuery('(max-width:599.95px), (max-height:600px)');
   const available = state === 'off' && serviceOff && !compact;
-  const availableRef = useRef(available);
-  availableRef.current = available;
   const request = useRef(0);
   const expires = useRef(0);
   const close = useCallback(() => {
@@ -38,9 +39,11 @@ export const RabbitBuildBadge = ({
     expires.current = 0;
     setAnchor(null);
   }, []);
-  useEffect(() => {
-    if (!available) close();
-  }, [available, close]);
+  // Switching away from OFF invalidates any pending menu confirmation.
+  if (!available && anchor) setAnchor(null);
+  useLayoutEffect(() => {
+    if (!available) request.current++;
+  }, [available]);
   useEffect(
     () => () => {
       request.current++;
@@ -71,6 +74,11 @@ export const RabbitBuildBadge = ({
   return (
     <div className="rabbit-build-stage" data-state={state}>
       {visible && (
+        <div className="rabbit-build-tree" aria-hidden="true">
+          {updateAvailable && <span className="rabbit-build-star" />}
+        </div>
+      )}
+      {visible && (
         <button
           type="button"
           id={triggerId}
@@ -90,7 +98,7 @@ export const RabbitBuildBadge = ({
               if (
                 confirmed &&
                 request.current === id &&
-                availableRef.current &&
+                !button.disabled &&
                 button.isConnected &&
                 document.visibilityState === 'visible'
               ) {
@@ -129,7 +137,7 @@ export const RabbitBuildBadge = ({
             target="_blank"
             rel="noopener noreferrer"
             onClick={(event) => {
-              if (!availableRef.current || Date.now() >= expires.current)
+              if (!available || Date.now() >= expires.current)
                 event.preventDefault();
               close();
             }}

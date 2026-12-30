@@ -460,6 +460,10 @@ final class NfqwsStrategyPickerScore
         }
         $groups=[];foreach($native['groups']??[]as $g)$groups[$g['group']]=$g['document']['results']??[];
         $domains=$groups[2]['domain_inspection']??null;$tcp=$groups[3]['tcp16']??null;
+        if(is_array($domains)&&isset($native['settings']['targets']['domains'])){
+            require_once __DIR__.'/dpi-native.php';
+            $domains=AsusDpiNative::domainSample($domains,$native['settings']['targets']['domains']??null,$native['detector_version']??null,true);
+        }
         if(!is_array($domains)||!is_array($tcp)||!$domains||!$tcp||count($domains)>256||count($tcp)>256)throw new RuntimeException('incomparable_result');
         if(($native['coverage']['domains']??null)!==count($domains)||($native['coverage']['tcp']??null)!==count($tcp))throw new RuntimeException('incomparable_result');
         $domainIds=array_map(fn($r)=>strtolower($r['domain']??''),$domains);$tcpIds=array_column($tcp,'id');
@@ -471,7 +475,7 @@ final class NfqwsStrategyPickerScore
             foreach(['http','tls12','tls13','quic']as $p){
                 if(!is_string($row[$p]??null))throw new RuntimeException('incomparable_result');
                 $ok=$row[$p]==='ok'||($p==='quic'&&$row[$p]==='quic_ok');$v[$p]=$ok;
-                $excluded=in_array($row[$p],['unsupported','not_supported','quic_unsupported','skipped'],true);
+                $excluded=in_array($row[$p],['unsupported','not_supported','quic_unsupported','no_ipv6','no_ca_bundle','skipped'],true);
                 $rows[strtolower($row['domain'])][$p]=$excluded?null:$ok;
                 $targets[]=['coverage',$row['domain'],$p,!$excluded];
                 if(!$excluded){$m[$p]['total']++;if($ok)$m[$p]['ok']++;}

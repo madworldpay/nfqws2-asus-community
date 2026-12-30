@@ -1,8 +1,8 @@
 # Quick start
 
-[Русский](QUICKSTART.md) · [Home](README.en.md) · [Build 159](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159)
+[Русский](QUICKSTART.md) · [Home](README.en.md) · [Build 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160)
 
-[First install](#install-command) · [First sign-in](#first-login) · [Upgrade from 158](PACKAGE-UPDATES.en.md#device-mode) · [Manual downloads](DOWNLOADS.en.md)
+[First install](#install-command) · [First sign-in](#first-login) · [Update with device profiles](PACKAGE-UPDATES.en.md#device-mode) · [Manual downloads](DOWNLOADS.en.md)
 
 <a id="install-command"></a>
 
@@ -37,7 +37,7 @@ The installer selects a compatible build automatically. For a manual installatio
 
 ### First panel sign-in
 
-Open the address printed by the installer from a device on your home network. After updating, check for **Build 159** in the panel. If the connection dropped, sign in again and check the version before retrying.
+Open the address printed by the installer from a device on your home network. After updating, check for **Build 160** in the panel. If the connection dropped, sign in again and check the version before retrying.
 
 On ASUS, use the router administrator account. On OpenWrt, use the OpenWrt root account. An existing panel password still works.
 
@@ -106,13 +106,13 @@ Use an external ext4 USB drive for Entware. If Entware is already working, keep 
 
 Connect to the Entware SSH shell as `root` and [run the shared command](#install-command). The installer checks the firmware and Entware architecture and prints the panel address. Open `http://<router-address>:90/nfqws-community/` on your LAN.
 
-Build 159 supports `aarch64-3.10` and `mipsel-3.4`. For offline updates, download [one archive for your architecture](DOWNLOADS.en.md#keenetic).
+Build 160 supports `aarch64-3.10` and `mipsel-3.4`. For offline updates, download [one archive for your architecture](DOWNLOADS.en.md#keenetic).
 
 On a fresh installation the command verifies the stock IPKs and stages them in a temporary directory to preserve ownership of existing Entware directories. If the stock engine and web interface already meet the version requirements, only the community panel is installed.
 
 ## OpenWrt
 
-OpenWrt does not need Entware. The Build 159 APK is for OpenWrt 25.12 with `DISTRIB_ARCH=aarch64_cortex-a53`.
+OpenWrt does not need Entware. The Build 160 APK is for OpenWrt 25.12 with `DISTRIB_ARCH=aarch64_cortex-a53`.
 
 Connect over SSH as `root` and [run the common installation command](#install-command).
 

@@ -70,7 +70,9 @@ local function read_snapshot(stamp)
     local prefix=HEADER..'\t'..session..'\t'
     if not first or raw:sub(1,#prefix)~=prefix then return nil end
     local epoch=checked_number(raw:sub(#prefix+1,first-1),stamp+5)
-    if not epoch or epoch<stamp-MAX_SNAPSHOT_AGE or epoch<=last_epoch then return nil end
+    if not epoch or epoch<stamp-MAX_SNAPSHOT_AGE or epoch<last_epoch then return nil end
+    -- Polling is faster than publishing. Re-reading the current file is normal.
+    if epoch==last_epoch then return nil,'duplicate' end
     local rows={}
     local n=0
     for line in raw:sub(first+1):gmatch('[^\n]+') do
@@ -109,7 +111,10 @@ function community_orchestrator_media_track(desync, connection, stamp)
     if count>=MAX_ENTRIES then
         local oldest
         for id,e in pairs(entries) do
-            if not oldest or e.started<entries[oldest].started then oldest=id end
+            -- Prefer a new observation to retaining an already credited flow.
+            local prior=entries[oldest]
+            if not prior or (e.connection.late_accounted and not prior.connection.late_accounted)
+               or (e.connection.late_accounted==prior.connection.late_accounted and e.started<prior.started) then oldest=id end
         end
         if oldest then remove(oldest) end
     end
@@ -120,14 +125,37 @@ function community_orchestrator_media_track(desync, connection, stamp)
     dirty=true
 end
 
-function community_orchestrator_media_tick(stamp,confirm)
+-- These counters are lower bounds over substantial two-way intervals.
+-- An unchanged counter is also possible when the player has filled its buffer.
+-- Only report a gap across continuous, fresh snapshots of the same flow.
+local GAP_SECONDS, MAX_STEP = 25, 12
+local function follow(e,sample,epoch,stamp,report)
+    local prior=e.last
+    e.last=sample
+    local elapsed=prior and epoch-e.epoch or 0
+    e.epoch=epoch
+    if not prior or elapsed<=0 or elapsed>MAX_STEP or sample.intervals<prior.intervals
+       or sample.bytes<prior.bytes or sample.packets<prior.packets then
+        e.progress,e.paused=epoch,false
+        return
+    end
+    if sample.intervals>prior.intervals then
+        if e.paused then report(e.connection,stamp,'media_resumed',sample.bytes) end
+        e.progress,e.paused=epoch,false
+    elseif not e.paused and epoch-e.progress>=GAP_SECONDS then
+        report(e.connection,stamp,'media_gap',sample.bytes)
+        e.paused=true
+    end
+end
+
+function community_orchestrator_media_tick(stamp,confirm,report)
     if not directory or type(stamp)~='number' or type(confirm)~='function' then return end
     if stamp<last_publish or stamp<last_read then
         entries,by_tuple={},{}
         count,dirty,last_publish,last_read,last_epoch=0,true,0,0,0
     end
     for id,e in pairs(entries) do
-        if stamp<e.started or stamp-e.started>MAX_AGE or e.connection.outcome=='fail' or e.connection.late_accounted then
+        if stamp<e.started or stamp-e.started>MAX_AGE or e.connection.outcome=='fail' or e.connection.media_closed then
             remove(id)
         end
     end
@@ -138,13 +166,28 @@ function community_orchestrator_media_tick(stamp,confirm)
     if stamp-last_read<READ_SECONDS then return end
     last_read=stamp
     if count==0 then return end
-    local snapshot=read_snapshot(stamp)
-    if not snapshot then return end
-    for id,sample in pairs(snapshot) do
-        local e=entries[id]
-        if e and sample.bytes>=DELIVERY_BYTES and sample.packets>=DELIVERY_PACKETS and sample.intervals>=DELIVERY_INTERVALS then
-            confirm(e.connection,stamp,sample.bytes)
-            remove(id)
+    local snapshot,why=read_snapshot(stamp)
+    if not snapshot then
+        -- A missing or malformed file breaks the sequence even if the next
+        -- valid sample arrives within MAX_STEP. Do not infer a stall across it.
+        if why~='duplicate' then
+            for _,e in pairs(entries) do e.last=nil end
+        end
+        return
+    end
+    for id,e in pairs(entries) do
+        local sample=snapshot[id]
+        if not sample or sample.bytes<DELIVERY_BYTES or sample.packets<DELIVERY_PACKETS or sample.intervals<DELIVERY_INTERVALS then
+            e.last=nil
+        else
+            local c=e.connection
+            if not c.late_accounted then confirm(c,stamp,sample.bytes) end
+            -- Missing or saturated counters cannot tell a pause from a blind spot.
+            if not c.late_accounted or type(report)~='function' or sample.intervals>=64 then
+                remove(id)
+            else
+                follow(e,sample,last_epoch,stamp,report)
+            end
         end
     end
 end

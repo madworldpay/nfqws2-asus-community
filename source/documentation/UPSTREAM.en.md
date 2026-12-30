@@ -1,18 +1,20 @@
 # Component origins
 
+Build 160 uses [DPI Detector alpha.22](https://github.com/Runnin4ik/dpi-detector/releases/tag/v5.0.0-alpha.22). [How to read DNS results](DPI-DETECTOR.en.md#dns-results).
+
 <a id="entware-web"></a>
 ## Keenetic and Netcraze web package
 
-Fresh Keenetic and Netcraze installs in Build 159 use the [vendor web package 3.1.5](https://github.com/nfqws/nfqws-keenetic-web/releases/tag/v3.1.5). The installer checks the package SHA-256 and stops if the owner edited the existing web entry.
+Fresh Keenetic and Netcraze installs in Build 160 use the [vendor web package 3.1.5](https://github.com/nfqws/nfqws-keenetic-web/releases/tag/v3.1.5). The installer checks the package SHA-256 and stops if the owner edited the existing web entry.
 
-[Tested hardware](COMPATIBILITY.en.md) · [Build 159 source manifest](source/metadata/build159-source.json) · [Authors and licenses](THIRD-PARTY-NOTICES.txt)
+[Tested hardware](COMPATIBILITY.en.md) · [Build 160 source manifest](https://github.com/madworldpay/nfqws2-asus-community/blob/main/source/metadata/build160-source.json) · [Authors and licenses](THIRD-PARTY-NOTICES.txt)
 
 Build 159 uses Keenetic/Netcraze community core `1.6.2+community158-1`, based on [nfqws2-keenetic v1.6.2](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2), commit `65bf522639ab2bf7e295cdbac47b59177ba92805`. The engine stays on the verified zapret2 1.0.9 and provider 1.5.4 Lua inputs. Source archive: `source/sources/provider162-source.tar.gz`. The upstream sources and compatibility inputs remain pinned in the source archive.
 
 The beta strategy tools use the stock Zapret 2 execution-plan interface. We also reviewed the automatic strategy-selection ideas in [Zapret GUI 22.0.0.9](https://github.com/zapret-discordyoutube/zapretgui/releases/tag/22.0.0.9).
 
 
-The [component list](UPSTREAM.md) and [engine manifest](source/project/core/engine-release.json) document the current release.
+The [component list](UPSTREAM.md) and [engine manifest](https://github.com/madworldpay/nfqws2-asus-community/blob/main/source/project/core/engine-release.json) document the current release.
 
 
 Full notices: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
@@ -34,7 +36,7 @@ The full list of attributions and terms is preserved in [THIRD-PARTY-NOTICES.txt
 This is an independent community adaptation for ASUS/Entware and OpenWrt, not an official
 package from ASUS, Entware, or the authors of the original projects.
 
-For new SmartDNS installations on ASUS and supported Keenetic/Netcraze targets, the installer selects official [Release48.5](https://github.com/pymumu/smartdns/releases/tag/Release48.5). An existing Release48.4 installation is preserved by a panel update. The optional downloaded binaries are pinned in `source/project/support/smartdns-catalog.json`; stock provider installation/init scripts are not executed. SmartDNS retains GPLv3 and its upstream notices.
+For new SmartDNS installations on ASUS and supported Keenetic/Netcraze targets, the installer selects official [Release48.5](https://github.com/smartdns/smartdns/releases/tag/Release48.5). An existing Release48.4 installation is preserved by a panel update. The optional downloaded binaries are pinned in `source/project/support/smartdns-catalog.json`; stock provider installation/init scripts are not executed. SmartDNS retains GPLv3 and its upstream notices.
 
 The **native OpenWrt package** uses the system PHP, uhttpd, and firewall4.
 SmartDNS comes from official OpenWrt packages for the supported release. Enable the component separately
@@ -92,7 +94,7 @@ The project owner's personal names and contact details are not added to the meta
 
 For the exact RT-AC87U / Merlin 384.13_10 combination, the ARMv7 package contains an additional
 `nfnetlink_queue.ko` from Linux 2.6.36 GPLv2. The `nfnetlink_queue.c` source is
-unchanged: [Merlin commit 26e1f3f17a2f29ba7cb9013c67142f8a8c8adfd7](https://github.com/RMerl/asuswrt-merlin.ng/tree/26e1f3f17a2f29ba7cb9013c67142f8a8c8adfd7/release/src-rt-6.x.4708/linux/linux-2.6.36).
+unchanged: [Merlin commit 26e1f3f17a2f29ba7cb9013c67142f8a8c8adfd7](https://github.com/Asuswrt-Merlin/asuswrt-merlin.ng/tree/26e1f3f17a2f29ba7cb9013c67142f8a8c8adfd7/release/src-rt-6.x.4708/linux/linux-2.6.36).
 The project preserves the source, COPYING, configuration, Module.symvers, flags,
 and reproduction recipe in `asus/legacy/rt-ac87u-384.13_10/`.
 The loader checks the model, firmware release, architecture, and stock files;
@@ -100,7 +102,7 @@ vermagic/MODVERSIONS checks have not been weakened. This module is not in the AA
 
 ASUS browser favicon: https://www.asus.com/favicon.ico (PNG supplied by ASUS; ASUS trademark belongs to ASUSTeK, no endorsement implied).
 
-DPI Detector: https://github.com/Runnin4ik/dpi-detector, MIT. Optional binaries are pinned to v5.0.0-alpha.21 / a09d03b58d452c71bd63a9b3d410713dd22049f6. The original notice is in support/dpi-detector-MIT.txt; the catalog of URLs, SHA256 checksums, and sizes is in support/dpi-catalog.json. For `armv7-2.6`, the ARM package contains a compatible ARMv5TE soft-float build of the same unchanged sources; the algorithms have not been changed. The file is supplied as non-executable data and activated after consent, with SHA256, ELF, and version checks. For `armv7-3.2` and AArch64, the official downloadable files are preserved; postinst does not run DPI. Recipe and tools: `asus/dpi/legacy/README.md` and `build.py`.
+DPI Detector: https://github.com/Runnin4ik/dpi-detector, MIT. Optional binaries are pinned to v5.0.0-alpha.22 / 92b83fd2e326bc4bc3c1e7532410dcc906073eff. The original notice is in support/dpi-detector-MIT.txt; the catalog of URLs, SHA256 checksums, and sizes is in support/dpi-catalog.json. For `armv7-2.6`, the ARM package contains a compatible ARMv5TE soft-float build of the same unchanged sources; the algorithms have not been changed. The file is supplied as non-executable data and activated after consent, with SHA256, ELF, and version checks. For `armv7-3.2` and AArch64, the official downloadable files are preserved; postinst does not run DPI. Recipe and tools: `asus/dpi/legacy/README.md` and `build.py`.
 
 Engine 1.0.9 and matching Lua are supplied on all supported platforms. The engine manifest records the provider patch. Saved configurations must still pass engine validation.
 
@@ -122,4 +124,4 @@ external libraries is not claimed. [Download the sources](DOWNLOADS.en.md).
 
 ## Entware source snapshots
 
-Modern ARM Entware packages use BusyBox **1.38.0-5**, lighttpd/mod_cgi **1.4.85-1**, and PHP sockets **8.4.27-1**. Legacy armv7-2.6 pins are retained separately. The exact upstream archives, Entware recipes, configurations and hashes are described in the [Entware recipes](source/recipes/entware-build111/README.md). MTProto inputs: [dependency selection](source/project/docs/MTPROTO-DEPENDENCIES.md).
+Modern ARM Entware packages use BusyBox **1.38.0-5**, lighttpd/mod_cgi **1.4.85-1**, and PHP sockets **8.4.27-1**. Legacy armv7-2.6 pins are retained separately. The exact upstream archives, Entware recipes, configurations and hashes are described in the [Entware recipes](https://github.com/madworldpay/nfqws2-asus-community/blob/main/source/recipes/entware-build111/README.md). MTProto inputs: [dependency selection](https://github.com/madworldpay/nfqws2-asus-community/blob/main/source/project/docs/MTPROTO-DEPENDENCIES.md).

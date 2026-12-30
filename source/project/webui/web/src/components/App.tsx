@@ -108,12 +108,20 @@ export function App({
       {desktop ? <Box
         component="nav"
         aria-label={navigationLabel}
-        sx={{
+        sx={(theme) => ({
           gridArea: 'nav', minWidth: 0,
           borderRight: '1px solid', borderColor: 'divider',
           position: 'sticky', top: 0, height: '100svh', overflowY: 'auto',
           display: 'flex', flexDirection: 'column', bgcolor: 'background.paper',
-        }}
+          ...(sidebarOpen && theme.applyStyles('light', {
+            borderRight: 0, paddingRight: '1px',
+            backgroundColor: 'transparent',
+            backgroundImage: [
+              'radial-gradient(ellipse 96% 325px at 12% 115px, #94a7ba 0%, #a8bbce80 54%, transparent 93%)',
+              'linear-gradient(90deg, #c2cfdd 0%, #cbd6e1b0 60%, transparent 100%)',
+            ].join(', '),
+          })),
+        })}
       >
           <Tooltip title={sidebarLabel} placement="right">
             <IconButton
@@ -125,16 +133,23 @@ export function App({
             </IconButton>
           </Tooltip>
         {sidebarVisible && (
-          <Box data-testid="sidebar-frank" sx={{
+          <Box data-testid="sidebar-frank" sx={(theme) => ({
             position: 'relative', display: 'flex', justifyContent: 'center',
-            '&:has(.rabbit-build-stage)': { pb: 1 },
+            '--frank-space': '36px',
+            '&:has(.rabbit-build-stage[data-state="off"])': { '--frank-space': '52px' },
+            '&:has(.rabbit-build-stage)': { paddingBottom: 'var(--frank-space)' },
             '&:has(.rabbit-build-stage)::before': {
-              content: '""', position: 'absolute', insetInline: 0, bottom: 8,
+              content: '""', position: 'absolute', insetInline: 0, bottom: 'var(--frank-space)',
               borderBottom: '1px solid', borderColor: 'divider',
             },
-            '&:has(.rabbit-build-stage[data-state="off"])': { pb: 6.5 },
-            '&:has(.rabbit-build-stage[data-state="off"])::before': { bottom: 52 },
-          }}>
+            '&:has(.rabbit-build-stage[data-state="update"])::before': {
+              height: '3px', borderBottom: 0, boxShadow: '0 1px 2px #28364838',
+              backgroundImage: 'linear-gradient(180deg,#9caec0,#788fa6 55%,#5f778f)',
+              ...theme.applyStyles('dark', {
+                backgroundImage: 'linear-gradient(180deg,#647991,#44576a 55%,#304359)',
+              }),
+            },
+          })}>
             <Box ref={setRabbitSlot} />
           </Box>
         )}

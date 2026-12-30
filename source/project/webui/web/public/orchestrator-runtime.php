@@ -394,8 +394,14 @@ final class AsusLiveOrchestrator
     {
         if(strlen($raw)>self::STATE_LIMIT||!str_starts_with($raw,"NFQWS2-ORCH-1\n"))return ['hosts'=>[],'events'=>[],'fallbacks'=>[]];
         $hosts=[];$events=[];$fallbacks=[];$active=[];
+        $video=null;
         foreach(explode("\n",$raw)as $line){
             $f=explode("\t",$line);$kind=$f[0];$pool=$f[1]??'';$host=$f[2]??'';
+            if($kind==='V2'&&count($f)===4&&$video===null&&isset($settings['run'])&&
+               $f[1]===$settings['run']&&preg_match('/^[a-f0-9]{32}$/D',$f[1])&&self::decimal($f[2])&&self::decimal($f[3])){
+                $video=['session'=>substr(hash('sha256',$f[1].':'.$f[2]),0,16),'cursor'=>(int)$f[3],'now'=>time(),'rows'=>[]];
+                continue;
+            }
             if($kind==='F'){
                 if(count($f)===6&&$f[1]===($settings['run']??null)&&isset(self::PROTOCOLS[$f[2]])&&
                    self::domain($f[3])&&self::inScope($f[3],$settings['domains'])&&
@@ -413,20 +419,37 @@ final class AsusLiveOrchestrator
             if($kind==='E'){$pool=$f[2]??'';$host=$f[3]??'';}
             if(!isset(self::PROTOCOLS[$pool])||!self::domain($host)||!self::inScope($host,$settings['domains']))continue;
             $key=$pool.'|'.$host;$ids=$settings['choices'][$pool];if(!$ids)continue;$ids[]=self::REFERENCE_ID;
-            if($kind==='H'&&count($f)===8&&in_array($f[3],$ids,true)&&in_array($f[4],['0','1'],true)&&self::decimal($f[5])&&self::decimal($f[6])&&self::decimal($f[7])){
+            if($kind==='M'&&$video!==null&&count($f)===8&&count($video['rows'])<96&&
+               in_array($pool,['tls','quic'],true)&&str_ends_with($host,'.googlevideo.com')&&
+               !in_array($host,['manifest.googlevideo.com','redirector.googlevideo.com'],true)&&
+               self::decimal($f[3])&&(int)$f[3]>0&&(int)$f[3]<=$video['cursor']&&self::decimal($f[4])&&
+               preg_match('/^[1-9][0-9]{0,9}(?:\.[0-9]{1,3}|:[a-f0-9]{1,4})$/D',$f[5])&&
+               self::decimal($f[6])&&(int)$f[6]>0&&(int)$f[6]<=(int)$f[3]&&
+               in_array($f[7],['start','sampled','complete','udp_reply','conntrack_delivery','media_gap','media_resumed',
+                    'media_reset','media_retry','media_no_reply','rst','retrans','tls_alert','silent','udp_silent','partial','short','throttled','strategy_error'],true)){
+                $video['rows'][]=['seq'=>(int)$f[3],'at'=>(int)$f[4],'device'=>$f[5],'stream'=>(int)$f[6],'reason'=>$f[7]];
+            }elseif($kind==='H'&&count($f)===8&&in_array($f[3],$ids,true)&&in_array($f[4],['0','1'],true)&&self::decimal($f[5])&&self::decimal($f[6])&&self::decimal($f[7])){
                 if(count($hosts)>=128)continue;
                 $hosts[$key]=['pool'=>$pool,'host'=>$host,'strategy'=>$f[3],'locked'=>$f[4]==='1','seen'=>(int)$f[7],'stats'=>[]];
+            }elseif($kind==='D'&&count($f)===9&&isset($hosts[$key])&&isset($settings['run'])&&$f[3]===$settings['run']&&
+                    !isset($hosts[$key]['coverage'])&&preg_match('/^[a-f0-9]{32}$/D',$f[3])){
+                foreach(array_slice($f,4) as $n)if(!self::decimal($n)||strlen($n)>7||(int)$n>1000000)continue 2;
+                [$samples,$unseen,$alerts,$full,$pending]=array_map('intval',array_slice($f,4));
+                if($unseen+$alerts>$samples||($pool!=='tls'&&$alerts)||$pending>512)continue;
+                $hosts[$key]['coverage']=compact('samples','unseen','alerts','full','pending');
             }elseif($kind==='S'&&count($f)===10&&isset($hosts[$key])&&in_array($f[3],$ids,true)){
                 if(count(array_filter(array_slice($f,4),static fn(string $v):bool=>self::decimal($v)))!==6)continue;
                 $hosts[$key]['stats'][]=['id'=>$f[3],'ok'=>(int)$f[4],'fail'=>(int)$f[5],'partial'=>(int)$f[6],'at'=>(int)$f[7],'ms'=>(int)$f[8],'bytes'=>(int)$f[9]];
             }elseif($kind==='E'&&count($f)===9&&self::decimal($f[1])&&in_array($f[4],$ids,true)&&in_array($f[5],['ok','fail','partial'],true)&&
-                    in_array($f[6],['reply','sampled','complete','udp_reply','conntrack_delivery','rst','retrans','redirect','tls_alert','silent','udp_silent','throttled','partial','short','strategy_error'],true)&&self::decimal($f[7])&&self::decimal($f[8])&&count($events)<96){
+                    in_array($f[6],['reply','sampled','complete','udp_reply','conntrack_delivery','media_gap','media_resumed','media_reset','media_retry','media_no_reply','rst','retrans','redirect','tls_alert','silent','udp_silent','throttled','partial','short','strategy_error'],true)&&self::decimal($f[7])&&self::decimal($f[8])&&count($events)<96){
                 $events[]=['at'=>(int)$f[1],'pool'=>$pool,'host'=>$host,'id'=>$f[4],'result'=>$f[5],'reason'=>$f[6],'ms'=>(int)$f[7],'bytes'=>(int)$f[8]];
             }
         }
         foreach($hosts as $key=>&$host)$host['trial_active']=isset($active[$key]);
         unset($host);
-        return ['hosts'=>array_values($hosts),'events'=>$events,'fallbacks'=>$fallbacks];
+        $result=['hosts'=>array_values($hosts),'events'=>$events,'fallbacks'=>$fallbacks];
+        if($video!==null)$result['video']=$video;
+        return $result;
     }
     private function readObservations(array $settings):array
     {

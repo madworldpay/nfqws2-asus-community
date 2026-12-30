@@ -1,7 +1,7 @@
 .rabbit-build-stage {
   --rabbit-tone: grayscale(0.85);
   position: relative;
-  width: 112px;
+  width: 208px;
   height: 124px;
   z-index: 1;
   pointer-events: none;
@@ -9,7 +9,7 @@
 
 .rabbit-build-sprite {
   position: absolute;
-  left: 50%;
+  left: 26%;
   top: calc(100% + 1px - var(--rabbit-seat-offset));
   transform: translateX(-50%);
   pointer-events: none;
@@ -50,18 +50,133 @@
 }
 
 .rabbit-build-grip {
-  --rabbit-seat-offset: 117.20576px;
-  width: 99.49184px;
-  height: 122.752px;
+  --rabbit-seat-offset: 118px;
+  width: 112px;
+  height: 140px;
   background-image: url('/community/rabbit-build-update.webp');
 }
 
+/* The paws curl over the edge, while the body stays behind it. */
+.rabbit-build-video-trigger.rabbit-build-grip {
+  clip-path: polygon(
+    0 0, 100% 0, 100% 100%, 62% 100%, 62% 82%, 38% 82%, 38% 100%, 0 100%
+  );
+}
+
+.rabbit-build-stage[data-state='update']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  width: 112px;
+  height: 12px;
+  background:
+    radial-gradient(ellipse 23px 5px at 24px 50%, #030910d9, transparent),
+    radial-gradient(ellipse 23px 5px at 84px 50%, #030910d9, transparent);
+}
+
 .rabbit-build-eye-left {
-  clip-path: ellipse(3.2% 1.6% at 42.8% 38.9%);
+  clip-path: ellipse(3.2% 1.65% at 44% 40.3%);
   filter: var(--rabbit-tone) brightness(1.65);
 }
 
 .rabbit-build-eye-right {
-  clip-path: ellipse(3.2% 1.6% at 54.8% 39.3%);
+  clip-path: ellipse(3.2% 1.65% at 57% 40.5%);
   filter: var(--rabbit-tone) brightness(1.65);
+}
+
+.rabbit-build-tree {
+  position: absolute;
+  bottom: -1px;
+  right: 9px;
+  width: 82.5px;
+  height: 110px;
+  background: url('/community/rabbit-build-tree.webp') center / 100% 100%
+    no-repeat;
+}
+
+.rabbit-build-tree::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 94%;
+  transform: translateX(-50%);
+  width: 42px;
+  height: 13px;
+  background: url('/community/rabbit-build-roots.webp') center / 100% 100%
+    no-repeat;
+  z-index: -1;
+}
+.rabbit-build-stage[data-state='idle'] .rabbit-build-tree::before {
+  width: 60px;
+  height: 21px;
+}
+
+.rabbit-build-tree:has(.rabbit-build-star)::before {
+  width: 79px;
+  height: 34px;
+}
+
+/* The garland follows the service. The topper follows package availability. */
+.rabbit-build-stage:is([data-state='idle'], [data-state='update'])
+  .rabbit-build-tree::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  --bulb: #ffffec 0.8px, #ffdb77 1.4px, #ffb3258c 2.3px, #ffaf1700 5.5px;
+  background:
+    radial-gradient(circle at 51% 17%, var(--bulb)),
+    radial-gradient(circle at 60% 24%, var(--bulb)),
+    radial-gradient(circle at 40% 27%, var(--bulb)),
+    radial-gradient(circle at 37% 35%, var(--bulb)),
+    radial-gradient(circle at 61% 40%, var(--bulb)),
+    radial-gradient(circle at 74% 48%, var(--bulb)),
+    radial-gradient(circle at 49% 53%, var(--bulb)),
+    radial-gradient(circle at 29% 47%, var(--bulb)),
+    radial-gradient(circle at 19% 60%, var(--bulb)),
+    radial-gradient(circle at 42% 65%, var(--bulb)),
+    radial-gradient(circle at 62% 64%, var(--bulb)),
+    radial-gradient(circle at 79% 59%, var(--bulb)),
+    radial-gradient(circle at 85% 78%, var(--bulb)),
+    radial-gradient(circle at 68% 84%, var(--bulb)),
+    radial-gradient(circle at 49% 86%, var(--bulb)),
+    radial-gradient(circle at 30% 84%, var(--bulb)),
+    radial-gradient(circle at 15% 79%, var(--bulb));
+}
+
+.rabbit-build-star {
+  position: absolute;
+  left: 51%;
+  top: 0;
+  transform: translate(-50%, -68%);
+  filter: drop-shadow(0 1px 0 #af6508) drop-shadow(0 0 4px #ffbd24);
+}
+
+.rabbit-build-star::before {
+  content: '';
+  display: block;
+  width: 21px;
+  height: 21px;
+  background: conic-gradient(
+    from 0deg,
+    #ffc338,
+    #fff8ac,
+    #ffb11b,
+    #fffcd9,
+    #ffa10a,
+    #fff9a6,
+    #ffc338
+  );
+  clip-path: polygon(
+    50% 0,
+    64% 33%,
+    100% 37%,
+    72% 61%,
+    81% 98%,
+    50% 78%,
+    19% 98%,
+    28% 61%,
+    0 37%,
+    36% 33%
+  );
 }

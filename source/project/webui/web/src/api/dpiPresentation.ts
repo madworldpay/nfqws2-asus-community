@@ -24,7 +24,11 @@ function measured(status: unknown, detail: unknown): DpiCell {
     tone:
       status === 'ok' || status === 'quic_ok'
         ? 'success'
-        : status === 'unknown' || status === null || status === undefined
+        : status === 'unknown' ||
+            status === 'no_ipv6' ||
+            status === 'no_ca_bundle' ||
+            status === null ||
+            status === undefined
           ? 'neutral'
           : 'warning',
   };
@@ -53,6 +57,24 @@ export function presentDpiNative(value: unknown, language: string): DpiTable[] {
       ];
       for (const [key, v] of Object.entries(record(results.network_info)))
         rows.push([cell(key), cell(v)]);
+      for (const key of ['ggc', 'ggc_control']) {
+        const node = record(results[key]);
+        if (typeof node.placement === 'string')
+          rows.push([
+            cell(
+              key === 'ggc'
+                ? 'GGC'
+                : ru
+                  ? 'Контрольный узел GGC'
+                  : 'GGC control',
+            ),
+            cell(node.placement),
+          ]);
+      }
+      if (results.ggc_ip_mismatch === true)
+        note = ru
+          ? 'Адрес выхода для GGC отличается от адреса при проверке сети.'
+          : 'GGC and the network check saw different public addresses.';
     }
     if (group === 1) {
       const r = record(results.dns_availability);
@@ -73,6 +95,15 @@ export function presentDpiNative(value: unknown, language: string): DpiTable[] {
         'hijacked_brands',
       ])
         rows.push([cell(k), cell(r[k])]);
+      if (typeof r.no_ca_bundle === 'number')
+        rows.push([
+          cell(
+            ru
+              ? 'Не проверено из-за цепочки сертификатов'
+              : 'Not measured due to certificate trust',
+          ),
+          cell(r.no_ca_bundle),
+        ]);
       note = ru
         ? 'Ниже показаны только сбои DNS. Оригинальный JSON не содержит отдельных успешных ответов всех резолверов.'
         : 'DNS failures are listed below. The native JSON does not include individual successful replies for all resolvers.';
@@ -105,13 +136,17 @@ export function presentDpiNative(value: unknown, language: string): DpiTable[] {
         'TLS 1.3',
         'QUIC',
       ];
-      for (const r of list(results.domain_inspection))
+      const domains = list(results.domain_inspection);
+      const certificates = domains.some((r) => Boolean(r.cert_detail));
+      if (certificates) headers.push(ru ? 'Сертификат' : 'Certificate');
+      for (const r of domains)
         rows.push([
           cell(r.domain),
           cell(r.resolved),
           ...['http', 'tls12', 'tls13', 'quic'].map((p) =>
             measured(r[p], r[p + '_detail']),
           ),
+          ...(certificates ? [cell(r.cert_detail || '—')] : []),
         ]);
     }
     if (group === 3) {

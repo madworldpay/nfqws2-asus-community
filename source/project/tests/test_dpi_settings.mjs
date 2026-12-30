@@ -5,8 +5,8 @@ let lib;try {lib=await import(path);} catch {lib={};}
 assert.equal(typeof lib.effectiveDpiSettings,'function','settings summary is missing');
 const metadata=JSON.parse(readFileSync(new URL('../support/dpi-native-defaults.json',import.meta.url)));
 const value=lib.effectiveDpiSettings({},metadata);
-assert.equal(value.coverage.domains,35);assert.equal(value.coverage.tcp,110);assert.equal(value.concurrency,50);
-assert.equal(lib.effectiveDpiSettings({targets:{domains:[]}},metadata).coverage.domains,35);
+assert.equal(value.coverage.domains,38);assert.equal(value.coverage.tcp,110);assert.equal(value.concurrency,50);
+assert.equal(lib.effectiveDpiSettings({targets:{domains:[]}},metadata).coverage.domains,38);
 assert.equal(lib.effectiveDpiSettings({config:{TIMEOUT:2,MAX_CONCURRENT:5}},metadata).timeout,2);
 assert.throws(()=>lib.parseDpiOptions('[]'));
 assert.throws(()=>lib.parseDpiOptions('{'));

@@ -49,6 +49,8 @@ Both features are experimental. Results depend on the ISP, site and device.
 
 ### Video playback
 
+Build 160 adds a [two-minute video check by device](../BUILD160.en.md#playback). The [SmartTube proposal](../BUILD160.en.md#smarttube) covers player data.
+
 On Keenetic and Netcraze upgraded from an earlier release, the orchestrator uses the verified helper Lua from the current package. Stopping it resumes the ordinary startup of your strategy.
 
 For Googlevideo connections, the orchestrator considers signs that data continues to arrive beyond the first packets, when the router kernel provides the necessary counters. A pause, a full buffer, the end of a video or missing counters leave that connection's later behavior unknown. You can use the regular player on your TV, computer or phone. No additional application settings are required.

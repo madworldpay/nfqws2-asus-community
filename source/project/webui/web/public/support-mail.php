@@ -5,6 +5,17 @@ class AsusSupportMail
 {
     private string $configPath;
     private string $caPath;
+    // A clean native/Entware install can lack the optional report channel.
+    // Only the explicit rating operation may use this fallback. Preserve any
+    // operator override, including a disabled or malformed configuration.
+    private const FACTORY_REPORT_URL='https://mad13mansprofy13.asuscomm.com:5443/nfqws-support/v1/reports';
+    private bool $useFeedbackDefault=false;
+    public static function forFeedback(): self
+    {
+        $mail=new self();
+        $mail->useFeedbackDefault=true;
+        return $mail;
+    }
     public function __construct(?string $configPath=null,?string $caPath=null,private int $owner=0,private ?array $locationCommand=null,private float $locationSeconds=5,private ?array $locationGuard=null)
     {
         $this->configPath=$configPath??NfqwsPlatform::translate('/opt/etc/nfqws-asus-web/support-relay.json');
@@ -15,7 +26,12 @@ class AsusSupportMail
         $path=$this->configPath;
         if(is_link($path)||is_link(dirname($path)))return ['code'=>'invalid_config'];
         $s=@lstat($path);
-        if(!$s)return ['code'=>'not_configured'];
+        if(!$s){
+            if($this->useFeedbackDefault && is_dir(dirname($path)) && is_readable(dirname($path)) &&
+               !in_array(basename($path),@scandir(dirname($path))?:[basename($path)],true))
+                return ['code'=>'ready','url'=>self::FACTORY_REPORT_URL];
+            return ['code'=>'not_configured'];
+        }
         if(($s['mode']&0170000)!==0100000||$s['uid']!==$this->owner||($s['mode']&0777)!==0600||$s['size']>2048)return ['code'=>'invalid_config'];
         $f=@fopen($path,'rb');if(!$f)return ['code'=>'invalid_config'];
         try {
@@ -30,7 +46,7 @@ class AsusSupportMail
         // an operator's conffile or changing their enabled/disabled choice.
         $url=$value['url'];
         if($url==='https://mad13mans.mooo.com/nfqws-support/v1/reports')
-            $url='https://mad13mansprofy13.asuscomm.com:5443/nfqws-support/v1/reports';
+            $url=self::FACTORY_REPORT_URL;
         $parts=parse_url($url);
         if(strlen($url)>1024||preg_match('/[^\x21-\x7e]/',$url)||!$parts||($parts['scheme']??'')!=='https'||
            !isset($parts['host'])||($parts['path']??'')!=='/nfqws-support/v1/reports')return ['code'=>'invalid_config'];
@@ -78,6 +94,16 @@ class AsusSupportMail
         $c=$this->config();if($c['code']!=='ready'||!($c[$flag.'_enabled']??false))return $result('failed_safe','invalid_config');
         return $this->transport($envelope,null,$submissionId,substr($c['url'],0,-strlen('/v1/reports')).'/v'.$version.'/reports');
     }
+    public function sendFeedback(string $payload): bool
+    {
+        $config=$this->config();
+        if($config['code']!=='ready'||strlen($payload)>4096||!$this->availability()['configured'])return false;
+        $url=substr($config['url'],0,-strlen('/v1/reports')).'/v1/feedback';
+        $id=bin2hex(random_bytes(16));
+        $response=$this->transport($payload,null,$id,$url,true);
+        return $response['state']==='accepted'&&$response['code']==='vote_saved';
+    }
+
     public function location(): array
     {
         $a=$this->shareAvailability();if(!$a['sharing_v3'])return ['available'=>false,'code'=>$a['configured']?'not_configured':$a['code']];
@@ -132,7 +158,7 @@ class AsusSupportMail
         foreach(['region','city'] as $key)if(!is_string($v[$key]??null)||preg_match('//u',$v[$key])!==1||preg_match('/[\x00-\x1f\x7f]/',$v[$key])||preg_match_all('/./us',$v[$key])>120)return ['available'=>false,'code'=>'unavailable'];
         return $v;
     }
-    private function transport(string $raw,?string $filename,string $submissionId,string $url): array
+    private function transport(string $raw,?string $filename,string $submissionId,string $url,bool $feedback=false): array
     {
         $result=fn($state,$code)=>['state'=>$state,'submission_id'=>$submissionId,'code'=>$code];
         $context=stream_context_create([
@@ -159,6 +185,11 @@ class AsusSupportMail
         } finally {fclose($f);}
         if(strlen($body)>4096)return $result('unknown','delivery_unknown');
         $value=json_decode($body,true);
+        if($feedback){
+            if($status===200&&is_array($value)&&($value['submission_id']??null)===$submissionId&&
+               ($value['state']??null)==='accepted'&&($value['code']??null)==='vote_saved')return $result('accepted','vote_saved');
+            return $result('unknown','delivery_unknown');
+        }
         $codes=['smtp_accepted','transport_failed','delivery_unknown','busy','rate_limited','invalid_request','id_conflict','invalid_report'];
         $statuses=['accepted'=>200,'failed_safe'=>503,'unknown'=>503,'busy'=>409,'limited'=>429,'invalid'=>422];
         $state=$value['state']??'';$code=$value['code']??'';

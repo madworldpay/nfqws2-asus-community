@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "source": "DPI Detector v5.0.0-alpha.21",
-  "source_commit": "a09d03b58d452c71bd63a9b3d410713dd22049f6",
-  "source_sha256": "ad136d44f0b6767e5b72a967fc46886ee2dba79a82d264a37f7dfb5b4f47e686",
-  "native_source_sha256": "f273f8d65cd0077ea53075f2f952879675335058def1bacc3d4747b0b054b5c5",
+  "source": "DPI Detector v5.0.0-alpha.22",
+  "source_commit": "92b83fd2e326bc4bc3c1e7532410dcc906073eff",
+  "source_sha256": "b77425c5ecef0366a2f3e35c3a03cbd3adafc6567733d1776f4f05ed5edb7350",
+  "native_source_sha256": "070f0a9a283d74a5a16f88d7e50c9aa4b418dec33b3ed56ddc52ad072ae8bc8c",
   "bootstrap_source_sha256": "e307beac3efc4de94271d235afdc7089470b03bd3c242ff4f77d85c2b878242b",
   "presets": [
     {

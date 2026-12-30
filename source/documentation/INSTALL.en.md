@@ -1,8 +1,8 @@
 # Installation and removal
 
-[Русский](INSTALL.md) · [Home](README.en.md) · [Build 159](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159)
+[Русский](INSTALL.md) · [Home](README.en.md) · [Build 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160)
 
-[Select a Build 159 file](DOWNLOADS.en.md) · [Verify SHA-256](DOWNLOADS.en.md#verify-download) · [Keep settings when updating](PACKAGE-UPDATES.en.md#device-mode)
+[Select a Build 160 file](DOWNLOADS.en.md) · [Verify SHA-256](DOWNLOADS.en.md#verify-download) · [Keep settings when updating](PACKAGE-UPDATES.en.md#device-mode)
 
 If the router can reach GitHub, start with the [common installation command](QUICKSTART.en.md#install-command). It detects the firmware and architecture and chooses the matching package.
 
@@ -27,7 +27,7 @@ On a fresh ASUSWRT-Merlin installation, prepare Entware first:
 | `armv7-2.6` / `armv7-3.2` | ARMv7 |
 | `aarch64-3.10` | AArch64 |
 
-[Official Entware setup guide](https://github.com/RMerl/asuswrt-merlin.ng/wiki/Entware).
+[Official Entware setup guide](https://github.com/Asuswrt-Merlin/asuswrt-merlin.ng/wiki/Entware).
 
 ### Install with one command
 

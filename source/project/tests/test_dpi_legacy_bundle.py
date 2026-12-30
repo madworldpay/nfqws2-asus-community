@@ -35,7 +35,7 @@ class DpiLegacyBundleTests(unittest.TestCase):
             code = '''require $argv[1].'/dpi-install.php';
             $p=$argv[2];$a=json_decode(file_get_contents($p.'/artifact.json'),true);
             $fetch=function(){throw new RuntimeException('UNEXPECTED_NETWORK');};
-            $probe=function(){return ['exit'=>0,'stdout'=>"dpi-detector 5.0.0-alpha.21\\n"];};
+            $probe=function(){return ['exit'=>0,'stdout'=>"dpi-detector 5.0.0-alpha.22\\n"];};
             $i=new AsusDpiInstaller($p.'/managed',(int)$argv[3],$a,$fetch,$probe,$p.'/bundle');
             try{$first=$i->install(str_repeat('a',32));$second=$i->install(str_repeat('b',32));
             echo json_encode(['first'=>$first,'second'=>$second,'sha256'=>hash_file('sha256',$i->binary())]);}
@@ -78,7 +78,7 @@ class DpiLegacyBundleTests(unittest.TestCase):
             binary.write_bytes(previous + (b'x' if tampered else b''))
             binary.chmod(0o755)
             metadata = managed / 'active.json'
-            before = json.dumps({'version':'v5.0.0-alpha.21','sha256':digest}).encode()
+            before = json.dumps({'version':'v5.0.0-alpha.22','sha256':digest}).encode()
             metadata.write_bytes(before)
             metadata.chmod(0o600)
             artifact = {'name':'dpi-detector-armv5te','source':'bundled-legacy',
@@ -102,8 +102,8 @@ class DpiLegacyBundleTests(unittest.TestCase):
 
     def test_preferred_artifact_change_preserves_verified_installed_release(self):
         value, digest = self.previous_installation()
-        self.assertEqual(value,{'state':{'installed':True,'version':'v5.0.0-alpha.21'},
-                                'binary':digest,'install':{'installed':True,'version':'v5.0.0-alpha.21'}})
+        self.assertEqual(value,{'state':{'installed':True,'version':'v5.0.0-alpha.22'},
+                                'binary':digest,'install':{'installed':True,'version':'v5.0.0-alpha.22'}})
 
     def test_modified_previous_release_is_not_accepted(self):
         value, _ = self.previous_installation(tampered=True)

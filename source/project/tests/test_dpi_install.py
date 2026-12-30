@@ -68,7 +68,7 @@ class DpiInstallTests(unittest.TestCase):
             (p/'fixture').write_text(json.dumps(fixture))
             code='''require $argv[1].'/dpi-install.php';umask(0077);$artifact=json_decode(file_get_contents($argv[2].'/fixture'),true);$calls=0;$versions=[];
             $fetch=function($a,$dest,$deadline)use(&$calls){$calls++;copy(dirname($dest).'/../asset',$dest);};
-            $probe=function($job,$args,$cwd,$limit)use(&$versions){$versions[]=$args;return ['exit'=>0,'stdout'=>"dpi-detector 5.0.0-alpha.21\\n"];};
+            $probe=function($job,$args,$cwd,$limit)use(&$versions){$versions[]=$args;return ['exit'=>0,'stdout'=>"dpi-detector 5.0.0-alpha.22\\n"];};
             $i=new AsusDpiInstaller($argv[2].'/managed',fileowner($argv[2]),$artifact,$fetch,$probe);
             $a=$i->install(str_repeat('a',32));$b=$i->install(str_repeat('b',32));
             echo json_encode([$a,$b,$calls,$versions,file_get_contents($argv[2].'/manual')]);'''
@@ -85,7 +85,7 @@ class DpiInstallTests(unittest.TestCase):
             fixture={'size':64,'sha256':hashlib.sha256(payload).hexdigest(),'elf_class':1,'elf_data':2,'elf_machine':8}
             (p/'fixture').write_text(json.dumps(fixture))
             code='''require $argv[1].'/dpi-install.php';umask(0077);$a=json_decode(file_get_contents($argv[2].'/fixture'),true);
-            $i=new AsusDpiInstaller($argv[2].'/managed',fileowner($argv[2]),$a,function($a,$dest){copy(dirname($dest).'/../asset',$dest);},function(){return ['exit'=>0,'stdout'=>"dpi-detector 5.0.0-alpha.21\\n"];});
+            $i=new AsusDpiInstaller($argv[2].'/managed',fileowner($argv[2]),$a,function($a,$dest){copy(dirname($dest).'/../asset',$dest);},function(){return ['exit'=>0,'stdout'=>"dpi-detector 5.0.0-alpha.22\\n"];});
             echo json_encode($i->install(str_repeat('a',32)));'''
             r=subprocess.run([PHP,'-n','-r',code,str(PUBLIC),str(p)],capture_output=True,text=True)
             self.assertEqual(r.returncode,0,r.stdout+r.stderr)
@@ -107,7 +107,7 @@ class DpiInstallTests(unittest.TestCase):
             root = self.managed_directory(p)
             payload=b'owned detector';digest=hashlib.sha256(payload).hexdigest()
             (root/digest).write_bytes(payload);(root/digest).chmod(0o755)
-            (root/'active.json').write_text(json.dumps({'version':'v5.0.0-alpha.21','sha256':digest}));(root/'active.json').chmod(0o600)
+            (root/'active.json').write_text(json.dumps({'version':'v5.0.0-alpha.22','sha256':digest}));(root/'active.json').chmod(0o600)
             (root/'dpi_detector_results-20261105-130000.txt').write_text('keep report')
             (root/'manual').write_text('keep manual')
             code='''require $argv[1].'/dpi-install.php';$a=['size'=>14,'sha256'=>$argv[3]];$i=new AsusDpiInstaller($argv[2],(int)$argv[4],$a);
@@ -124,7 +124,7 @@ class DpiInstallTests(unittest.TestCase):
             root = self.managed_directory(p)
             payload=b'owned detector';digest=hashlib.sha256(payload).hexdigest()
             outside=p/'outside';outside.write_bytes(payload);outside.chmod(0o755);(root/digest).symlink_to(outside)
-            (root/'active.json').write_text(json.dumps({'version':'v5.0.0-alpha.21','sha256':digest}));(root/'active.json').chmod(0o600)
+            (root/'active.json').write_text(json.dumps({'version':'v5.0.0-alpha.22','sha256':digest}));(root/'active.json').chmod(0o600)
             code='''require $argv[1].'/dpi-install.php';$i=new AsusDpiInstaller($argv[2],(int)$argv[4],['size'=>14,'sha256'=>$argv[3]]);
             try{$i->uninstall();echo '"removed"';}catch(Throwable $e){echo json_encode($e->getMessage());}'''
             out=subprocess.run([PHP,'-n','-r',code,str(PUBLIC),str(root),digest,str(os.getuid())],capture_output=True,text=True)

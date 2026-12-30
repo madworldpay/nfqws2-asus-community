@@ -97,7 +97,20 @@ try {
     const check = {
       state: f.checkState || "current",
       code: f.checkState === "failed" ? "request_failed" : null,
-      candidate: null,
+      candidate: f.checkState === "available" ? {
+        revision: "a".repeat(64),
+        package_version: "1.3.2-asus6+b95",
+        core_version: "1.3.2-asus6",
+        web_version: "0.1.4",
+        build: 95,
+        notes: "Next build",
+        package: {
+          family: "aarch64-3.10",
+          filename: "nfqws2-asus_1.3.2-asus6+b95_aarch64-3.10.ipk",
+          size: 1000,
+          sha256: "b".repeat(64),
+        },
+      } : null,
       installed_version: "1.3.2-asus6+b94",
     };
     res.setHeader("Content-Type", "application/json");
@@ -380,8 +393,28 @@ try {
       0,
       "the running rabbit has no OFF video menu",
     );
+    const tree = page.locator(".rabbit-build-tree");
+    const lit = () => tree.evaluate(
+      (el) => getComputedStyle(el, "::after").content !== "none",
+    );
+    const star = tree.locator(".rabbit-build-star");
+    assert.equal(await lit(), true);
+    assert.equal(await star.count(), 0, "a failed check cannot light the star");
+    f.checkState = "available";
+    await page.evaluate(() => window.fixture.refreshOverview());
+    await star.waitFor();
+    assert.equal(await lit(), true);
+    f.service = false;
+    await page.evaluate(() => window.fixture.refreshStatus());
+    await page.locator('.rabbit-build-stage[data-state="off"]').waitFor();
+    assert.equal(await lit(), false, "the lights follow the service");
+    assert.equal(await star.count(), 1, "an update is visible even when stopped");
+    f.service = true;
+    await page.evaluate(() => window.fixture.refreshStatus());
+    await page.locator('.rabbit-build-stage[data-state="update"]').waitFor();
     f.checkState = "current";
     await page.evaluate(() => window.fixture.refreshOverview());
+    await star.waitFor({ state: "detached" });
     await page.locator('.rabbit-build-stage[data-state="idle"]').waitFor();
     assert.equal(await trigger.count(), 0);
     assert.equal(

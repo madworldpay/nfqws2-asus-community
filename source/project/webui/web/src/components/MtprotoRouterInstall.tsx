@@ -1,3 +1,4 @@
+import { forgetProblem, rememberProblem } from '@/utils/feedbackProblem';
 import { errorKey, operationId } from '@/utils/errorCatalog';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Link, Stack, Typography } from '@mui/material';
@@ -64,6 +65,11 @@ export function MtprotoRouterInstall({
   const attempt =
     useRef<Extract<RouterInstallRequest, { action: 'install' }>>(null);
   const job = status?.job;
+  useEffect(()=>{
+    if(error?.action)rememberProblem({topic:'mtproto',action:error.action,code:error.code});
+    else if(job?.state==='failed')rememberProblem({topic:'mtproto',action:job.action,code:job.code??''});
+    else if(job?.state==='completed')forgetProblem('mtproto');
+  },[job,error]);
   const active = job?.state === 'queued' || job?.state === 'running';
   const unavailable = !status || !!error || busy || active;
   const freshInstall = job?.action === 'install' && job.state === 'completed';

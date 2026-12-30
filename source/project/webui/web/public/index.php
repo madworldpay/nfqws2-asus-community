@@ -548,6 +548,28 @@ function main(): void
     exit();
   }
 
+  if (in_array($_POST['cmd'],['buildfeedbackinfo','buildfeedbacksend'],true)) {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    require_once __DIR__.'/support-report.php';
+    if (!$authEnabled || !$sessionValid || !is_string($_POST['csrf_token']??null) ||
+        !hash_equals($_SESSION['csrf_token'],$_POST['csrf_token']) || !asusReportSameOrigin()) {
+      http_response_code(403);echo json_encode(['error'=>'auth_required']);exit();
+    }
+    session_write_close();
+    try {
+      require_once __DIR__.'/build-feedback.php';
+      $result=handleBuildFeedback(nfqwsInstalledVersion(),$_POST,AsusSupportMail::forFeedback());
+      echo json_encode($result,JSON_THROW_ON_ERROR);
+    } catch (Throwable $e) {
+      $reason=$e->getMessage();
+      $code=in_array($reason,['invalid_request','version_changed','delivery_unknown'],true)?$reason:'unavailable';
+      http_response_code(match($code){'invalid_request'=>400,'version_changed'=>409,default=>503});
+      echo json_encode(['error'=>$code]);
+    }
+    exit();
+  }
+
   if ($_POST['cmd'] === 'updateplatform') {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');

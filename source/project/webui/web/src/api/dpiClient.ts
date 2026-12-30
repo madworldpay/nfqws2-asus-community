@@ -1,3 +1,4 @@
+import { forgetProblem, rememberProblem } from '@/utils/feedbackProblem';
 import { panelApi } from './panelPaths.js';
 export type DpiState =
   | 'queued'
@@ -473,19 +474,25 @@ export async function startDpiTerminal(
 }
 export async function removeDpiDetector(csrf: string, deleteReports: boolean) {
   if (typeof deleteReports !== 'boolean') throw new DpiError('invalid_request');
-  const { value } = await request(
-    csrf,
-    'dpiterminalremove',
-    {
-      consent: 'remove',
-      delete_reports: deleteReports ? '1' : '0',
-    },
-    1024,
-  );
-  const result = value as { removed: boolean; reports_removed: boolean };
-  if (result?.removed !== true || result.reports_removed !== deleteReports)
-    throw new DpiError('invalid_response');
-  return result;
+  try {
+    const { value } = await request(
+      csrf,
+      'dpiterminalremove',
+      {
+        consent: 'remove',
+        delete_reports: deleteReports ? '1' : '0',
+      },
+      1024,
+    );
+    const result = value as { removed: boolean; reports_removed: boolean };
+    if (result?.removed !== true || result.reports_removed !== deleteReports)
+      throw new DpiError('invalid_response');
+    forgetProblem('dpi');
+    return result;
+  } catch (error) {
+    rememberProblem({topic:'dpi',action:'remove',code:error instanceof DpiError ? error.code : 'request_failed'});
+    throw error;
+  }
 }
 export async function pollDpiTerminal(
   csrf: string,

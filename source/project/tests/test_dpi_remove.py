@@ -9,7 +9,7 @@ class DpiRemovalTests(unittest.TestCase):
     base=Path(directory);root=base/'managed';root.mkdir(mode=0o711)
     payload=b'owned detector';digest=hashlib.sha256(payload).hexdigest()
     (root/digest).write_bytes(payload);(root/digest).chmod(0o755)
-    (root/'active.json').write_text(json.dumps({'version':'v5.0.0-alpha.21','sha256':digest}));(root/'active.json').chmod(0o600)
+    (root/'active.json').write_text(json.dumps({'version':'v5.0.0-alpha.22','sha256':digest}));(root/'active.json').chmod(0o600)
     original=root/'dpi_detector_results-20261105-130000.txt';original.write_text('native original\n');original.chmod(0o600)
     manual=root/'manual.txt';manual.write_text('manual canary')
     code='''require $argv[1].'/dpi-remove.php';
@@ -28,7 +28,7 @@ class DpiRemovalTests(unittest.TestCase):
    base=Path(directory);root=base/'managed';root.mkdir(mode=0o711)
    payload=b'owned detector';digest=hashlib.sha256(payload).hexdigest()
    (root/digest).write_bytes(payload);(root/digest).chmod(0o755)
-   (root/'active.json').write_text(json.dumps({'version':'v5.0.0-alpha.21','sha256':digest}));(root/'active.json').chmod(0o600)
+   (root/'active.json').write_text(json.dumps({'version':'v5.0.0-alpha.22','sha256':digest}));(root/'active.json').chmod(0o600)
    outside=base/'outside';outside.write_text('never delete')
    (root/'dpi_detector_results-20261105-130000.txt').symlink_to(outside)
    code='''require $argv[1].'/dpi-remove.php';$i=new AsusDpiInstaller($argv[2].'/managed',(int)$argv[4],['size'=>14,'sha256'=>$argv[3]]);

@@ -33,7 +33,7 @@ local function observed(host,pool,track,out,payload,seq,fail)
     local t=track or {hostname=host,lua_state={}}
     local d={arg={pool=pool,scope='googlevideo.com,youtube.com'},track=t,outgoing=out,
         l7payload=out and (pool=='tls' and 'tls_client_hello' or 'quic_initial') or 'unknown',
-        dis={payload=payload or ''},seq=seq or 1,failure=fail}
+        dis={ip={ip_src=string.char(192,0,2,3)},payload=payload or ''},seq=seq or 1,failure=fail}
     if pool=='quic' then d.dis.udp={} else d.dis.tcp={th_flags=0} end
     community_orchestrator({},d)
     return t
@@ -116,4 +116,105 @@ assert(loadfile(module))()
 tick(6)
 raw=state()
 assert(raw:find('S\tquic\tprogress.googlevideo.com\t'..A..'\t1\t0\t0\t',1,true),'Confirmed data was reset on reload')
+
+-- Explicit transport evidence after the sample is a follow-up, not a new
+-- connection. A normal FIN, duplicate reset or elapsed clock alone is silent.
+host='late-tcp.googlevideo.com'
+track=observed(host,'tls',nil,true)
+observed(host,'tls',track,false,string.rep('a',8192))
+tick(16)
+local function terminal(t,flags)
+    local d={arg={pool='tls',scope='googlevideo.com'},track=t,outgoing=false,
+             l7payload='unknown',dis={tcp={th_flags=flags},payload=''},seq=8193,failure=flags==TH_RST}
+    community_orchestrator({},d)
+end
+terminal(track,TH_RST);terminal(track,TH_RST);tick(6)
+assert(event(host,'tls','ok','sampled',8192))
+assert(event(host,'tls','partial','media_reset',8192))
+local _,n=state():gsub('\tmedia_reset\t','')
+assert(n==1,'repeated RST inflated event count')
+host='ordinary-close.googlevideo.com'
+track=observed(host,'tls',nil,true)
+observed(host,'tls',track,false,string.rep('x',8192))
+terminal(track,TH_FIN);tick(6)
+assert(not event(host,'tls','partial','media_reset',8192))
+host='late-quic.googlevideo.com'
+track=observed(host,'quic',nil,true)
+for j=1,7 do observed(host,'quic',track,false,short) end
+observed(host,'quic',track,true,'',1,true);tick(6)
+assert(event(host,'quic','partial','media_retry',9100))
+host='unseen.googlevideo.com'
+observed(host,'quic',nil,true)
+tick(16);tick(6)
+assert(event(host,'quic','partial','media_no_reply',0))
+
+-- New hosts using the same profile must not overwrite the old connection's
+-- byte count. Follow-up events stay out of the strategy counters.
+host='parallel.googlevideo.com'
+local prior=observed(host,'tls',nil,true)
+observed(host,'tls',prior,false,string.rep('a',8192))
+tick(16)
+local later=observed(host,'tls',nil,true)
+observed(host,'tls',later,false,string.rep('a',32768))
+tick(16)
+terminal(prior,TH_RST);tick(6)
+assert(event(host,'tls','partial','media_reset',8192))
+assert(state():find('S\ttls\t'..host..'\t'..A..'\t2\t0\t0\t',1,true))
+host='bounded.googlevideo.com'
+track=observed(host,'tls',nil,true)
+observed(host,'tls',track,false,string.rep('x',8192))
+tick(16);tick(301)
+terminal(track,TH_RST);tick(6)
+assert(not event(host,'tls','partial','media_reset',8192),'Expired flow added a new event')
+host='ordinary.example.org'
+track=observed(host,'tls',nil,true)
+observed(host,'tls',track,false,string.rep('x',8192));tick(7)
+terminal(track,TH_RST);tick(6)
+assert(not event(host,'tls','partial','media_reset',8192),'Non-media endpoint received a media event')
+host='mid-tcp.googlevideo.com'
+track=observed(host,'tls',nil,true)
+observed(host,'tls',track,false,string.rep('x',4096))
+terminal(track,TH_RST);tick(6)
+assert(event(host,'tls','partial','media_reset',4096))
+-- The endpoint can reject twice while the packet observer sees only one
+-- response. Preserve the difference, including when a callback repeats.
+local run=string.rep('f',32)
+community_orchestrator_begin(run)
+host='coverage.googlevideo.com'
+local alert=string.char(21,3,3,0,2,2,120)
+local first=observed(host,'tls',nil,true)
+observed(host,'tls',first,false,alert)
+observed(host,'tls',first,false,alert)
+observed(host,'tls',nil,true)
+tick(6)
+local prefix='D\ttls\t'..host..'\t'..run..'\t'
+assert(state():find(prefix..'1\t0\t1\t0\t1\n',1,true),'Pending observation lost')
+tick(11)
+assert(state():find(prefix..'2\t1\t1\t0\t0\n',1,true),'Missing reply misclassified')
+assert(event(host,'tls','partial','partial',0),'An ACK alone is inconclusive')
+local inflight={}
+for i=1,513 do inflight[i]=observed(host,'tls',nil,true) end
+tick(6)
+assert(state():find(prefix..'2\t1\t1\t1\t512\n',1,true),'Capacity was counted as an invisible reply')
+tick(12)
+assert(state():find(prefix..'514\t513\t1\t1\t0\n',1,true),'Totals depend on the short journal')
+assert(loadfile(module))()
+community_orchestrator_begin(run)
+tick(6)
+assert(not state():find(prefix,1,true),'Session totals persisted on restart')
+-- Devices without the kernel sampler must still see packet-level observations.
+assert(type(community_orchestrator_media_track)~='function')
+host='packet-only.googlevideo.com'
+track=observed(host,'quic',nil,true)
+for _=1,7 do observed(host,'quic',track,false,short) end
+observed('manifest.googlevideo.com','quic',nil,true)
+observed('redirector.googlevideo.com','tls',nil,true)
+tick(6)
+local journal=state()
+assert(journal:find('M\tquic\t'..host..'\t1\t',1,true),'Missing packet-only journal')
+assert(journal:find('\t1.3\t1\tstart\n',1,true))
+assert(journal:find('\t1.3\t1\tsampled\n',1,true))
+assert(not journal:find('M\tquic\tmanifest.googlevideo.com',1,true))
+assert(not journal:find('M\ttls\tredirector.googlevideo.com',1,true))
+assert(not journal:find('192.0.2.3',1,true))
 print('orchestrator-media-observations-ok')

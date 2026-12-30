@@ -50,7 +50,7 @@ class PickerSniEvidenceTests(unittest.TestCase):
             'sni_analysis'=>['size'=>strlen($sni),'sha256'=>hash('sha256',$sni)]];
         $i=new AsusDpiInstaller($root,(int)$argv[3],$artifact,
             fn($a,$p)=>file_put_contents($p,$main),
-            fn()=>['exit'=>0,'stdout'=>'dpi-detector 5.0.0-alpha.21'],null,$path);
+            fn()=>['exit'=>0,'stdout'=>'dpi-detector 5.0.0-alpha.22'],null,$path);
         $notInstalled=$i->sniBinary();$i->install(str_repeat('c',32));
         $verified=$i->sniBinary()===$path&&$i->supportsSniMatches();$normal=$i->binary();
         file_put_contents($path,$main);

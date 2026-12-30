@@ -390,6 +390,7 @@ export const CurrentVersion = ({
         createPortal(
           <RabbitBuildBadge
             state={rabbitState}
+            updateAvailable={availableUpdate}
             serviceOff={auth === true && isReady && service === false}
             confirmServiceOff={confirmServiceOff}
           />,

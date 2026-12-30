@@ -12,7 +12,7 @@ class DpiOptionsTests(unittest.TestCase):
 
     def test_native_defaults_keep_all_original_targets(self):
         v=self.call();self.assertNotIn('error',v)
-        self.assertEqual(v['coverage']['domains'],35);self.assertEqual(v['coverage']['tcp'],110)
+        self.assertEqual(v['coverage']['domains'],38);self.assertEqual(v['coverage']['tcp'],110)
         self.assertNotIn('--concurrency',v['argv']);self.assertNotIn('--domains',v['argv'])
         self.assertNotIn('domains.txt',v['files']);self.assertNotIn('config.yml',v['files'])
 
@@ -25,7 +25,7 @@ class DpiOptionsTests(unittest.TestCase):
         actual=json.loads(v['files']['config.yml'])
         self.assertEqual(actual['PIN_CACHE_TTL'],3600)
         self.assertEqual(actual['IP4_LOOKUP_URLS'],m['config']['IP4_LOOKUP_URLS'])
-        self.assertEqual(v['coverage']['domains'],35);self.assertEqual(v['coverage']['tcp'],110)
+        self.assertEqual(v['coverage']['domains'],38);self.assertEqual(v['coverage']['tcp'],110)
 
     def test_explicit_settings_reach_cli_and_isolated_files(self):
         v=self.call({'profile':'global','interface':'br0','proxy':'socks5://user:PRIVATE_CANARY@localhost:1080',
@@ -40,7 +40,7 @@ class DpiOptionsTests(unittest.TestCase):
 
     def test_empty_custom_list_uses_visible_native_defaults(self):
         v=self.call({'targets':{'domains':[]}});self.assertNotIn('error',v)
-        self.assertEqual(v['coverage']['domains'],35);self.assertNotIn('domains.txt',v['files'])
+        self.assertEqual(v['coverage']['domains'],38);self.assertNotIn('domains.txt',v['files'])
 
     def test_invalid_settings_are_named_and_never_silently_clamped(self):
         for options in [{'command':'reboot'},{'profile':'unknown'},{'limits':{'group_seconds':1801}},
@@ -67,7 +67,7 @@ class DpiOptionsTests(unittest.TestCase):
         self.assertNotIn('error',v);self.assertEqual(v['argv'][v['argv'].index('--domains')+1],'burst-domains.txt')
 
     def test_profile_does_not_replace_the_native_embedded_domain_list(self):
-        self.assertEqual(self.call({'profile':'global'})['coverage']['domains'],35)
+        self.assertEqual(self.call({'profile':'global'})['coverage']['domains'],38)
 
     def test_advanced_request_pool_round_trips_without_widening_dns_or_burst(self):
         v=self.call({'config':{'MAX_CONCURRENT':512,'CONCURRENCY_PRESETS':[100,128,256,512]}})

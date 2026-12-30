@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__.'/dpi-catalog.php';
-require_once __DIR__.'/support-json-schema.php';
+require_once __DIR__.'/dpi-native.php';
 /** Projection is built from literals/known targets; raw strings are never copied. */
 final class AsusDpiNormalizer
 {
@@ -21,10 +21,9 @@ final class AsusDpiNormalizer
     {
         try {
             $v=AsusSupportSchema::decode($raw,524288,'invalid_dpi');
-            $keys=array_column($catalog['groups'],'key');
-            if(!isset($keys[$group])||!is_object($v)||($v->schema_version??null)!==1||!is_object($v->results??null)||
-               array_keys(get_object_vars($v->results))!==[$keys[$group]])throw new RuntimeException();
-            $r=json_decode(json_encode($v->results->{$keys[$group]},JSON_THROW_ON_ERROR),true,32,JSON_THROW_ON_ERROR);
+            if(($catalog['groups'][$group]['key']??null)!==(AsusDpiNative::KEYS[$group]??null))throw new RuntimeException();
+            $r=json_decode(json_encode(AsusDpiNative::result($v,$group),JSON_THROW_ON_ERROR),true,32,JSON_THROW_ON_ERROR);
+            if($group===2)$r=AsusDpiNative::domainSample($r,$catalog['profile']['domains'],$v->version??null);
             $out=['group'=>$group];$s=$catalog['statuses'];$d=$catalog['details'];
             switch($group) {
                 case 0:

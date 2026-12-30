@@ -7,8 +7,8 @@
       "url": "https://t.me/bypassblock",
       "feed": "https://t.me/s/bypassblock",
       "review_before_build": true,
-      "last_reviewed_on": "2026-12-29",
-      "last_visible_post": 2397,
+      "last_reviewed_on": "2026-12-30",
+      "last_visible_post": 2404,
       "scope": "Zapret releases, DPI experiments, strategy leads and upstream links; verify original code and measurements before adopting changes"
     },
     {
@@ -17,12 +17,12 @@
       "url": "https://github.com/zapret-discordyoutube/zapretgui",
       "releases": "https://github.com/zapret-discordyoutube/zapretgui/releases",
       "review_before_build": true,
-      "last_reviewed_on": "2026-12-29",
+      "last_reviewed_on": "2026-12-30",
       "reviewed_stable_release": "22.0.0.1",
-      "reviewed_prerelease": "22.0.1.143",
-      "reviewed_commit": "9a62930e517c5021bbfc5957a060fd4d744c1587",
-      "previous_reviewed_commit": "9a62930e517c5021bbfc5957a060fd4d744c1587",
-      "scope": "Reviewed GUI releases through 22.0.1.143. Source HEAD is unchanged since Build 158. The prerelease updates the Windows binary. No router integration is inferred from this review."
+      "reviewed_prerelease": "22.0.1.150",
+      "reviewed_commit": "468b5769e521047fe0816653daeb53df69e82678",
+      "previous_reviewed_commit": "e39943ccd01281d7a9ef4cbc56e577764af2879b",
+      "scope": "Compared packet queue delay and external termination diagnostics. No changes to strategy search in this revision. Windows-specific code stays outside router packages."
     },
     {
       "id": "zapretgui-googlevideo-discovery",
@@ -35,11 +35,11 @@
     {
       "id": "dpi-detector-domain-probe",
       "kind": "application_source",
-      "url": "https://github.com/Runnin4ik/dpi-detector/tree/a09d03b58d452c71bd63a9b3d410713dd22049f6/crates/dpi-core/src/probe",
-      "reviewed_release": "v5.0.0-alpha.21",
-      "reviewed_commit": "a09d03b58d452c71bd63a9b3d410713dd22049f6",
-      "last_reviewed_on": "2026-12-22",
-      "scope": "Native domain and QUIC probe verdicts, including edge reachability and the limits of transport-only observations"
+      "url": "https://github.com/Runnin4ik/dpi-detector/tree/92b83fd2e326bc4bc3c1e7532410dcc906073eff/crates/dpi-core/src/probe",
+      "reviewed_release": "v5.0.0-alpha.22",
+      "reviewed_commit": "92b83fd2e326bc4bc3c1e7532410dcc906073eff",
+      "last_reviewed_on": "2026-12-30",
+      "scope": "DNS retry and certificate states, GGC annotations, domain and QUIC verdicts, text and JSON for groups 0-6. Group 8 is not exposed."
     },
     {
       "id": "smarttube-playback",

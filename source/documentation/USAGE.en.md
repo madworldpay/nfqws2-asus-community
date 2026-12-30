@@ -1,8 +1,10 @@
 # Using the panel
 
-[Русский](USAGE.md) · [Home](README.en.md) · [Build 159](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159)
+[Русский](USAGE.md) · [Home](README.en.md) · [Build 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160)
 
 [Sign in](#access-158) · [Device profiles](docs/DEVICE-PROFILES.en.md) · [Look up an error](DIAGNOSTICS.en.md#report-158) · [Build 158 screenshots](SCREENSHOTS.en.md#build158)
+
+**Build 160** · [Check video](BUILD160.en.md#playback) · [Rate this build](BUILD160.en.md#feedback) · [Sidebar indicators](BUILD160.en.md#sidebar)
 
 The labels below describe Build 158. On Keenetic and Netcraze, the installed package determines which tabs appear. The per-device profiles tab is hidden there.
 

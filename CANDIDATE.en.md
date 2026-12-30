@@ -1,7 +1,10 @@
+<a id="build160"></a>
 <a id="build159"></a>
 <a id="build158"></a>
 
-# Build 159 · Features and upgrade checks
+# Build 160 · Features and upgrade checks
+
+**[Build 160 highlights](BUILD160.en.md#overview)** · [Video check](BUILD160.en.md#playback) · [DPI Detector alpha.22](BUILD160.en.md#detector) · [Feedback](BUILD160.en.md#feedback) · [Frank and the tree](BUILD160.en.md#sidebar)
 
 [Upgrade from 156](#from-156) · [Test coverage](#checks) · [Error codes](#diagnostics) · [Русский](CANDIDATE.md)
 
@@ -13,7 +16,7 @@ If an interrupted SmartDNS setup blocks an update on ASUS, check the router DNS 
 
 ## Features carried over from Build 158
 
-[Get a package](DOWNLOADS.en.md) · [Update](PACKAGE-UPDATES.en.md#panel-update) · [Screenshots](SCREENSHOTS.en.md#build158) · [All changes](CHANGELOG.md#build159)
+[Get a package](DOWNLOADS.en.md) · [Update](PACKAGE-UPDATES.en.md#panel-update) · [Screenshots](SCREENSHOTS.en.md#build160) · [All changes](CHANGELOG.md#build160)
 
 <a id="keenetic-rule-recovery"></a>
 
@@ -85,7 +88,7 @@ On Merlin 3006.102.10 check the two-way IPS setting in AiProtection. After chang
 
 ## Export
 
-Check the JSON contents before saving. For SmartDNS the panel identifies the active profile, draft or previous file. Repeat export if the profile changed after review. Device assignments require their own settings backup. [SmartDNS](SMARTDNS.en.md) · [Export example](SCREENSHOTS.en.md#build158).
+Check the JSON contents before saving. For SmartDNS the panel identifies the active profile, draft or previous file. Repeat export if the profile changed after review. Device assignments require their own settings backup. [SmartDNS](SMARTDNS.en.md) · [Export example](SCREENSHOTS.en.md#build160).
 
 <a id="generator"></a>
 
@@ -95,17 +98,17 @@ Before starting, check the selected strategy against its packaged Lua files. For
 
 <a id="checks"></a>
 
-## How we tested Build 159
+## How we tested Build 160
 
-We used the panel Update button on two ASUS routers, a Keenetic Extra and a Netcraze. Each ran **158 → 159 → 158 → 159**. We checked package files and settings after each step. We tested the OpenWrt APK in an isolated ARM64 environment with package scripts disabled and checked the scripts separately. Physical OpenWrt testing is pending.
+On two ASUS routers, Netcraze Ultra and Keenetic Extra, we used the panel Update button to upgrade from the published Build 159. We verified versions, settings and package files, then ran DPI Detector alpha.22 and tested SmartDNS on a separate port on each router.
 
-On each router, we exported a profile and checked it using the import preview. We left the active settings in place.
+Bench tests covered 159 → 160 → 159 → 160 with profiles, drafts and lists preserved. OpenWrt 25.12 APK replacement and the update scripts were tested separately in isolation. We did not use physical OpenWrt hardware. A service restart alone does not establish a package rollback.
 
 <a id="diagnostics"></a>
 
 ## Diagnostics
 
-Open **Error codes** in the panel. Enter the code with or without brackets. For example, `download_failed` indicates a failed download. Check the section because several services can use the same code. Include the section and code when searching the forum. [Search example](SCREENSHOTS.en.md#build158).
+Open **Error codes** in the panel. Enter the code with or without brackets. For example, `download_failed` indicates a failed download. Check the section because several services can use the same code. Include the section and code when searching the forum. [Search example](SCREENSHOTS.en.md#build160).
 
 In the update dialog choose **Copy error**. The report separates the original failure, operation result and current error. If the cause is unknown, keep the stage and operation ID if present. Older reports may lack an ID. Review the text before posting and keep full installer logs private.
 

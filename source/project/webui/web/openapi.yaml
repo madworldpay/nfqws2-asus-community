@@ -1285,7 +1285,7 @@ components:
         schema_version:
           const: 1
         detector_version:
-          const: v5.0.0-alpha.21
+          enum: [v5.0.0-alpha.21, v5.0.0-alpha.22]
         profile_sha256:
           const: ded05adce47a4c562adf53b67a36dac6330152a4dbff28e10f1debb244ebaca6
         origin:
@@ -1421,6 +1421,7 @@ components:
       - local_ip
       - net_unreach
       - no_ca_bundle
+      - no_ipv6
       - no_tls13
       - nxdomain
       - ok
@@ -1437,6 +1438,7 @@ components:
       - redir
       - refused
       - resolve
+      - ru_ca
       - send_timeout
       - sending_data
       - syn_dropped

@@ -2,6 +2,16 @@
 
 [English](SCREENSHOTS.en.md) · [Документация](README.md)
 
+<a id="build160"></a>
+
+## Build 160 · Фрэнк и ёлка
+
+[Как читать индикаторы](BUILD160.md#sidebar). В каждом примере слева показана актуальная версия, справа доступно обновление. Верхний ряд показывает светлую тему, нижний — тёмную.
+
+| Служба работает | Служба остановлена |
+| --- | --- |
+| [![Служба работает, гирлянда горит](images/screenshots/build160-on-ru.png)](images/screenshots/build160-on-ru.png) | [![Служба остановлена, гирлянда погасла](images/screenshots/build160-off-ru.png)](images/screenshots/build160-off-ru.png) |
+
 <a id="build158"></a>
 
 ## Build 158

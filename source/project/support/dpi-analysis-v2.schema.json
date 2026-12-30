@@ -7,7 +7,10 @@
       "const": "nfqws2_dpi"
     },
     "detector_version": {
-      "const": "v5.0.0-alpha.21"
+      "enum": [
+        "v5.0.0-alpha.21",
+        "v5.0.0-alpha.22"
+      ]
     },
     "origin": {
       "const": "router"
@@ -724,6 +727,7 @@
                     "dns_fail",
                     "dns_fake",
                     "err",
+                    "error",
                     "host_unreach",
                     "http_payload",
                     "init",
@@ -731,6 +735,7 @@
                     "local_ip",
                     "net_unreach",
                     "no_ca_bundle",
+                    "no_ipv6",
                     "no_tls13",
                     "nxdomain",
                     "ok",
@@ -747,8 +752,11 @@
                     "redir",
                     "refused",
                     "resolve",
+                    "ru_ca",
                     "send_timeout",
                     "sending_data",
+                    "slow",
+                    "stalled",
                     "syn_dropped",
                     "tcp16_20",
                     "tcp_abort",
@@ -769,10 +777,7 @@
                     "tls_handshake_done",
                     "tls_rst",
                     "tls_spoof",
-                    "unknown",
-                    "slow",
-                    "stalled",
-                    "error"
+                    "unknown"
                   ]
                 },
                 "detail": {
@@ -924,6 +929,7 @@
                             "dns_fail",
                             "dns_fake",
                             "err",
+                            "error",
                             "host_unreach",
                             "http_payload",
                             "init",
@@ -931,6 +937,7 @@
                             "local_ip",
                             "net_unreach",
                             "no_ca_bundle",
+                            "no_ipv6",
                             "no_tls13",
                             "nxdomain",
                             "ok",
@@ -947,8 +954,11 @@
                             "redir",
                             "refused",
                             "resolve",
+                            "ru_ca",
                             "send_timeout",
                             "sending_data",
+                            "slow",
+                            "stalled",
                             "syn_dropped",
                             "tcp16_20",
                             "tcp_abort",
@@ -969,10 +979,7 @@
                             "tls_handshake_done",
                             "tls_rst",
                             "tls_spoof",
-                            "unknown",
-                            "slow",
-                            "stalled",
-                            "error"
+                            "unknown"
                           ]
                         },
                         "detail": {
@@ -1128,6 +1135,7 @@
                             "dns_fail",
                             "dns_fake",
                             "err",
+                            "error",
                             "host_unreach",
                             "http_payload",
                             "init",
@@ -1135,6 +1143,7 @@
                             "local_ip",
                             "net_unreach",
                             "no_ca_bundle",
+                            "no_ipv6",
                             "no_tls13",
                             "nxdomain",
                             "ok",
@@ -1151,8 +1160,11 @@
                             "redir",
                             "refused",
                             "resolve",
+                            "ru_ca",
                             "send_timeout",
                             "sending_data",
+                            "slow",
+                            "stalled",
                             "syn_dropped",
                             "tcp16_20",
                             "tcp_abort",
@@ -1173,10 +1185,7 @@
                             "tls_handshake_done",
                             "tls_rst",
                             "tls_spoof",
-                            "unknown",
-                            "slow",
-                            "stalled",
-                            "error"
+                            "unknown"
                           ]
                         },
                         "detail": {
@@ -1332,6 +1341,7 @@
                             "dns_fail",
                             "dns_fake",
                             "err",
+                            "error",
                             "host_unreach",
                             "http_payload",
                             "init",
@@ -1339,6 +1349,7 @@
                             "local_ip",
                             "net_unreach",
                             "no_ca_bundle",
+                            "no_ipv6",
                             "no_tls13",
                             "nxdomain",
                             "ok",
@@ -1355,8 +1366,11 @@
                             "redir",
                             "refused",
                             "resolve",
+                            "ru_ca",
                             "send_timeout",
                             "sending_data",
+                            "slow",
+                            "stalled",
                             "syn_dropped",
                             "tcp16_20",
                             "tcp_abort",
@@ -1377,10 +1391,7 @@
                             "tls_handshake_done",
                             "tls_rst",
                             "tls_spoof",
-                            "unknown",
-                            "slow",
-                            "stalled",
-                            "error"
+                            "unknown"
                           ]
                         },
                         "detail": {
@@ -1536,6 +1547,7 @@
                             "dns_fail",
                             "dns_fake",
                             "err",
+                            "error",
                             "host_unreach",
                             "http_payload",
                             "init",
@@ -1543,6 +1555,7 @@
                             "local_ip",
                             "net_unreach",
                             "no_ca_bundle",
+                            "no_ipv6",
                             "no_tls13",
                             "nxdomain",
                             "ok",
@@ -1559,8 +1572,11 @@
                             "redir",
                             "refused",
                             "resolve",
+                            "ru_ca",
                             "send_timeout",
                             "sending_data",
+                            "slow",
+                            "stalled",
                             "syn_dropped",
                             "tcp16_20",
                             "tcp_abort",
@@ -1581,10 +1597,7 @@
                             "tls_handshake_done",
                             "tls_rst",
                             "tls_spoof",
-                            "unknown",
-                            "slow",
-                            "stalled",
-                            "error"
+                            "unknown"
                           ]
                         },
                         "detail": {
@@ -1784,6 +1797,7 @@
                       "dns_fail",
                       "dns_fake",
                       "err",
+                      "error",
                       "host_unreach",
                       "http_payload",
                       "init",
@@ -1791,6 +1805,7 @@
                       "local_ip",
                       "net_unreach",
                       "no_ca_bundle",
+                      "no_ipv6",
                       "no_tls13",
                       "nxdomain",
                       "ok",
@@ -1807,8 +1822,11 @@
                       "redir",
                       "refused",
                       "resolve",
+                      "ru_ca",
                       "send_timeout",
                       "sending_data",
+                      "slow",
+                      "stalled",
                       "syn_dropped",
                       "tcp16_20",
                       "tcp_abort",
@@ -1829,10 +1847,7 @@
                       "tls_handshake_done",
                       "tls_rst",
                       "tls_spoof",
-                      "unknown",
-                      "slow",
-                      "stalled",
-                      "error"
+                      "unknown"
                     ]
                   },
                   "maxItems": 100

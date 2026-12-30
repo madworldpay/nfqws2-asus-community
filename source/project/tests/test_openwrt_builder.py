@@ -218,7 +218,7 @@ class AsusSmartDnsLifecycle {function __construct($s,$b){} function resume(){fil
         self.assertEqual(baseline['resources']['lua/local-tls13-stun.lua'],{'bytes':len(local_lua),'sha256':hashlib.sha256(local_lua).hexdigest()})
         artifact=json.loads(files['usr/share/nfqws2/dpi-native-artifact.json'][0])
         self.assertEqual((artifact['arch'],artifact['engine']),('arm_cortex-a9','arm'))
-        self.assertEqual(artifact['artifact']['sha256'],'c0e0045bab2ae654a9f0fef125602fc042b6f54705afdfa0d6bfc10557e74863')
+        self.assertEqual(artifact['artifact']['sha256'],'57ca2faa60951b562041e5d38e852b34384e39cf76cf92282cd17cd4172c8712')
         self.assertIn('usr/lib/nfqws2/dpi/paths.sh',files)
         for name,mode in [('quiesce.php',0o644),('quiesce.sh',0o755),('package-functions.sh',0o644),('worker.php',0o644),('worker.sh',0o755),('service-guard.php',0o644),('service-lease.sh',0o644)]:
             self.assertTrue('usr/lib/nfqws2/update/'+name in files,'Missing native controller payload: '+name)
@@ -227,7 +227,7 @@ class AsusSmartDnsLifecycle {function __construct($s,$b){} function resume(){fil
         self.assertIn('nfqws_package_stop_services_internal()',functions)
         self.assertNotIn('case "$NFQWS_PKG_ACTION" in',functions)
         raw,mode=files['usr/share/nfqws2/optional/dpi-detector-armv5te']
-        self.assertEqual((hashlib.sha256(raw).hexdigest(),mode),('c0e0045bab2ae654a9f0fef125602fc042b6f54705afdfa0d6bfc10557e74863',0o644))
+        self.assertEqual((hashlib.sha256(raw).hexdigest(),mode),('57ca2faa60951b562041e5d38e852b34384e39cf76cf92282cd17cd4172c8712',0o644))
         for name in ['strategy-v2.schema.json','profile-catalog.schema.json','profile-catalog-public.pem',
                      'import-addon.schema.json','import-addon-catalog.schema.json']:
             self.assertIn('usr/share/nfqws2/'+name,files.keys())

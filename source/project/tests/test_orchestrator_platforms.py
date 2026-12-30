@@ -9,6 +9,73 @@ from test_dpi_normalize import PHP, PUBLIC
 
 
 class OrchestratorPlatformTests(unittest.TestCase):
+
+
+    def test_video_window_only_exports_current_scoped_device_events(self):
+        code = r'''
+require $argv[1].'/orchestrator-runtime.php';
+$run=str_repeat('e',32);
+$s=['run'=>$run,'domains'=>['googlevideo.com'],'choices'=>['tls'=>[],'quic'=>[str_repeat('a',24)],'http'=>[]]];
+$raw="NFQWS2-ORCH-1\nV2\t$run\t1200\t3\n";
+$row="M\tquic\trr7.googlevideo.com\t1\t1201\t1.3\t1\tstart\n";
+foreach (["1.3"=>"192.0.2.3","rr7.googlevideo.com"=>"example.com","start"=>"unknown",
+          "\t1\tstart"=>"\t2\tstart", "\t1\t1201"=>"\t4\t1201"] as $from=>$to) $raw.=str_replace($from,$to,$row);
+foreach (['manifest','redirector'] as $name) $raw.=str_replace('rr7.googlevideo.com',$name.'.googlevideo.com',$row);
+$raw.=$row."M\tquic\trr7.googlevideo.com\t2\t1230\t2:abcd\t2\tmedia_gap\n";
+$r=AsusLiveOrchestrator::observations($raw,$s);
+if($r['events']||$r['hosts']||array_column($r['video']['rows'],'device')!==['1.3','2:abcd'])throw new Exception('scope');
+if(isset(AsusLiveOrchestrator::observations(str_replace($run,str_repeat('f',32),$raw),$s)['video']))throw new Exception('stale run');
+echo 'ok';
+'''
+        result = subprocess.run([PHP, '-n', '-r', code, str(PUBLIC)], text=True,
+                                capture_output=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr+result.stdout)
+        self.assertEqual(result.stdout, 'ok')
+
+    def test_media_events_are_scoped_and_do_not_create_trials(self):
+        code = r'''
+require $argv[1].'/orchestrator-runtime.php';
+$settings=['domains'=>['googlevideo.com'],'choices'=>['tls'=>[str_repeat('a',24)],'quic'=>[],'http'=>[]]];
+$names=['media_gap','media_resumed','media_reset','media_retry','media_no_reply'];
+$state="NFQWS2-ORCH-1\nV\tmedia-sample-1\n";
+foreach (array_merge($names,['unknown_test']) as $why) {
+    $state.=implode("\t",['E',1234,'tls','demo.googlevideo.com',str_repeat('a',24),'partial',$why,35100,131072])."\n";
+}
+$state.=str_replace('demo.googlevideo.com','unrelated.invalid',substr($state,strpos($state,"E\t")));
+$r=AsusLiveOrchestrator::observations($state,$settings);
+if (array_column($r['events'],'reason')!==$names || count($r['hosts'])!==0) throw new Exception('Event filtering');
+echo json_encode(array_column($r['events'],'reason'),JSON_THROW_ON_ERROR);
+'''
+        result = subprocess.run([PHP, '-n', '-r', code, str(PUBLIC)], text=True,
+                                capture_output=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr+result.stdout)
+        self.assertEqual(json.loads(result.stdout), [
+            'media_gap', 'media_resumed', 'media_reset', 'media_retry', 'media_no_reply'])
+
+    def test_coverage_is_bounded_and_scoped_to_run(self):
+        code = r"""
+require $argv[1].'/orchestrator-runtime.php';
+$run=str_repeat('a',32);
+$id=str_repeat('b',24);
+$s=['run'=>$run,'domains'=>['example.org'],'choices'=>['tls'=>[$id],'http'=>[$id],'quic'=>[]]];
+$raw="NFQWS2-ORCH-1\nH\ttls\tcdn.example.org\t$id\t0\t0\t0\t1234\n";
+$row="D\ttls\tcdn.example.org\t$run\t";
+foreach (["2\t1\t2\t0\t0","2\t1\t1\t1\t513","2\t1\t1\t-1\t0","1000001\t0\t1\t0\t0",
+          "2\t1\t0\tbad\t0","2\t1\t1\t1\t0\t0"] as $bad)$raw.=$row.$bad."\n";
+$raw.=str_replace($run,str_repeat('e',32),$row)."9\t1\t1\t0\t0\n";
+$raw.=str_replace('cdn.example.org','outside.invalid',$row)."7\t2\t0\t0\t0\n";
+$read=static fn($input)=>AsusLiveOrchestrator::observations($input,$s);
+$r=$read($raw);
+if(isset($r['hosts'][0]['coverage'])||count($r['hosts'])!==1)throw new Exception('Invalid coverage');
+$r=$read($raw.$row."2\t1\t1\t0\t3\n".$row."5\t0\t0\t0\t0\n");
+if($r['events']||$r['hosts'][0]['stats']||$r['hosts'][0]['trial_active'])throw new Exception('Statistics changed');
+echo json_encode($r['hosts'][0]['coverage'],JSON_THROW_ON_ERROR);
+"""
+        result = subprocess.run([PHP, '-n', '-r', code, str(PUBLIC)], text=True,
+                                capture_output=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr+result.stdout)
+        self.assertEqual(json.loads(result.stdout), dict(samples=2, unseen=1, alerts=1, full=0, pending=3))
+
     def test_slow_merlin_restart_and_transient_status(self):
         code = r'''
 class NfqwsPlatform {

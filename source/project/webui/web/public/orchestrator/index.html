@@ -9,5 +9,17 @@
 <div class="actions"><button id="start" type="button" disabled>Запустить</button><button id="stop" type="button" class="secondary" disabled>Остановить</button></div></section>
 <section><h2>Сайты и стратегии</h2><p id="selection-summary" class="muted" aria-live="polite"></p><details><summary>Изменить сайты и стратегии</summary><div class="actions"><button id="automatic" type="button" class="secondary" disabled>Автоматический выбор</button></div><label for="domains">Домены</label><textarea id="domains" rows="3" placeholder="youtube.com&#10;discord.com" disabled></textarea><p class="muted">До 16 доменов, включая их поддомены. До 12 стратегий для каждого протокола.</p><div id="pools" class="pool-grid"></div></details></section>
 <section><div class="state-line"><h2>Соединения</h2><span id="observed" class="muted"></span></div><div id="fallbacks" class="cards" hidden></div><p id="empty" class="muted">После запуска откройте выбранные сайты.</p><div id="cards" class="cards"></div></section>
-<section><h2>Последние события</h2><p class="muted">Успех оценивается по наблюдаемым ответам. При короткой выборке скорость не определена.</p><div class="table-scroll"><table><thead><tr><th>Время</th><th>Сайт</th><th>Стратегия</th><th>Наблюдение</th><th>Данные</th></tr></thead><tbody id="events"></tbody></table></div></section>
+<section aria-labelledby="video-title">
+<div class="state-line"><h2 id="video-title">Проверка видео</h2><strong id="video-clock" hidden>02:00</strong></div>
+<p class="muted" id="video-help">Нажмите «Проверить видео». Когда пойдёт отсчёт, запустите ролик на YouTube. Оставьте вкладку открытой до появления итога. Без счётчиков соединений видны только события по пакетам. Пауза в передаче возможна и при полном буфере.</p>
+<div class="actions">
+<label for="video-device">Устройство</label>
+<select id="video-device"><option value="">Все устройства</option></select>
+<button id="video-check" type="button" disabled>Проверить видео</button>
+</div>
+<p id="video-result" role="status"></p>
+<details id="video-details" hidden><summary>Ход проверки</summary><ol id="video-log"></ol></details>
+<p class="muted video-link">Чтобы отличать паузу в сети от остановки плеера, нужны данные о буфере SmartTube. <a href="https://github.com/yuliskov/SmartTube/issues/6766" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Поддержать предложение на GitHub 👍</a></p>
+</section>
+<section><h2>Последние события</h2><p class="muted">Успех означает, что данные пошли. Сброс, пауза и возобновление после старта видны в журнале. Видео может играть из буфера даже при паузе в сети.</p><div class="table-scroll"><table><thead><tr><th>Время</th><th>Сайт</th><th>Стратегия</th><th>Наблюдение</th><th>Данные</th></tr></thead><tbody id="events"></tbody></table></div></section>
 </main><script type="module" src="orchestrator/orchestrator.js"></script></body></html>

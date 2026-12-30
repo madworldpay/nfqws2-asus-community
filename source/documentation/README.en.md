@@ -4,7 +4,7 @@
 
 [Русский](README.md) · [Telegram community chat](https://t.me/nfqws2AsusCommunityChat) · [All guides](#project-guides) · [Support the project](#project-support)
 
-[Download Build 159](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159) · [What changed](BUILD159.en.md) · [Screenshots](SCREENSHOTS.en.md#build158) · [Release history](CHANGELOG.md#build159)
+[Download Build 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160) · [Build 160 highlights](BUILD160.en.md#overview) · [Screenshots](SCREENSHOTS.en.md#build160) · [Release history](CHANGELOG.md#build160)
 
 <img align="right" width="172" src="images/nfqws2-asus-community.png" alt="NFQWS2 COMMUNITY">
 
@@ -16,21 +16,20 @@ A web panel for ASUS with Asuswrt-Merlin, OpenWrt, Keenetic and Netcraze. Choose
 [![GitHub Stars](https://img.shields.io/github/stars/madworldpay/nfqws2-asus-community?style=flat&logo=github)](https://github.com/madworldpay/nfqws2-asus-community/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange)](LICENSE)
 
-**Build 159** includes 254 strategies. [Choose one of five downloads](DOWNLOADS.en.md) by router, firmware and architecture. [Tested hardware](COMPATIBILITY.en.md) · [Upgrading from 158](PACKAGE-UPDATES.en.md#device-mode).
+**[October 20 to December 30 in review](BUILD160.en.md#overview)** · [254 strategies](PRESETS.en.md) · [Find a strategy](docs/LOCAL-STRATEGY-PICKER.en.md) · [Check DNS](DPI-DETECTOR.en.md#dns-results)
 
 [First install](#install-command) · [Get the right file](DOWNLOADS.en.md) · [Manual installation](PACKAGE-UPDATES.en.md#manual-install) · [Look up an error](DIAGNOSTICS.en.md#report-158)
 
-We used the panel Update button on two ASUS routers, a Keenetic Extra and a Netcraze. Each ran **158 → 159 → 158 → 159**. We checked package files and settings after each step. We tested the OpenWrt APK in an isolated ARM64 environment with package scripts disabled and checked the scripts separately. Physical OpenWrt testing is pending. [Checks](CANDIDATE.en.md#checks).
-
 <br clear="all">
 
-## What changed in Build 159
+## Build 160 highlights
 
-- [Resume an update after SmartDNS setup stopped on ASUS](SMARTDNS.en.md#dns-recovery)
-- [See where a profile uses a file](IMPORT.en.md#profile-files)
-- [Keenetic and Netcraze installer checks for web package 3.1.5](UPSTREAM.en.md#entware-web)
+- [Video check](BUILD160.en.md#playback) — play a video and see when transfers to the selected device paused and resumed over two minutes.
+- [Rate this build](BUILD160.en.md#feedback) — use the update dialog to rate the installed version or report a problem.
+- [Frank and the tree](BUILD160.en.md#sidebar) — the tree lights show the service is running. The star means an update is available.
+- [DPI Detector 5.0.0-alpha.22](BUILD160.en.md#detector) — the DNS check retries after a missing first reply.
 
-The catalog contains 254 strategies. Compared with Build 158, each author has 0 additions, 0 updates and 0 removals.
+[Five package options](DOWNLOADS.en.md) · [Tested hardware](COMPATIBILITY.en.md) · [Build 160 checks](CANDIDATE.en.md#checks).
 
 ## Quick start
 
@@ -67,11 +66,11 @@ Paste the whole block into the router’s SSH shell. The installer detects your 
 
 In the panel, select **Check for updates → Prepare package → Install update**. Sign back in and check the Build number in the header. If the dialog timed out, check the last operation before trying again.
 
-On ASUS and OpenWrt with panel 158, you can update in per-device mode. When upgrading from 156, [follow the prompt in the older panel](PACKAGE-UPDATES.en.md#device-mode).
+On ASUS and OpenWrt with panel 158 or later, you can update in per-device mode. When upgrading from 156, [follow the prompt in the older panel](PACKAGE-UPDATES.en.md#device-mode).
 
 If the panel is unavailable, use the installation command above. [Update guide](PACKAGE-UPDATES.en.md#panel-update) · [Manual installation](PACKAGE-UPDATES.en.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp).
 
-### Build 159 compatibility
+### Build 160 compatibility
 
 | Platform | Architecture and format | Generator and orchestrator |
 | --- | --- | --- |
@@ -87,7 +86,7 @@ For RT-AC87U running Asuswrt-Merlin 384.13_10, use the ASUS ARMv7 package. For K
 
 <a id="inside-the-panel"></a>
 
-## Build 158 panel
+## Getting started with the panel
 
 1. Open the address printed by the installer. On Keenetic and Netcraze the path ends in `/nfqws-community/`.
 2. Follow the panel's getting-started steps, open the strategy catalog and choose a suitable strategy.
@@ -134,9 +133,9 @@ Helps when selected sites fail repeatedly. Apply your main strategy, and the orc
 2. Under **Edit sites and strategies**, choose the sites. Start with automatic candidate selection.
 3. Select **Start** and use your sites as usual. The orchestrator keeps running in the background. Select **Stop** to restore your main strategy.
 
-The picker and orchestrator are included in all five Build 159 packages in the compatibility table. Both are experimental, and results depend on the ISP and device. [Detailed guide](docs/LOCAL-STRATEGY-PICKER.en.md).
+The picker and orchestrator are included in all five Build 160 packages in the compatibility table. Both are experimental, and results depend on the ISP and device. [Detailed guide](docs/LOCAL-STRATEGY-PICKER.en.md).
 
-The orchestrator can use continued transfer on long video connections as additional evidence, where the router supports it. [Video playback checks](docs/LOCAL-STRATEGY-PICKER.en.md#media-delivery).
+The orchestrator can use continued transfer on long video connections as additional evidence, where the router supports it. [Video playback checks](docs/LOCAL-STRATEGY-PICKER.en.md#media-delivery). Build 160 adds a [two-minute video transfer check](BUILD160.en.md#playback).
 
 | Strategy picker · 156 screenshot | Orchestrator · 156 screenshot (Russian UI) |
 | --- | --- |
@@ -219,8 +218,8 @@ Keep the connection link private. Use **Update** for a proxy managed by the pane
 | Install a Telegram proxy | [Entware installation and updates](CANDIDATE.en.md#mtproto) · [Panel view](SCREENSHOTS.en.md#telegram) |
 | Troubleshoot a problem | [Diagnostics](DIAGNOSTICS.en.md) · [DPI Detector](DPI-DETECTOR.en.md) |
 | Check compatibility | [ASUS / Entware](COMPATIBILITY.en.md) · [Keenetic and Netcraze](COMPATIBILITY.en.md#keenetic) · [OpenWrt](OPENWRT.en.md) |
-| Check an update and recover settings | [Test coverage](CANDIDATE.en.md#checks) · [Upgrade from 158](PACKAGE-UPDATES.en.md#device-mode) · [Error codes](CANDIDATE.en.md#diagnostics) |
-| See the interface and release history | [Screenshots](SCREENSHOTS.en.md) · [Changelog](CHANGELOG.md) · [Release notes](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159) |
+| Check an update and recover settings | [Test coverage](CANDIDATE.en.md#checks) · [Update with device profiles](PACKAGE-UPDATES.en.md#device-mode) · [Error codes](CANDIDATE.en.md#diagnostics) |
+| See the interface and release history | [Screenshots](SCREENSHOTS.en.md) · [Changelog](CHANGELOG.md) · [Release notes](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160) |
 | Help the project | [Contributing](CONTRIBUTING.en.md) |
 
 Discuss settings with other users in the [community chat](https://t.me/nfqws2AsusCommunityChat). For bug reports, use [GitHub Issues](https://github.com/madworldpay/nfqws2-asus-community/issues). [Message Frank](https://t.me/Profy13).
@@ -262,7 +261,7 @@ Thanks to the authors of the projects behind this adaptation and its additional 
 - [zapret2 — bol-van](https://github.com/bol-van/zapret2) — the nfqws2 engine and Lua bypass mechanisms.
 - [Anonym-tsk/zapret2](https://github.com/Anonym-tsk/zapret2/tree/tls-reasm-fastpath) — TLS fastpath changes adapted in the builds.
 - [DPI Detector — Runnin4ik](https://github.com/Runnin4ik/dpi-detector) — an independent tool for connectivity and DNS diagnostics.
-- [SmartDNS — pymumu](https://github.com/pymumu/smartdns) — the DNS resolver.
+- [SmartDNS — pymumu](https://github.com/smartdns/smartdns) — the DNS resolver.
 - [tg-ws-proxy — Flowseal](https://github.com/Flowseal/tg-ws-proxy) and [LordArrin's Docker build](https://github.com/LordArrin/tg-ws-proxy-docker) — the basis of the Telegram proxy installation.
 
 Our bypass research also draws on materials and tools from

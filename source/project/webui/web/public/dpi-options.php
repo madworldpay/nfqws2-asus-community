@@ -39,6 +39,10 @@ final class AsusDpiOptions
         $m=self::metadata();self::keys($c,$m['config_keys'],'config');
         $positive=['TIMEOUT','POOL_TIMEOUT','STUB_IPS_TIMEOUT','DNS_CHECK_TIMEOUT','DNS_AVAILABILITY_TIMEOUT','FAT_CONNECT_TIMEOUT','FAT_READ_TIMEOUT','FAT_CHUNK_DELAY','TELEGRAM_MEDIA_SIZE_MB','TELEGRAM_UPLOAD_SIZE_MB','TELEGRAM_STALL_TIMEOUT','TELEGRAM_TOTAL_TIMEOUT','TELEGRAM_DC_PING_TIMEOUT'];
         foreach($c as $k=>$v){$p='config.'.$k;
+            if(in_array($k,['GGC_SCAN_PREFIX','GGC_SPEED_VIDEO_ID','GGC_CONTROL_HOSTS'],true)){
+                if($v!==$m['config'][$k])self::fail($p);
+                continue;
+            }
             if($k==='PROXY_URL'){if($v!==null)self::fail($p);continue;}
             if($k==='ASN_CACHE_FILE'){if($v!==null&&$v!=='asn-cache.json')self::fail($p);continue;}
             if($k==='IP_VERSION'){if(!in_array($v,['ipv4','ipv6'],true))self::fail($p);continue;}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BuildFeedback } from './BuildFeedback';
 import { errorKey as lookup, operationId } from '@/utils/errorCatalog';
 import { ErrorGuide } from '@/components/ErrorGuide';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
@@ -221,6 +222,10 @@ export function PackageUpdateDialog({
               version: formatPackageVersion(installed) ?? '—',
             })}
           </Typography>
+          {open && installed && csrfToken && !showProgress && !rollbackBusy && !failed && (!completedVersion || operation?.installed_version === installed) && (
+            <BuildFeedback key={installed} installed={installed} token={csrfToken} />
+          )}
+          {(showProgress || progress) && (
           <Stack spacing={0.5}>
             <Stack
               direction="row"
@@ -266,6 +271,7 @@ export function PackageUpdateDialog({
               {t('package_update.progress_hint')}
             </Typography>
           </Stack>
+          )}
           {(errorCode || missingFailure) && (
             <Alert
               severity="warning"

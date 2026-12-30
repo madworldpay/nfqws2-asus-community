@@ -4,7 +4,7 @@
 
 [English](README.en.md) · [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat) · [Все инструкции](#project-guides) · [Поддержать проект](#project-support)
 
-[Скачать Build 159](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159) · [Что изменилось](BUILD159.md) · [Скриншоты](SCREENSHOTS.md#build158) · [История выпусков](CHANGELOG.md#build159)
+[Скачать Build 160](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160) · [Обзор Build 160](BUILD160.md#overview) · [Скриншоты](SCREENSHOTS.md#build160) · [История выпусков](CHANGELOG.md#build160)
 
 <img align="right" width="172" src="images/nfqws2-asus-community.png" alt="NFQWS2 COMMUNITY">
 
@@ -16,21 +16,20 @@
 [![GitHub Stars](https://img.shields.io/github/stars/madworldpay/nfqws2-asus-community?style=flat&logo=github)](https://github.com/madworldpay/nfqws2-asus-community/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange)](LICENSE)
 
-**Build 159** включает 254 стратегии. [Выберите один из пяти пакетов](DOWNLOADS.md) по модели, прошивке и архитектуре. [Проверенные роутеры](COMPATIBILITY.md) · [Переход с 158](PACKAGE-UPDATES.md#device-mode).
+**[Итоги с 20 октября по 30 декабря](BUILD160.md#overview)** · [254 стратегии](PRESETS.md) · [Подбор под свою сеть](docs/LOCAL-STRATEGY-PICKER.md) · [Проверка DNS](DPI-DETECTOR.md#dns-results)
 
 [Новая установка](#install-command) · [Скачать под свою архитектуру](DOWNLOADS.md) · [Установить вручную](PACKAGE-UPDATES.md#manual-install) · [Найти код ошибки](DIAGNOSTICS.md#report-158)
 
-На двух ASUS, Keenetic Extra и Netcraze проверили обновление кнопкой в панели, откат и повторную установку **158 → 159 → 158 → 159**. После каждого шага сверили файлы пакетов и настройки. Для OpenWrt проверили замену APK в изолированной среде ARM64 с отключёнными сценариями пакета. Сценарии проверили отдельно. На физическом устройстве OpenWrt эту сборку не проверяли. [Проверки](CANDIDATE.md#checks).
-
 <br clear="all">
 
-## Что нового в Build 159
+## Что нового в Build 160
 
-- [Как обновить ASUS после прерванной настройки SmartDNS](SMARTDNS.md#dns-recovery)
-- [Где используется файл профиля](IMPORT.md#profile-files)
-- [Как установщик проверяет веб-пакет 3.1.5 на Keenetic и Netcraze](UPSTREAM.md#entware-web)
+- [Проверка видео](BUILD160.md#playback) — включите ролик и за две минуты посмотрите, когда на выбранном устройстве прерывалась и возобновлялась передача.
+- [Оценка сборки](BUILD160.md#feedback) — в окне обновления можно оценить установленную версию и сообщить о проблеме.
+- [Фрэнк и ёлка](BUILD160.md#sidebar) — гирлянда горит, когда служба запущена. Звезда сообщает о доступном обновлении.
+- [DPI Detector 5.0.0-alpha.22](BUILD160.md#detector) — при потере первого ответа проверка DNS повторяет запрос.
 
-В каталоге 254 стратегии. По сравнению с Build 158 у каждого автора добавлено 0, обновлено 0, удалено 0.
+[Пять вариантов установки](DOWNLOADS.md) · [Проверенные устройства](COMPATIBILITY.md) · [Результаты проверок 160](CANDIDATE.md#checks).
 
 ## Быстрый старт
 
@@ -67,11 +66,11 @@
 
 В панели нажмите **«Проверить обновления» → «Подготовить пакет» → «Установить обновление»**. Войдите снова и сверьте Build в шапке. Если время ожидания вышло, проверьте последнюю операцию перед повторной попыткой.
 
-На ASUS и OpenWrt с панелью 158 при обновлении можно оставить «По устройствам». При переходе с 156 [сверьтесь с подсказкой старой панели](PACKAGE-UPDATES.md#device-mode).
+На ASUS и OpenWrt с панелью 158 и новее при обновлении можно оставить «По устройствам». При переходе с 156 [сверьтесь с подсказкой старой панели](PACKAGE-UPDATES.md#device-mode).
 
 Если панель недоступна, выполните команду установки выше. [Инструкция по обновлению](PACKAGE-UPDATES.md#panel-update) · [Ручная установка](PACKAGE-UPDATES.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.md#scp).
 
-### Совместимость с Build 159
+### Совместимость с Build 160
 
 | Платформа | Архитектура и формат | Генератор и оркестратор |
 | --- | --- | --- |
@@ -87,7 +86,7 @@
 
 <a id="внутри-панели"></a>
 
-## Панель Build 158
+## Знакомство с панелью
 
 1. Откройте адрес из вывода установщика. На Keenetic и Netcraze путь панели заканчивается на `/nfqws-community/`.
 2. В меню **«С чего начать»** пройдите настройку. Откройте каталог стратегий и выберите подходящий вариант.
@@ -134,9 +133,9 @@
 2. В **«Изменить сайты и стратегии»** укажите сайты. Для начала используйте **«Автоматический выбор»** кандидатов.
 3. Нажмите **«Запустить»** и пользуйтесь сервисами как обычно. Оркестратор продолжит работать в фоне. Кнопка **«Остановить»** возвращает основную стратегию.
 
-Подбор и оркестратор доступны во всех пяти пакетах Build 159 из таблицы совместимости. Обе функции экспериментальные, результат зависит от провайдера и устройства. [Подробная инструкция](docs/LOCAL-STRATEGY-PICKER.md).
+Подбор и оркестратор доступны во всех пяти пакетах Build 160 из таблицы совместимости. Обе функции экспериментальные, результат зависит от провайдера и устройства. [Подробная инструкция](docs/LOCAL-STRATEGY-PICKER.md).
 
-На совместимых роутерах оркестратор учитывает, продолжают ли поступать данные в длинных видеосоединениях. [Проверка воспроизведения](docs/LOCAL-STRATEGY-PICKER.md#media-delivery).
+На совместимых роутерах оркестратор учитывает, продолжают ли поступать данные в длинных видеосоединениях. [Проверка воспроизведения](docs/LOCAL-STRATEGY-PICKER.md#media-delivery). В Build 160 можно [проверить передачу видео за две минуты](BUILD160.md#playback).
 
 | Подбор стратегий · снимок 156 | Оркестратор · снимок 156 |
 | --- | --- |
@@ -219,8 +218,8 @@ SmartDNS подключается по желанию. На ASUS и OpenWrt ес
 | Установить прокси Telegram | [Entware и обновление](CANDIDATE.md#mtproto) · [Настройка в панели](SCREENSHOTS.md#telegram) |
 | Разобраться с проблемой | [Диагностика](DIAGNOSTICS.md) · [DPI Detector](DPI-DETECTOR.md) |
 | Проверить совместимость | [ASUS / Entware](COMPATIBILITY.md) · [Keenetic и Netcraze](COMPATIBILITY.md#keenetic) · [OpenWrt](OPENWRT.md) |
-| Проверить обновление и вернуть настройки | [Что проверяли](CANDIDATE.md#checks) · [Переход с 158](PACKAGE-UPDATES.md#device-mode) · [Коды ошибок](CANDIDATE.md#diagnostics) |
-| Посмотреть интерфейс и историю изменений | [Скриншоты](SCREENSHOTS.md) · [Изменения](CHANGELOG.md) · [Примечания к выпуску](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build159) |
+| Проверить обновление и вернуть настройки | [Что проверяли](CANDIDATE.md#checks) · [Обновление с профилями устройств](PACKAGE-UPDATES.md#device-mode) · [Коды ошибок](CANDIDATE.md#diagnostics) |
+| Посмотреть интерфейс и историю изменений | [Скриншоты](SCREENSHOTS.md) · [Изменения](CHANGELOG.md) · [Примечания к выпуску](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build160) |
 | Помочь проекту | [Как помочь](CONTRIBUTING.md) |
 
 Обсудить настройки с другими пользователями можно в [чате сообщества](https://t.me/nfqws2AsusCommunityChat). Для ошибок используйте [GitHub Issues](https://github.com/madworldpay/nfqws2-asus-community/issues). [Написать Фрэнку](https://t.me/Profy13).
@@ -262,7 +261,7 @@ SmartDNS подключается по желанию. На ASUS и OpenWrt ес
 - [zapret2 — bol-van](https://github.com/bol-van/zapret2) — движок nfqws2 и Lua-механизмы обхода.
 - [Anonym-tsk/zapret2](https://github.com/Anonym-tsk/zapret2/tree/tls-reasm-fastpath) — доработки TLS fastpath, адаптированные в сборках.
 - [DPI Detector — Runnin4ik](https://github.com/Runnin4ik/dpi-detector) — самостоятельный инструмент диагностики доступности и DNS.
-- [SmartDNS — pymumu](https://github.com/pymumu/smartdns) — DNS-резолвер.
+- [SmartDNS — pymumu](https://github.com/smartdns/smartdns) — DNS-резолвер.
 - [tg-ws-proxy — Flowseal](https://github.com/Flowseal/tg-ws-proxy) и [Docker-сборка LordArrin](https://github.com/LordArrin/tg-ws-proxy-docker) — основа установки прокси для Telegram.
 
 При исследовании способов обхода также используем материалы и инструменты

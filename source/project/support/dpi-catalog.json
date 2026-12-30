@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "version": "v5.0.0-alpha.21",
-  "commit": "a09d03b58d452c71bd63a9b3d410713dd22049f6",
+  "version": "v5.0.0-alpha.22",
+  "commit": "92b83fd2e326bc4bc3c1e7532410dcc906073eff",
   "profile_version": 1,
   "profile_sha256": "ded05adce47a4c562adf53b67a36dac6330152a4dbff28e10f1debb244ebaca6",
   "default_groups": [
@@ -202,6 +202,7 @@
     "local_ip",
     "net_unreach",
     "no_ca_bundle",
+    "no_ipv6",
     "no_tls13",
     "nxdomain",
     "ok",
@@ -218,6 +219,7 @@
     "redir",
     "refused",
     "resolve",
+    "ru_ca",
     "send_timeout",
     "sending_data",
     "syn_dropped",
@@ -293,43 +295,76 @@
   "artifacts": {
     "aarch64-3.10": {
       "name": "dpi-detector-linux-arm64",
-      "size": 6339000,
-      "sha256": "721e005cee83a72d17b403a26bd051fed280f9fd44218d517329f0a60f8ea27a",
+      "size": 7154800,
+      "sha256": "d9f10fa4b332e06d1d17abe220c0c542e326aa9df4522a56564b3f772ab906a1",
       "elf_machine": 183,
       "elf_class": 2,
-      "url": "https://github.com/Runnin4ik/dpi-detector/releases/download/v5.0.0-alpha.21/dpi-detector-linux-arm64",
+      "url": "https://github.com/Runnin4ik/dpi-detector/releases/download/v5.0.0-alpha.22/dpi-detector-linux-arm64",
       "sni_analysis": {
-        "size": 4017736,
-        "sha256": "339124fd099ded3e8f8cbbdc61b1bb354056434422fd040b543a79943a722476"
-      }
+        "size": 4379888,
+        "sha256": "f0bb6c1d0aa80c4ffb28e3e605ee7737909282fe2f9777c25d6bc3a15779d793"
+      },
+      "previous_installed": [
+        {
+          "version": "v5.0.0-alpha.21",
+          "sha256": "721e005cee83a72d17b403a26bd051fed280f9fd44218d517329f0a60f8ea27a",
+          "size": 6339000
+        }
+      ]
     },
     "armv7-2.6": {
       "name": "dpi-detector-armv5te",
-      "size": 3778448,
-      "sha256": "c0e0045bab2ae654a9f0fef125602fc042b6f54705afdfa0d6bfc10557e74863",
+      "size": 4158232,
+      "sha256": "57ca2faa60951b562041e5d38e852b34384e39cf76cf92282cd17cd4172c8712",
       "elf_machine": 40,
       "elf_class": 1,
       "source": "bundled-legacy",
-      "source_commit": "a09d03b58d452c71bd63a9b3d410713dd22049f6",
+      "source_commit": "92b83fd2e326bc4bc3c1e7532410dcc906073eff",
       "build_target": "armv5te-unknown-linux-musleabi",
       "accepted_installed": [
         {
           "name": "dpi-detector-linux-armv7",
-          "size": 3762124,
-          "sha256": "296fb0305c7e11addeaf74724f8884a3d0bfcd3efad88a10d54b3384e0d1f896",
+          "size": 4081968,
+          "sha256": "61f105d5a9305f6727981924529ac1a753b2a6505c7fe56ffdece17c9beac14e",
           "elf_machine": 40,
           "elf_class": 1,
-          "url": "https://github.com/Runnin4ik/dpi-detector/releases/download/v5.0.0-alpha.21/dpi-detector-linux-armv7"
+          "url": "https://github.com/Runnin4ik/dpi-detector/releases/download/v5.0.0-alpha.22/dpi-detector-linux-armv7",
+          "previous_installed": [
+            {
+              "version": "v5.0.0-alpha.21",
+              "sha256": "296fb0305c7e11addeaf74724f8884a3d0bfcd3efad88a10d54b3384e0d1f896",
+              "size": 3762124
+            }
+          ]
+        }
+      ],
+      "previous_installed": [
+        {
+          "version": "v5.0.0-alpha.21",
+          "sha256": "c0e0045bab2ae654a9f0fef125602fc042b6f54705afdfa0d6bfc10557e74863",
+          "size": 3778448
+        },
+        {
+          "version": "v5.0.0-alpha.21",
+          "sha256": "296fb0305c7e11addeaf74724f8884a3d0bfcd3efad88a10d54b3384e0d1f896",
+          "size": 3762124
         }
       ]
     },
     "armv7-3.2": {
       "name": "dpi-detector-linux-armv7",
-      "size": 3762124,
-      "sha256": "296fb0305c7e11addeaf74724f8884a3d0bfcd3efad88a10d54b3384e0d1f896",
+      "size": 4081968,
+      "sha256": "61f105d5a9305f6727981924529ac1a753b2a6505c7fe56ffdece17c9beac14e",
       "elf_machine": 40,
       "elf_class": 1,
-      "url": "https://github.com/Runnin4ik/dpi-detector/releases/download/v5.0.0-alpha.21/dpi-detector-linux-armv7"
+      "url": "https://github.com/Runnin4ik/dpi-detector/releases/download/v5.0.0-alpha.22/dpi-detector-linux-armv7",
+      "previous_installed": [
+        {
+          "version": "v5.0.0-alpha.21",
+          "sha256": "296fb0305c7e11addeaf74724f8884a3d0bfcd3efad88a10d54b3384e0d1f896",
+          "size": 3762124
+        }
+      ]
     }
   }
 }

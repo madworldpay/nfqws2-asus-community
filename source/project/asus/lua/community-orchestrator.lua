@@ -23,7 +23,8 @@ local active_hosts={tls={},http={},quic={}}
 local set_active
 local reasons = {reply=true, sampled=true, complete=true, udp_reply=true, conntrack_delivery=true, rst=true,
     retrans=true, redirect=true, tls_alert=true, silent=true, udp_silent=true,
-    throttled=true, partial=true, short=true, strategy_error=true}
+    throttled=true, partial=true, short=true, strategy_error=true,
+    media_gap=true, media_resumed=true, media_reset=true, media_retry=true, media_no_reply=true}
 
 local function valid_id(s)
     return type(s)=='string' and #s==24 and not s:find('[^0-9a-f]')
@@ -154,6 +155,35 @@ local function load_state()
     end
 end
 
+-- A separate bounded journal for a browser's two-minute video check.
+-- Keep raw source addresses in memory only. Device numbers are never reused.
+local video_rows, clients, serial, cursor, epoch = {}, {}, 0, 0, nil
+local function video_client(dis)
+    local address=dis.ip and dis.ip.ip_src or (dis.ip6 and dis.ip6.ip6_src)
+    if type(address)~='string' or (#address~=4 and #address~=16) then return end
+    if clients[address] then return clients[address] end
+    if serial>=2147483647 then return end
+    if serial>=128 then
+        local oldest=serial-127
+        clients[clients[oldest]]=nil
+        clients[oldest]=nil
+    end
+    serial=serial+1
+    local suffix=#address==4 and '.'..address:byte(4) or string.format(':%x',address:byte(15)*256+address:byte(16))
+    local device=serial..suffix
+    clients[address]=device
+    clients[serial]=address
+    return device
+end
+
+local function video_event(c,stamp,reason)
+    if not c.device or not active_run or c.host.run~=active_run then return end
+    if #video_rows>=MAX_EVENTS then table.remove(video_rows,1) end
+    cursor=cursor+1
+    video_rows[#video_rows+1]=table.concat({'M',c.host.pool,c.host.host,cursor,math.floor(stamp),c.device,c.stream,reason},'	')
+    mark_dirty()
+end
+
 local function flush_state()
     if not state_path or dirty==0 then return end
     local lines={'NFQWS2-ORCH-1',MEDIA_STATE_MARKER}
@@ -179,6 +209,25 @@ local function flush_state()
         end
     end
     local data=table.concat(lines,'\n')..'\n'
+    -- A full snapshot must still preserve the original outcomes and journal.
+    if active_run then
+        local extra={}
+        for _,h in pairs(records) do
+            -- Session diagnostics only. Never restore these as strategy evidence.
+            if h.coverage and h.run==active_run then
+                local v=h.coverage
+                extra[#extra+1]=table.concat({'D',h.pool,h.host,active_run,v.samples,v.unseen,v.alerts,v.full,h.active},'\t')
+            end
+        end
+        if epoch then
+            extra[#extra+1]=table.concat({'V2',active_run,epoch,cursor},'\t')
+            for _,row in ipairs(video_rows) do extra[#extra+1]=row end
+        end
+        if #extra>0 then
+            local details=table.concat(extra,'\n')..'\n'
+            if #data+#details<=MAX_FILE then data=data..details end
+        end
+    end
     if #data>MAX_FILE then return end
     local temp=state_path..'.tmp'
     local f=io.open(temp,'wb');if not f then return end
@@ -293,6 +342,7 @@ end
 function community_orchestrator_begin(run,scope)
     if not valid_run(run) or not state_directory then error('invalid orchestrator run') end
     active_run=run
+    video_rows,clients,serial,cursor,epoch={},{},0,0,math.floor(now()*1000)
     reference_scope=type(scope)=='string' and #scope>0 and #scope<=4096 and scope or nil
     reference_pools={};active_hosts={tls={},http={},quic={}}
     for _,entry in ipairs(restored_fallbacks) do
@@ -655,6 +705,8 @@ local function record_outcome(c,outcome,reason,stamp,bytes)
     row.bytes=math.min(16777216,bytes);h.seen=row.at
     row.observation_version=(row.observation_version or 0)+1
     c.outcome,c.outcome_row,c.outcome_version=outcome,row,row.observation_version
+    c.sample_bytes=row.bytes
+    video_event(c,stamp,reason)
     log_event(h,c.id,outcome,reason,stamp,row.ms,row.bytes)
     if c.reference then
         reference_outcome(h,c,outcome,stamp);mark_dirty();return
@@ -689,15 +741,42 @@ local function record_outcome(c,outcome,reason,stamp,bytes)
     mark_dirty()
 end
 
+-- Count the initial sample once. Later kernel confirmations never change
+-- packet visibility. A reply requires a payload, not just a TCP ACK.
 local function finish(c,outcome,reason,stamp,delivery_bytes)
     if c.finished then return end
     c.finished=true
-    if pending[c] then pending[c]=nil;pending_count=pending_count-1 end
     local h=c.host
+    local admitted=pending[c]
+    if admitted then pending[c]=nil;pending_count=pending_count-1 end
+    if active_run and h.run==active_run then
+        local v=h.coverage
+        if not admitted then
+            v.full=math.min(1000000,v.full+1)
+        elseif v.samples<1000000 then
+            v.samples=v.samples+1
+            if c.replies==0 then v.unseen=v.unseen+1 end
+            if reason=='tls_alert' then v.alerts=v.alerts+1 end
+        end
+    end
     h.active=math.max(0,(h.active or 1)-1)
     local bytes=delivery_bytes or (media_host(h.pool,h.host) and h.pool=='quic' and (c.media_reply_bytes or 0) or observed_bytes(c))
     c.reply_ranges=nil
     record_outcome(c,outcome,reason,stamp,bytes)
+end
+
+local function watch_connection(c,stamp)
+    local h=c.host
+    if active_run and not h.coverage then
+        h.coverage={samples=0,unseen=0,alerts=0,full=0}
+    end
+    h.active=(h.active or 0)+1
+    if pending_count<MAX_PENDING then
+        pending[c]=true;pending_count=pending_count+1
+        if active_run then mark_dirty() end
+    else
+        finish(c,'partial','partial',stamp)
+    end
 end
 
 -- Sustained two-way traffic beyond the initial packet window can resolve an
@@ -705,7 +784,7 @@ end
 -- successful outcome, and a later failure has priority over earlier traffic.
 local function confirm_media_delivery(c,stamp,bytes)
     local h=c.host
-    if c.late_accounted or c.outcome=='fail' or records[key(h.pool,h.host)]~=h or
+    if c.late_accounted or c.media_closed or c.outcome=='fail' or records[key(h.pool,h.host)]~=h or
        h.run~=active_run or stamp<c.started or not media_host(h.pool,h.host) then return end
     local failure=c.reference and h.reference_last_failure or h.last_failure
     if failure and failure>=c.started then return end
@@ -714,6 +793,7 @@ local function confirm_media_delivery(c,stamp,bytes)
         if (c.reference and active) or (not c.reference and not active) then return end
     end
     c.late_accounted=true
+    c.sample_bytes=math.max(bytes,c.sample_bytes or 0)
     if not c.finished then
         finish(c,'ok','conntrack_delivery',stamp,bytes)
         return
@@ -727,21 +807,47 @@ local function confirm_media_delivery(c,stamp,bytes)
         -- Preserve the initial sample and counters. The later positive signal
         -- is diagnostic evidence about the same connection.
         local ms=math.min(600000,math.max(0,math.floor((stamp-c.started)*1000)))
+        video_event(c,stamp,'conntrack_delivery')
         log_event(h,c.id,'ok','conntrack_delivery',stamp,ms,math.min(16777216,bytes))
         mark_dirty()
     end
 end
 
 local function watch_media(desync,c,stamp)
-    if media_host(c.host.pool,c.host.host) and type(community_orchestrator_media_track)=='function' then
+    if not media_host(c.host.pool,c.host.host) then return end
+    -- The packet journal also works on kernels without conntrack counters.
+    if active_run and desync.outgoing and desync.dis then
+        c.device=video_client(desync.dis)
+        c.stream=cursor+1
+        video_event(c,stamp,'start')
+    end
+    if type(community_orchestrator_media_track)=='function' then
         pcall(community_orchestrator_media_track,desync,c,stamp)
     end
+end
+
+-- Follow-up events describe transport after the initial sample. A player
+-- can prefetch, seek, close a segment, or cancel a redundant request. Never
+-- turn these observations into additional trials or strategy failures.
+local function media_note(c,stamp,reason,bytes)
+    local h=c.host
+    if stamp<c.started or stamp-c.started>300 or c.media_closed or c.outcome=='fail'
+       or h.run~=active_run or records[key(h.pool,h.host)]~=h or not media_host(h.pool,h.host) then return end
+    if reason=='media_reset' or reason=='media_retry' then c.media_closed=true end
+    -- Several snapshots and the packet path may describe the same request.
+    -- Keep the byte total of this connection, independent of newer sessions.
+    c.sample_bytes=math.max(c.sample_bytes or 0,bytes)
+    video_event(c,stamp,reason)
+    log_event(h,c.id,'partial',reason,stamp,math.floor((stamp-c.started)*1000),math.min(16777216,c.sample_bytes))
+    mark_dirty()
 end
 
 local function deadline(c,stamp)
     if media_host(c.host.pool,c.host.host) then
         if media_sample_ready(c) then finish(c,'ok','sampled',stamp)
-        else finish(c,'partial',c.replies>0 and 'short' or 'partial',stamp) end
+        elseif c.replies>0 then finish(c,'partial','short',stamp)
+        elseif not c.reply_path_known then finish(c,'partial','media_no_reply',stamp)
+        else finish(c,'partial','partial',stamp) end
     elseif c.host.pool=='quic' then
         -- Silence alone is inconclusive without the explicit retry detector.
         if c.replies>=2 then finish(c,'ok','udp_reply',stamp)
@@ -762,7 +868,7 @@ local function tick()
     local stamp=now()
     if not stamp then return end
     if type(community_orchestrator_media_tick)=='function' then
-        pcall(community_orchestrator_media_tick,stamp,confirm_media_delivery)
+        pcall(community_orchestrator_media_tick,stamp,confirm_media_delivery,media_note)
     end
     for c in pairs(pending) do
         if stamp<c.started or stamp-c.started>60 then finish(c,'partial','partial',stamp)
@@ -776,7 +882,18 @@ local function tick()
 end
 
 local function observe(desync,c,stamp)
-    if c.finished then return end
+    if c.finished then
+        if not c.media_closed and c.outcome~='fail' and stamp>=c.started and stamp-c.started<=300
+           and media_host(c.host.pool,c.host.host) then
+            local tcp=desync.dis.tcp
+            if tcp and bitand(tcp.th_flags,TH_RST)~=0 then
+                media_note(c,stamp,'media_reset',c.sample_bytes)
+            elseif desync.outgoing and standard_failure_detector(desync,c) then
+                media_note(c,stamp,'media_retry',c.sample_bytes)
+            end
+        end
+        return
+    end
     if stamp<c.started then finish(c,'partial','partial',stamp);return end
     local payload=desync.dis.payload or ''
     local media=media_host(c.host.pool,c.host.host)
@@ -812,6 +929,11 @@ local function observe(desync,c,stamp)
         -- A late RST after a substantial response is not evidence that the
         -- initial bypass failed.
         if observed_bytes(c)<4096 then finish(c,'fail',reason,stamp);return end
+        if media and (reason=='rst' or reason=='retrans' or desync.dis.udp) then
+            c.media_closed=true
+            finish(c,'partial',reason=='rst' and 'media_reset' or 'media_retry',stamp)
+            return
+        end
     end
     if not desync.outgoing and c.host.pool=='http' and desync.l7payload=='http_reply' then
         local reply=http_dissect_reply(payload)
@@ -850,7 +972,7 @@ function community_orchestrator_reference(ctx,desync)
         local h=record(pool,host,stamp)
         if h then
             if h.run~=active_run then
-                reset_trial(h);reset_reference(h);h.run=active_run;h.last_ok=nil;h.reference_last_ok=nil
+                reset_trial(h);reset_reference(h);h.coverage=nil;h.run=active_run;h.last_ok=nil;h.reference_last_ok=nil
             end
             h.scope=group
             if not active_hosts[pool][host] and h.current~=REFERENCE_ID then
@@ -860,9 +982,7 @@ function community_orchestrator_reference(ctx,desync)
                 reply_path_known=desync.dis.tcp and pos_get(desync,'n',true)>0}
             state.community_orchestrator_reference=c
             watch_media(desync,c,stamp)
-            h.active=(h.active or 0)+1
-            if pending_count<MAX_PENDING then pending[c]=true;pending_count=pending_count+1
-            else finish(c,'partial','partial',stamp) end
+            watch_connection(c,stamp)
         end
     end
     if c and stamp and (not c.instance or c.instance==desync.func_instance) then
@@ -892,7 +1012,7 @@ function community_orchestrator(ctx,desync)
         local h=record(pool,host,stamp)
         if h then
             if h.run~=active_run then
-                reset_trial(h);reset_reference(h);h.run=active_run;h.last_ok=nil;h.reference_last_ok=nil
+                reset_trial(h);reset_reference(h);h.coverage=nil;h.run=active_run;h.last_ok=nil;h.reference_last_ok=nil
             end
             if not h.trial_started then h.trial_started=stamp end
             h.scope=scope_host(host,desync.arg.scope)
@@ -901,9 +1021,7 @@ function community_orchestrator(ctx,desync)
                 reply_path_known=desync.dis.tcp and pos_get(desync,'n',true)>0}
             state.community_orchestrator[pool]=c
             watch_media(desync,c,stamp)
-            h.active=(h.active or 0)+1
-            if pending_count<MAX_PENDING then pending[c]=true;pending_count=pending_count+1
-            else finish(c,'partial','partial',stamp) end
+            watch_connection(c,stamp)
         end
     end
     if c and stamp then

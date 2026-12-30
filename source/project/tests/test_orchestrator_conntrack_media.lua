@@ -157,4 +157,78 @@ sample({{id,262144,80,2}});tick(5);tick(5)
 raw=read(directory..'/community-orchestrator.tsv')
 assert(raw:find('S\tquic\t'..host..'\t'..referenceId..'\t1\t0\t0\t',1,true),'reference delivery was not credited')
 assert(not read(directory..'/active-'..run..'-quic.list'):find(host,1,true),'reference success activated a trial')
+
+assert(raw:find('D\tquic\t'..host..'\t'..run..'\t1\t1\t0\t0\t0\n',1,true),
+       'A kernel confirmation must not fabricate a packet sample or count twice')
+
+-- Transport continuity must not double count a success, turn a player pause
+-- into network failure, or use an absent snapshot as a silent interval.
+local function notes(why)
+    local n=0
+    for line in read(directory..'/community-orchestrator.tsv'):gmatch('[^\n]+')do
+        if line:sub(1,2)=='E\t' and line:find('\t'..host..'\t',1,true) and
+           line:find('\tpartial\t'..why..'\t',1,true) then n=n+1 end
+    end
+    return n
+end
+local function check_progress(bytes,n)
+    sample({{id,bytes,80+n,n}});tick(5)
+end
+for _=1,3 do check_progress(262144,2) end
+assert(notes('media_gap')==0,'Pause was reported too early')
+check_progress(262144,2);tick(5)
+assert(notes('media_gap')==1,'Missing gap after initial delivery')
+check_progress(262144,2)
+assert(notes('media_gap')==1,'Duplicate gap')
+check_progress(524288,3);tick(5)
+assert(notes('media_resumed')==1,'New interval did not end a gap')
+local video_state=read(directory..'/community-orchestrator.tsv')
+assert(video_state:find('V2\t'..run..'\t',1,true))
+assert(video_state:find('\t1.3\t1\tmedia_gap\n',1,true))
+assert(video_state:find('\t1.3\t1\tmedia_resumed\n',1,true))
+assert(not video_state:find('192.0.2.3',1,true) and not video_state:find('c0000203',1,true))
+-- A missing sample, a sampler restart, or a stale file breaks continuity.
+for _=1,3 do check_progress(524288,3) end
+sample({});tick(5)
+for _=1,3 do check_progress(524288,3) end
+tick(24)
+for _=1,3 do check_progress(524288,3) end
+check_progress(131072,2)
+for _=1,3 do check_progress(131072,2) end
+assert(notes('media_gap')==1,'Stale or missing counters looked like a stall')
+-- A single missing publication can leave only ten seconds between good
+-- counters, inside the clock tolerance. This still breaks continuity.
+check_progress(131072,2)
+os.remove(translate(fake..'/snapshot.tsv'));tick(5)
+check_progress(131072,2);tick(5)
+assert(notes('media_gap')==1,'A missing file was interpreted as a pause')
+check_progress(131072,2)
+sample({{id,131072,82,2},{id,131072,82,2}});tick(5)
+check_progress(131072,2);tick(5)
+assert(notes('media_gap')==1,'A rejected snapshot was interpreted as a pause')
+check_progress(16777216,63)
+check_progress(16777216,64)
+for _=1,7 do check_progress(16777216,64) end
+assert(notes('media_gap')==1,'Saturated counters looked like a stall')
+assert(read(directory..'/community-orchestrator.tsv'):find('S\tquic\t'..host..'\t'..referenceId..'\t1\t0\t0\t',1,true),
+       'Continuity events must not count as additional connections')
+assert(not read(directory..'/active-'..run..'-quic.list'):find(host,1,true))
+
+-- While response packets are missing, a live flow can still be resolved
+-- by the observer. An explicit error closes observation for this tuple.
+local transfer='rr6---sn-follow.googlevideo.com'
+local stream=flow(transfer,51111,nil,true,'',false,443,true)
+tick(6);id=assert(requests()[51111])
+sample({{id,262144,80,2}});tick(6)
+flow(transfer,51111,stream,true,'',true,443,true);tick(6)
+assert(not requests()[51111])
+local raw=read(directory..'/community-orchestrator.tsv')
+assert(raw:find('partial\tmedia_retry\t',1,true))
+assert(raw:find('S\tquic\t'..transfer..'\t'..referenceId..'\t1\t0\t0\t',1,true))
+local recovered='rr7---sn-reuse.googlevideo.com'
+local new_flow=flow(recovered,51111,nil,true,'',false,443,true)
+tick(6);local replacement_id=assert(requests()[51111])
+assert(replacement_id~=id)
+sample({{id,524288,200,7}});tick(16);tick(5)
+assert(not read(directory..'/community-orchestrator.tsv'):find('S\tquic\t'..recovered..'\t'..referenceId..'\t1\t',1,true))
 print('orchestrator-conntrack-media-observations-ok')

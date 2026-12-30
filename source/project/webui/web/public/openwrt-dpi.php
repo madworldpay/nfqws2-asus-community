@@ -29,9 +29,9 @@ final class NfqwsOpenWrtDpi
             [$v['elf_class']??null,$v['elf_data']??null,$v['elf_machine']??null]!==self::ELF[$engine])throw new RuntimeException('unsupported_abi');
         if(($v['source']??null)==='bundled-legacy'){
             if($engine!=='arm'||($v['name']??null)!=='dpi-detector-armv5te'||
-                ($v['source_commit']??null)!=='a09d03b58d452c71bd63a9b3d410713dd22049f6'||
+                ($v['source_commit']??null)!=='92b83fd2e326bc4bc3c1e7532410dcc906073eff'||
                 ($v['build_target']??null)!=='armv5te-unknown-linux-musleabi'||
-                $v['sha256']!=='c0e0045bab2ae654a9f0fef125602fc042b6f54705afdfa0d6bfc10557e74863'||$v['size']!==3778448)throw new RuntimeException('unsupported_abi');
+                $v['sha256']!=='57ca2faa60951b562041e5d38e852b34384e39cf76cf92282cd17cd4172c8712'||$v['size']!==4158232)throw new RuntimeException('unsupported_abi');
         }elseif(!is_string($v['name']??null)||!preg_match('/^dpi-detector-linux-(?:armv7|arm64|mips|mipsel|x86_64)$/D',$v['name'])||
             ($v['url']??null)!=='https://github.com/Runnin4ik/dpi-detector/releases/download/'.$version.'/'.$v['name'])throw new RuntimeException('unsupported_abi');
         return $v;

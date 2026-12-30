@@ -710,8 +710,7 @@ export interface components {
       type: 'nfqws2_dpi';
       /** @constant */
       schema_version: 1;
-      /** @constant */
-      detector_version: 'v5.0.0-alpha.21';
+      detector_version: 'v5.0.0-alpha.21' | 'v5.0.0-alpha.22';
       /** @constant */
       profile_sha256: 'ded05adce47a4c562adf53b67a36dac6330152a4dbff28e10f1debb244ebaca6';
       /** @constant */
@@ -782,6 +781,7 @@ export interface components {
       | 'local_ip'
       | 'net_unreach'
       | 'no_ca_bundle'
+      | 'no_ipv6'
       | 'no_tls13'
       | 'nxdomain'
       | 'ok'
@@ -798,6 +798,7 @@ export interface components {
       | 'redir'
       | 'refused'
       | 'resolve'
+      | 'ru_ca'
       | 'send_timeout'
       | 'sending_data'
       | 'syn_dropped'
@@ -1258,6 +1259,7 @@ export const dpiGroup1PropertiesFailuresItemsPropertiesStatusValueValues: Readon
   'local_ip',
   'net_unreach',
   'no_ca_bundle',
+  'no_ipv6',
   'no_tls13',
   'nxdomain',
   'ok',
@@ -1274,6 +1276,7 @@ export const dpiGroup1PropertiesFailuresItemsPropertiesStatusValueValues: Readon
   'redir',
   'refused',
   'resolve',
+  'ru_ca',
   'send_timeout',
   'sending_data',
   'syn_dropped',

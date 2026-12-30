@@ -8,8 +8,8 @@ import shlex
 import subprocess
 
 TARGET = 'armv5te-unknown-linux-musleabi'
-DIGEST = 'c0e0045bab2ae654a9f0fef125602fc042b6f54705afdfa0d6bfc10557e74863'
-RUST = '1.98.1-x86_64-unknown-linux-gnu'
+DIGEST = '57ca2faa60951b562041e5d38e852b34384e39cf76cf92282cd17cd4172c8712'
+RUST = '1.101.0-x86_64-unknown-linux-gnu'
 
 
 def main():
@@ -35,7 +35,7 @@ def main():
              f'--remap-path-prefix={source}=/src/dpi-detector',
              f'--remap-path-prefix={cargo}=/cargo', f'--remap-path-prefix={rustup}=/rustup']
     env = dict(os.environ, CARGO_HOME=str(cargo), RUSTUP_HOME=str(rustup),
-               RUSTUP_TOOLCHAIN='1.98.1', CARGO_TARGET_DIR=str(target),
+               RUSTUP_TOOLCHAIN='1.101.0', CARGO_TARGET_DIR=str(target),
                CARGO_TARGET_ARMV5TE_UNKNOWN_LINUX_MUSLEABI_LINKER=str(cc),
                CC_armv5te_unknown_linux_musleabi=str(cc), AR_armv5te_unknown_linux_musleabi=str(ar),
                CARGO_ENCODED_RUSTFLAGS='\x1f'.join(flags),
