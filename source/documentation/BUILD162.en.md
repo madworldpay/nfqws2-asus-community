@@ -38,6 +38,8 @@ An open panel now recognises when the installer is still preparing an update, ev
 
 Back up your settings first. For Keenetic and Netcraze, select the [offline archive for your architecture](DOWNLOADS.en.md#keenetic). It includes the packages to upgrade from 161 to 162 and return to 161. For earlier releases, follow the [upgrade sequence](PACKAGE-UPDATES.en.md#keenetic-161-to-162).
 
+**[ASUS update still at 57%?](PACKAGE-UPDATES.en.md#panel-reconnect)** Wait a few minutes for the panel to return. Check the last operation before trying another installation.
+
 <a id="catalog"></a>
 ## Catalog
 

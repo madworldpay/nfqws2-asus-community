@@ -9,7 +9,8 @@
 ## Choose an update method
 
 - **The panel opens.** Use [the panel update](#panel-update).
-- **The panel is unavailable or the update fails.** Run the [same installation command](README.en.md#install-command) in the router's SSH console.
+- **The panel went offline during an update.** [Check the last operation](#panel-reconnect) before trying another method.
+- **The panel was already unavailable before the update.** If the installer is idle, run the [installation command](README.en.md#install-command) over SSH.
 - **The router cannot download from GitHub.** Download [the compatible package](DOWNLOADS.en.md) on a computer, transfer it using [SCP or WinSCP](#scp), and [install manually](#manual-install).
 
 <a id="device-mode"></a>
@@ -39,6 +40,19 @@ For Keenetic and Netcraze, see [upgrading from 161 to 162 and choosing an archiv
 During a background check, [the dialog](BUILD161.en.md#updates) keeps its height. An unfinished [feedback message](BUILD160.en.md#feedback) stays in the form.
 
 For [SSH updates](BUILD162.en.md#updates), wait for the first command to finish even if preparation takes longer than 15 seconds.
+
+<a id="panel-reconnect"></a>
+
+### ASUS · Update stays at 57% or the panel stops responding
+
+**Wait a few minutes.** The installer stops the NFQWS2 web panel while replacing files. Your tab may still show the backup step at 57%. This is the last stage the browser received. The ASUS administration page may still work.
+
+1. Leave the tab open. Until you know the result, avoid rebooting the router, restarting services or running the installer again.
+2. If the screen stays unchanged, open the NFQWS2 panel in a new tab. Sign in again if prompted. If the panel still does not respond, give it time to start.
+3. If the panel responds but still shows the old screen, reload without the cache. In [Firefox](https://support.mozilla.org/en-US/kb/keyboard-shortcuts-perform-firefox-tasks-quickly) and [Chrome](https://support.google.com/chrome/answer/157179?hl=en), press **Ctrl + Shift + R** or **⌘ + Shift + R** on a Mac. On a phone, try a private tab. If the private tab works, clear only the browser cache. Keep passwords, cookies and router settings.
+4. Check the build number in the header and the result of the last operation. Once the update succeeds, there is no need to run it again. If SmartDNS was enabled, let the DNS check finish and confirm that websites open.
+
+If the panel remains unreachable, record the start time, router model and last visible step. If an error appears, select **Copy error**. Share [diagnostic details](DIAGNOSTICS.en.md#report-158) in the [community chat](https://t.me/nfqws2AsusCommunityChat). Omit passwords and keys.
 
 <a id="installer-recovery"></a>
 

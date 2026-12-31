@@ -60,6 +60,7 @@ To restore the ARK settings changed during preparation, open **ARK check → Res
 | Results differ between the client and router | Different traffic sources and VPNs |
 | Names no longer resolve after DNS setup | SmartDNS status and restoring the previous DNS |
 | Panel shows regular DNS instead of SmartDNS | Whether the profile is connected and forwarding remains in place after a VPN or another service starts |
+| [Update stays at 57%](PACKAGE-UPDATES.en.md#panel-reconnect) | Wait for the panel to return and check the last operation before attempting recovery |
 | Update did not finish | Error text, logs and package status using the platform command below; then the guidance on DNS restoration |
 | Results did not change after import | Whether the selected items were saved and NFQWS2 was restarted; DNS is connected separately |
 

@@ -75,7 +75,9 @@ In the panel, select **Check for updates → Prepare package → Install update*
 
 On ASUS and OpenWrt with panel 158 or later, you can update in per-device mode. When upgrading from 156, [follow the prompt in the older panel](PACKAGE-UPDATES.en.md#device-mode).
 
-If the panel is unavailable, use the installation command above. [Update guide](PACKAGE-UPDATES.en.md#panel-update) · [Manual installation](PACKAGE-UPDATES.en.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp).
+**[Panel offline during an update or stuck at 57%?](PACKAGE-UPDATES.en.md#panel-reconnect)** Wait a few minutes. If the panel responds but shows an old screen, reload without the cache. Check the last operation before running the installer again.
+
+Use the command above if the panel was already unavailable and no installation is running. [Update guide](PACKAGE-UPDATES.en.md#panel-update) · [Manual installation](PACKAGE-UPDATES.en.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp).
 
 ### Build 162 compatibility
 

@@ -37,7 +37,7 @@ The installer selects a compatible build automatically. For a manual installatio
 
 ### First panel sign-in
 
-Open the address printed by the installer from a device on your home network. After updating, check for **Build 162** in the panel. If the connection dropped, sign in again and check the version before retrying.
+Open the address printed by the installer from a device on your home network. After updating, check for **Build 162** in the panel. If the panel goes offline or stays at 57%, [wait and check the result](PACKAGE-UPDATES.en.md#panel-reconnect).
 
 On ASUS, use the router administrator account. On OpenWrt, use the OpenWrt root account. An existing panel password still works.
 

@@ -23,6 +23,8 @@ Paste the whole block into the router’s SSH shell. Set up Entware first on ASU
 )
 ```
 
+**ASUS · Still seeing 57%?** The NFQWS2 panel goes offline while files are replaced. Wait a few minutes. Avoid rebooting the router or running the installer again. If the panel opens but still shows the old screen, reload without the cache or clear the browser cache. Check the build number and the last operation result. [Step-by-step guide](https://github.com/madworldpay/nfqws2-asus-community/blob/main/PACKAGE-UPDATES.en.md#panel-reconnect)
+
 ## Fixes
 
 - **[Device profiles on ASUS](https://github.com/madworldpay/nfqws2-asus-community/blob/build162/BUILD162.en.md#profiles)**<br>

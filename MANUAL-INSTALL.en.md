@@ -6,7 +6,9 @@
 
 ## Manual update over SSH
 
-If the panel is unavailable or its update did not finish, connect over SSH and
+If the panel disappeared during an update, [check its status first](PACKAGE-UPDATES.en.md#panel-reconnect).
+
+If the panel is unavailable and no installation is running, connect over SSH and
 run the [standard installation command](README.en.md#install-command). It works
 with ASUS, OpenWrt, and Keenetic/Netcraze, selects the package for the firmware and
 architecture, and preserves settings and the previous service state during an

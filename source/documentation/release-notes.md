@@ -1,6 +1,6 @@
 # NFQWS2 COMMUNITY · Build 162
 
-[English](https://github.com/madworldpay/nfqws2-asus-community/blob/build162/source/documentation/release-notes.en.md)
+[English](https://github.com/madworldpay/nfqws2-asus-community/blob/main/source/documentation/release-notes.en.md)
 
 ## Установка и обновление одной командой по SSH
 
@@ -24,6 +24,8 @@
   sh "$nfqws_dir/install.sh"
 )
 ```
+
+**ASUS · На экране осталось 57%?** При замене файлов панель NFQWS2 временно отключается. Подождите несколько минут. Не перезагружайте роутер и не запускайте установку повторно. Если панель уже открывается, но виден старый экран, обновите страницу без кэша или очистите кэш браузера. Проверьте номер сборки и результат последней операции. [Пошаговая инструкция](https://github.com/madworldpay/nfqws2-asus-community/blob/main/PACKAGE-UPDATES.md#panel-reconnect)
 
 ## Что исправили
 
