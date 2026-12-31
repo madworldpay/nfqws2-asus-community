@@ -2,7 +2,7 @@
   {
     "path": "BUILD_NUMBER",
     "bytes": 4,
-    "sha256": "ed0f61e6f6796d3d9f1ec1eb3851c8743e8b78c793741b0b4ba541e9e8a0313c"
+    "sha256": "fe8a828c249caec301b343481e1f1adc16d2e81668a84eb4022977339e4e5924"
   },
   {
     "path": "LICENSE",
@@ -186,8 +186,8 @@
   },
   {
     "path": "asus/device-profiles/device-profiles-runtime.php",
-    "bytes": 34727,
-    "sha256": "a7f7d600ad7772c42a0dc3dc8ce960c4c2eea7896529dc475764cf73edc04829"
+    "bytes": 35318,
+    "sha256": "1aeb57a8784f563f870e12e5382ad6ea2f123cec2cb75a7ea81b5269f1f1c4bd"
   },
   {
     "path": "asus/device-profiles/dispatcher-hook.php.inc",
@@ -1576,8 +1576,8 @@
   },
   {
     "path": "experimental/device-profiles/device-profiles-entware.sh",
-    "bytes": 16939,
-    "sha256": "45d747b39df5dabd544f32ac1a173c69898c33de99d3a9e20837cf89036e78ee"
+    "bytes": 20384,
+    "sha256": "f9b7aa15fcad154f5de959231879bf1557e6c83481063a91741dd23639738da8"
   },
   {
     "path": "experimental/device-profiles/device-profiles-lab.css",
@@ -1601,8 +1601,8 @@
   },
   {
     "path": "experimental/device-profiles/device-profiles-library.php",
-    "bytes": 33435,
-    "sha256": "795f3f7a2567d4b3b156bcd653fb516fb82a9786e095a7580db5a198df2fef5c"
+    "bytes": 35706,
+    "sha256": "14ad4522c1c9fe3abcd5de399014c1890fc12e41933f6877badaf56d1cabf549"
   },
   {
     "path": "experimental/device-profiles/device-profiles-native.sh",
@@ -1631,8 +1631,8 @@
   },
   {
     "path": "experimental/device-profiles/device-profiles-runtime.php",
-    "bytes": 31440,
-    "sha256": "a6d53e687399af3371d248000af72e248a4a78a98eb4816a83fc5d067c7ae3d9"
+    "bytes": 32031,
+    "sha256": "8d25085e81851d858998719a5cb043ca211a4fcde14a9f8509c828a3a9a9b6d2"
   },
   {
     "path": "experimental/device-profiles/device-profiles-transaction.php",
@@ -1646,8 +1646,8 @@
   },
   {
     "path": "experimental/device-profiles/entware_overlay.py",
-    "bytes": 3929,
-    "sha256": "b7b9b4f945d4db80dea242e85f8e3d23899e631d87114f1a30fbdc8288c48b06"
+    "bytes": 3931,
+    "sha256": "12a3d2a5b69d622681d3f0de33e3368d0e5bbfdf1a6801ef4fa28243d7d06eaa"
   },
   {
     "path": "experimental/device-profiles/native_overlay.py",
@@ -1670,6 +1670,11 @@
     "sha256": "25d8370f6c328af7bf79dc88e727881f5672920b6934fb00ae0bdd0bef53ce64"
   },
   {
+    "path": "experimental/device-profiles/test_entware_recovery.py",
+    "bytes": 9765,
+    "sha256": "cbb202f818083a8df2b983ea1fc2e0759de65ae76ea9a0e68d0284adf4e043d8"
+  },
+  {
     "path": "experimental/device-profiles/test_frontend.mjs",
     "bytes": 11758,
     "sha256": "0a753a54a99ea57cf042cae8ec325b91274d1abe7450fc2f0131d7e938e07f2d"
@@ -1683,6 +1688,11 @@
     "path": "experimental/device-profiles/test_lab.py",
     "bytes": 10532,
     "sha256": "fb567ddefbc1e9f04bb87acaffd2caf2d420c9b90f76ab89eb7a7cc825a7c356"
+  },
+  {
+    "path": "experimental/device-profiles/test_launch_selection.py",
+    "bytes": 4194,
+    "sha256": "f28cfe63f0790eb23bd92837f8eed3fd77de433a1ae8468662062c65d0b27f0d"
   },
   {
     "path": "experimental/device-profiles/test_library.py",
@@ -2431,8 +2441,8 @@
   },
   {
     "path": "profile-catalog/upstreams.json",
-    "bytes": 23962,
-    "sha256": "ed7cc077e0ae06f28b962290234f21322098b51ada2d2849a0a43f706d1de054"
+    "bytes": 24036,
+    "sha256": "6c071228aa49e50a0a0d44e72f91e02e5e1ad9d41f60bca7921cef0d99b5c888"
   },
   {
     "path": "support-relay/README.md",
@@ -4211,8 +4221,8 @@
   },
   {
     "path": "tests/test_package_update_store.py",
-    "bytes": 29564,
-    "sha256": "feb917c66d5618901e3907b8672decf7d455993578f00af39c99935600c79bee"
+    "bytes": 31749,
+    "sha256": "e84a678b578a7f433556b04a19333327b14146e9230a5bb88c7fef9aced09074"
   },
   {
     "path": "tests/test_package_update_transport.py",
@@ -4828,6 +4838,11 @@
     "path": "tests/test_smartdns_candidate.py",
     "bytes": 7444,
     "sha256": "adcc51b993dcaa4509c50d29587e964793804a8ea52fee221b98ba0f006df6fd"
+  },
+  {
+    "path": "tests/test_smartdns_cold_permissions.py",
+    "bytes": 10246,
+    "sha256": "e1f4b629f6843a62f29d64f0a4ceb114e358c4173b3fb0763f6dd53daeea323f"
   },
   {
     "path": "tests/test_smartdns_config_api.py",
@@ -6426,8 +6441,8 @@
   },
   {
     "path": "webui/web/public/smartdns-lifecycle.php",
-    "bytes": 25349,
-    "sha256": "20fd53f03b11516e6b63bda9352f5fa6270024d4987af02e0eb4875a80545698"
+    "bytes": 29553,
+    "sha256": "83b359ce379ae355212ddd8a5d1803685a07e0aa483b283c4d5ad9711e6a3f3f"
   },
   {
     "path": "webui/web/public/smartdns-link-plan.php",
@@ -6441,8 +6456,8 @@
   },
   {
     "path": "webui/web/public/smartdns-native.php",
-    "bytes": 65744,
-    "sha256": "58acae5834af926610ec38e8ccd4b26661e663bc60ad11e7afb1f356be469b25"
+    "bytes": 66005,
+    "sha256": "3ba8bc50fb5852d571332a0aca9bce334798f6baa7435a67790c57c6fc7fd89c"
   },
   {
     "path": "webui/web/public/smartdns-probe.php",
@@ -6706,8 +6721,8 @@
   },
   {
     "path": "webui/web/public/update-dispatch.php",
-    "bytes": 4912,
-    "sha256": "d2b91f3833c2335d0fe3111b612eacac205678e1e4b0928b16159edd655269ae"
+    "bytes": 5678,
+    "sha256": "8aee3bb9da57841259e82d670f3ad48763d816ea5539aa95a0e49caa8afcce08"
   },
   {
     "path": "webui/web/public/update-github.php",

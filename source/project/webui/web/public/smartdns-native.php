@@ -514,7 +514,7 @@ final class AsusSmartDnsNativeBackend implements NfqwsSmartDnsBackend
             $this->primaryIdentity()===$primary && $this->baseline()===$baseline && $this->state()===$state && !$this->liveBusy();
     }
     /** The approved source must be the same root-owned main config and include graph. */
-    public function repairIncludes(array $snapshot): void
+    public function repairIncludes(array $snapshot,?callable $bootAuthorized=null): void
     {
         $path=$this->paths['config'];$before=$this->regular($path,262144);
         $config=$this->readExact($path,262144);
@@ -529,13 +529,15 @@ final class AsusSmartDnsNativeBackend implements NfqwsSmartDnsBackend
         if (($expected['dns_includes']??null)!==$observed['fingerprints'])
             throw new RuntimeException('stale_baseline');
         $identity=$this->primaryIdentity();
-        $verify=function()use($config,$before,$identity):void{
+        $verify=function()use($config,$before,$identity,$bootAuthorized):void{
             $this->assertSamePrimaryConfig($config,$before);
             if ($this->primaryIdentity()!==$identity) throw new RuntimeException('stale_baseline');
+            if ($bootAuthorized!==null && !$bootAuthorized()) throw new RuntimeException('stale_state');
         };
-        $backup=function(array $files)use($verify):void{
+        $backup=function(array $files)use($verify,$bootAuthorized):void{
             $verify();
-            $this->store->backupPermissions($files);
+            if ($bootAuthorized!==null) $this->store->backupUpgradePermissions($files);
+            else $this->store->backupPermissions($files);
             $verify();
         };
         AsusSmartDnsConfig::repair($config,$backup,$this->owner,$observed);

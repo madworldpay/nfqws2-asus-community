@@ -1,8 +1,8 @@
 # Installation and removal
 
-[Русский](INSTALL.md) · [Home](README.en.md) · [Build 161](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build161)
+[Русский](INSTALL.md) · [Home](README.en.md) · [Build 162](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build162)
 
-[Select a Build 161 file](DOWNLOADS.en.md) · [Verify SHA-256](DOWNLOADS.en.md#verify-download) · [Keep settings when updating](PACKAGE-UPDATES.en.md#device-mode)
+[Select a Build 162 file](DOWNLOADS.en.md) · [Verify SHA-256](DOWNLOADS.en.md#verify-download) · [Keep settings when updating](PACKAGE-UPDATES.en.md#device-mode)
 
 If the router can reach GitHub, start with the [common installation command](QUICKSTART.en.md#install-command). It detects the firmware and architecture and chooses the matching package.
 

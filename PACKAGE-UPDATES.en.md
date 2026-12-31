@@ -1,6 +1,6 @@
 # Update NFQWS2
 
-[Русский](PACKAGE-UPDATES.md) · [Home](README.en.md) · [Build 161](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build161)
+[Русский](PACKAGE-UPDATES.md) · [Home](README.en.md) · [Build 162](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build162)
 
 [Latest release](https://github.com/madworldpay/nfqws2-asus-community/releases/latest) · [Choose a package](DOWNLOADS.en.md) · [One-command installation](README.en.md#install-command)
 
@@ -34,9 +34,11 @@ The panel may temporarily disconnect. Keep the existing settings and lists. On A
 
 **Dialog closed or timed out?** Reopen the panel, check the installed build and look at the last operation. Confirm that the selected build is installed and the last operation succeeded. If files or settings are still being checked, wait for the outcome. On failure select **Copy error** and [look up the code](CANDIDATE.en.md#diagnostics).
 
-For Keenetic and Netcraze, see [upgrading from 160 to 161 and choosing an archive](#keenetic-160-to-161). On OpenWrt Build 153, [complete the one-time scheduler step](#openwrt-153-update).
+For Keenetic and Netcraze, see [upgrading from 161 to 162 and choosing an archive](#keenetic-161-to-162). On OpenWrt Build 153, [complete the one-time scheduler step](#openwrt-153-update).
 
 During a background check, [the dialog](BUILD161.en.md#updates) keeps its height. An unfinished [feedback message](BUILD160.en.md#feedback) stays in the form.
+
+For [SSH updates](BUILD162.en.md#updates), wait for the first command to finish even if preparation takes longer than 15 seconds.
 
 <a id="installer-recovery"></a>
 
@@ -52,20 +54,21 @@ On ASUS, if SmartDNS preparation was interrupted, follow the [DNS recovery guide
 <a id="keenetic-158-to-159"></a>
 <a id="keenetic-159-to-160"></a>
 <a id="keenetic-160-to-161"></a>
+<a id="keenetic-161-to-162"></a>
 
-### Keenetic / Netcraze · Build 160 → 161
+### Keenetic / Netcraze · Build 161 → 162
 
-For **160 → 161**, the core and panel must target the same architecture. The core stays at `1.6.2+community158-1`. The panel moves from `1.6.2+b160-6` to `1.6.2+b161-6`. The archive contains the signed 160 pair for rollback. Check both versions after installation. If the journal already shows success, skip another installation.
+For **161 → 162**, the core and panel must target the same architecture. The core stays at `1.6.2+community158-1`. The panel moves from `1.6.2+b161-6` to `1.6.2+b162-6`. The archive contains the signed 161 pair for rollback. Check both versions after installation. If the journal already shows success, skip another installation.
 
-On a connected router, use the usual panel Update button. For an offline update, extract the [Build 161 archive](DOWNLOADS.en.md#keenetic) for your Entware architecture into a separate directory on the USB drive, then run `sh ./install.sh --stage-panel-update "$PWD"` in that directory. Check for updates, prepare and install the package in the panel. Verify that the panel reports Build 161. The [manual installer](#manual-install) in the same archive can update when the panel is unavailable.
+On a connected router, use the usual panel Update button. For an offline update, extract the [Build 162 archive](DOWNLOADS.en.md#keenetic) for your Entware architecture into a separate directory on the USB drive, then run `sh ./install.sh --stage-panel-update "$PWD"` in that directory. Check for updates, prepare and install the package in the panel. Verify that the panel reports Build 162. The [manual installer](#manual-install) in the same archive can update when the panel is unavailable.
 
-If you use Build 159 offline, start with the [159 → 160 archive](https://github.com/madworldpay/nfqws2-asus-community/blob/build160/PACKAGE-UPDATES.en.md#keenetic-159-to-160). From 158, use the [158 → 159 archive](https://github.com/madworldpay/nfqws2-asus-community/blob/build159/PACKAGE-UPDATES.en.md#keenetic-158-to-159) first. Check that the panel shows 160 before applying the 161 bundle.
+From Build 160, use the [160 → 161 archive](https://github.com/madworldpay/nfqws2-asus-community/blob/build161/PACKAGE-UPDATES.en.md#keenetic-160-to-161) first. The same guide covers earlier releases. Check that the panel shows 161 before applying the 162 archive.
 
 <a id="keenetic-153-to-156"></a>
 
 ### Upgrading from 153 on Keenetic or Netcraze
 
-Back up your settings. Follow the [153 → 156 guide](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.en.md#keenetic-153-to-156), then the [156 → 158 guide](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/PACKAGE-UPDATES.en.md#keenetic-156-to-158). Continue with the [earlier offline bundles](#keenetic-160-to-161).
+Back up your settings. Follow the [153 → 156 guide](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.en.md#keenetic-153-to-156), then the [156 → 158 guide](https://github.com/madworldpay/nfqws2-asus-community/blob/build158/PACKAGE-UPDATES.en.md#keenetic-156-to-158). Continue with the [earlier offline bundles](#keenetic-161-to-162).
 
 <a id="openwrt-153-update"></a>
 
@@ -128,7 +131,7 @@ Use this read-only SSH command to check the installed version.
 apk query --installed --format json --fields name,version,arch nfqws2-native
 ~~~
 
-When the package version matches the panel, the service is running and the failure preceded file replacement, use the signed Build 161 APK below. If the record is missing, file replacement stopped midway or versions disagree, keep the log and contact support. Wait for package recovery before starting the service manually. Keep the verified previous APK and saved settings for rollback.
+When the package version matches the panel, the service is running and the failure preceded file replacement, use the signed Build 162 APK below. If the record is missing, file replacement stopped midway or versions disagree, keep the log and contact support. Wait for package recovery before starting the service manually. Keep the verified previous APK and saved settings for rollback.
 
 When updating from Build 153, follow the [one-time scheduler step](#openwrt-153-update) before running APK.
 
@@ -150,7 +153,7 @@ After installing the APK, check the panel version, settings and prior service st
 
 ### Keenetic and Netcraze
 
-The current offline archive includes the Build 160 rollback packages. For Build 153, use the [archived instructions](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.en.md#keenetic-153-to-156) first. For an offline update from Build 160 to Build 161, [download one archive for your Entware architecture](DOWNLOADS.en.md#keenetic). The archive contains the files needed for this router and for a rollback. Verify it against the release's `SHA256SUMS`, transfer it to the router, and extract it into a new private directory over Entware SSH. Enter the extracted folder and run:
+The current offline archive includes the Build 161 rollback packages. For Build 153, use the [archived instructions](https://github.com/madworldpay/nfqws2-asus-community/blob/build156/PACKAGE-UPDATES.en.md#keenetic-153-to-156) first. For an offline update from Build 161 to Build 162, [download one archive for your Entware architecture](DOWNLOADS.en.md#keenetic). The archive contains the files needed for this router and for a rollback. Verify it against the release's `SHA256SUMS`, transfer it to the router, and extract it into a new private directory over Entware SSH. Enter the extracted folder and run:
 
 ```sh
 sh ./keenetic-offline-install.sh

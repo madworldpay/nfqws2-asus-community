@@ -1,6 +1,6 @@
 # Импорт и обмен профилями
 
-[English](IMPORT.en.md) · [Главная](README.md) · [Выпуск 161](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build161)
+[English](IMPORT.en.md) · [Главная](README.md) · [Выпуск 162](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build162)
 
 Панель импортирует стратегии и их файлы на ASUS с Entware, OpenWrt, Keenetic и Netcraze. Интерфейс WAN и выбор устройств сохраняются от роутера, на который импортируется профиль.
 

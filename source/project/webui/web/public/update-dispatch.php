@@ -54,7 +54,21 @@ final class AsusUpdateDispatch
         foreach([$job['identity']??null,$guard['guardian']??null,$guard['child']??null] as $identity)if(is_array($identity)&&AsusUpdateLifecycle::alive($identity))return $job;
         $since=$job['state']==='preparing'?($job['prepare_launch_uptime']??$job['created_uptime']):($job['apply_uptime']??$job['created_uptime']);
         if(AsusUpdateStore::uptime()-$since<15&&!isset($job['identity']))return $job;
-        $code=$this->store->readFile('operations/'.$id.'/quiesce.json')!==null&&$this->store->readFile('operations/'.$id.'/boundary.json',1024)===null?'recovery_required':'interrupted';
-        return $this->store->update($id,['state'=>'interrupted','code'=>$code]);
+        // Synchronous SSH preparation has no detached guardian. Its work lease
+        // remains held through download, validation and the final journal write.
+        return $this->store->withRetryLock(function()use($id,$job,$raw){
+            $current=$this->store->readOperation($id);
+            $base='operations/'.$id.'/';
+            if($current!==$job||$this->store->readFile($base.'guard.json',4096)!==$raw)return $current;
+            $work=null;
+            if($current['state']==='preparing'){
+                try{$work=$this->store->lease($base.'work.lock');}
+                catch(RuntimeException $e){if($e->getMessage()==='busy')return $current;throw $e;}
+            }
+            try{
+                $code=$this->store->readFile($base.'quiesce.json')!==null&&$this->store->readFile($base.'boundary.json',1024)===null?'recovery_required':'interrupted';
+                return $this->store->update($id,['state'=>'interrupted','code'=>$code]);
+            }finally{if(is_resource($work))fclose($work);}
+        });
     }
 }

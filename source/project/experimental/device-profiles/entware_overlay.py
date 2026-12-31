@@ -26,7 +26,7 @@ def patch_entware(files):
     replace('lifecycle','\n    command -v ip6tables >/dev/null 2>&1 && asus_detach_family ip6tables\n',
             '\n    if command -v ip6tables >/dev/null 2>&1; then asus_detach_family ip6tables || return 1; fi\n')
     replace('lifecycle','    asus_rules "$family" mangle > "$RUN_DIR/rules$family" || return 1\n',
-            '    nfqws_lab_entware_firewall_guard "$family" || return 1\n'
+            '    nfqws_lab_entware_firewall_recover "$family" || return 1\n'
             '    asus_rules "$family" mangle > "$RUN_DIR/rules$family" || return 1\n')
     replace('lifecycle','    asus_attach "$cmd" mangle PREROUTING nfqa_pre || return 1\n',
             '    nfqws_lab_entware_firewall_mark "$family" || return 1\n'

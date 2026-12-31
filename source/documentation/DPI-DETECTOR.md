@@ -1,6 +1,6 @@
 # DPI Detector
 
-[English](DPI-DETECTOR.en.md) · [Главная](README.md) · [Выпуск 161](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build161)
+[English](DPI-DETECTOR.en.md) · [Главная](README.md) · [Выпуск 162](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build162)
 
 [Сравнение отчётов](docs/DETECTOR-COMPARISON.md) · [Подготовить сообщение об ошибке](DIAGNOSTICS.md#report-158)
 
@@ -39,7 +39,7 @@ DNS-доступность в оригинальном меню — **незав
 
 Проверьте нужный сервис с выбранного устройства после изменения стратегии. **«Собрать диагностику»** собирает сведения о роутере и не запускает сетевые тесты Detector.
 
-**Версия в Build 161** — [DPI Detector 5.0.0-alpha.22](BUILD160.md#detector). Проверьте номер в разделе диагностики и установите новую версию, если панель её предлагает. Сохранённые результаты alpha.21 остаются доступны.
+**Версия в Build 162** — [DPI Detector 5.0.0-alpha.22](BUILD160.md#detector). Проверьте номер в разделе диагностики и установите новую версию, если панель её предлагает. Сохранённые результаты alpha.21 остаются доступны.
 
 <a id="dns-results"></a>
 

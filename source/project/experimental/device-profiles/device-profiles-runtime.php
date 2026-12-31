@@ -166,18 +166,17 @@ final class NfqwsDeviceProfilesRuntime
             if(!$this->ownedInstance($q,$live))throw new RuntimeException('queue_conflict');
         }
     }
-    private function compile(array $desired,string $uplinks=''):array
+    private function compile(array $desired,array $draft,array $configs,string $uplinks):array
     {
-        if(($desired['schema_version']??null)!==1||!is_array($desired['draft']??null))throw new RuntimeException('invalid_draft');
-        $draft=NfqwsDeviceProfilesLab::normalize($desired['draft']);
         // The default mode never narrows the pre-existing ASUS config language.
         if($draft['mode']==='common')return ['desired'=>$desired,'strategies'=>[],'plan'=>['mode'=>'common','instances'=>[],'selectors'=>[],'warnings'=>[],'flow_tcp'=>'','flow_udp'=>'']];
         $base=NfqwsNativeConfig::parse($this->configRaw());
         $uplinks=self::uplinks($uplinks);
         $strategies=['current'=>$base];
-        foreach($draft['profiles']as $profile)if($draft['mode']==='split'&&$profile['enabled']&&$profile['device_ids']&&$profile['strategy']!=='current'){
-            $id=$profile['strategy'];$entry=$id==='stock'?$this->library->stock():$this->library->entry($id);
-            $strategies[$id]=$entry['config'];$strategies[$id]['ISP_INTERFACE']=$uplinks;$strategies[$id]['IPV6_ENABLED']=$base['IPV6_ENABLED'];
+        foreach($configs as $id=>$config){
+            $strategies[$id]=$config;
+            $strategies[$id]['ISP_INTERFACE']=$uplinks;
+            $strategies[$id]['IPV6_ENABLED']=$base['IPV6_ENABLED'];
         }
         $discovery=(new NfqwsDeviceProfilesLab())->status()['discovery'];
         return ['desired'=>$desired,'strategies'=>$strategies,
@@ -213,13 +212,30 @@ final class NfqwsDeviceProfilesRuntime
             $id=substr($name,8);$job=$this->store->read('job.json');$pending=$this->store->read('pending.json');
             if(($job['id']??null)!==$id||($pending['id']??null)!==$id)throw new RuntimeException('invalid_request');$desired=$pending['desired'];
         }
-        $compiled=$this->compile($desired,$uplinks);$plan=$compiled['plan'];$this->queueFreeOrOwned($plan);$directory=$this->artifactDirectory($name);
-        $args=[];
-        foreach($plan['instances']as $instance){
-            $argv=NfqwsDeviceProfilesPlan::arguments($instance['config'],$instance['queue']);
-            $r=$this->run([$this->binary(),'--dry-run',...$argv],12);
-            if($r['status']!==0)throw new RuntimeException('invalid_profile_engine');$args[$instance['slot']]=implode(' ',$argv);
+        if(($desired['schema_version']??null)!==1||!is_array($desired['draft']??null))throw new RuntimeException('invalid_draft');
+        $draft=NfqwsDeviceProfilesLab::normalize($desired['draft']);
+        $ids=[];
+        if($draft['mode']==='split')foreach($draft['profiles']as $profile){
+            if($profile['enabled']&&$profile['device_ids']&&$profile['strategy']!=='current')$ids[]=$profile['strategy'];
         }
+        [$compiled,$args]=$this->library->withLaunchSelection($ids,$name==='active',function($configs)use($desired,$draft,$uplinks){
+            $compiled=$this->compile($desired,$draft,$configs,$uplinks);
+            $plan=$compiled['plan'];
+            $this->queueFreeOrOwned($plan);
+            $args=[];
+            foreach($plan['instances']as $instance){
+                $argv=NfqwsDeviceProfilesPlan::arguments($instance['config'],$instance['queue']);
+                $r=$this->run([$this->binary(),'--dry-run',...$argv],12);
+                if($r['status']!==0)throw new RuntimeException('invalid_profile_engine');$args[$instance['slot']]=implode(' ',$argv);
+            }
+            return [$compiled,$args];
+        });
+        if($ids){
+            $latest=$name==='active'?$this->store->read('active.json'):$this->store->read('pending.json');
+            if($name==='active'?$latest!==$desired:$latest!==$pending)throw new RuntimeException('source_changed');
+        }
+        $plan=$compiled['plan'];
+        $directory=$this->artifactDirectory($name);
         foreach([0,1,2,3]as $slot)$this->artifact($directory,'args.'.$slot,$args[$slot]??null);
         $rules=NfqwsDeviceProfilesPlan::rules($plan);
         foreach($rules as $key=>$raw)$this->artifact($directory,'rules-'.$key.'.nft',$raw);

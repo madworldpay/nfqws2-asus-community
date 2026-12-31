@@ -214,6 +214,54 @@ final class AsusSmartDnsLifecycle
             if (!@rename($tmp,$path)) throw new RuntimeException('storage_unavailable');
         } finally {if (is_resource($file)) fclose($file);if (is_file($tmp)) unlink($tmp);}
     }
+    /**
+     * A DNS helper may recreate an approved data include with wider permissions
+     * on each boot. Only a pinned, still enabled profile can authorize repair.
+     * Always re-run the native stock proof, even when the repair succeeds.
+     */
+    private function repairColdPermissions(AsusSmartDnsNativeBackend $backend,array $prior,array $job,array $intent): void
+    {
+        if (NfqwsPlatform::current()!=='asus-entware' || !is_string($job['backup_id']??null) ||
+            !in_array($prior['phase'],['confirmed','rolled_back'],true) ||
+            !in_array($job['state'],['confirmed','rolled_back'],true) ||
+            $prior['profile_hash']!==$intent['profile_hash'] ||
+            ($this->installer->installedArtifact()['sha256']??null)!==$intent['engine_sha']) return;
+        $backup=$this->store->snapshot($job['backup_id']);
+        $facts=$backup['baseline']['fingerprints']??null;
+        $known=$facts['dns_includes']??null;
+        if (!is_array($known) || !$known || !is_array($backup['candidate_profile']??null) ||
+            AsusSmartDnsProfile::hash($backup['candidate_profile'])!==$intent['profile_hash'] ||
+            hash('sha256',json_encode($facts,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES))!==$job['baseline_hash']) return;
+        $authorize=function()use($backend,$prior,$intent,$job){
+            $view=$this->store->view();
+            $active=$view['active'];
+            return $view['job']===$job && ($active===null || ($active['profile_hash']===$intent['profile_hash'] &&
+                    $active['backup_id']===$job['backup_id'])) &&
+                !in_array($view['live_operation']['state']??null,['validating','preview_ready','applying','conflict'],true) &&
+                $this->store->intent()===$intent && $backend->state()===$prior &&
+                !$backend->liveBusy() && $backend->forwarding()==='external';
+        };
+        if (!$authorize()) return;
+        $baseline=$backend->baseline();
+        if ($baseline['conflicts'] && !array_diff($baseline['conflicts'],
+            ['native_fallback_unavailable','dns_processes_unavailable','dns_settings_unavailable','dns_sources_unavailable']))
+            throw new RuntimeException('baseline_unavailable');
+        if (($baseline['includes_need_repair']??false)!==true) return;
+        $snapshot=$baseline['snapshot'];
+        $current=$snapshot['fingerprints']['dns_includes']??null;
+        if ($baseline['conflicts'] || str_contains($snapshot['hook']['value']??'','NFQWS2 SMARTDNS MANAGED') ||
+            !is_array($current) || array_keys($known)!==array_keys($current)) throw new RuntimeException('dns_permissions_changed');
+        // Paths, bytes and protected modes must all match the confirmed graph.
+        // Inode and timestamps may change across boots, never during the repair.
+        foreach ($current as $path=>$entry) {
+            $saved=$known[$path];
+            if (($saved['sha256']??null)!==$entry['sha256']) throw new RuntimeException('dns_permissions_changed');
+            foreach (['mode','uid','gid','nlink','size'] as $field)
+                if (($saved['file'][$field]??null)!==$entry['file'][$field]) throw new RuntimeException('dns_permissions_changed');
+        }
+        $backend->repairIncludes($snapshot,$authorize);
+    }
+
     private function recoverColdStock(AsusSmartDnsNativeBackend $backend,bool $stockOnly): void
     {
         $prior=$backend->state();
@@ -231,6 +279,7 @@ final class AsusSmartDnsLifecycle
                 !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$boot)) throw $error;
             $unchanged=fn()=>$this->store->intent()===$intent &&
                 $this->store->transaction()===$job && $backend->state()===$prior;
+            $permissionFailure=false;$permissionChecked=false;
             // dnsmasq and WAN resolver files can arrive late on this boot. The
             // native operation proves stock DNS before settling the old journal.
             for ($attempt=1;;$attempt++) {
@@ -239,9 +288,21 @@ final class AsusSmartDnsLifecycle
                     throw new RuntimeException('stale_state');
                 }
                 $retry=$attempt<4 && $error->getMessage()==='dns_restore_failed';
+                if (!$retry && $permissionFailure && $error->getMessage()==='dns_restore_failed')
+                    $error=new RuntimeException('dns_permissions_changed',0,$error);
                 $this->recordBoot($attempt,$boot,['state'=>'failed','code'=>$error->getMessage()],$intent,!$retry);
                 if (!$retry) throw $error;
                 $this->bootPause($attempt);
+                if (!$permissionChecked && $unchanged()) {
+                    // Retry a late baseline within the original budget. Never repeat
+                    // a write if another service has already reopened the file.
+                    $permissionChecked=true;
+                    try {$this->repairColdPermissions($backend,$prior,$job,$intent);}
+                    catch (RuntimeException $e) {
+                        $permissionChecked=$e->getMessage()!=='baseline_unavailable';
+                        $permissionFailure=in_array($e->getMessage(),['dns_permissions_changed','existing_dns_rules','unsafe_panel_file'],true);
+                    }
+                }
                 if (!$unchanged()) {
                     $this->recordBoot($attempt,$boot,['state'=>'failed','code'=>'stale_state'],$intent,true);
                     throw new RuntimeException('stale_state');

@@ -4,7 +4,7 @@
 
 [Русский](README.md) · [Telegram community chat](https://t.me/nfqws2AsusCommunityChat) · [All guides](#project-guides) · [Support the project](#project-support)
 
-[Choose a Build 161 file](DOWNLOADS.en.md) · [GitHub release](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build161) · [Build 161 highlights](BUILD161.en.md#overview) · [Screenshots](SCREENSHOTS.en.md#build160) · [Release history](CHANGELOG.md#build161)
+[Choose a Build 162 file](DOWNLOADS.en.md) · [GitHub release](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build162) · [Build 162 highlights](BUILD162.en.md#overview) · [Screenshots](SCREENSHOTS.en.md#build160) · [Release history](CHANGELOG.md#build162)
 
 <img align="right" width="172" src="images/nfqws2-asus-community.png" alt="NFQWS2 COMMUNITY">
 
@@ -22,15 +22,19 @@ A web panel for ASUS with Asuswrt-Merlin, OpenWrt, Keenetic and Netcraze. Choose
 
 <br clear="all">
 
-## Build 161 highlights
+## Build 162 highlights
 
-- [The update dialog](BUILD161.en.md#updates) stays in place during a version check. You can finish your feedback without retyping it.
-- [The guides](BUILD161.en.md#guides) explain how to choose a package, sign in and return to the previous build.
-- [The catalog](BUILD161.en.md#catalog) keeps all 254 strategies and 628 individual rules.
+- [ASUS profile rules](BUILD162.en.md#profiles) — When the service starts again, it can rebuild its own rules if only empty, unreferenced chains remain.
+- [SmartDNS on ASUS](BUILD162.en.md#smartdns) — On startup the panel can restore safe permissions for a file in a confirmed configuration. It checks the contents and saves a backup first.
+- [Preset check](BUILD162.en.md#selection) — On ASUS and OpenWrt, replacing an active preset during startup triggers another engine check. The profile selection stays in place.
+- [SSH updates](BUILD162.en.md#updates) — The panel recognises an active update preparation even when the download takes longer than 15 seconds.
+- [Catalog](BUILD162.en.md#catalog) — 254 strategies and 628 individual rules. Each author has zero additions and zero updates since Build 161.
+
+The [Build 161 update dialog and feedback](BUILD161.en.md#updates) are still available.
 
 Build 160 introduced the [video check](BUILD160.en.md#playback), [build feedback](BUILD160.en.md#feedback), [sidebar indicators](BUILD160.en.md#sidebar) and [DPI Detector alpha.22](BUILD160.en.md#detector). All four remain available.
 
-[Five package options](DOWNLOADS.en.md) · [Tested hardware](COMPATIBILITY.en.md) · [Build 161 checks](CANDIDATE.en.md#checks).
+[Five package options](DOWNLOADS.en.md) · [Tested hardware](COMPATIBILITY.en.md) · [Build 162 checks](CANDIDATE.en.md#checks).
 
 ## Quick start
 
@@ -73,7 +77,7 @@ On ASUS and OpenWrt with panel 158 or later, you can update in per-device mode. 
 
 If the panel is unavailable, use the installation command above. [Update guide](PACKAGE-UPDATES.en.md#panel-update) · [Manual installation](PACKAGE-UPDATES.en.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.en.md#scp).
 
-### Build 161 compatibility
+### Build 162 compatibility
 
 | Platform | Architecture and format | Generator and orchestrator |
 | --- | --- | --- |
@@ -136,7 +140,7 @@ Helps when selected sites fail repeatedly. Apply your main strategy, and the orc
 2. Under **Edit sites and strategies**, choose the sites. Start with automatic candidate selection.
 3. Select **Start** and use your sites as usual. The orchestrator keeps running in the background. Select **Stop** to restore your main strategy.
 
-The picker and orchestrator are included in all five Build 161 packages in the compatibility table. Both are experimental, and results depend on the ISP and device. [Detailed guide](docs/LOCAL-STRATEGY-PICKER.en.md).
+The picker and orchestrator are included in all five Build 162 packages in the compatibility table. Both are experimental, and results depend on the ISP and device. [Detailed guide](docs/LOCAL-STRATEGY-PICKER.en.md).
 
 The orchestrator can use continued transfer on long video connections as additional evidence, where the router supports it. [Video playback checks](docs/LOCAL-STRATEGY-PICKER.en.md#media-delivery). Build 160 adds a [two-minute video transfer check](BUILD160.en.md#playback).
 
@@ -222,7 +226,7 @@ Keep the connection link private. Use **Update** for a proxy managed by the pane
 | Troubleshoot a problem | [Diagnostics](DIAGNOSTICS.en.md) · [DPI Detector](DPI-DETECTOR.en.md) |
 | Check compatibility | [ASUS / Entware](COMPATIBILITY.en.md) · [Keenetic and Netcraze](COMPATIBILITY.en.md#keenetic) · [OpenWrt](OPENWRT.en.md) |
 | Check an update and recover settings | [Test coverage](CANDIDATE.en.md#checks) · [Update with device profiles](PACKAGE-UPDATES.en.md#device-mode) · [Error codes](CANDIDATE.en.md#diagnostics) |
-| See the interface and release history | [Screenshots](SCREENSHOTS.en.md) · [Changelog](CHANGELOG.md) · [Release notes](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build161) |
+| See the interface and release history | [Screenshots](SCREENSHOTS.en.md) · [Changelog](CHANGELOG.md) · [Release notes](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build162) |
 | Help the project | [Contributing](CONTRIBUTING.en.md) |
 
 Discuss settings with other users in the [community chat](https://t.me/nfqws2AsusCommunityChat). For bug reports, use [GitHub Issues](https://github.com/madworldpay/nfqws2-asus-community/issues). [Message Frank](https://t.me/Profy13).

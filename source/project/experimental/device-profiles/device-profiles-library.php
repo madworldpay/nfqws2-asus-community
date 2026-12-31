@@ -78,6 +78,52 @@ final class NfqwsDeviceProfilesLibrary
         }
         if(array_intersect_key($this->reader->stat($path)??[],$fields)!==$pin)throw new RuntimeException('source_changed');$observedPin=$pin;return $row;
     }
+    /**
+     * Resolve each selected ID once per launch, then recheck its complete record
+     * and file identity after engine validation, before writing any artifacts.
+     * Only the saved active selection may be reread. A pending change requires
+     * the exact version the user just selected. The callback has no writes.
+     */
+    public function withLaunchSelection(array $ids,bool $active,callable $validate):array
+    {
+        foreach($ids as $id)if(!self::validId($id))throw new RuntimeException('invalid_request');
+        $ids=array_values(array_unique($ids));
+        if(!$ids)return $validate([]);
+        // Preserve first-use initialization. Never recreate an observed stock
+        // entry during retries, or silently change a missing ID to a default.
+        if(in_array('stock',$ids,true)&&!file_exists($this->private.'/library/stock.json'))$this->stock();
+        foreach([0,100000,300000] as $attempt=>$pause){
+            if($pause)usleep($pause);
+            $pins=$configs=$digests=[];
+            $reading=true;
+            try{
+                foreach($ids as $id){
+                    $entry=$this->entry($id,$pins[$id]);
+                    $configs[$id]=$entry['config'];
+                    $digests[$id]=hash('sha256',serialize($entry));
+                }
+                $reading=false;
+                $failure=null;
+                try{$result=$validate($configs);}
+                catch(RuntimeException $e){
+                    if($e->getMessage()!=='invalid_profile_engine')throw $e;
+                    $failure=$e;
+                }
+                $reading=true;
+                foreach($ids as $id){
+                    $entry=$this->entry($id,$after);
+                    if($after!==$pins[$id]||hash('sha256',serialize($entry))!==$digests[$id])
+                        throw new RuntimeException('source_changed');
+                }
+                if($failure!==null)throw $failure;
+                return $result;
+            }catch(RuntimeException $e){
+                if(!$active||!$reading||$attempt===2||
+                    !in_array($e->getMessage(),['strategy_unavailable','resource_unavailable','source_changed'],true))throw $e;
+            }
+        }
+        throw new RuntimeException('source_changed');
+    }
     private function locked(callable $fn):mixed
     {
         $this->library(true);$path=NfqwsDeviceProfilesPaths::guard($this->private,'library.lock',$this->owner);$mask=umask(0077);

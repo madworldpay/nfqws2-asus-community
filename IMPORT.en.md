@@ -1,6 +1,6 @@
 # Importing and sharing profiles
 
-[Русский](IMPORT.md) · [Home](README.en.md) · [Build 161](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build161)
+[Русский](IMPORT.md) · [Home](README.en.md) · [Build 162](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build162)
 
 On ASUS with Entware, OpenWrt, Keenetic and Netcraze, the panel imports strategies and their files. It keeps the WAN interface and device selection from the receiving router.
 

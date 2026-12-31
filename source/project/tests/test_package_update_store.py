@@ -29,6 +29,45 @@ class PackageUpdateStoreTests(unittest.TestCase):
     def reserve(self, n=1, revision='a'*64):
         return ['reserve',[revision,f'{n:032x}',{'revision':revision,'package_version':'1.3.1-asus6+b11'}]]
 
+    def dispatch_status(self, job):
+        code = """require $argv[1].'/update-dispatch.php';
+        $s=new AsusUpdateStore($argv[2],(int)$argv[3]);
+        echo json_encode((new AsusUpdateDispatch($s))->status($argv[4]),JSON_THROW_ON_ERROR);"""
+        p = subprocess.run([PHP, '-n', '-r', code, str(PUBLIC), str(self.root), str(os.getuid()), job],
+                           capture_output=True, text=True, timeout=5)
+        self.assertEqual(p.returncode, 0, (p.stdout, p.stderr))
+        return json.loads(p.stdout)
+
+    def test_status_does_not_interrupt_active_console_download_after_launch_grace(self):
+        job = self.call([self.reserve()])[0]['id']
+        index = self.root / 'operations.json'
+        data = json.loads(index.read_text())
+        data['operations'][job]['created_uptime'] -= 30
+        data['operations'][job]['phase'] = 'downloading'
+        index.write_text(json.dumps(data))
+        # SSH preparation owns work.lock but does not have a detached guardian.
+        path = self.root / 'operations' / job / 'work.lock'
+        with path.open('xb') as lock:
+            path.chmod(0o600)
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            self.assertEqual(self.dispatch_status(job)['state'], 'preparing')
+            self.assertEqual(json.loads(index.read_text()), data)
+            self.assertEqual(self.call([['update', [job, {'state':'prepared'}]]])[0]['state'], 'prepared')
+        self.assertEqual(self.dispatch_status(job)['state'], 'prepared')
+
+    def test_status_detects_abandoned_preparation_once_the_worker_exits(self):
+        job = self.call([self.reserve()])[0]['id']
+        index = self.root / 'operations.json'
+        data = json.loads(index.read_text())
+        data['operations'][job]['prepare_launch_uptime'] = data['operations'][job]['created_uptime'] - 30
+        index.write_text(json.dumps(data))
+        path = self.root / 'operations' / job / 'work.lock'
+        path.touch(mode=0o600)
+        result = self.dispatch_status(job)
+        self.assertEqual((result['state'], result['code']), ('interrupted', 'interrupted'))
+        with path.open('r+b') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
     def test_only_snapshot_journals_accept_the_larger_bounded_payload(self):
         job=self.call([self.reserve()])[0]['id'];raw='x'*150000
         name='operations/'+job+'/original-settings.json'

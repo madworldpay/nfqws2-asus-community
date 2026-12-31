@@ -50,8 +50,53 @@ nfqws_lab_entware_fragment_chains() {
     nfqws_lab_entware_file "$file" || return 1
     sed -n 's/^:\(nfqa_dp_[0-9][0-9]*_\(in\|out\)\) .*/\1/p' "$file"
 }
+# Read just the named chain. A full table dump can fail on unrelated firmware
+# extensions. Only an explicit "not found" means it is safe to create a chain.
+nfqws_lab_entware_read_chain() {
+    local listing
+    if listing=$(LC_ALL=C "$1" -w -t mangle -S "$2" 2>&1); then
+        [ -n "$listing" ] || return 1
+        printf '%s\n' "$listing"
+    else
+        case "$listing" in
+            "iptables: No chain/target/match by that name."|"ip6tables: No chain/target/match by that name.") return 0;;
+            *) return 1;;
+        esac
+    fi
+}
+nfqws_lab_entware_orphan() {
+    local cmd=$1 chain=$2 root=$3 file=$4 manifest=$5 listing first
+    # The chain number is a selector (up to 16), not an engine slot.
+    case "$chain" in nfqa_dp_[0-9]_in|nfqa_dp_[0-9]_out|nfqa_dp_1[0-5]_in|nfqa_dp_1[0-5]_out) ;; *) return 1;; esac
+    nfqws_lab_entware_private "${RUN_DIR:-/tmp/nfqws2-asus}" || return 1
+    [ "$(nfqws_lab_entware_active)" = "$root/active" ] || return 1
+    nfqws_lab_entware_private "$root/active" && nfqws_lab_entware_file "$file" || return 1
+    # Both trusted records must describe this chain, including the final RETURN.
+    # xtables may reorder match options in -S, so compare rule count and queues.
+    awk -v c="$chain" '
+        FILENAME==ARGV[1] && $0=="-N "c {marked++}
+        FILENAME==ARGV[2] && $0==":"c" - [0:0]" {declared++}
+        FILENAME==ARGV[2] && $0=="-F "c {reset++}
+        $1=="-A" && $2==c {
+            f=(FILENAME==ARGV[1]?1:2)
+            if (done[f]) bad=1
+            if ($0=="-A "c" -j RETURN") {done[f]=1; next}
+            q=""
+            for (i=3;i<=NF;i++) if ($i=="--queue-num") q=$(i+1)
+            # Each selector belongs to one of the four profile queues.
+            if ($0 !~ / -j NFQUEUE / || q !~ /^4100[0-3]$/ || (bound && q!=bound)) bad=1
+            bound=q
+            queues[f]=queues[f] "," q
+        }
+        END {exit !(marked==1 && declared==1 && reset==1 && !bad &&
+                    done[1] && done[2] && queues[1]==queues[2])}
+    ' "$manifest" "$file" || return 1
+    listing=$(LC_ALL=C "$cmd" -w -t mangle -L "$chain" -n 2>/dev/null) || return 1
+    first=$(printf '%s\n' "$listing" | sed -n '1p')
+    [ "$first" = "Chain $chain (0 references)" ]
+}
 nfqws_lab_entware_firewall_guard() {
-    local family=$1 cmd=iptables root file manifest chain expected actual chains
+    local family=$1 cmd=iptables root file manifest chain expected actual chains pending='' seen=' '
     case "$family" in 4) ;; 6) cmd=ip6tables;; *) return 1;; esac
     root=$(nfqws_lab_entware_root);file=$(nfqws_lab_entware_active)/rules-entware$family.restore
     manifest=$root/firewall$family.snapshot
@@ -61,11 +106,34 @@ nfqws_lab_entware_firewall_guard() {
         chains="$chains $(sed -n 's/^-N \(nfqa_dp_[0-9][0-9]*_\(in\|out\)\)$/\1/p' "$manifest")"
     fi
     for chain in $chains; do
-        actual=$("$cmd" -w -t mangle -S "$chain" 2>/dev/null) || continue
+        case "$seen" in *" $chain "*) continue;; esac
+        seen="$seen$chain "
+        actual=$(nfqws_lab_entware_read_chain "$cmd" "$chain") || return 1
+        [ -n "$actual" ] || continue
         [ -f "$manifest" ] || return 1
-        expected=$(awk -v chain="$chain" '$2==chain' "$manifest")
-        [ -n "$expected" ] && [ "$actual" = "$expected" ] || return 1
+        expected=$(awk -v chain="$chain" '$2==chain' "$manifest") || return 1
+        if [ "$actual" = "-N $chain" ]; then
+            [ "${2:-}" = orphans ] || return 1
+            nfqws_lab_entware_orphan "$cmd" "$chain" "$root" "$file" "$manifest" || return 1
+            pending="$pending $chain"
+        else
+            [ "$actual" = "$expected" ] || return 1
+        fi
     done
+    # Only emit a plan once all chains have been checked. The guard is read-only.
+    for chain in $pending; do printf '%s\n' "$chain"; done
+    return 0
+}
+nfqws_lab_entware_firewall_recover() {
+    local family=$1 cmd=iptables pending chain
+    [ "$family" != 6 ] || cmd=ip6tables
+    pending=$(nfqws_lab_entware_firewall_guard "$family" orphans) || return 1
+    [ -n "$pending" ] || return 0
+    for chain in $pending; do
+        # Never flush an orphan. -X fails if a rule or reference raced the check.
+        "$cmd" -w -t mangle -X "$chain" || return 1
+    done
+    nfqws_lab_entware_firewall_guard "$family"
 }
 nfqws_lab_entware_firewall_mark() {
     local family=$1 cmd=iptables root file manifest chain
@@ -95,13 +163,16 @@ nfqws_lab_entware_snapshot() {
     done
 }
 nfqws_lab_entware_detach() {
-    local cmd=$1 chain family manifest
+    local cmd=$1 chain family manifest actual expected
     case "$cmd" in iptables) family=4;; ip6tables) family=6;; *) return 1;; esac
     manifest=$(nfqws_lab_entware_root)/firewall$family.snapshot
     [ -e "$manifest" ] || return 0
-    nfqws_lab_entware_firewall_guard "$family" || return 1
+    nfqws_lab_entware_firewall_recover "$family" || return 1
     for chain in $(sed -n 's/^-N \(nfqa_dp_[0-9][0-9]*_\(in\|out\)\)$/\1/p' "$manifest"); do
-        "$cmd" -w -t mangle -S "$chain" >/dev/null 2>&1 || continue
+        actual=$(nfqws_lab_entware_read_chain "$cmd" "$chain") || return 1
+        [ -n "$actual" ] || continue
+        expected=$(awk -v chain="$chain" '$2==chain' "$manifest") || return 1
+        [ "$actual" != "-N $chain" ] && [ "$actual" = "$expected" ] || return 1
         "$cmd" -w -t mangle -F "$chain" || return 1
         "$cmd" -w -t mangle -X "$chain" || return 1
     done

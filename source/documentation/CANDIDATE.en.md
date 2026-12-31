@@ -1,13 +1,14 @@
+<a id="build162"></a>
 <a id="build161"></a>
 <a id="build160"></a>
 <a id="build159"></a>
 <a id="build158"></a>
 
-# Build 161 · Features and upgrade checks
+# Build 162 · Features and upgrade checks
 
-**[Build 161 highlights](BUILD161.en.md#overview)** · [Update dialog](BUILD161.en.md#updates) · [Video check](BUILD160.en.md#playback) · [DPI Detector alpha.22](BUILD160.en.md#detector) · [Feedback](BUILD160.en.md#feedback) · [Frank and the tree](BUILD160.en.md#sidebar)
+**[Build 162 highlights](BUILD162.en.md#overview)** · [SSH updates](BUILD162.en.md#updates) · [Video check](BUILD160.en.md#playback) · [DPI Detector alpha.22](BUILD160.en.md#detector) · [Feedback](BUILD160.en.md#feedback) · [Frank and the tree](BUILD160.en.md#sidebar)
 
-[Upgrade from 160](PACKAGE-UPDATES.en.md#panel-update) · [Upgrade from 156](#from-156) · [Test coverage](#checks) · [Error codes](#diagnostics) · [Русский](CANDIDATE.md)
+[Upgrade from 161](PACKAGE-UPDATES.en.md#panel-update) · [Upgrade from 156](#from-156) · [Test coverage](#checks) · [Error codes](#diagnostics) · [Русский](CANDIDATE.md)
 
 If an interrupted SmartDNS setup blocks an update on ASUS, check the router DNS and finish recovery in the panel. You can also see where a profile uses a file before replacing it.
 
@@ -17,7 +18,7 @@ If an interrupted SmartDNS setup blocks an update on ASUS, check the router DNS 
 
 ## Features carried over from Build 158
 
-[Get a package](DOWNLOADS.en.md) · [Update](PACKAGE-UPDATES.en.md#panel-update) · [Screenshots](SCREENSHOTS.en.md#build160) · [All changes](CHANGELOG.md#build161)
+[Get a package](DOWNLOADS.en.md) · [Update](PACKAGE-UPDATES.en.md#panel-update) · [Screenshots](SCREENSHOTS.en.md#build160) · [All changes](CHANGELOG.md#build162)
 
 <a id="keenetic-rule-recovery"></a>
 
@@ -29,7 +30,7 @@ At startup the service checks whether its rules survived a network table rebuild
 
 ## Strategy catalog
 
-Build 161 includes **254 strategies and 628 individual rules**. The catalog matches Build 160. Each author has zero additions and zero updates. The provider section has one [Дом.ру v2 strategy](PRESETS.en.md#provider-strategies).
+Build 162 includes **254 strategies and 628 individual rules**. The catalog matches Build 161. Each author has zero additions and zero updates. The provider section has one [Дом.ру v2 strategy](PRESETS.en.md#provider-strategies).
 
 <a id="profile-import"></a>
 
@@ -99,11 +100,11 @@ Before starting, check the selected strategy against its packaged Lua files. For
 
 <a id="checks"></a>
 
-## How we tested Build 161
+## How we tested Build 162
 
-On two ASUS routers, Netcraze Ultra and Keenetic Extra, we used the panel Update button to upgrade from the published Build 160. We verified versions, settings and package files, then ran DPI Detector alpha.22 and tested SmartDNS on a separate port on each router.
+In a virtual ASUS AArch64 environment we checked installation, user changes through rollback and the router’s own DNS over UDP and TCP. We also checked settings restoration on both ASUS architectures and isolated firewall recovery logic for both Keenetic and Netcraze packages. Physical router results in the [compatibility table](COMPATIBILITY.en.md) cover Build 161.
 
-Bench tests covered 160 → 161 → 160 → 161 with profiles, drafts and lists preserved. OpenWrt 25.12 APK replacement and the update scripts were tested separately in isolation. We did not use physical OpenWrt hardware. A service restart alone does not establish a package rollback. We also tested removal and reinstallation for all five targets on the bench.
+Bench tests covered 161 → 162 → 161 → 162 with profiles, drafts and lists preserved. OpenWrt 25.12 APK replacement and the update scripts were tested separately in isolation. We did not use physical OpenWrt hardware. A service restart alone does not establish a package rollback. We also tested removal and reinstallation for all five targets on the bench.
 
 <a id="diagnostics"></a>
 
