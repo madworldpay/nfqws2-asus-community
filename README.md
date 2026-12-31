@@ -87,6 +87,8 @@
 | Keenetic / Netcraze с Entware | `aarch64-3.10`, единый офлайн-архив | ✅ Доступны (бета) |
 | Keenetic / Netcraze с Entware | `mipsel-3.4`, единый офлайн-архив | ✅ Доступны (бета) |
 
+Для [ASUS RT-AX86U Pro](COMPATIBILITY.md#rt-ax86u-pro) с Entware `aarch64-3.10` выбирайте пакет **ASUS AArch64**.
+
 Для RT-AC87U с Asuswrt-Merlin 384.13_10 подходит пакет ASUS ARMv7, для Keenetic Extra KN-1711 — архив `mipsel-3.4`.
 
 **[Выбрать и скачать пакет](DOWNLOADS.md)** · [Поддерживаемые устройства и прошивки](COMPATIBILITY.md)

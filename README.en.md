@@ -87,6 +87,8 @@ Use the command above if the panel was already unavailable and no installation i
 | Keenetic / Netcraze with Entware | `aarch64-3.10`, single offline archive | ✅ Available (beta) |
 | Keenetic / Netcraze with Entware | `mipsel-3.4`, single offline archive | ✅ Available (beta) |
 
+For the [ASUS RT-AX86U Pro](COMPATIBILITY.en.md#rt-ax86u-pro) with Entware `aarch64-3.10`, choose the **ASUS AArch64** package.
+
 For RT-AC87U running Asuswrt-Merlin 384.13_10, use the ASUS ARMv7 package. For Keenetic Extra KN-1711, use the `mipsel-3.4` archive.
 
 **[Choose and download a package](DOWNLOADS.en.md)** · [Supported devices and firmware](COMPATIBILITY.en.md)

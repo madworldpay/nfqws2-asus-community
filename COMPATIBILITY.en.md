@@ -34,6 +34,16 @@ This router has 256 MiB of RAM. Available memory depends on lists, the selected 
 | --- | --- | --- |
 | ASUS RT-AC68U | Asuswrt-Merlin 386.14.2 | NFQWS operation confirmed in a user report. The Entware architecture and separate Build 156 feature tests were not reported. |
 
+<a id="rt-ax86u-pro"></a>
+
+## ASUS RT-AX86U Pro
+
+Use the [ASUS AArch64 IPK](DOWNLOADS.en.md) with Entware `aarch64-3.10`. The firmware reports this model as `RT-AX86U_PRO`.
+
+On Asuswrt-Merlin 3006.102.10_0 (Linux 4.19.183), we verified the panel, both NFQUEUE queues and DPI Detector on Build 162. A local Build 164 test on the same router verified the upgrade from 162, settings retention, the technical channel and DNS detection with Stubby enabled. SmartDNS answered UDP and TCP queries on a separate local port.
+
+In the published Build 163, an unrecognized Stubby configuration can stop the strategy picker after the first measurement. A read-only firmware filesystem can also trigger a technical channel permission error. The fixes are in the test build.
+
 ## Other devices and firmware
 
 The two ASUS IPKs for Asuswrt-Merlin target `armv7-2.6` / `armv7-3.2` and `aarch64-3.10`.
