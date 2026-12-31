@@ -1,6 +1,6 @@
 # Диагностика
 
-[English](DIAGNOSTICS.en.md) · [Главная](README.md) · [Выпуск 162](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build162)
+[English](DIAGNOSTICS.en.md) · [Главная](README.md) · [Выпуск 163](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build163)
 
 <a id="report-158"></a>
 

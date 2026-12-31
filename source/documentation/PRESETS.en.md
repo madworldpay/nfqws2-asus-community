@@ -1,10 +1,10 @@
 # Preset catalog
 
-[Русский](PRESETS.md) · [Home](README.en.md) · [Build 162](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build162)
+[Русский](PRESETS.md) · [Home](README.en.md) · [Build 163](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build163)
 
-[Import a file](IMPORT.en.md#export-158) · [Build 162 catalog](CANDIDATE.en.md#catalog)
+[Import a file](IMPORT.en.md#export-158) · [Build 163 catalog](CANDIDATE.en.md#catalog)
 
-[Build 162](CANDIDATE.en.md#catalog) includes **254 strategies** and a single Дом.ру v2 entry. Before applying a preset, [export the current strategy](IMPORT.en.md#export-158) so you can switch back.
+[Build 163](CANDIDATE.en.md#catalog) includes **254 strategies** and a single Дом.ру v2 entry. Before applying a preset, [export the current strategy](IMPORT.en.md#export-158) so you can switch back.
 
 ## Choosing a strategy
 

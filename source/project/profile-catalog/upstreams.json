@@ -8,7 +8,7 @@
       "feed": "https://t.me/s/bypassblock",
       "review_before_build": true,
       "last_reviewed_on": "2026-12-31",
-      "last_visible_post": 2406,
+      "last_visible_post": 2411,
       "scope": "Zapret releases, DPI experiments, strategy leads and upstream links; verify original code and measurements before adopting changes"
     },
     {
@@ -19,9 +19,9 @@
       "review_before_build": true,
       "last_reviewed_on": "2026-12-31",
       "reviewed_stable_release": "22.0.0.1",
-      "reviewed_prerelease": "22.0.1.152",
-      "reviewed_commit": "52880fd1f2e1686620d1c1967fd44539c39dd545",
-      "previous_reviewed_commit": "468b5769e521047fe0816653daeb53df69e82678",
+      "reviewed_prerelease": "22.0.1.153",
+      "reviewed_commit": "da0943d62292d137f371662a698269c82559c909",
+      "previous_reviewed_commit": "52880fd1f2e1686620d1c1967fd44539c39dd545",
       "scope": "Reviewed Windows processor lookup and the autostart race when replacing a preset. The router revalidates the same selected IDs after the engine check before publishing a device profile. No change to strategy search or the scoring algorithm."
     },
     {

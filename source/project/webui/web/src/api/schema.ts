@@ -589,6 +589,7 @@ export interface components {
       };
       installed: {
         installed: boolean;
+        previous_version?: string;
         version: string | null;
       };
       version: string;

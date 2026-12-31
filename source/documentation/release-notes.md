@@ -1,6 +1,6 @@
-# NFQWS2 COMMUNITY · Build 162
+# NFQWS2 COMMUNITY · Build 163
 
-[English](https://github.com/madworldpay/nfqws2-asus-community/blob/main/source/documentation/release-notes.en.md)
+[English](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/source/documentation/release-notes.en.md)
 
 ## Установка и обновление одной командой по SSH
 
@@ -25,29 +25,21 @@
 )
 ```
 
-**ASUS · На экране осталось 57%?** При замене файлов панель NFQWS2 временно отключается. Подождите несколько минут. Не перезагружайте роутер и не запускайте установку повторно. Если панель уже открывается, но виден старый экран, обновите страницу без кэша или очистите кэш браузера. Проверьте номер сборки и результат последней операции. [Пошаговая инструкция](https://github.com/madworldpay/nfqws2-asus-community/blob/main/PACKAGE-UPDATES.md#panel-reconnect)
+[Оценка сборки](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/BUILD163.md#feedback) · Обе оценки работают и в панели без пароля. К сообщению о проблеме можно добавить комментарий. Исправлена ошибка 503 при отправке оценки на ASUS со штатной ссылкой /opt.
+
 
 ## Что исправили
 
-- **[Профили устройств на ASUS](https://github.com/madworldpay/nfqws2-asus-community/blob/build162/BUILD162.md#profiles)**<br>
-  После обновления правил сети группа оставалась видна, но её стратегия могла перестать работать. При запуске или очередной проверке NFQWS2 восстанавливает свои правила, если остались пустые цепочки без ссылок. Занятые и неизвестные цепочки служба не трогает.
+[Ход обновления](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/BUILD163.md#updates) · Если панель временно недоступна, окно сохраняет последний подтверждённый этап и показывает время ожидания. При переходе с 162 действует старое окно. Если оно остановилось на 57 %, не запускайте установку повторно.
 
-- **[SmartDNS на ASUS](https://github.com/madworldpay/nfqws2-asus-community/blob/build162/BUILD162.md#smartdns)**<br>
-  После перезагрузки SmartDNS мог не запуститься из-за лишних прав на запись. Для подтверждённого профиля панель проверяет владельца файла и сверяет содержимое с резервной копией. Если всё совпадает, она сохраняет копию, убирает лишние права и снова проверяет DNS.
+[Обновление DPI Detector](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/BUILD163.md#detector) · Для установленной через панель alpha.21 появится кнопка «Обновить DPI Detector». Перед заменой панель проверит файл и запуск alpha.22. При обрыве скачивания прежняя версия останется на месте.
 
-- **[Запуск профиля на ASUS и OpenWrt](https://github.com/madworldpay/nfqws2-asus-community/blob/build162/BUILD162.md#selection)**<br>
-  Если при запуске заменили активный пресет, движок заново проверит его. Повреждённый пресет не запустится. Если вы выбирали новый пресет, откройте его заново и подтвердите актуальную версию.
-
-- **[Обновление по SSH](https://github.com/madworldpay/nfqws2-asus-community/blob/build162/BUILD162.md#updates)**<br>
-  Если подготовка занимала больше 15 секунд, открытая панель могла ошибочно сообщить об обрыве. Теперь она проверяет, работает ли установщик. Запускать команду повторно не нужно.
-
-- **[Каталог](https://github.com/madworldpay/nfqws2-asus-community/blob/build162/BUILD162.md#catalog)**<br>
-  254 стратегии и 628 отдельных правил. По сравнению с Build 161 у каждого автора 0 добавленных и 0 обновлённых стратегий. Повторный импорт не нужен.
+[Каталог](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/BUILD163.md#catalog) · 254 стратегии и 628 отдельных правил. По сравнению с Build 162 у каждого автора добавлено 0, обновлено 0.
 
 ## Способы обновления
 
-- [Обновить через панель](https://github.com/madworldpay/nfqws2-asus-community/blob/build162/PACKAGE-UPDATES.md#panel-update)
-- [Установить вручную](https://github.com/madworldpay/nfqws2-asus-community/blob/build162/PACKAGE-UPDATES.md#manual-install)
-- [Передать через SCP или WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build162/PACKAGE-UPDATES.md#scp)
+- [Обновить через панель](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/PACKAGE-UPDATES.md#panel-update)
+- [Установить вручную](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/PACKAGE-UPDATES.md#manual-install)
+- [Передать через SCP или WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/PACKAGE-UPDATES.md#scp)
 
 [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat)

@@ -417,6 +417,10 @@ export const DpiTerminalDialog = ({
           : error === 'reports_not_removed'
             ? t('dpi_terminal.reports_not_removed')
             : t('dpi_terminal.request_failed');
+  const upgrading = !!info?.previous_version && !!info.target_version;
+  const consent = upgrading
+    ? t('share.update_hint', { from: info.previous_version, to: info.target_version })
+    : t('share.install_hint');
   const ready = info?.available && info.installed && !installing && !removing;
   const content = (
     <>
@@ -452,7 +456,7 @@ export const DpiTerminalDialog = ({
         <LinearProgress
           aria-label={t(
             installing || installPending
-              ? 'share.installing'
+              ? (upgrading ? 'share.updating_dpi' : 'share.installing')
               : 'dpi_terminal.loading',
           )}
         />
@@ -546,14 +550,14 @@ export const DpiTerminalDialog = ({
           !installing &&
           (confirmInstall ? (
             <Alert severity="info">
-              {t('share.install_hint')}
+              {consent}
               <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
                 <Button
                   variant="contained"
                   disabled={installPending}
                   onClick={() => void install()}
                 >
-                  {t('share.agree_install')}
+                  {t(upgrading ? 'share.agree_update' : 'share.agree_install')}
                 </Button>
                 <Button
                   disabled={installPending}
@@ -569,10 +573,10 @@ export const DpiTerminalDialog = ({
               onClick={() => setConfirmInstall(true)}
               sx={{ alignSelf: 'flex-start' }}
             >
-              {t('share.install_dpi')}
+              {t(upgrading ? 'share.update_dpi' : 'share.install_dpi')}
             </Button>
           ))}
-        {installing && <Alert severity="info">{t('share.installing')}</Alert>}
+        {installing && <Alert severity="info">{t(upgrading ? 'share.updating_dpi' : 'share.installing')}</Alert>}
         {info?.installed && !info.available && (
           <Alert severity="warning">{t('dpi_terminal.unavailable')}</Alert>
         )}

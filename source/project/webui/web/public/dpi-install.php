@@ -124,7 +124,7 @@ final class AsusDpiInstaller
             return ['available'=>true,'code'=>'ready'];
         }catch(Throwable $e){return ['available'=>false,'code'=>in_array($e->getMessage(),['unsupported_abi','invalid_state'],true)?$e->getMessage():'unsupported_runtime'];}
     }
-    /** Leave the previous panel's verified activation untouched during an upgrade. */
+    /** A marker is trusted only in the managed directory, with single ownership. */
     private function marker(string $name): ?array
     {
         $path=$this->root.'/'.$name;
@@ -148,6 +148,15 @@ final class AsusDpiInstaller
         return $b&&($b['mode']&0170000)===0100000&&$b['uid']===$this->owner&&($b['mode']&0777)===0755&&
             $b['nlink']===1&&$b['size']===$a['size']&&hash_equals($a['sha256'],(string)@hash_file('sha256',$path));
     }
+    // 160–162 could leave two markers for rollback. Keep honoring the versioned
+    // one. New upgrades switch the primary marker only after probing the new file.
+    private function previous(array $artifact, ?array $meta): ?array
+    {
+        if ($meta === null) return null;
+        $candidate = self::matches($meta, $artifact['previous_installed'] ?? [], '');
+        if ($candidate === null || !preg_match('/^[a-f0-9]{64}$/D', $candidate['sha256'])) return null;
+        return $this->validBinary($candidate) ? $candidate : null;
+    }
     private function activationFile(array $artifact): string
     {
         $version=AsusDpiCatalog::load()['version'];
@@ -160,7 +169,7 @@ final class AsusDpiInstaller
         }
         $old=$this->marker('active.json');
         if($old===null||self::matches($old,$current,$version))return 'active.json';
-        if(self::matches($old,$artifact['previous_installed']??[],$version))return $side;
+        if($this->previous($artifact,$old)!==null)return 'active.json';
         throw new RuntimeException('invalid_state');
     }
     private function installedArtifact(): ?array
@@ -174,7 +183,20 @@ final class AsusDpiInstaller
         return $selected!==null&&$this->validBinary($selected)?$selected:null;
     }
     public function installed(): array
-    {return $this->installedArtifact()===null?['installed'=>false,'version'=>null]:['installed'=>true,'version'=>AsusDpiCatalog::load()['version']];}
+    {
+        $info = ['installed'=>false, 'version'=>null];
+        if (!$this->directory(false)) return $info;
+        $version = AsusDpiCatalog::load()['version'];
+        if ($this->installedArtifact() !== null) return ['installed'=>true, 'version'=>$version];
+        if ($this->marker('active-'.$version.'.json') === null) {
+            $meta = $this->marker('active.json');
+            if ($meta !== null) {
+                $previous = $this->previous($this->primaryArtifact(), $meta);
+                if ($previous !== null) $info['previous_version'] = $previous['version'];
+            }
+        }
+        return $info;
+    }
     public function binary(): string
     {$a=$this->installedArtifact();if($a===null)throw new RuntimeException('not_installed');return $this->root.'/'.$a['sha256'];}
     public function sniBinary(): ?string
@@ -240,7 +262,10 @@ final class AsusDpiInstaller
         if(!preg_match('/^[a-f0-9]{32}$/D',$jobId))throw new RuntimeException('invalid_request');
         $this->directory(true);$this->cleanupStages($jobId);if($this->installed()['installed'])return $this->installed();
         if($this->artifact===null){$a=$this->availability();if(!$a['available'])throw new RuntimeException($a['code']);}
-        $artifact=$this->primaryArtifact();$activation=$this->activationFile($artifact);$stage=$this->root.'/.stage-'.$jobId;$metadata=$this->root.'/.active-'.$jobId;
+        $artifact=$this->primaryArtifact();$activation=$this->activationFile($artifact);
+        $before = $this->marker($activation);
+        $previous = $this->previous($artifact, $before);
+        $stage=$this->root.'/.stage-'.$jobId;$metadata=$this->root.'/.active-'.$jobId;
         try {
             if(($artifact['source']??null)==='bundled-legacy')$this->copyLegacyBundle($artifact,$stage);
             elseif($this->fetcher!==null)($this->fetcher)($artifact,$stage,microtime(true)+115);else (new AsusDpiDownload(NfqwsPlatform::translate('/opt/etc/ssl/certs/ca-certificates.crt')))->fetch($artifact,$stage,microtime(true)+115);
@@ -251,14 +276,31 @@ final class AsusDpiInstaller
             chmod($stage,0755);
             $r=$this->prober!==null?($this->prober)($jobId,[$stage,'--version'],'/',5):(new AsusDpiRuntime())->probe($jobId,[$stage,'--version'],'/',5);
             if(($r['exit']??-1)!==0||trim($r['stdout']??'')!==('dpi-detector '.ltrim(AsusDpiCatalog::load()['version'],'v')))throw new RuntimeException('unsupported_binary');
-            $target=$this->root.'/'.$artifact['sha256'];if(is_link($target))throw new RuntimeException('invalid_state');
-            if(file_exists($target)) {if(!$this->validBinary($artifact))throw new RuntimeException('invalid_state');unlink($stage);}
-            elseif(!rename($stage,$target))throw new RuntimeException('invalid_state');
             $f=fopen($metadata,'xb');if(!$f)throw new RuntimeException('invalid_state');chmod($metadata,0600);
             $raw=json_encode(['version'=>AsusDpiCatalog::load()['version'],'sha256'=>$artifact['sha256']]);
             try{if(fwrite($f,$raw)!==strlen($raw)||!fflush($f))throw new RuntimeException('insufficient_space');}finally{fclose($f);}
-            if($activation!==$this->activationFile($artifact)||!rename($metadata,$this->root.'/'.$activation))throw new RuntimeException('invalid_state');
-            return $this->installed();
+            // Do not overwrite another operation's activation or delete a manual file.
+            if ($activation !== $this->activationFile($artifact) || $before !== $this->marker($activation)) {
+                throw new RuntimeException('invalid_state');
+            }
+            $target = $this->root.'/'.$artifact['sha256'];
+            clearstatcache(true, $target);
+            $created = @lstat($target) === false;
+            if ($created) {
+                if (!@rename($stage, $target)) throw new RuntimeException('invalid_state');
+            } elseif (!$this->validBinary($artifact)) {
+                throw new RuntimeException('invalid_state');
+            }
+            if (!@rename($metadata, $this->root.'/'.$activation)) {
+                if ($created && $this->validBinary($artifact)) @unlink($target);
+                throw new RuntimeException('invalid_state');
+            }
+            $installed = $this->installed();
+            if (!$installed['installed'] || $this->binary() !== $target) throw new RuntimeException('invalid_state');
+            if ($previous !== null && $previous['sha256'] !== $artifact['sha256'] && $this->validBinary($previous)) {
+                if (!@unlink($this->root.'/'.$previous['sha256'])) $installed['cleanup_pending'] = true;
+            }
+            return $installed;
         } finally {if(is_file($stage)&&!is_link($stage))@unlink($stage);if(is_file($metadata)&&!is_link($metadata))@unlink($metadata);}
     }
 }

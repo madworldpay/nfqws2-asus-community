@@ -48,6 +48,7 @@ export const ShareDpiSection = ({
 }) => {
   const { t } = useTranslation();
   const { platform } = useStatus();
+  const previous = state.dpi.installed.previous_version;
   const native = platform === 'openwrt';
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -133,7 +134,7 @@ export const ShareDpiSection = ({
           disabled={disabled || busy || !!state.dpi.active}
           onClick={() => setConfirm(true)}
         >
-          {t('share.install_dpi')}
+          {t(previous ? 'share.update_dpi' : 'share.install_dpi')}
         </Button>
       )}
       {confirm && (
@@ -150,11 +151,11 @@ export const ShareDpiSection = ({
                 })
               }
             >
-              {t('share.agree_install')}
+              {t(previous ? 'share.agree_update' : 'share.agree_install')}
             </Button>
           }
         >
-          {t('share.install_hint')}{' '}
+          {previous ? t('share.update_hint', { from: previous, to: state.dpi.version }) : t('share.install_hint')}{' '}
           <Button onClick={() => setConfirm(false)} disabled={busy}>
             {t('common.cancel')}
           </Button>
@@ -164,7 +165,7 @@ export const ShareDpiSection = ({
         <Alert severity="info">
           {t(
             state.dpi.active.kind === 'install'
-              ? 'share.installing'
+              ? (previous ? 'share.updating_dpi' : 'share.installing')
               : 'share.legacy_active',
           )}
         </Alert>

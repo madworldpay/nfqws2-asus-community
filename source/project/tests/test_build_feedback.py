@@ -15,6 +15,55 @@ spec.loader.exec_module(votes)
 
 
 class BuildFeedbackTests(unittest.TestCase):
+    def test_vote_access_matches_panel_and_requires_origin_and_csrf(self):
+        index=(PUBLIC/'index.php').read_text()
+        block=index.split("['buildfeedbackinfo','buildfeedbacksend']",1)[1].split('session_write_close();',1)[0]
+        condition=block.split('if (',1)[1].split(') {',1)[0]
+        php=r'''function asusReportSameOrigin(){return $GLOBALS['origin'];}
+        foreach ([[false,false],[true,false],[true,true]] as [$authEnabled,$sessionValid])
+          foreach([true,false] as $origin)
+            foreach(['valid','wrong',null,[]] as $token) {
+              $_SESSION=['csrf_token'=>'valid'];$_POST=['csrf_token'=>$token];
+              $denied=('''+condition+''');
+              if ($denied !== (($authEnabled && !$sessionValid)||!$origin||$token!=='valid')) exit(12);
+            }'''
+        subprocess.run([PHP,'-r',php],check=True)
+
+    def test_feedback_identity_allows_only_the_firmware_mount_alias(self):
+        import tempfile
+        suffix='/etc/nfqws-asus-web/feedback-identity'
+        self.assertIn("AsusDpiStore::optPath('"+suffix+"')",(PUBLIC/'build-feedback.php').read_text())
+        php=r'''
+require $argv[1].'/build-feedback.php';
+$root=AsusDpiStore::optPath($argv[3],$argv[2]);
+$source=new AsusShareSource($root,fileowner(dirname($root)));
+if($argv[4]==='reject'){
+    try{$source->identity(true);exit(11);}
+    catch(RuntimeException $e){if($e->getMessage()!=='identity_unavailable')exit(12);}
+}else{
+    if($source->identity(false)!==null||file_exists($root))exit(13);
+    $id=$source->identity(true);
+    if(strlen($id)!==32||$source->identity(true)!==$id)exit(14);
+}
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            base=Path(tmp).resolve()
+            config=base/'drive/etc/nfqws-asus-web'
+            config.mkdir(parents=True)
+            alias=base/'opt'
+            alias.symlink_to(base/'drive',target_is_directory=True)
+            cmd=[PHP,'-r',php,str(PUBLIC),str(alias),suffix]
+            subprocess.run(cmd+['create'],check=True)
+            ident=config/'feedback-identity'
+            ident.rename(config/'saved')
+            ident.symlink_to(config/'saved',target_is_directory=True)
+            subprocess.run(cmd+['reject'],check=True)
+            ident.unlink()
+            config.rename(base/'moved')
+            config.symlink_to(base/'moved',target_is_directory=True)
+            subprocess.run(cmd+['reject'],check=True)
+            self.assertFalse((base/'moved/feedback-identity').exists())
+
     def test_vote_is_bound_to_verified_build(self):
         php=r"""
 require $argv[1].'/build-feedback.php';

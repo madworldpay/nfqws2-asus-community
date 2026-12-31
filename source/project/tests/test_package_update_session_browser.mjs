@@ -53,6 +53,7 @@ try {
     const cmd=p.get('cmd'); f.calls.push(Object.fromEntries(p));
     const reply=(value,status=200)=>{res.statusCode=status;res.setHeader('Content-Type','application/json');res.end(JSON.stringify(value));};
     const fault=code=>{if(code==='empty401'){res.statusCode=401;res.end();}else reply({error:code},code==='auth_required'?401:403);};
+    if(f.down && ['status','packageupdatestatus'].includes(cmd)) { res.destroy(); return; }
     if(cmd==='status') {
       const finish=()=>{if(f.session==='401')return fault('empty401');if(f.session==='503'){res.statusCode=503;res.end();return;}reply({status:0,nfqws2:true,service:false,version:f.version,anonym:f.anonym,authenticated:f.session!=='unauth'&&!f.anonym,csrf_token:f.token,username:'fixture'});};
       if(f.holdSession){f.held.push(finish);return;} finish();return;
@@ -66,6 +67,10 @@ try {
     }
     if(cmd==='packageupdateprepare'||cmd==='packageupdateapply') {
       if(f.mutationFault)return fault(f.mutationFault);
+      if(cmd==='packageupdateapply'&&f.snapshot) {
+        f.overview={check:available,operation:{...prepared,state:'applying',phase:'backing_up'}};
+        return reply(f.overview.operation);
+      }
       return reply({...prepared,state:cmd==='packageupdateprepare'?'prepared':'applying'});
     }
     reply({error:'unexpected_command'},400);
@@ -99,6 +104,67 @@ try {
     const login=async p=>{const dialog=p.getByRole('dialog').filter({has:p.getByLabel(locale.auth.password,{exact:true})});await dialog.waitFor();await dialog.getByLabel(locale.auth.username,{exact:true}).fill('fixture');await dialog.getByLabel(locale.auth.password,{exact:true}).fill('fixture-secret');await dialog.getByRole('button',{name:locale.auth.login,exact:true}).click();};
     const finished={...prepared,state:'succeeded',phase:'finished',installed_version:target,settings_verified:true,smartdns_resume:'pending'};
     const updateReceipt={id:finished.id,revision:finished.revision,version:target,username:'fixture'};
+    await run('asus-web-stop-after-snapshot',{
+      snapshot:true,overview:{check:available,operation:prepared},
+    },async(p,f)=>{
+      await open(p);
+      await p.getByRole('button',{name:pack.install,exact:true}).click();
+      const dlg=p.getByRole('dialog',{name:pack.title,exact:true});
+      await dlg.getByText('57%',{exact:true}).waitFor();
+      await settle(p);
+      assert.ok(pack.snapshot_hint && (await dlg.innerText()).includes(pack.snapshot_hint),'explain the upcoming panel outage at backup');
+      await p.setViewportSize({width:360,height:720});
+      await p.clock.fastForward(62000);await settle(p);
+      assert.ok((await dlg.innerText()).includes(pack.slow_stage),'slow backup hint');
+      assert.ok((await dlg.innerText()).includes('57%'));
+      assert.ok(/01:0[2-9]/.test(await dlg.getByRole('timer').innerText()));
+      await p.setViewportSize({width:390,height:844});
+      // Stop HTTP during file replacement. First the operation poll fails, then
+      // the shared status query also loses its current version and CSRF token.
+      f.down=true;
+      for(const dt of [5000,35000,90000]){
+        await p.clock.fastForward(dt);await settle(p);
+        const text=await dlg.innerText();
+        assert.equal(await dlg.getByRole('timer').count(),1);
+        assert.equal(await dlg.getByRole('progressbar').first().getAttribute('aria-valuenow'),null);
+        assert.ok(!text.includes('100%')&&!text.includes(pack.slow_stage));
+        if(dt===90000){
+          assert.ok(/02:0[5-9]/.test(await dlg.getByRole('timer').innerText()));
+          assert.ok(text.includes(pack.reconnect_help));
+          assert.ok(await dlg.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+        }
+        assert.ok(pack.reconnecting && text.includes(pack.reconnecting));
+        assert.ok(!text.includes('57%')&&!text.includes(pack.stage_backing_up));
+        assert.ok(!text.includes(pack.installed.replace('{{version}}','—')));
+        assert.equal(await dlg.getByRole('button',{name:pack.check,exact:true}).isEnabled(),false);
+        assert.equal(await dlg.getByRole('button',{name:pack.install,exact:true}).count(),0);
+      }
+      f.down=false; f.version=target;
+      f.overview={check:{...current,installed_version:target},operation:finished};
+      await p.clock.fastForward(31000);await settle(p);
+      await p.clock.fastForward(3000);await settle(p);
+      await dlg.getByText('100%',{exact:true}).waitFor();
+      assert.ok(!(await dlg.innerText()).includes(pack.reconnecting));
+      assert.equal(await dlg.getByRole('timer').count(),0);
+      assert.equal(count(f,'packageupdateapply'),1);
+      assert.equal(count(f,'packageupdateprepare'),0);
+    });
+    await run('lost-panel-then-failed-install',{
+      snapshot:true,overview:{check:available,operation:prepared},
+    },async(p,f)=>{
+      await open(p);await p.getByRole('button',{name:pack.install,exact:true}).click();
+      const dlg=p.getByRole('dialog',{name:pack.title,exact:true});
+      await dlg.getByText('57%',{exact:true}).waitFor();await settle(p);
+      f.down=true;await p.clock.fastForward(5000);await settle(p);
+      await dlg.getByText(pack.reconnecting,{exact:true}).waitFor();
+      f.down=false;
+      f.overview={check:available,operation:{...prepared,state:'failed',phase:'finished',failure_phase:'installing',code:'install_failed'}};
+      await p.clock.fastForward(4000);await settle(p);
+      await dlg.getByText('71%',{exact:true}).waitFor();
+      assert.equal(await dlg.getByRole('timer').count(),0);
+      assert.ok(!(await dlg.innerText()).includes('100%'));
+      assert.equal(count(f,'packageupdateapply'),1);
+    });
     await run('reload-receipt-feed-busy',{
       version:target,updateReceipt,overview:{check:{...current,state:'failed',code:'busy',installed_version:null},operation:finished},
     },async(p,f)=>{

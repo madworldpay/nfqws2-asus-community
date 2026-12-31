@@ -1,12 +1,12 @@
 # Using the panel
 
-[Русский](USAGE.md) · [Home](README.en.md) · [Build 162](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build162)
+[Русский](USAGE.md) · [Home](README.en.md) · [Build 163](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build163)
 
 [Sign in](#access-158) · [Device profiles](docs/DEVICE-PROFILES.en.md) · [Look up an error](DIAGNOSTICS.en.md#report-158) · [Build 160 screenshots](SCREENSHOTS.en.md#build160)
 
-**Build 162** · [SSH updates](BUILD162.en.md#updates) · [Check video](BUILD160.en.md#playback) · [Rate this build](BUILD160.en.md#feedback) · [Sidebar indicators](BUILD160.en.md#sidebar)
+**Build 163** · [Update progress](BUILD163.en.md#updates) · [Check video](BUILD160.en.md#playback) · [Rate this build](BUILD160.en.md#feedback) · [Sidebar indicators](BUILD160.en.md#sidebar)
 
-The labels below describe Build 162. On Keenetic and Netcraze, the installed package determines which tabs appear. The per-device profiles tab is hidden there.
+The labels below describe Build 163. On Keenetic and Netcraze, the installed package determines which tabs appear. The per-device profiles tab is hidden there.
 
 Open `http://ROUTER_IP:90`. **Getting started** shows the setup sequence
 and the status of each step. **?** explains a field or action.

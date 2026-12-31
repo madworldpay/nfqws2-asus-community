@@ -1,4 +1,4 @@
-# NFQWS2 COMMUNITY · Build 162
+# NFQWS2 COMMUNITY · Build 163
 
 ## Install or update with one SSH command
 
@@ -23,29 +23,21 @@ Paste the whole block into the router’s SSH shell. Set up Entware first on ASU
 )
 ```
 
-**ASUS · Still seeing 57%?** The NFQWS2 panel goes offline while files are replaced. Wait a few minutes. Avoid rebooting the router or running the installer again. If the panel opens but still shows the old screen, reload without the cache or clear the browser cache. Check the build number and the last operation result. [Step-by-step guide](https://github.com/madworldpay/nfqws2-asus-community/blob/main/PACKAGE-UPDATES.en.md#panel-reconnect)
+[Build rating](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/BUILD163.en.md#feedback) · Both ratings now work in password-free panels. Problem reports can include a comment. Fixed a 503 error when submitting a vote on ASUS routers where /opt is a firmware symlink.
+
 
 ## Fixes
 
-- **[Device profiles on ASUS](https://github.com/madworldpay/nfqws2-asus-community/blob/build162/BUILD162.en.md#profiles)**<br>
-  After a firewall reload, a device could still appear in its group while the group’s strategy stopped working. At startup or during its next check, NFQWS2 rebuilds its own rules if only empty, unreferenced chains remain. It skips chains in use and any chain it cannot identify as its own.
+[Update progress](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/BUILD163.en.md#updates) · If the panel temporarily disconnects, the dialog keeps the last confirmed step and shows the wait time. An upgrade from 162 still uses the old dialog. If it stays at 57%, do not start a second update.
 
-- **[SmartDNS on ASUS](https://github.com/madworldpay/nfqws2-asus-community/blob/build162/BUILD162.en.md#smartdns)**<br>
-  SmartDNS could fail to start after a reboot if a configuration file allowed extra write access. For a confirmed profile, the panel checks the owner and compares the contents with the backup. If they match, it saves a copy, removes excess write permissions and checks DNS again. The file contents stay intact.
+[DPI Detector update](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/BUILD163.en.md#detector) · The panel offers to update a managed alpha.21 installation. It verifies the new file and starts alpha.22 to check its version before switching. An interrupted download leaves the existing copy in place.
 
-- **[Profile startup on ASUS and OpenWrt](https://github.com/madworldpay/nfqws2-asus-community/blob/build162/BUILD162.en.md#selection)**<br>
-  If the active preset changes during startup, the engine checks the replacement again. A damaged preset will not start. If you were selecting a new preset, reopen it and confirm the current version.
-
-- **[SSH updates](https://github.com/madworldpay/nfqws2-asus-community/blob/build162/BUILD162.en.md#updates)**<br>
-  If preparation took longer than 15 seconds, an open panel could mistakenly report an interrupted update. The panel now checks whether the installer is still working. Wait for the first command to finish.
-
-- **[Catalog](https://github.com/madworldpay/nfqws2-asus-community/blob/build162/BUILD162.en.md#catalog)**<br>
-  254 strategies and 628 individual rules. Each author has 0 additions and 0 updates since Build 161. You can keep your existing imports.
+[Catalog](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/BUILD163.en.md#catalog) · 254 strategies and 628 individual rules. Each author has zero additions and zero updates since Build 162.
 
 ## Update options
 
-- [Update in the panel](https://github.com/madworldpay/nfqws2-asus-community/blob/build162/PACKAGE-UPDATES.en.md#panel-update)
-- [Install manually](https://github.com/madworldpay/nfqws2-asus-community/blob/build162/PACKAGE-UPDATES.en.md#manual-install)
-- [Transfer with SCP or WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build162/PACKAGE-UPDATES.en.md#scp)
+- [Update in the panel](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/PACKAGE-UPDATES.en.md#panel-update)
+- [Install manually](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/PACKAGE-UPDATES.en.md#manual-install)
+- [Transfer with SCP or WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/PACKAGE-UPDATES.en.md#scp)
 
 [Telegram community chat](https://t.me/nfqws2AsusCommunityChat)

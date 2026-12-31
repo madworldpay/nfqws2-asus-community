@@ -82,7 +82,7 @@ function handleBuildFeedback(string $version,array $post,AsusSupportMail $mail):
     $facts=['build'=>$build]+BuildFeedback::device($platform);
     if(!$send)return $facts+['available'=>$mail->availability()['configured']];
     if(!$mail->availability()['configured'])throw new RuntimeException('unavailable');
-    $root=NfqwsPlatform::settings()['web_config'].'/feedback-identity';
+    $root=AsusDpiStore::optPath('/etc/nfqws-asus-web/feedback-identity');
     $seed=(new AsusShareSource($root))->identity(true);
     $report=BuildFeedback::ballot($post,$facts,$seed);
     if(nfqwsInstalledVersion()!==$version)throw new RuntimeException('version_changed');

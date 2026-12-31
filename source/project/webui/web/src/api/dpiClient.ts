@@ -23,7 +23,7 @@ export type DpiJob = {
 };
 export type DpiStatus = {
   available: { available: boolean; code: string };
-  installed: { installed: boolean; version: string | null };
+  installed: { installed: boolean; version: string | null; previous_version?: string };
   version: string;
   default_tests: number[];
   active: DpiJob | null;
@@ -378,6 +378,8 @@ export type DpiTerminalResponse = {
   exit_code: number | null;
 };
 export type DpiTerminalInfo = {
+  previous_version?: string;
+  target_version?: string;
   available: boolean;
   installed: boolean;
   code: string | null;
@@ -447,6 +449,10 @@ export async function getDpiTerminalInfo(
     !v ||
     typeof v.available !== 'boolean' ||
     typeof v.installed !== 'boolean' ||
+    ((v.previous_version !== undefined || v.target_version !== undefined) &&
+      (v.installed || ![v.previous_version, v.target_version].every(
+        (version) => typeof version === 'string' && /^v[0-9][A-Za-z0-9.-]{0,62}$/.test(version),
+      ))) ||
     (v.code !== null &&
       (typeof v.code !== 'string' || !/^[a-z_]{1,40}$/.test(v.code)))
   )

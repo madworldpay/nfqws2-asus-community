@@ -552,7 +552,8 @@ function main(): void
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
     require_once __DIR__.'/support-report.php';
-    if (!$authEnabled || !$sessionValid || !is_string($_POST['csrf_token']??null) ||
+    // Feedback follows the panel's configured sign-in mode. Keep session CSRF and same-origin checks in both modes.
+    if (($authEnabled && !$sessionValid) || !is_string($_POST['csrf_token']??null) ||
         !hash_equals($_SESSION['csrf_token'],$_POST['csrf_token']) || !asusReportSameOrigin()) {
       http_response_code(403);echo json_encode(['error'=>'auth_required']);exit();
     }

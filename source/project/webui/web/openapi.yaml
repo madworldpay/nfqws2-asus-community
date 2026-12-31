@@ -888,6 +888,8 @@ components:
           properties:
             installed:
               type: boolean
+            previous_version:
+              type: string
             version:
               type:
               - string

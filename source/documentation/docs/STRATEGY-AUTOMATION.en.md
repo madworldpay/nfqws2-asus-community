@@ -2,7 +2,7 @@
 
 [Русский](STRATEGY-AUTOMATION.md) · [Home](../README.en.md)
 
-Build 162 includes these features for ASUS, OpenWrt, Keenetic and Netcraze in the [supported packages](../DOWNLOADS.en.md).
+Build 163 includes these features for ASUS, OpenWrt, Keenetic and Netcraze in the [supported packages](../DOWNLOADS.en.md).
 
 <a id="active-strategy"></a>
 
@@ -53,8 +53,8 @@ A candidate must confirm an improvement and preserve previously successful conne
 
 <a id="catalog-update"></a>
 
-## Build 162 catalog
+## Build 163 catalog
 
-Build 162 includes **254 strategies**. The provider section has a single [Дом.ру v2 entry](../PRESETS.en.md#provider-strategies). Export custom changes before applying a preset. [Catalog details](../CANDIDATE.en.md#catalog).
+Build 163 includes **254 strategies**. The provider section has a single [Дом.ру v2 entry](../PRESETS.en.md#provider-strategies). Export custom changes before applying a preset. [Catalog details](../CANDIDATE.en.md#catalog).
 
 [Preset catalog](../PRESETS.en.md) · [Import and export](../IMPORT.en.md)

@@ -238,14 +238,16 @@ export function usePackageUpdates(
   }, [enabled, csrf, operationId, operationState]);
   const overviewError =
     query.error instanceof PackageUpdateError ? query.error.code : undefined;
-  const restartingPanel =
+  const panelUnreachable =
     enabled &&
-    op?.state === 'applying' &&
-    applyingGrace?.id === op.id &&
-    applyingGrace.csrf === csrf &&
-    Date.now() < applyingGrace.expires &&
+    (op?.state === 'applying' || op?.state === 'preparing') &&
     (overviewError === 'request_failed' ||
       overviewError === 'invalid_response');
+  const restartingPanel =
+    panelUnreachable &&
+    applyingGrace?.id === op.id &&
+    applyingGrace.csrf === csrf &&
+    Date.now() < applyingGrace.expires;
   useEffect(() => {
     if (
       op &&
@@ -305,6 +307,7 @@ export function usePackageUpdates(
   }, [refetchOverview]);
   return {
     data: enabled ? data : undefined,
+    panelUnreachable,
     checking: enabled && checking,
     pending,
     notes: candidate ? notesQuery.data : undefined,

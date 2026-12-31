@@ -1,8 +1,8 @@
 # Дом.ру v2 in the provider catalog
 
-[Русский](DOMRU.md) · [Home](README.en.md) · [Build 162](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build162)
+[Русский](DOMRU.md) · [Home](README.en.md) · [Build 163](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build163)
 
-Open **Import strategies → Strategies → By provider** and search for **Дом.ру v2**. Build 162 lists one variant. [Export your current strategy](IMPORT.en.md#export-158) before applying it.
+Open **Import strategies → Strategies → By provider** and search for **Дом.ру v2**. Build 163 lists one variant. [Export your current strategy](IMPORT.en.md#export-158) before applying it.
 
 Check the preview and select **Apply**. Restart NFQWS2. If you imported SmartDNS as a draft, connect it separately.
 [Catalog details](PRESETS.en.md).

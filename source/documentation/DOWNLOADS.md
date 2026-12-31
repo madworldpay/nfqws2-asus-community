@@ -1,22 +1,22 @@
-# Загрузки · Build 162
+# Загрузки · Build 163
 
-[English](DOWNLOADS.en.md) · [Главная](README.md) · [Выпуск 162](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build162)
+[English](DOWNLOADS.en.md) · [Главная](README.md) · [Выпуск 163](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build163)
 
 [Установка и обновление одной командой](README.md#install-command) · [Обновить через панель](PACKAGE-UPDATES.md#panel-update) · [Ручная установка](PACKAGE-UPDATES.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.md#scp)
 
 Выберите один из пяти файлов по прошивке и архитектуре роутера.
 
-Для первой установки Keenetic и Netcraze используйте [команду из краткой инструкции](QUICKSTART.md). Архивы в таблице обновляют Build 161 до 162 и содержат комплект для отката. [Как выбрать архив](PACKAGE-UPDATES.md#keenetic-161-to-162).
+Для первой установки Keenetic и Netcraze используйте [команду из краткой инструкции](QUICKSTART.md). Архивы в таблице обновляют Build 162 до 163 и содержат комплект для отката. [Как выбрать архив](PACKAGE-UPDATES.md#keenetic-162-to-163).
 
 <a id="keenetic"></a>
 
 | Платформа и архитектура | Скачать один файл |
 | --- | --- |
-| ASUS · AArch64 · Entware `aarch64-3.10` | [Скачать IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build162/nfqws2-asus_1.3.2-asus6%2Bb162_aarch64-3.10.ipk) |
-| ASUS · ARMv7 · Entware `armv7-2.6` / `armv7-3.2` | [Скачать IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build162/nfqws2-asus_1.3.2-asus6%2Bb162_armv7.ipk) |
-| OpenWrt 25.12 · `aarch64_cortex-a53` | [Скачать APK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build162/nfqws2-native_1.3.2-r162_aarch64_cortex-a53.apk) |
-| Keenetic / Netcraze · `aarch64-3.10` | [Скачать архив](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build162/nfqws2-keenetic-netcraze-build162-offline_aarch64-3.10.tar.gz) |
-| Keenetic / Netcraze · `mipsel-3.4` | [Скачать архив](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build162/nfqws2-keenetic-netcraze-build162-offline_mipsel-3.4.tar.gz) |
+| ASUS · AArch64 · Entware `aarch64-3.10` | [Скачать IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build163/nfqws2-asus_1.3.2-asus6%2Bb163_aarch64-3.10.ipk) |
+| ASUS · ARMv7 · Entware `armv7-2.6` / `armv7-3.2` | [Скачать IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build163/nfqws2-asus_1.3.2-asus6%2Bb163_armv7.ipk) |
+| OpenWrt 25.12 · `aarch64_cortex-a53` | [Скачать APK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build163/nfqws2-native_1.3.2-r163_aarch64_cortex-a53.apk) |
+| Keenetic / Netcraze · `aarch64-3.10` | [Скачать архив](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build163/nfqws2-keenetic-netcraze-build163-offline_aarch64-3.10.tar.gz) |
+| Keenetic / Netcraze · `mipsel-3.4` | [Скачать архив](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build163/nfqws2-keenetic-netcraze-build163-offline_mipsel-3.4.tar.gz) |
 
 В Entware проверьте `/opt/bin/opkg print-architecture`. В OpenWrt сверьте выпуск и `DISTRIB_ARCH` в `/etc/openwrt_release`. Перед ручной установкой сверьте SHA-256 по файлу `SHA256SUMS` того же выпуска.
 
@@ -26,7 +26,7 @@
 
 ## Как проверить файл на компьютере
 
-Скачайте [SHA256SUMS](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build162/SHA256SUMS) и выбранный пакет в одну папку. Выполните в этой папке одну из команд ниже. Вместо `FILE` подставьте имя скачанного файла целиком. Сверьте все 64 символа с соответствующей строкой списка. Если хеш отличается, скачайте файл заново до установки.
+Скачайте [SHA256SUMS](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build163/SHA256SUMS) и выбранный пакет в одну папку. Выполните в этой папке одну из команд ниже. Вместо `FILE` подставьте имя скачанного файла целиком. Сверьте все 64 символа с соответствующей строкой списка. Если хеш отличается, скачайте файл заново до установки.
 
 | Система | Команда |
 | --- | --- |

@@ -1,6 +1,6 @@
 # Профили устройств
 
-[English](DEVICE-PROFILES.en.md) · [Главная](../README.md) · [Выпуск 162](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build162)
+[English](DEVICE-PROFILES.en.md) · [Главная](../README.md) · [Выпуск 163](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build163)
 
 Если назначение сохранилось, но трафик перестал проходить, проверьте [правила на ASUS](../BUILD162.md#profiles) и [запуск пресета](../BUILD162.md#selection).
 

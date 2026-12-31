@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BuildFeedback } from './BuildFeedback';
 import { errorKey as lookup, operationId } from '@/utils/errorCatalog';
 import { ErrorGuide } from '@/components/ErrorGuide';
@@ -34,6 +34,41 @@ import {
   visiblePackageOperation,
 } from '@/utils/packageUpdateProgress';
 import { formatPackageVersion } from '@/utils/packageVersion';
+
+// Count observed wall time, never extrapolate a worker phase or an ETA.
+// A new phase, operation or connection gets a fresh timer via the React key.
+function UpdateWait({ offline }: { offline: boolean }) {
+  const { t } = useTranslation();
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const start = Date.now();
+    const id = setInterval(
+      () => setSeconds(Math.max(0, Math.floor((Date.now() - start) / 1000))),
+      1000,
+    );
+    return () => clearInterval(id);
+  }, []);
+  const elapsed = [Math.floor(seconds / 60), seconds % 60]
+    .map((n) => String(n).padStart(2, '0'))
+    .join(':');
+  return (
+    <Stack spacing={0.75}>
+      <Typography
+        variant="caption"
+        role="timer"
+        aria-live="off"
+        sx={{ fontVariantNumeric: 'tabular-nums' }}
+      >
+        {t(offline ? 'package_update.offline_elapsed' : 'package_update.stage_elapsed', { elapsed })}
+      </Typography>
+      {seconds >= 60 && (
+        <Alert severity="info" role="status">
+          {t(offline ? 'package_update.reconnect_help' : 'package_update.slow_stage')}
+        </Alert>
+      )}
+    </Stack>
+  );
+}
 
 function ReleaseNotes({ text }: { text: string }) {
   // Render only simple emphasis and links to this project's documentation.
@@ -105,7 +140,7 @@ export function PackageUpdateDialog({
   const { t } = useTranslation();
   const [guideOpen, setGuideOpen] = useState(false);
   const [copyResult, setCopyResult] = useState<{ text: string; ok: boolean }>();
-  const { csrfToken, platform } = useStatus();
+  const { csrfToken, platform, isReady, authUnavailable } = useStatus();
   const check = updates.data?.check;
   const candidate = check?.state === 'available' ? check.candidate : null;
   const operation = visiblePackageOperation(updates.data?.operation, check);
@@ -115,8 +150,22 @@ export function PackageUpdateDialog({
           operation.installed_version ?? operation.package_version,
         )
       : null;
-  const working =
-    operation?.state === 'preparing' || operation?.state === 'applying';
+  // A failed shared status poll drops the version and CSRF token while the
+  // web server is stopped. Remember only that this dialog saw an active worker.
+  const [sawActive, setSawActive] = useState(false);
+  const applying = operation?.state === 'applying';
+  const reset = !open || authUnavailable || (isReady && !csrfToken);
+  const hasOverview = !!updates.data;
+  const inProgress = applying || operation?.state === 'preparing';
+  const keepActive = !reset && (hasOverview ? inProgress : sawActive);
+  if (sawActive !== keepActive) setSawActive(keepActive);
+  const reconnecting =
+    !reset &&
+    !sessionError &&
+    updates.error !== 'auth_required' &&
+    updates.error !== 'csrf_failed' &&
+    (updates.panelUnreachable || (sawActive && !hasOverview && (!isReady || !updates.error || updates.error === 'request_failed' || updates.error === 'invalid_response')));
+  const working = inProgress || reconnecting;
   const rollbackBusy =
     rollback?.working || rollback?.operation?.state === 'recovery_required';
   // A passive refresh must not unmount the feedback form or move the dialog.
@@ -222,15 +271,24 @@ export function PackageUpdateDialog({
       {open && guideOpen && <ErrorGuide initial={knownError ? errorCode ?? '' : primaryKnownError ? operation?.failure_code : ''} onClose={() => setGuideOpen(false)} />}
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
-          <Typography variant="body2">
-            {t('package_update.installed', {
-              version: formatPackageVersion(installed) ?? '—',
-            })}
-          </Typography>
+          {reconnecting ? (
+            <Stack spacing={1}>
+              <Typography role="status" variant="body2">{t('package_update.reconnecting')}</Typography>
+              <LinearProgress aria-label={t('package_update.reconnecting')} />
+              <Typography variant="body2">{t('package_update.reconnecting_hint')}</Typography>
+              <UpdateWait offline />
+            </Stack>
+          ) : (
+            <Typography variant="body2">
+              {t('package_update.installed', {
+                version: formatPackageVersion(installed) ?? '—',
+              })}
+            </Typography>
+          )}
           {open && installed && csrfToken && !showProgress && !rollbackBusy && !failed && (!completedVersion || operation?.installed_version === installed) && (
             <BuildFeedback key={installed} installed={installed} token={csrfToken} />
           )}
-          {(showProgress || progress) && (
+          {!reconnecting && (showProgress || progress) && (
           <Stack spacing={0.5}>
             <Stack
               direction="row"
@@ -273,8 +331,13 @@ export function PackageUpdateDialog({
                 visibility: progress ? 'visible' : 'hidden',
               }}
             >
-              {t('package_update.progress_hint')}
+              {applying && platform === 'asus-entware' && progress?.stage === 'backing_up'
+                ? t('package_update.snapshot_hint')
+                : t('package_update.progress_hint')}
             </Typography>
+            {open && inProgress && !needsSession && (
+              <UpdateWait key={`${operation?.id}/${progress?.stage}`} offline={false} />
+            )}
           </Stack>
           )}
           {(errorCode || missingFailure) && (
@@ -351,7 +414,7 @@ export function PackageUpdateDialog({
               {t('package_update.current')}
             </Alert>
           )}
-          {candidate && (
+          {candidate && !reconnecting && (
             <>
               <Typography variant="subtitle1">
                 {t(
@@ -421,7 +484,7 @@ export function PackageUpdateDialog({
               <Alert severity="info">{t('package_update.preserve')}</Alert>
             </>
           )}
-          {operation && operation.state !== 'succeeded' && (
+          {!reconnecting && operation && operation.state !== 'succeeded' && (
             <Typography variant="body2">
               {t(`package_update.state_${operation.state}`)}
             </Typography>

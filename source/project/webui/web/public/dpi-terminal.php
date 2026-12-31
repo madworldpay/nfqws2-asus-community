@@ -7,7 +7,7 @@ require_once __DIR__.'/dpi-store.php';
 final class AsusDpiTerminal
 {
     private const FIELDS=['dpiterminalinfo'=>[],'dpiterminalstart'=>['cols','rows','language','request_id'],'dpiterminalpoll'=>['terminal_id','offset'],'dpiterminalinput'=>['terminal_id','data'],'dpiterminalresize'=>['terminal_id','cols','rows'],'dpiterminalstop'=>['terminal_id'],'dpiterminalremove'=>['consent','delete_reports']];
-    public function __construct(private string $browser,private ?string $root=null,private int $owner=0,private ?string $helper=null,private mixed $verifiedBinary=null,private mixed $remover=null,private ?AsusDpiStore $admissionStore=null)
+    public function __construct(private string $browser,private ?string $root=null,private int $owner=0,private ?string $helper=null,private mixed $verifiedBinary=null,private mixed $remover=null,private ?AsusDpiStore $admissionStore=null,private ?AsusDpiInstaller $installer=null)
     {if(!preg_match('/^[a-f0-9]{64}$/D',$browser))throw new RuntimeException('invalid_state');}
 
     public static function validate(array $post): void
@@ -42,7 +42,7 @@ final class AsusDpiTerminal
         try{$actual=fstat($f);if($s['ino']!==$actual['ino']||$s['dev']!==$actual['dev'])throw new RuntimeException('invalid_state');$raw=stream_get_contents($f,$max+1);if(!is_string($raw)||strlen($raw)>$max)throw new RuntimeException('invalid_state');return $raw;}finally{fclose($f);}
     }
     private function binary(): string
-    {return $this->verifiedBinary!==null?($this->verifiedBinary)():(new AsusDpiInstaller())->binary();}
+    {return $this->verifiedBinary!==null?($this->verifiedBinary)():($this->installer??new AsusDpiInstaller())->binary();}
     private function helper(): string
     {
         $path=$this->helper??(NfqwsPlatform::native()?'/usr/lib/nfqws2/dpi-terminal':AsusDpiStore::optPath('/libexec/nfqws2-asus/dpi-terminal'));
@@ -52,14 +52,19 @@ final class AsusDpiTerminal
     }
     private function info(): array
     {
-        $installed=false;$code=null;
+        $installed=false;$code=null;$extra=[];
         try{$this->binary();$installed=true;}catch(Throwable $e){$code=$e->getMessage()==='not_installed'?'not_installed':self::error($e);}
         if(!$installed&&$code==='not_installed'&&$this->verifiedBinary===null){
-            $cap=(new AsusDpiInstaller())->availability();
+            $installer=$this->installer??new AsusDpiInstaller();
+            $cap=$installer->availability();
+            try {
+                $old=$installer->installed()['previous_version']??null;
+                if ($old!==null) $extra=['previous_version'=>$old,'target_version'=>AsusDpiCatalog::load()['version']];
+            } catch (Throwable $e) { $code=self::error($e); }
             if(($cap['code']??null)==='unsupported_abi')$code='unsupported_abi';
         }
         try{$this->helper();}catch(Throwable $e){return ['available'=>false,'installed'=>$installed,'code'=>self::error($e)];}
-        return ['available'=>$installed,'installed'=>$installed,'code'=>$code];
+        return ['available'=>$installed,'installed'=>$installed,'code'=>$code]+$extra;
     }
     private function prepare(): void
     {

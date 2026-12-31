@@ -94,7 +94,7 @@ final class AsusDpiJobs
     }
     public function status(): array
     {
-        $s=$this->state();$installer=new AsusDpiInstaller();
+        $s=$this->state();$installer=$this->deps['installer']??new AsusDpiInstaller();
         $this->store->cleanupArtifacts(fn($active)=>$installer->cleanupStages($active));
         return ['available'=>$installer->availability(),'installed'=>$installer->installed(),'version'=>AsusDpiCatalog::load()['version'],'default_tests'=>[1,2],
             'active'=>$s['active']===null?null:self::publicJob($s['active']),'history'=>array_map([self::class,'publicJob'],$s['history'])];
@@ -164,7 +164,15 @@ final class AsusDpiWorker
         $this->store->update($id,['state'=>'running']);$groups=[];$messages=[];$messageBytes=0;$before=self::unknownContext();$after=$before;$state='failed';$code=null;
         $context=$this->deps['context']??[self::class,'context'];
         try {
-            if($job['kind']==='install'){(new AsusDpiInstaller())->install($id);$this->store->update($id,['state'=>'completed','finished_at'=>time()]);return;}
+            if ($job['kind']==='install') {
+                $installer = $this->deps['installer'] ?? new AsusDpiInstaller();
+                $result = $installer->install($id);
+                if (!$result['installed'] || $result['version'] !== AsusDpiCatalog::load()['version']) {
+                    throw new RuntimeException('invalid_state');
+                }
+                $this->store->update($id, ['state'=>'completed','finished_at'=>time()]);
+                return;
+            }
             $dnsFailure=null;$before=$context($dnsFailure);if($dnsFailure!==null)$messages[]=self::dnsMessage('before',$dnsFailure);
             $this->store->update($id,['context_before'=>$before,'messages'=>$messages]);
             $work=$this->work($id,$options);$installer=isset($this->deps['binary'])?null:new AsusDpiInstaller();
