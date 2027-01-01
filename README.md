@@ -4,34 +4,46 @@
 
 [English](README.en.md) · [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat) · [Все инструкции](#project-guides) · [Поддержать проект](#project-support)
 
-[Выбрать файл для Build 164](DOWNLOADS.md) · [Выпуск на GitHub](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build164) · [Обзор Build 164](BUILD164.md#overview) · [Скриншоты](SCREENSHOTS.md#build160) · [История выпусков](CHANGELOG.md#build164)
+<img align="right" width="120" src="images/nfqws2-asus-community.png" alt="NFQWS2 COMMUNITY">
 
-<img align="right" width="172" src="images/nfqws2-asus-community.png" alt="NFQWS2 COMMUNITY">
-
-**Обход DPI прямо на домашнем роутере.**
-
-Веб-панель для ASUS с Asuswrt-Merlin, OpenWrt, Keenetic и Netcraze. Выбирайте готовые стратегии, управляйте списками, подбирайте настройки под своего провайдера и проверяйте работу нужных сервисов. NFQWS2 обрабатывает трафик на роутере без VPN-туннеля.
+**Обход DPI на домашнем роутере.** В одной веб-панели можно подобрать стратегию для провайдера, задать разные настройки для телевизора и телефона, проверить DNS и передачу видео. NFQWS2 работает на роутере без VPN-туннеля.
 
 [![Последний выпуск](https://img.shields.io/github/v/release/madworldpay/nfqws2-asus-community?label=release)](https://github.com/madworldpay/nfqws2-asus-community/releases/latest)
 [![GitHub Stars](https://img.shields.io/github/stars/madworldpay/nfqws2-asus-community?style=flat&logo=github)](https://github.com/madworldpay/nfqws2-asus-community/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange)](LICENSE)
 
-**[Итоги с 20 октября по 30 декабря](BUILD160.md#overview)** · [254 стратегии](PRESETS.md) · [Подбор под свою сеть](docs/LOCAL-STRATEGY-PICKER.md) · [Проверка DNS](DPI-DETECTOR.md#dns-results)
-
-[Новая установка](#install-command) · [Скачать под свою архитектуру](DOWNLOADS.md) · [Установить вручную](PACKAGE-UPDATES.md#manual-install) · [Найти код ошибки](DIAGNOSTICS.md#report-158)
+**[Установить по SSH](#install-command)** · [Обновить через панель](PACKAGE-UPDATES.md#panel-update) · [Скачать пакет](DOWNLOADS.md) · [Скриншоты](SCREENSHOTS.md#build160) · [Найти код ошибки](DIAGNOSTICS.md#report-158)
 
 <br clear="all">
 
 ## Что нового в Build 164
 
-- [Режим стратегии](BUILD164.md#updates) Автоподбор сохраняет выбранный режим. Панель показывает действующий режим после смены стратегии.
-- [Импорт без дублей](BUILD164.md#import) При импорте панель убирает повторные ссылки на один файл с одинаковым назначением внутри правила.
-- [ASUS RT-AX86U Pro](BUILD164.md#asus) Исправили распознавание модели, проверку DNS со Stubby и проверку прав техканала на прошивке с разделом только для чтения.
-- [Профили автоподбора](BUILD164.md#profiles) Если сетевой каталог устарел или недоступен, панель использует встроенные профили.
-- [DPI Detector](BUILD164.md#detector) Сохранённые отчёты доступны и в небольшом окне браузера.
-- [Каталог](BUILD164.md#catalog) 254 готовые стратегии. С Build 163 новых нет, обновлены 2 у zapretdiscordyoutube/magisk-zapret2. У остальных авторов 0 новых и 0 обновлений. Отдельно 679 правил, из них 51 новое.
+Добавили поддержку **ASUS RT-AX86U Pro** с Asuswrt-Merlin (`RT-AX86U_PRO` в прошивке). Для Entware `aarch64-3.10` подходит **ASUS AArch64**. На этом роутере [проверили переход с 162 на тестовую 164](COMPATIBILITY.md#rt-ax86u-pro). [Что вошло в выпуск](BUILD164.md#asus).
 
-[Пять вариантов установки](DOWNLOADS.md) · [Проверенные устройства](COMPATIBILITY.md) · [Результаты проверок 164](CANDIDATE.md#checks).
+- [Автоподбор](BUILD164.md#updates) сохраняет режим Auto, List или «Всё». После смены стратегии панель показывает действующий режим. Если сетевой каталог устарел или недоступен, подбор [использует встроенные профили](BUILD164.md#profiles).
+- [Импорт](BUILD164.md#import) убирает повторные ссылки на один список в пределах правила, сохраняя разные назначения. Если дубли уже записаны, сделайте резервную копию и повторите импорт.
+- В [DPI Detector](BUILD164.md#detector) сохранённые отчёты доступны и на небольшом экране. Прокрутите окно вниз.
+
+[Обзор Build 164](BUILD164.md#overview) · [Изменения в каталоге](BUILD164.md#catalog) · [Выпуск на GitHub](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build164) · [История выпусков](CHANGELOG.md#build164)
+
+<a id="routers"></a>
+
+## Совместимость с Build 164
+
+Для первой установки на Keenetic и Netcraze используйте [команду по SSH](#install-command). Два архива в таблице предназначены для обновления с Build 163.
+
+| Роутер или платформа | Архитектура | Скачать |
+| --- | --- | --- |
+| [**ASUS RT-AX86U Pro**](COMPATIBILITY.md#rt-ax86u-pro) | `aarch64-3.10` | [ASUS AArch64 · IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build164/nfqws2-asus_1.3.2-asus6%2Bb164_aarch64-3.10.ipk) |
+| ASUS ROG Rapture GT-BE19000AI | `aarch64-3.10` | [ASUS AArch64 · IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build164/nfqws2-asus_1.3.2-asus6%2Bb164_aarch64-3.10.ipk) |
+| [ASUS RT-AC87U](COMPATIBILITY.md#rt-ac87u) | `armv7-2.6` | [ASUS ARMv7 · IPK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build164/nfqws2-asus_1.3.2-asus6%2Bb164_armv7.ipk) |
+| [OpenWrt 25.12](OPENWRT.md) | `aarch64_cortex-a53` | [OpenWrt · APK](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build164/nfqws2-native_1.3.2-r164_aarch64_cortex-a53.apk) |
+| [Netcraze Ultra NC-1812](COMPATIBILITY.md#keenetic) | `aarch64-3.10` | [Архив · 163 → 164](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build164/nfqws2-keenetic-netcraze-build164-offline_aarch64-3.10.tar.gz) |
+| [Keenetic Extra KN-1711](COMPATIBILITY.md#keenetic) | `mipsel-3.4` | [Архив · 163 → 164](https://github.com/madworldpay/nfqws2-asus-community/releases/download/build164/nfqws2-keenetic-netcraze-build164-offline_mipsel-3.4.tar.gz) |
+
+Для другой модели [сверьте прошивку и архитектуру](COMPATIBILITY.md). Пакет ASUS ARMv7 также рассчитан на Entware `armv7-3.2`. У ASUS и Netcraze бывает одинаковая архитектура, но пакеты у них разные.
+
+**[Как выбрать пакет](DOWNLOADS.md)** · [Что проверили на роутерах и на стенде](COMPATIBILITY.md#build164-checks) · [Проверка обновления и отката](CANDIDATE.md#checks)
 
 ## Быстрый старт
 
@@ -39,11 +51,11 @@
 
 ### Установка и обновление одной командой
 
-Вставьте весь блок в SSH-консоль роутера. Установщик определит платформу и выберет совместимый пакет.
-
 - **ASUS** — предварительно [установите Entware](INSTALL.md#asus-entware).
 - **Keenetic и Netcraze** — установите Entware на внешний USB-накопитель с ext4 и включите в родной админке компонент OPKG «Модули ядра подсистемы Netfilter». [Инструкция](INSTALL.md#keenetic).
 - **OpenWrt 25.12** · нативный APK для `aarch64_cortex-a53`. Entware не требуется. [Проверить платформу](OPENWRT.md).
+
+Вставьте весь блок в SSH-консоль роутера. Установщик определит платформу и выберет пакет.
 
 ```sh
 (
@@ -72,25 +84,9 @@
 
 На ASUS и OpenWrt с панелью 158 и новее при обновлении можно оставить «По устройствам». При переходе с 156 [сверьтесь с подсказкой старой панели](PACKAGE-UPDATES.md#device-mode).
 
-**[Панель отключилась при обновлении или показывает 57%?](PACKAGE-UPDATES.md#panel-reconnect)** Подождите несколько минут. Если панель открылась со старым экраном, обновите страницу без кэша. Проверьте результат последней операции.
+**[Панель отключилась при обновлении или показывает 57%?](PACKAGE-UPDATES.md#panel-reconnect)** Оставьте вкладку открытой и подождите несколько минут. Не запускайте вторую установку. Если панель открылась со старым экраном, обновите страницу без кэша. Проверьте результат последней операции.
 
 Команду выше можно использовать, если панель была недоступна ещё до обновления и установка не запущена. [Инструкция по обновлению](PACKAGE-UPDATES.md#panel-update) · [Ручная установка](PACKAGE-UPDATES.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.md#scp).
-
-### Совместимость с Build 164
-
-| Платформа | Архитектура и формат | Генератор и оркестратор |
-| --- | --- | --- |
-| ASUS с Entware | AArch64 (`aarch64-3.10`), IPK | ✅ Доступны (бета) |
-| ASUS с Entware | ARMv7 (`armv7-2.6` или `armv7-3.2`), IPK | ✅ Доступны (бета) |
-| OpenWrt 25.12 | `aarch64_cortex-a53`, APK | ✅ Доступны (бета) |
-| Keenetic / Netcraze с Entware | `aarch64-3.10`, единый офлайн-архив | ✅ Доступны (бета) |
-| Keenetic / Netcraze с Entware | `mipsel-3.4`, единый офлайн-архив | ✅ Доступны (бета) |
-
-Для [ASUS RT-AX86U Pro](COMPATIBILITY.md#rt-ax86u-pro) с Entware `aarch64-3.10` выбирайте пакет **ASUS AArch64**.
-
-Для RT-AC87U с Asuswrt-Merlin 384.13_10 подходит пакет ASUS ARMv7, для Keenetic Extra KN-1711 — архив `mipsel-3.4`.
-
-**[Выбрать и скачать пакет](DOWNLOADS.md)** · [Поддерживаемые устройства и прошивки](COMPATIBILITY.md)
 
 <a id="внутри-панели"></a>
 
@@ -108,13 +104,13 @@
 
 ### Активная стратегия и автоматизация
 
-Название действующей стратегии в шапке помогает сразу найти её в импорте. В новом разделе «Автоматизация» можно выбрать резервный VPN, настроить периодическую проверку и разрешить применение проверенных улучшений.
+Название действующей стратегии в шапке помогает сразу найти её в импорте. В разделе «Автоматизация» можно выбрать резервный VPN, настроить периодическую проверку и разрешить применение проверенных улучшений.
 
 [Активная стратегия](docs/STRATEGY-AUTOMATION.md#active-strategy) · [Навигация](docs/STRATEGY-AUTOMATION.md#navigation) · [Резервный VPN](docs/STRATEGY-AUTOMATION.md#reserve-vpn) · [Автопроверка](docs/STRATEGY-AUTOMATION.md#automatic-check) · [Автоприменение](docs/STRATEGY-AUTOMATION.md#auto-apply)
 
 ### 254 готовые стратегии
 
-В комплект уже входят готовые стратегии и варианты для разных провайдеров, включая Zemidala, Flowseal, nfqws-menu и Zapret2 Magisk. Каталог доступен после установки даже при недоступном GitHub.
+В комплект уже входят готовые стратегии и варианты для разных провайдеров, включая Zemidala, Flowseal, nfqws-menu и Zapret2 Magisk. После установки каталог работает и без доступа к GitHub. [В отдельной библиотеке 679 правил](BUILD164.md#catalog).
 
 Откройте **«Импорт стратегий → Стратегии»**, найдите нужный вариант, нажмите **«Применить»** и запустите или перезапустите NFQWS2. Можно вернуть штатную стратегию из настроек панели.
 
@@ -143,7 +139,7 @@
 
 Подбор и оркестратор доступны во всех пяти пакетах Build 164 из таблицы совместимости. Обе функции экспериментальные, результат зависит от провайдера и устройства. [Подробная инструкция](docs/LOCAL-STRATEGY-PICKER.md).
 
-На совместимых роутерах оркестратор учитывает, продолжают ли поступать данные в длинных видеосоединениях. [Проверка воспроизведения](docs/LOCAL-STRATEGY-PICKER.md#media-delivery). В Build 160 можно [проверить передачу видео за две минуты](BUILD160.md#playback).
+На совместимых роутерах оркестратор учитывает, продолжают ли поступать данные в длинных видеосоединениях. [Проверка воспроизведения](docs/LOCAL-STRATEGY-PICKER.md#media-delivery). [Двухминутная проверка](BUILD160.md#playback) показывает, поступали ли данные на устройство. Сколько секунд видео осталось в буфере, видит сам проигрыватель.
 
 | Подбор стратегий · снимок 156 | Оркестратор · снимок 156 |
 | --- | --- |
@@ -213,6 +209,8 @@ SmartDNS подключается по желанию. На ASUS и OpenWrt ес
 <a id="project-guides"></a>
 
 ## Документация
+
+[Итоги проекта к Build 160](BUILD160.md#overview) · [Проверка DNS](DPI-DETECTOR.md#dns-results) · [Подбор под свою сеть](docs/LOCAL-STRATEGY-PICKER.md)
 
 | Задача | Инструкция |
 | --- | --- |
