@@ -179,12 +179,24 @@ export const parseConfig = (config: string) => {
           configObj[key] = rawMode[1] as NfqwsConfig['NFQWS_EXTRA_ARGS'];
           break;
         }
-        if (resolved === rawValues.MODE_LIST) {
-          configObj[key] = 'MODE_LIST';
-        } else if (resolved === rawValues.MODE_ALL) {
+        const args = resolved.trim().replace(/\s+/g, ' ');
+        const matches = (mode: NfqwsConfig['NFQWS_EXTRA_ARGS']) =>
+          rawValues[mode] !== undefined &&
+          args === resolveValue(rawValues[mode]).trim().replace(/\s+/g, ' ');
+        if (!args) {
           configObj[key] = 'MODE_ALL';
-        } else if (resolved === rawValues.MODE_AUTO) {
+        } else if (matches('MODE_AUTO')) {
           configObj[key] = 'MODE_AUTO';
+        } else if (matches('MODE_LIST')) {
+          configObj[key] = 'MODE_LIST';
+        } else if (matches('MODE_ALL')) {
+          configObj[key] = 'MODE_ALL';
+        } else if (/(?:^|\s)--hostlist-auto(?:=|\s)/.test(args)) {
+          configObj[key] = 'MODE_AUTO';
+        } else {
+          configObj[key] = /(?:^|\s)--hostlist(?:=|\s)/.test(args)
+            ? 'MODE_LIST'
+            : 'MODE_ALL';
         }
         break;
       }
@@ -296,6 +308,35 @@ const readBlock = (lines: string[], startIndex: number): LineBlock => {
   };
 };
 
+// A mode selected in the form may have been stored by an older catalog.
+// Only edit a single literal assignment. Shell references and comments stay intact.
+const repairSelectedMode = (
+  line: string,
+  mode: NfqwsConfig['NFQWS_EXTRA_ARGS'],
+) => {
+  const match = line.match(
+    /^([ \t]*(?:export[ \t]+)?(MODE_AUTO|MODE_LIST|MODE_ALL)[ \t]*=[ \t]*")([A-Za-z0-9_./,:= \t-]*)("[ \t]*(?:#.*)?)$/,
+  );
+  if (!match || match[2] !== mode) return line;
+  const words = match[3].trim().split(/\s+/);
+  const seen = new Set<string>();
+  const unique = words.filter((word) => {
+    if (word === '--new') seen.clear();
+    if (
+      !/^--(?:hostlist|ipset)-exclude=\/(?:opt\/)?etc\/nfqws2\/lists\/[A-Za-z0-9._-]+$/.test(
+        word,
+      )
+    )
+      return true;
+    if (seen.has(word)) return false;
+    seen.add(word);
+    return true;
+  });
+  return words.length === unique.length
+    ? line
+    : match[1] + unique.join(' ') + match[4];
+};
+
 export const formatConfig = (
   source: string,
   config: NfqwsConfig,
@@ -323,6 +364,9 @@ export const formatConfig = (
     const key = line.slice(0, eqIndex).trim() as keyof NfqwsConfig;
     const block = readBlock(lines, i);
     if (!keys.includes(key)) {
+      if (keys.includes('NFQWS_EXTRA_ARGS') && block.end === i) {
+        lines[i] = repairSelectedMode(line, config.NFQWS_EXTRA_ARGS);
+      }
       i = block.end + 1;
       continue;
     }

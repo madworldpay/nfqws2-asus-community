@@ -97,6 +97,51 @@ class ProfileCatalogTests(unittest.TestCase):
         out=self.transport({'responses':{origin+'catalog.json':self.signed(new)},'next':self.signed(old)},body+"$t->catalog();echo '{}';")
         self.assertEqual(out['error'],'catalog_changed')
 
+    def test_picker_pins_newest_signed_snapshot_including_documents(self):
+        from test_import_document import STRATEGY
+        code = """require $argv[1].'/strategy-picker-runtime.php';
+        $v=json_decode(stream_get_contents(STDIN),true);
+        $calls=[];
+        $read=function($url)use($v,&$calls){
+            $calls[]=basename($url);
+            if($v['online']===null)throw new RuntimeException('catalog_timeout');
+            return basename($url)==='catalog.json'?$v['online']:$v['raw'];
+        };
+        $src=new AsusProfileCatalogTransport($v['key'],$read,$argv[2].'/cache',
+            (int)$argv[3],build:68,packageRoot:$argv[2]);
+        try {
+            [$index,$local]=NfqwsStrategyPickerRuntime::comparisonCatalog($src);
+            $row=$index['profiles'][0];
+            $raw=$src->document($row['id'],$row['sha256'],$local);
+            echo json_encode([$index['revision'],$local,hash('sha256',$raw),count($calls)]);
+        }catch(RuntimeException $e){echo json_encode(['error',$e->getMessage(),count($calls)]);}"""
+        def signed_snapshot(revision, raw):
+            manifest = self.manifest()
+            manifest['revision'] = revision
+            manifest['profiles'][0].update(size=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+            return self.signed(manifest)
+        local = json.dumps(STRATEGY).encode()
+        remote = local + b' '
+        digest = hashlib.sha256(local).hexdigest()
+        for revision in (8, 16, 17, None, 'invalid'):
+            with self.subTest(revision=revision), tempfile.TemporaryDirectory() as directory:
+                root = pathlib.Path(directory)
+                (root/'files').mkdir()
+                (root/'files'/f'{digest}.json').write_bytes(local)
+                (root/'catalog.json').write_text(signed_snapshot(16, local))
+                online = signed_snapshot(revision, remote) if isinstance(revision, int) else revision
+                run = subprocess.run([PHP, '-n', '-r', code, str(PUBLIC), directory, str(os.getuid())],
+                    input=json.dumps(dict(key=self.public, online=online, raw=remote.decode())),
+                    capture_output=True, text=True, timeout=15)
+                self.assertEqual(run.returncode, 0, run.stderr+run.stdout)
+                result = json.loads(run.stdout)
+                if revision == 'invalid':
+                    self.assertEqual((result[0], result[-1]), ('error', 1))
+                elif revision == 17:
+                    self.assertEqual(result, [17, False, hashlib.sha256(remote).hexdigest(), 2])
+                else:
+                    self.assertEqual(result, [16, True, digest, 1])
+
     def test_package_api_reads_only_signed_snapshot_and_verifies_document(self):
         from test_import_document import STRATEGY
         raw=json.dumps(STRATEGY).encode()

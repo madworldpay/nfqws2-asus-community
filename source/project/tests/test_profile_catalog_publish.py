@@ -42,6 +42,19 @@ class ProfileCatalogPublisherTests(unittest.TestCase):
         self.assertEqual({str(p.relative_to(self.out)) for p in self.out.rglob('*') if p.is_file()},{'catalog.json',f'files/{digest}.json'})
         self.assertNotIn('PRIVATE KEY',(self.out/'catalog.json').read_text())
 
+    def test_duplicate_exclusion_files_are_not_signed(self):
+        value = copy.deepcopy(STRATEGY)
+        value.pop('blocks')
+        value.pop('shared')
+        exclusion = '--hostlist-exclude=/opt/etc/nfqws2/lists/menu-exclude.list'
+        value.update(mode='config', omitted_options=0,
+                     config=f'NFQWS_ARGS="--filter-tcp=443"\nMODE_AUTO="{exclusion} {exclusion}"\n')
+        raw = json.dumps(value).encode()
+        (self.profiles/'example.json').write_bytes(raw)
+        self.meta['profiles'][0]['source_sha256'] = hashlib.sha256(raw).hexdigest()
+        self.assertIn('duplicate exclusion files', self.publish(False).stderr)
+        self.assertFalse((self.out/'catalog.json').exists())
+
     def test_missing_blob_file_and_alias_dependencies_are_not_signed(self):
         for operand in ['--lua-desync=fake:blob=missing_fixture_blob','--hostlist=/opt/etc/nfqws2/lists/missing.list','--hostlist=RESOURCE_99']:
             value=copy.deepcopy(STRATEGY);value['blocks'][0]['value']='--filter-tcp=443 '+operand

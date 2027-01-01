@@ -36,10 +36,11 @@ class InstallTests(unittest.TestCase):
             return subprocess.run(['/bin/sh', str(fixture), 'install'], text=True, capture_output=True,
                                   env={**os.environ, 'PATH': tmp})
 
-    def test_both_exact_models_accepted(self):
-        for model in ['GT-BE19000', 'GT-BE19000AI']:
+    def test_known_aarch64_models_are_accepted_without_warning(self):
+        for model in ['GT-BE19000', 'GT-BE19000AI', 'RT-AX86U_PRO']:
             r = self.check(model)
             self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertNotIn('own risk', r.stderr)
 
     def test_other_model_is_allowed_with_risk_warning(self):
         r = self.check('GT-AX6000')

@@ -27,13 +27,13 @@ AVATAR_IDS = {
     'tcp_oob': 'd8dcf29d3351df071a21a789',
 }
 BASELINE_SHA = {
-    'catalog.json':'ab0c78e7cb1b78c7a4ef7cb61ad3e288ace59a81645f7abf53e30c15ab8e3727',
-    'http80.json':'9d4bd22b5936d063f3b3c018d139a108c4e1d4c00e4816620b914c27dece0b28',
-    'presets.json':'66af49d57519af93cb64975a2674a394522232674802a25b7ae05e9bf6c000a3',
+    'catalog.json':'c3ce77396f491d1acd8d9095cdd9bcc793616299292b012d2692f27441d42d72',
+    'http80.json':'2e395ce8cf54a724989139b8ab5c5525b0af7cddd87a44f8ba8d905e5b44e527',
+    'presets.json':'7d746ada7cd7eb1f6d5318cc7405c1d99361b40601f6a6b6f03929926cba1f2f',
     'priors.json':'d21f9a3ce272c0e4839e2566fd746b361f10dcca3726556a2c25189817d79906',
-    'resources.json':'8b4a1baca4711a0d99dd157866b6f3be40e08fa2bd62e4fd5b0e8f4d13a61626',
+    'resources.json':'3c9c274ea98e36fd60e5567b1d1af744995c2d43987d619decde541a76cbc224',
     'samples.json':'2f7317fa4cd582449d647c4f1b9acf23538a966e9ea68129f7e047813e4939f8',
-    'tcp.json':'2508a96708ea5973e47ea30ff43ce2aa2c3fc120571e1e8a64808f4129302a57',
+    'tcp.json':'19dfd4c9587c30e26bf537ef5d21606541e22aa8c61cc1717c1a8c8890ebc149',
     'udp.json':'73d6218504fb178180325f75c0da154f6614d765bb146c1be2611ac169083dd3',
     'voice.json':'dbe9e12fd0e1faf791b9546dcd27f754202313ec10696f05758c037d184b9149',
 }
@@ -52,7 +52,7 @@ class SupplementalPackTests(unittest.TestCase):
         self.assertTrue(path.is_file(),'missing supplemental collection')
         return json.loads(path.read_bytes())
 
-    def test_build105_library_bytes_and_exports_without_measurement_placeholders(self):
+    def test_library_bytes_and_unchanged_exports_without_measurement_placeholders(self):
         for name,want in BASELINE_SHA.items():
             self.assertEqual(hashlib.sha256((PUBLIC/'zapret2-pack'/name).read_bytes()).hexdigest(),want,name)
         for ident,want in [('ba5c701ca2735199e8653598','70c7cb023b3c95f65e11a837435f8a5dd9ef00f12a4efd1b8a9739b570c74da3'),('18cc4afa20db36510afa7c04','3505e02300c5154bfd859465464e4958ee3509c35c986259241cf9ebcde2634c')]:

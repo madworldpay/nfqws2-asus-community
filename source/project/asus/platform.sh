@@ -10,6 +10,12 @@ asus_model() {
         [ -z "$other" ] && other=$model
         case "$model" in
             GT-BE19000|GT-BE19000AI) printf '%s\n' "$model"; return 0 ;;
+            RT-AX86U_PRO)
+                if [ "$(uname -m)" = aarch64 ]; then
+                    printf '%s\n' "$model"
+                    return 0
+                fi
+                ;;
             RT-AC87U)
                 if [ "$(nvram get buildno 2>/dev/null)" = '384.13' ] &&
                     [ "$(nvram get extendno 2>/dev/null)" = '10' ] &&

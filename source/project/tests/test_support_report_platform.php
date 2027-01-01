@@ -8,6 +8,8 @@ $io->process[345] = ['exe'=>'/opt/usr/bin/nfqws2','status'=>"State:\tS (sleeping
 $io->inventory['list'] = ['CANARY_LIST.list'=>"example.invalid\nprivate.example\n"];
 $p=new AsusReportPlatform($io,new AsusReportValues()); $s=$p->collect();
 reportCheck($s['platform']['data']['model']==='GT-BE19000AI','model');
+reportCheck(AsusReportPlatform::model('RT-AX86U_PRO')==='RT-AX86UPro','AX86U Pro model');
+reportCheck(AsusReportPlatform::model('RT-AX86U_PRO_test')==='ASUS-unknown','do not accept other suffixes');
 reportCheck($s['ark']['data']['loaded']==='loaded','ARK runtime');
 reportCheck($s['ark']['data']['flags']['ark_qoe_enable']['value']==='1','ARK fixed value');
 reportCheck($s['ark']['data']['flags']['ark_ids_enable']['presence']==='absent','absent differs from empty');

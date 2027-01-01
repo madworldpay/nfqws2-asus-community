@@ -258,6 +258,41 @@
       "unsupported_version": "diagnosis.unsupported_version"
     }
   },
+  "dpi": {
+    "title": {
+      "ru": "DPI Detector",
+      "en": "DPI Detector"
+    },
+    "codes": {
+      "download_failed": "dpi_terminal.install_download_failed",
+      "download_hash": "dpi_terminal.install_hash_failed",
+      "download_size": "diagnosis.download_size",
+      "download_redirect": "diagnosis.download_redirect",
+      "untrusted_download": "diagnosis.untrusted_download",
+      "https_unavailable": "diagnosis.https_unavailable",
+      "invalid_clock": "diagnosis.invalid_clock",
+      "invalid_state": "dpi_terminal.install_invalid_state",
+      "launch_failed": "diagnosis.launch_failed",
+      "insufficient_space": "package_update.insufficient_space",
+      "timed_out": "dpi_terminal.install_timeout",
+      "interrupted": "diagnosis.interrupted",
+      "unsupported_abi": "dpi_terminal.unsupported_abi",
+      "unsupported_binary": "diagnosis.unsupported_binary",
+      "unsupported_runtime": "diagnosis.unsupported_runtime",
+      "unsupported_privileges": "diagnosis.unsupported_privileges",
+      "root_required": "diagnosis.root_required"
+    }
+  },
+  "feedback": {
+    "title": {
+      "ru": "Отзыв о сборке",
+      "en": "Build feedback"
+    },
+    "codes": {
+      "unsupported_platform": "build_feedback.unsupported",
+      "version_changed": "build_feedback.changed"
+    }
+  },
   "share": {
     "title": {
       "ru": "Обмен",
@@ -628,7 +663,8 @@
       "network": "diagnosis.network",
       "not_configured": "diagnosis.not_configured",
       "truncated": "diagnosis.truncated",
-      "unsafe_key_file": "diagnosis.unsafe_key_file"
+      "unsafe_key_file": "diagnosis.unsafe_key_file",
+      "unsafe_root_permissions": "technical.unsafe_root_permissions"
     }
   }
 }

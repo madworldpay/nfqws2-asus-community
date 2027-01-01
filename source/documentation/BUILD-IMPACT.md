@@ -1,6 +1,6 @@
 # Что дал тест RT-AC87U
 
-[Build 163](BUILD163.md#overview) · [Что и где проверено](CANDIDATE.md#checks)
+[Build 164](BUILD164.md#overview) · [Что и где проверено](CANDIDATE.md#checks)
 
 На RT-AC87U с Asuswrt-Merlin и Entware ARMv7 проверили переход с Build 160 на **Build 161** через кнопку обновления в панели. После установки сверили файлы, настройки и работу DNS. SmartDNS проверили на отдельном порту. [Порядок повторной подготовки ARK](CANDIDATE.md#ark-check).
 

@@ -42,13 +42,48 @@ class AsusDpiDnsFiles
         if($this->firmwareAnchor!==null&&$this->firmwareAnchor!==$proof)throw new RuntimeException('dns_context_unknown');
         $this->firmwareAnchor=$proof;return $target;
     }
+    // Stock ASUS creates a writable stubby directory on tmpfs. Only the exact
+    // observed firmware file is data here. Never extend this to dnsmasq includes.
+    private ?array $stubbyParent=null;
+    private ?array $entwareAnchor=null;
+    private const PERMISSIONS='/opt/etc/nfqws-asus-web/technical-channel/journal.json.permissions';
+    private const NUMBERED='/etc/stubby/stubby-0.yml';
+    private function checkStubbyParent(string $file):void
+    {
+        $etc=$this->firmwareEtc();$dir=dirname($file);
+        if($etc===null||$file!==$etc.'/stubby/stubby-0.yml')throw new RuntimeException('dns_context_unknown');
+        $this->secure($dir);
+        clearstatcache(true,$dir);$st=@lstat($dir);
+        if(!$st||($st['mode']&0170000)!==0040000||$st['uid']!==$this->owner||
+            !in_array($st['mode']&07777,[0700,0755,0777],true))throw new RuntimeException('dns_context_unknown');
+        $proof=array_intersect_key($st,array_flip(['dev','ino','uid','gid','mode','mtime','ctime']));
+        if($this->stubbyParent!==null&&$this->stubbyParent!==$proof)throw new RuntimeException('dns_context_unknown');
+        $this->stubbyParent=$proof;
+    }
+    public function firmwareStubby():string
+    {
+        return $this->readData(self::NUMBERED,false,false,true);
+    }
     private function secure(string $path):void
     {
         for($p=dirname($path);$p!=='/';$p=dirname($p)){
             clearstatcache(true,$p);$s=@lstat($p);if(!$s)continue;
-            $firmwareTmp=$p===($this->roots['/tmp']??null)&&$s['uid']===$this->owner&&($s['mode']&07777)===0777&&$this->firmwareEtc()!==null;
+            $firmwareTmp=$p===($this->roots['/tmp']??null)&&$s['uid']===$this->owner&&in_array($s['mode']&07777,[0777,01777],true)&&$this->firmwareEtc()!==null;
             if(is_link($p)||($s['mode']&0170000)!==0040000||!in_array($s['uid'],[0,$this->owner],true)||
                 ($s['mode']&0022)!==0&&!(($s['mode']&01000)!==0&&$s['uid']===0)&&!$firmwareTmp)throw new RuntimeException('dns_context_unknown');
+            // The one lease is below the firmware-owned /opt alias. Its real
+            // USB mount may itself be under writable /tmp/mnt. Pin Entware,
+            // never a writable component inside it or arbitrary DNS inputs.
+            if($p===($this->roots['/opt']??null)&&$path===$p.substr(self::PERMISSIONS,4)&&is_link('/opt')){
+                clearstatcache(true);
+                $alias=@lstat('/opt');
+                if(!$alias||$alias['uid']!==$this->owner||realpath('/opt')!==$p||
+                    $s['uid']!==$this->owner||($s['mode']&0022)!==0)throw new RuntimeException('dns_context_unknown');
+                $keys=array_flip(['dev','ino','uid','gid','mode']);
+                $anchor=[array_intersect_key($alias,$keys),array_intersect_key($s,$keys)];
+                if($this->entwareAnchor!==null&&$this->entwareAnchor!==$anchor)throw new RuntimeException('dns_context_unknown');
+                $this->entwareAnchor=$anchor;break;
+            }
         }
     }
     private function resolved(string $logical,bool $resolver):string
@@ -69,7 +104,19 @@ class AsusDpiDnsFiles
     {
         if(!$resolver||!in_array($logical,['/etc/resolv.conf','/tmp/resolv.conf','/tmp/resolv.dnsmasq','/etc/hosts','/tmp/etc/hosts'],true))return false;
         $etc=$this->firmwareEtc();if($etc===null)return false;$tmp=rtrim($this->roots['/tmp'],'/');clearstatcache(true,$tmp);$s=@lstat($tmp);
-        if(!$s||$s['uid']!==$this->owner||($s['mode']&07777)!==0777)return false;
+        if(!$s||$s['uid']!==$this->owner)return false;
+        // The support channel temporarily adds the sticky bit. Only accept that
+        // change with its verified journal for this boot and this exact inode.
+        if(($s['mode']&07777)===01777){
+            $journal=self::PERMISSIONS;
+            $raw=$this->read($journal);
+            if(strlen($raw)>2048||($this->reads[$journal]['proof'][1]['mode']&07777)!==0600)return false;
+            $j=json_decode($raw,true,8,JSON_THROW_ON_ERROR);
+            $boot=trim((string)@file_get_contents('/proc/sys/kernel/random/boot_id'));
+            if($boot===''||($j['version']??null)!==1||($j['path']??null)!=='/tmp'||($j['mode']??null)!==0777||
+                ($j['boot_id']??null)!==$boot)return false;
+            foreach(['dev','ino','uid','gid'] as $k)if(($j[$k]??null)!==$s[$k])return false;
+        }elseif(($s['mode']&07777)!==0777)return false;
         $expected=match($logical){
             '/etc/resolv.conf','/tmp/resolv.conf'=>$tmp.'/resolv.conf',
             '/tmp/resolv.dnsmasq'=>$tmp.'/resolv.dnsmasq',
@@ -79,7 +126,14 @@ class AsusDpiDnsFiles
     }
     public function read(string $path,bool $resolver=false,bool $optional=false):?string
     {
-        $this->budget();$file=$this->resolved($path,$resolver);clearstatcache(true,$file);$s=@lstat($file);$raw=null;$proof=null;
+        return $this->readData($path,$resolver,$optional,false);
+    }
+    private function readData(string $path,bool $resolver,bool $optional,bool $stubby):?string
+    {
+        $this->budget();
+        if($stubby){$file=$this->path(self::NUMBERED);$this->checkStubbyParent($file);}
+        else $file=$this->resolved($path,$resolver);
+        clearstatcache(true,$file);$s=@lstat($file);$raw=null;$proof=null;
         if(!$s){if(!$optional)throw new RuntimeException('dns_context_unknown');}
         else{
             if(($s['mode']&0170000)!==0100000||$s['uid']!==$this->owner||$s['nlink']!==1||$s['size']>262144||
@@ -92,7 +146,8 @@ class AsusDpiDnsFiles
             $this->bytes+=strlen($raw);$proof=[$file,array_intersect_key($s,array_flip(['dev','ino','mode','uid','nlink','size','mtime','ctime'])),hash('sha256',$raw)];
         }
         if(array_key_exists($path,$this->reads)&&$this->reads[$path]['proof']!==$proof)throw new RuntimeException('dns_context_unknown');
-        $this->reads[$path]=['resolver'=>$resolver,'optional'=>$optional,'proof'=>$proof];$this->budget();return $raw;
+        if($stubby)$this->checkStubbyParent($file);
+        $this->reads[$path]=['resolver'=>$resolver,'optional'=>$optional,'proof'=>$proof,'stubby'=>$stubby];$this->budget();return $raw;
     }
     /** Match the exact inode and bytes published by the ASUS hot switch. */
     public function asusLivePointer(string $port,string $identity):string
@@ -134,7 +189,7 @@ class AsusDpiDnsFiles
     public function verify():void
     {
         if($this->firmwareAnchor!==null)$this->firmwareEtc();
-        foreach($this->reads as $path=>$v)$this->read($path,$v['resolver'],$v['optional']);
+        foreach($this->reads as $path=>$v){if($v['stubby'])$this->firmwareStubby();else $this->read($path,$v['resolver'],$v['optional']);}
         foreach($this->directories as $v)$this->names($v['path'],$v['suffix'],$v['all_files']);
     }
     private function dnsmasqIdentity(AsusReportIO $io,int $pid):array
@@ -248,21 +303,27 @@ final class AsusDpiDnsContext
         if(!is_array($r['names']??null)||count($r['names'])>32)throw new RuntimeException('dns_context_unknown');
         $names=array_values(array_unique($r['names']));sort($names);foreach($names as $name)if(!in_array($name,['smartdns','stubby'],true))throw new RuntimeException('dns_context_unknown');return $names;
     }
-    private function stubbyProof():bool
+    private function stubbyProof():?array
     {
-        if(isset($this->deps['stubby_proof']))return ($this->deps['stubby_proof'])()===true;
+        if(isset($this->deps['stubby_proof'])){
+            $v=($this->deps['stubby_proof'])();
+            if($v===true)$v='/etc/stubby/stubby.yml';
+            return in_array($v,['/etc/stubby/stubby.yml','/etc/stubby/stubby-0.yml'],true)?['path'=>$v]:null;
+        }
         $r=NfqwsPlatform::run(['/bin/busybox','pidof','stubby'],1,[],128);$pid=trim(implode("\n",$r['output']));
-        if($r['status']!==0||!preg_match('/^[1-9][0-9]{0,8}$/D',$pid)||(int)$pid<2)return false;
+        if($r['status']!==0||!preg_match('/^[1-9][0-9]{0,8}$/D',$pid)||(int)$pid<2)return null;
         $before=AsusDpiRuntime::identity((int)$pid);$io=new AsusReportIO();$uid=$io->readProcess((int)$pid,'status',8192);
-        if($before===null||$before['exe']!==(realpath('/usr/sbin/stubby')?:'/usr/sbin/stubby')||$uid['state']!=='available'||!preg_match('/^Uid:\s+0\s+0\s+0\s+0\s*$/m',$uid['value']))return false;
-        $raw=@file_get_contents('/proc/'.$pid.'/cmdline',false,null,0,8193);if(!is_string($raw)||strlen($raw)>8192)return false;
-        $argv=explode("\0",rtrim($raw,"\0"));if(count($argv)>16||basename(array_shift($argv))!=='stubby')return false;$config=[];
+        if($before===null||$before['exe']!==(realpath('/usr/sbin/stubby')?:'/usr/sbin/stubby')||$uid['state']!=='available'||!preg_match('/^Uid:\s+0\s+0\s+0\s+0\s*$/m',$uid['value']))return null;
+        $raw=@file_get_contents('/proc/'.$pid.'/cmdline',false,null,0,8193);if(!is_string($raw)||strlen($raw)>8192)return null;
+        $argv=explode("\0",rtrim($raw,"\0"));if(count($argv)>16||basename(array_shift($argv))!=='stubby')return null;$config=[];
         for($i=0;$i<count($argv);$i++){
             if($argv[$i]==='-g')continue;
             if($argv[$i]==='-C'&&isset($argv[$i+1])){$config[]=$argv[++$i];continue;}
-            return false;
+            return null;
         }
-        return $config===['/etc/stubby/stubby.yml']&&AsusDpiRuntime::identity((int)$pid)===$before;
+        if(count($config)!==1||!in_array($config[0],['/etc/stubby/stubby.yml','/etc/stubby/stubby-0.yml'],true)||
+            AsusDpiRuntime::identity((int)$pid)!==$before)return null;
+        return ['path'=>$config[0],'identity'=>$before];
     }
     private function runtimeArgv(array $state):array
     {
@@ -373,11 +434,11 @@ final class AsusDpiDnsContext
             // The bound port is effective. Per-run cache paths and canaries are verified but transient.
             $managed=['config'=>hash('sha256',$rendered),'engine'=>$native['engine_sha256'],'ca'=>hash('sha256',$ca)];$allowed[]='127.0.0.1#'.$port;
         }elseif(($native['healthy']??false)===true||in_array('smartdns',$names,true)||!in_array($native['state']['phase']??null,[null,'rolled_back'],true))throw new RuntimeException('dns_context_unknown');
-        $stubby=null;
+        $stubby=null;$dot=null;
         $this->stage='stubby';
         if(($nv['dnspriv_enable']??'0')==='1'||in_array('stubby',$names,true)){
-            if($this->platform!=='asus-entware'||($nv['dnspriv_enable']??null)!=='1'||!in_array('stubby',$names,true)||!$this->stubbyProof())throw new RuntimeException('dns_context_unknown');
-            $stubby=$this->files->read('/etc/stubby/stubby.yml');$listening=false;
+            if($this->platform!=='asus-entware'||($nv['dnspriv_enable']??null)!=='1'||!in_array('stubby',$names,true)||($dot=$this->stubbyProof())===null)throw new RuntimeException('dns_context_unknown');
+            $stubby=$dot['path']==='/etc/stubby/stubby-0.yml'?$this->files->firmwareStubby():$this->files->read('/etc/stubby/stubby.yml');$listening=false;
             foreach(explode("\n",$stubby)as $line){if(preg_match('/^listen_addresses:\s*$/D',$line)){$listening=true;continue;}if($listening&&preg_match('/^\S/',$line))$listening=false;
                 if($listening&&preg_match('/^\s*-\s*["\']?((?:127\.[0-9.]+|::1))@([0-9]{1,5})["\']?\s*$/D',$line,$m))$allowed[]=$m[1].'#'.$m[2];}
         }
@@ -397,8 +458,9 @@ final class AsusDpiDnsContext
         }
         $this->stage='hosts';if(!preg_match('/(?:^|\n)no-hosts(?:\n|$)/',$config))$this->hosts[]=self::clean($this->files->read('/etc/hosts',true));
         $facts=['platform'=>$this->platform,'system'=>$system,'dnsmasq'=>$config,'resolvers'=>$resolverFiles,'hosts'=>$this->hosts,'nvram'=>$nv,'components'=>$names,'managed'=>$managed,'stubby'=>$stubby===null?null:self::clean($stubby)];
+        if(($dot['path']??null)==='/etc/stubby/stubby-0.yml')$facts['stubby_source']='firmware-0';
         // Read twice to reject mixed snapshots; these identities never enter the digest.
-        $this->stage='verify';$this->files->verify();if($this->primary()!==$primary||$this->nvram()!==$nv||$this->processes()!==$names||$this->native()!==$native||$store->view()['active']!==$active||
+        $this->stage='verify';$this->files->verify();if(($dot!==null&&$this->stubbyProof()!==$dot)||$this->primary()!==$primary||$this->nvram()!==$nv||$this->processes()!==$names||$this->native()!==$native||$store->view()['active']!==$active||
             $runtimeArgs!==null&&$this->runtimeArgv($native['state'])!==$runtimeArgs||
             $listenerProof!==null&&$this->files->primaryIPv6($primary['pid'])!==$listenerProof)throw new RuntimeException('dns_context_unknown');
         return ['schema_version'=>1,'state'=>'known','sha256'=>hash('sha256',json_encode($facts,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR))];

@@ -28,9 +28,11 @@ import { downloadDpiSavedReport, dpiSavedFile } from '@/utils/dpiSavedDownload';
 export const DpiSavedReports = ({
   csrfToken,
   disabled,
+  embedded,
 }: {
   csrfToken: string;
   disabled: boolean;
+  embedded?: boolean;
 }) => {
   const { t } = useTranslation();
   const [saved, setSaved] = useState<SavedReports | null>(null);
@@ -131,7 +133,7 @@ export const DpiSavedReports = ({
       component="section"
       spacing={1}
       aria-labelledby="dpi-saved-reports-title"
-      sx={{ flexShrink: 0, borderTop: 1, borderColor: 'divider', pt: 1.5 }}
+      sx={{ flexShrink: 0, minWidth: 0, borderTop: 1, borderColor: 'divider', pt: 1.5 }}
     >
       <Stack
         direction="row"
@@ -188,8 +190,8 @@ export const DpiSavedReports = ({
           sx={{
             m: 0,
             p: 0,
-            maxHeight: 240,
-            overflowY: 'auto',
+            maxHeight: embedded ? undefined : 240,
+            overflowY: embedded ? undefined : 'auto',
             listStyle: 'none',
           }}
         >
@@ -198,10 +200,12 @@ export const DpiSavedReports = ({
               key={report.id}
               component="li"
               direction={{ xs: 'column', sm: 'row' }}
+              useFlexGap
+              flexWrap="wrap"
               gap={0.5}
               alignItems={{ xs: 'flex-start', sm: 'center' }}
             >
-              <Stack sx={{ flex: 1, minWidth: 0 }}>
+              <Stack sx={{ flex: { xs: 'auto', sm: 1 }, minWidth: 0, maxWidth: '100%' }}>
                 <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
                   {report.filename}
                 </Typography>
@@ -209,7 +213,7 @@ export const DpiSavedReports = ({
                   {t('dpi_terminal.report_bytes', { bytes: report.bytes })}
                 </Typography>
               </Stack>
-              <Stack direction="row" alignItems="center" gap={1}>
+              <Stack direction="row" alignItems="center" gap={1} sx={{ maxWidth: '100%' }}>
                 <IconButton
                   size="small"
                   disabled={busy}

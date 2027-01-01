@@ -20,10 +20,22 @@ COMMIT = '7a05a2267df82dfa765cc7ff68cefd57fb45086a'
 GROUPS = ('presets', 'http80', 'tcp', 'udp', 'voice')
 STOCK = ('zapret-lib.lua', 'zapret-antidpi.lua', 'zapret-auto.lua')
 BUILTINS = {'fake_default_http', 'fake_default_tls', 'fake_default_quic'}
+# Keep imported module fragments out of the strategy generator.
+IMPORT_ONLY = (
+    'discord_ecn_exploit', 'discord_router_alert', 'discord_timestamp_travel',
+    'discord_ultimate_combo', 'discord_window_collapse', 'http_absolute_url',
+    'http_aggressive', 'http_fake_continuation', 'http_garbage_prefix', 'http_ipfrag',
+    'http_method_obfuscate', 'http_mgts_combo', 'http_mixed_prefix', 'http_multi_crlf',
+    'http_pipeline_fake', 'http_pipeline_fake_v2', 'http_simple_bypass',
+    'http_triple_seqovl', 'http_version_downgrade', 'http_xpadding', 'multisplit_tls',
+    'tls_aggressive', 'tls_fake_disorder_gentle', 'tls_fake_flood', 'tls_fake_simple',
+    'tls_fake_split',
+)
 EXTRA = {
     'custom_funcs.lua': ('tls_multisplit_sni', 'discord_urgent_sni', 'tls_split_gentle',
                          'tls_disorder_gentle', 'http_multidisorder', 'http_host_bytesplit',
-                         'http_seqovl_host', 'http_hostmod', 'http_header_shuffle', 'http_methodeol_safe'),
+                         'http_seqovl_host', 'http_hostmod', 'http_header_shuffle', 'http_methodeol_safe',
+                         *IMPORT_ONLY),
     'zapret-multishake.lua': ('hostfakesplit_multi',),
 }
 STOCK_METHODS = {'pass', 'fake', 'send', 'syndata', 'multisplit', 'multidisorder',
@@ -103,6 +115,45 @@ def ports(rules, protocol):
     return ','.join(str(a) if a == b else f'{a}:{b}' for a, b in merged)
 
 
+def module_function(name, body):
+    """Match the pinned Magisk declarations to the stock v1.0.9 Lua API."""
+    def change(before, after, count=1):
+        nonlocal body
+        if body.count(before) != count:
+            raise ValueError('unexpected module declaration: ' + name)
+        body = body.replace(before, after)
+
+    if name in {'http_aggressive', 'http_absolute_url', 'http_mgts_combo', 'http_triple_seqovl',
+                'http_host_bytesplit', 'http_seqovl_host', 'http_header_shuffle'}:
+        # Stock headers are an ordered array. Retain repeated fields and the original body.
+        change('if not hdis or not hdis.headers.host then',
+               'local idx = hdis and array_field_search(hdis.headers, "header_low", "host")\n'
+               '\t\tif not idx then')
+        if name == 'http_absolute_url':
+            change('hdis.headers.host.', 'hdis.headers[idx].', 2)
+            start = body.index('local path = hdis.path')
+            end = body.index('desync.dis.payload = new_request', start) + len('desync.dis.payload = new_request')
+            change(body[start:end],
+                   'if not hdis.uri or hdis.uri:sub(1,1) ~= "/" then return end\n'
+                   '\t\thdis.uri = "http://" .. real_host .. hdis.uri\n'
+                   '\t\thdis.headers[idx].value = fake_host\n'
+                   '\t\tdesync.dis.payload = http_reconstruct_req(hdis)')
+        else:
+            change('local host_pos = hdis.headers.host', 'local host_pos = hdis.headers[idx]')
+    elif name == 'http_ipfrag':
+        # The stock dispatcher requires a selector as well as a fragment position.
+        change('ipfrag_pos_tcp = frag_size', 'ipfrag = "", ipfrag_pos_tcp = frag_size')
+    elif name == 'discord_timestamp_travel':
+        change('bitright(', 'bitrshift(', 6)
+        change('os.time() * 1000', 'clock_gettime() * 1000')
+        change('local old_ts = now - time_offset', 'local old_ts = (now - time_offset) % 4294967296')
+    elif name in {'discord_window_collapse', 'discord_ultimate_combo'}:
+        change('TH_PSH', 'TH_PUSH', 2 if name == 'discord_window_collapse' else 3)
+    else:
+        return body
+    return '-- Adapted to the zapret2 v1.0.9 Lua API\n' + body
+
+
 class Library:
     def __init__(self, archive, out, chunks):
         self.archive, self.out, self.chunks = archive, out, chunks
@@ -110,6 +161,7 @@ class Library:
         self.paths, self.lua, self.definitions, self.inventory = {}, {}, {}, []
         self.examples = {p: {} for p in ('http','tls','quic')}
         self.samples, self.sample_ids = {}, {}
+        self.fragment_ids = {}
 
     def asset(self, kind, name, raw, *, packaged=False):
         digest = sha(raw)
@@ -167,7 +219,17 @@ class Library:
                 # The exact pinned module redefines this name. Lua uses the last body.
                 if len(found) != (2 if function == 'http_methodeol_safe' else 1):
                     raise ValueError('ambiguous Lua declaration ' + function)
-                data = ('-- Zapret2 Magisk v2.3.10, ' + source_link('zapret2/lua/' + name) + '\n' + found[-1] + '\n').encode()
+                body = module_function(function, found[-1])
+                if function == 'multisplit_tls':
+                    # This local declaration must live in the same chunk as its caller.
+                    helper = re.findall(r'^local function is_valid_tls_client_hello\(data\).*?^end[ \t]*\r?$',
+                                        raw, re.S | re.M)
+                    if len(helper) != 1 or raw.index(helper[0]) > raw.index(body):
+                        raise ValueError('missing or ambiguous TLS helper')
+                    body = helper[0] + '\n\n' + body
+                if function == 'http_simple_bypass' and r'desync.arg.prefix or "\r\n"' not in body:
+                    raise ValueError('unexpected HTTP prefix default')
+                data = ('-- Zapret2 Magisk v2.3.10, ' + source_link('zapret2/lua/' + name) + '\n' + body + '\n').encode()
                 self.lua[function] = self.asset('lua', 'z2-' + function + '.lua', data)
         for name in ('fakemultisplit', 'fakemultidisorder'):
             raw = self.archive.read('zapret2/lua/' + name + '.lua')
@@ -293,20 +355,19 @@ class Library:
         # Published source identifiers also bind private browser notes. Keep the
         # original identifier when a display name or a source filename changes.
         entry_id = sha((group + '/' + source_id).encode())[:24]
-        methods, tokens, unsupported, adapted = set(), [], set(), []
+        methods, tokens, unsupported = set(), [], set()
         # Some fragment metadata lists Android app categories, not blob names.
         # A literal command operand always has to resolve.
         names = set(declared) & self.definitions.keys()
         for line in rules:
+            # The pinned Lua default supplies CRLF. Never decode escapes from arbitrary arguments.
+            if line == r'--lua-desync=http_simple_bypass:prefix=\r\n:hostcase=HoSt':
+                line = '--lua-desync=http_simple_bypass:hostcase=HoSt'
             option, sep, value = line.partition('=')
             if option not in RULE_OPTIONS or option != '--name' and re.search(r'[\s\x00-\x1f$;\x60|&\\"]', line):
                 unsupported.add('nonliteral_argument')
             if option == '--lua-desync':
                 method, *arguments = value.split(':')
-                if group == 'presets' and method in {'tls_fake_flood', 'tls_aggressive'}:
-                    adapted.append(method)
-                    method, arguments = 'multisplit', ['pos=1,midsld']
-                    line = '--lua-desync=multisplit:pos=1,midsld'
                 methods.add(method)
                 for item in arguments:
                     key, eq, arg = item.partition('=')
@@ -315,7 +376,7 @@ class Library:
             tokens.append(line)
         missing = sorted(unsupported | (methods - STOCK_METHODS - self.lua.keys()) | (names - self.definitions.keys() - BUILTINS))
         row = {'id': entry_id, 'title': title, 'group': group, 'sha256': sha(raw),
-               'attribution': attribution(author), 'methods': sorted(methods), 'unavailable': missing, 'adapted': sorted(set(adapted)),
+               'attribution': attribution(author), 'methods': sorted(methods), 'unavailable': missing, 'adapted': [],
                'source_url': source_url}
         if updated_at:
             row['updated_at'] = updated_at
@@ -358,8 +419,15 @@ class Library:
         config = ''.join(f'{key}="{value}"\n' for key, value in values.items())
         if len(resources) > 128 or sum(self.assets[k]['byte_length'] for k in resources if 'data_base64' in self.assets[k]) > 524288:
             raise ValueError('import bounds exceeded for ' + title)
+        if group != 'presets':
+            # Keep source IDs and credits while sharing byte-identical complete fragments.
+            identity = (group, config, tuple(resources))
+            canonical = self.fragment_ids.setdefault(identity, entry_id)
+            if canonical != entry_id:
+                row['alias_of'] = canonical
+                return
         self.templates[group][entry_id] = {'config': config, 'resources': resources}
-        if group != 'voice':
+        if group != 'voice' and (group == 'presets' or not methods.intersection(IMPORT_ONLY)):
             self.learn(rules, entry_id, source_url, row['attribution'])
 
     def compile(self):

@@ -1,10 +1,10 @@
 # Каталог пресетов
 
-[English](PRESETS.en.md) · [Главная](README.md) · [Выпуск 163](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build163)
+[English](PRESETS.en.md) · [Главная](README.md) · [Выпуск 164](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build164)
 
-[Импортировать файл](IMPORT.md#export-158) · [Каталог Build 163](CANDIDATE.md#catalog)
+[Импортировать файл](IMPORT.md#export-158) · [Каталог Build 164](CANDIDATE.md#catalog)
 
-В [Build 163](CANDIDATE.md#catalog) доступны **254 стратегии**. В каталоге есть один вариант Дом.ру v2. Для возврата к своей конфигурации заранее сохраните [файл экспорта](IMPORT.md#export-158).
+В [Build 164](CANDIDATE.md#catalog) доступны **254 стратегии**. В каталоге есть один вариант Дом.ру v2. Для возврата к своей конфигурации заранее сохраните [файл экспорта](IMPORT.md#export-158).
 
 ## Выбор стратегии
 

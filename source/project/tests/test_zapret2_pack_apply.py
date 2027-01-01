@@ -43,7 +43,9 @@ class AvatarPackApplyTests(unittest.TestCase):
         (public/'platform-profile.json').chmod(0o600)
         packaged = {}
         pool = json.loads((PUBLIC/'zapret2-pack/resources.json').read_bytes())
-        with tarfile.open(ROOT.parent/'sources/zapret2-038c97e5.tar.gz') as archive:
+        fixture = os.environ.get('NFQWS_TEST_ZAPRET107_PARSER_ARCHIVE',
+                                 ROOT.parent/'sources/zapret2-038c97e5.tar.gz')
+        with tarfile.open(fixture) as archive:
             for name in ['zapret-lib.lua','zapret-antidpi.lua']:
                 raw = archive.extractfile(next(n for n in archive.getnames() if n.endswith('/lua/'+name))).read()
                 pin = next(row for row in pool.values() if row['name']==name)

@@ -145,7 +145,7 @@ final class AsusZapret2Pack
             if (!$assetsOnly && in_array($row['group'], self::GROUPS, true)) {
                 $template = match ($row['collection'] ?? null) {
                     'zemidala' => self::zemidalaTemplate($row, $source),
-                    null => self::data($row['group'])[$id] ?? null,
+                    null => self::data($row['group'])[$row['alias_of'] ?? $id] ?? null,
                     default => self::data('collections')['templates'][$id] ?? null,
                 };
                 if ($template === null) throw new RuntimeException('package_resource_unavailable');
@@ -154,8 +154,7 @@ final class AsusZapret2Pack
             $ctx = [
                 'purpose' => $title[0], 'operator' => 'Unknown',
                 'comment' => ($row['attribution'] ?? $catalog['attribution'])."\n"
-                    .'Zapret2 Magisk v'.$catalog['version'].'.'
-                    .(empty($row['adapted']) ? '' : ' ASUS: '.implode(', ', $row['adapted']).' → multisplit (1,midsld).'),
+                    .'Zapret2 Magisk v'.$catalog['version'].'.',
             ];
             if (($row['collection'] ?? null) === 'zemidala') {
                 $ctx['comment'] = 'Zemidala / nfqws2-strategies';

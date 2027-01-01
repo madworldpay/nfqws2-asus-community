@@ -4,7 +4,7 @@
 
 [English](README.en.md) · [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat) · [Все инструкции](#project-guides) · [Поддержать проект](#project-support)
 
-[Выбрать файл для Build 163](DOWNLOADS.md) · [Выпуск на GitHub](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build163) · [Обзор Build 163](BUILD163.md#overview) · [Скриншоты](SCREENSHOTS.md#build160) · [История выпусков](CHANGELOG.md#build163)
+[Выбрать файл для Build 164](DOWNLOADS.md) · [Выпуск на GitHub](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build164) · [Обзор Build 164](BUILD164.md#overview) · [Скриншоты](SCREENSHOTS.md#build160) · [История выпусков](CHANGELOG.md#build164)
 
 <img align="right" width="172" src="images/nfqws2-asus-community.png" alt="NFQWS2 COMMUNITY">
 
@@ -22,17 +22,16 @@
 
 <br clear="all">
 
-## Что нового в Build 163
+## Что нового в Build 164
 
-- [Ход обновления](BUILD163.md#updates) — Если панель временно недоступна, окно сохраняет последний подтверждённый этап и показывает время ожидания. При переходе с 162 действует старое окно. Если оно остановилось на 57 %, не запускайте установку повторно.
-- [Обновление DPI Detector](BUILD163.md#detector) — Для установленной через панель alpha.21 появится кнопка «Обновить DPI Detector». Перед заменой панель проверит файл и запуск alpha.22. При обрыве скачивания прежняя версия останется на месте.
-- [Каталог](BUILD163.md#catalog) — 254 стратегии и 628 отдельных правил. По сравнению с Build 162 у каждого автора добавлено 0, обновлено 0.
+- [Режим стратегии](BUILD164.md#updates) Автоподбор сохраняет выбранный режим. Панель показывает действующий режим после смены стратегии.
+- [Импорт без дублей](BUILD164.md#import) При импорте панель убирает повторные ссылки на один файл с одинаковым назначением внутри правила.
+- [ASUS RT-AX86U Pro](BUILD164.md#asus) Исправили распознавание модели, проверку DNS со Stubby и проверку прав техканала на прошивке с разделом только для чтения.
+- [Профили автоподбора](BUILD164.md#profiles) Если сетевой каталог устарел или недоступен, панель использует встроенные профили.
+- [DPI Detector](BUILD164.md#detector) Сохранённые отчёты доступны и в небольшом окне браузера.
+- [Каталог](BUILD164.md#catalog) 254 готовые стратегии. С Build 163 новых нет, обновлены 2 у zapretdiscordyoutube/magisk-zapret2. У остальных авторов 0 новых и 0 обновлений. Отдельно 679 правил, из них 51 новое.
 
-Также доступны [исправления профилей и SmartDNS из Build 162](BUILD162.md#overview).
-
-Из Build 160 доступны [проверка видео](BUILD160.md#playback), [оценка сборки](BUILD160.md#feedback), [индикаторы в меню](BUILD160.md#sidebar) и [DPI Detector alpha.22](BUILD160.md#detector).
-
-[Пять вариантов установки](DOWNLOADS.md) · [Проверенные устройства](COMPATIBILITY.md) · [Результаты проверок 163](CANDIDATE.md#checks).
+[Пять вариантов установки](DOWNLOADS.md) · [Проверенные устройства](COMPATIBILITY.md) · [Результаты проверок 164](CANDIDATE.md#checks).
 
 ## Быстрый старт
 
@@ -77,7 +76,7 @@
 
 Команду выше можно использовать, если панель была недоступна ещё до обновления и установка не запущена. [Инструкция по обновлению](PACKAGE-UPDATES.md#panel-update) · [Ручная установка](PACKAGE-UPDATES.md#manual-install) · [SCP / WinSCP](PACKAGE-UPDATES.md#scp).
 
-### Совместимость с Build 163
+### Совместимость с Build 164
 
 | Платформа | Архитектура и формат | Генератор и оркестратор |
 | --- | --- | --- |
@@ -142,7 +141,7 @@
 2. В **«Изменить сайты и стратегии»** укажите сайты. Для начала используйте **«Автоматический выбор»** кандидатов.
 3. Нажмите **«Запустить»** и пользуйтесь сервисами как обычно. Оркестратор продолжит работать в фоне. Кнопка **«Остановить»** возвращает основную стратегию.
 
-Подбор и оркестратор доступны во всех пяти пакетах Build 163 из таблицы совместимости. Обе функции экспериментальные, результат зависит от провайдера и устройства. [Подробная инструкция](docs/LOCAL-STRATEGY-PICKER.md).
+Подбор и оркестратор доступны во всех пяти пакетах Build 164 из таблицы совместимости. Обе функции экспериментальные, результат зависит от провайдера и устройства. [Подробная инструкция](docs/LOCAL-STRATEGY-PICKER.md).
 
 На совместимых роутерах оркестратор учитывает, продолжают ли поступать данные в длинных видеосоединениях. [Проверка воспроизведения](docs/LOCAL-STRATEGY-PICKER.md#media-delivery). В Build 160 можно [проверить передачу видео за две минуты](BUILD160.md#playback).
 
@@ -228,7 +227,7 @@ SmartDNS подключается по желанию. На ASUS и OpenWrt ес
 | Разобраться с проблемой | [Диагностика](DIAGNOSTICS.md) · [DPI Detector](DPI-DETECTOR.md) |
 | Проверить совместимость | [ASUS / Entware](COMPATIBILITY.md) · [Keenetic и Netcraze](COMPATIBILITY.md#keenetic) · [OpenWrt](OPENWRT.md) |
 | Проверить обновление и вернуть настройки | [Что проверяли](CANDIDATE.md#checks) · [Обновление с профилями устройств](PACKAGE-UPDATES.md#device-mode) · [Коды ошибок](CANDIDATE.md#diagnostics) |
-| Посмотреть интерфейс и историю изменений | [Скриншоты](SCREENSHOTS.md) · [Изменения](CHANGELOG.md) · [Примечания к выпуску](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build163) |
+| Посмотреть интерфейс и историю изменений | [Скриншоты](SCREENSHOTS.md) · [Изменения](CHANGELOG.md) · [Примечания к выпуску](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build164) |
 | Помочь проекту | [Как помочь](CONTRIBUTING.md) |
 
 Обсудить настройки с другими пользователями можно в [чате сообщества](https://t.me/nfqws2AsusCommunityChat). Для ошибок используйте [GitHub Issues](https://github.com/madworldpay/nfqws2-asus-community/issues). [Написать Фрэнку](https://t.me/Profy13).

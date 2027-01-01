@@ -175,11 +175,8 @@ export function BuildFeedback({
       setComment('');
       setTopic('');
     } catch (e) {
-      setError(
-        e instanceof Error && e.message === 'version_changed'
-          ? t('build_feedback.changed')
-          : t('build_feedback.failed'),
-      );
+      const key = errorKey('feedback', e instanceof Error ? e.message : undefined);
+      setError(t(key ?? 'build_feedback.failed'));
     } finally {
       clearTimeout(timer);
       active.current = null;

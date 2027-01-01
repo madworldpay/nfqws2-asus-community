@@ -190,6 +190,12 @@ class DpiDnsContextTests(unittest.TestCase):
           'runtime_argv'=>fn($state)=>json_decode(file_get_contents($root.'/tmp/fixture-native.json'),true)['argv']??[],
           'stubby_proof'=>fn()=>json_decode(file_get_contents($root.'/tmp/fixture-processes.json'),true)['stubby_verified'],
           'processes'=>fn()=>json_decode(file_get_contents($root.'/tmp/fixture-processes.json'),true)];
+        if($argv[6]==='stubby-rotation'){
+            $calls=0;
+            $deps['stubby_proof']=function()use(&$calls){
+                return ++$calls===1?'/etc/stubby/stubby-0.yml':'/etc/stubby/stubby.yml';
+            };
+        }
         if($argv[6]==='diagnostic-throw')$deps['nvram']=fn()=>throw new RuntimeException('PRIVATE_CANARY /private/secret.txt');
         if($argv[6]==='diagnostic-processes-verify'){
             $reads=0;$deps['processes']=function()use(&$reads,$root){
@@ -774,6 +780,76 @@ class DpiDnsContextTests(unittest.TestCase):
         self.write('/jffs/cycle.conf', 'conf-file=/jffs/cycle.conf\n')
         self.assertEqual(self.collect(), UNKNOWN)
         self.assertNotEqual(first, UNKNOWN)
+
+    def numbered_stubby(self):
+        self.firmware_data()
+        self.nvram['dnspriv_enable'] = '1'
+        self.processes['names'] = ['stubby']
+        self.processes['stubby_verified'] = '/etc/stubby/stubby-0.yml'
+        path = self.write('/etc/stubby/stubby-0.yml',
+                          'listen_addresses:\n  - 127.0.0.1@5453\n# PRIVATE_CANARY\n', 0o644)
+        path.parent.chmod(0o777)
+        self.write(self.config, 'no-resolv\nserver=127.0.0.1#5453\n', 0o644)
+        return path
+
+    def test_numbered_asus_stubby_is_stable_and_tracks_changes(self):
+        path = self.numbered_stubby()
+        first = self.known(self.collect())
+        self.assertEqual(self.known(self.collect()), first)
+        path.write_text(path.read_text()+'upstream_recursive_servers:\n  - address_data: 192.0.2.1\n')
+        self.assertNotEqual(first, self.known(self.collect()))
+        self.assertEqual(self.collect('stubby-rotation'), UNKNOWN)
+
+    def test_numbered_stubby_rejects_other_names_and_unverified_process(self):
+        self.numbered_stubby()
+        for value in [False, '/tmp/etc/stubby/stubby-0.yml', '/etc/stubby/stubby-2.yml',
+                      '/etc/stubby/../stubby/stubby-0.yml', '/etc/stubby/stubby.yml']:
+            with self.subTest(value=value):
+                self.processes['stubby_verified'] = value
+                self.assertEqual(self.collect(), UNKNOWN)
+
+    def test_numbered_stubby_checks_writable_files_hardlinks_and_symlinks(self):
+        p = self.numbered_stubby()
+        p.chmod(0o666)
+        self.assertEqual(self.collect(), UNKNOWN)
+        p.chmod(0o644)
+        other = self.path('/tmp/saved-config')
+        os.link(p, other)
+        self.assertEqual(self.collect(), UNKNOWN)
+        p.unlink()
+        p.symlink_to(other)
+        self.assertEqual(self.collect(), UNKNOWN)
+        p.unlink()
+        other.rename(p)
+        d = self.path('/tmp/other')
+        p.parent.rename(d)
+        p.parent.symlink_to(d)
+        self.assertEqual(self.collect(), UNKNOWN)
+
+    def test_dnsmasq_include_never_inherits_stubby_observation(self):
+        p = self.numbered_stubby()
+        p.write_text('server=192.0.2.53\n')
+        self.write(self.config, 'no-resolv\nconf-file=/etc/stubby/stubby-0.yml\n')
+        self.assertEqual(self.collect(), UNKNOWN)
+
+    def test_sticky_tmp_needs_exact_private_support_lease_for_this_boot(self):
+        self.numbered_stubby()
+        before = self.known(self.collect())
+        tmp = self.path('/tmp')
+        tmp.chmod(0o1777)
+        self.assertEqual(self.collect(), UNKNOWN)
+        lease = '/opt/etc/nfqws-asus-web/technical-channel/journal.json.permissions'
+        j = dict(version=1, path='/tmp', mode=0o777,
+                 boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip())
+        j.update({k: getattr(tmp.stat(), 'st_'+k) for k in ('uid','gid','ino','dev')})
+        self.write(lease, json.dumps(j))
+        self.assertEqual(self.known(self.collect()), before)
+        for k, v in [('boot_id', 'other'), ('path', '/var'), ('ino', 0), ('mode', 0o755)]:
+            with self.subTest(key=k):
+                self.write(lease, json.dumps({**j, k: v}))
+                self.assertEqual(self.collect(), UNKNOWN)
+        self.write(lease, json.dumps(j), 0o644)
+        self.assertEqual(self.collect(), UNKNOWN)
 
     def test_firmware_dot_config_and_nvram_are_bound_without_private_export(self):
         self.nvram['dnspriv_enable'] = '1'

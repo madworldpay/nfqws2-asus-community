@@ -29,11 +29,13 @@ import { useTranslation } from '@/hooks/useTranslation';
 export function App({
   children,
   showFilesTabs = true,
+  scrollContent = false,
   retainContentDuringRefresh = false,
   hasUnsavedChanges,
 }: {
   children?: ReactNode;
   showFilesTabs?: boolean;
+  scrollContent?: boolean;
   retainContentDuringRefresh?: boolean;
   hasUnsavedChanges?: () => boolean;
 }) {
@@ -73,9 +75,10 @@ export function App({
   return (
     <Box
       sx={{
-        flex: 1,
+        flex: scrollContent ? '0 0 100svh' : 1,
         display: 'grid',
         minHeight: '100svh',
+        maxHeight: scrollContent ? '100svh' : undefined,
         gridTemplateAreas: desktop
           ? '"nav header" "nav files" "nav content" "nav footer"'
           : phone
@@ -209,7 +212,13 @@ export function App({
       {showFilesTabs && nfqwsInstalled && auth ? (
         <Box sx={{ gridArea: 'files', minWidth: 0 }}><FilesTabs /></Box>
       ) : <Box sx={{ gridArea: 'files' }} />}
-      <Box component="main" sx={{ gridArea: 'content', minWidth: 0, display: 'flex', position: 'relative' }}>
+      <Box
+        component="main"
+        sx={{
+          gridArea: 'content', minWidth: 0, minHeight: 0, display: 'flex', position: 'relative',
+          overflowY: scrollContent ? 'auto' : undefined,
+        }}
+      >
         {authUnavailable ? (
           <Alert severity="info" sx={{ m: 2 }}>
             {t(authErrorCode === 'platform_profile_unavailable'

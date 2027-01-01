@@ -902,13 +902,31 @@ final class NfqwsStrategyPickerRuntime
             throw $e;
         }
     }
+    /** Pin the same signed source for the index and every selected document.
+     * The relay can lag behind a new package. Prefer local bytes on a tie. */
+    public static function comparisonCatalog(AsusProfileCatalogTransport $catalog):array
+    {
+        try{$local=$catalog->catalog(true);}
+        catch(RuntimeException $e){
+            if($e->getMessage()!=='catalog_unavailable')throw $e;
+            return [$catalog->catalog(),false];
+        }
+        try{$online=$catalog->catalog();}
+        catch(RuntimeException $e){
+            if(!in_array($e->getMessage(),['catalog_dns','catalog_connect','catalog_timeout',
+                'catalog_http','catalog_tls','catalog_runtime','catalog_unavailable'],true))throw $e;
+            return [$local,true];
+        }
+        return $online['revision']>$local['revision']?[$online,false]:[$local,true];
+    }
     private function stage():array
     {
         $lib=$this->library();$current=$lib->capture('Текущая стратегия');$profiles=[$current+['source'=>'current']];
         try{$stock=$lib->stock();$profiles[]=['id'=>$stock['id'],'name'=>$stock['name'],'source'=>'stock'];}catch(Throwable $e){$this->skip('stock',$e);}
         $catalog=new AsusProfileCatalogTransport();
         try{
-            $index=$catalog->catalog();$wanted=['hardcorp74','fake_tls_auto','alt11'];$entries=$index['profiles'];
+            [$index,$packaged]=self::comparisonCatalog($catalog);
+            $wanted=['hardcorp74','fake_tls_auto','alt11'];$entries=$index['profiles'];
             $priority=static function($entry)use($wanted){foreach($wanted as $i=>$name)if(str_ends_with($entry['id'],$name)||str_ends_with($entry['id'],str_replace('_','-',$name)))return $i;return 100;};
             usort($entries,fn($a,$b)=>$priority($a)<=>$priority($b));
             $attempted=0;
@@ -918,7 +936,7 @@ final class NfqwsStrategyPickerRuntime
                 if(++$attempted>$this->store->read()['budget']['max_profiles']*2)break;
                 $this->checkpoint();
                 try{
-                    $raw=$catalog->document($entry['id'],$entry['sha256']);
+                    $raw=$catalog->document($entry['id'],$entry['sha256'],$packaged);
                     // No unattended opt-in to unverified Lua or incomplete dependencies.
                     $profile=$lib->import($entry['id'],$raw,false);
                     $profiles[]=$profile+['source'=>$entry['id']];

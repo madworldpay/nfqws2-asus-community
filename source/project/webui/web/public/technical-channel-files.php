@@ -13,6 +13,22 @@ final class AsusTechnicalFiles
         if(isset(self::$anchors[$owner])&&self::$anchors[$owner]!==$pin)throw new RuntimeException('unsafe_key_file');
         self::$anchors[$owner]=$pin;
     }
+    // Some ASUS firmware images ship a 0777 root on a read-only filesystem.
+    // Require both a read-only root mount and a failed kernel write-access check.
+    private static function readOnlyFirmwareRoot(): bool
+    {
+        if (is_writable('/')) return false;
+        $mounts = @file('/proc/self/mountinfo', FILE_IGNORE_NEW_LINES);
+        if ($mounts === false) return false;
+        $readOnly = false;
+        foreach ($mounts as $line) {
+            $fields = explode(' ', $line, 7);
+            if (($fields[4] ?? '') === '/') {
+                $readOnly = in_array('ro', explode(',', $fields[5] ?? ''), true);
+            }
+        }
+        return $readOnly;
+    }
     public static function directory(string $path,int $owner=0): void
     {
         if($path===''||$path[0]!=='/'||str_contains($path,'/../')||str_contains($path,"\0"))throw new RuntimeException('unsafe_key_file');
@@ -21,6 +37,10 @@ final class AsusTechnicalFiles
         if(is_link($path))throw new RuntimeException('unsafe_key_file');
         $s=@lstat($path);
         if(!$s){self::directory(dirname($path),$owner);if(!@mkdir($path,0700))throw new RuntimeException('unsafe_key_file');$s=lstat($path);}
+        if ($path === '/' && ($s['mode'] & 0177777) === 0040777 && $s['uid'] === 0) {
+            if (self::readOnlyFirmwareRoot()) return;
+            throw new RuntimeException('unsafe_root_permissions');
+        }
         if(($s['mode']&0170000)!==0040000||($s['uid']!==$owner&&$s['uid']!==0)||(($s['mode']&0022)!==0&&!(($s['mode']&01000)!==0&&($s['uid']===0||$s['uid']===$owner))))throw new RuntimeException('unsafe_key_file');
         if($path!=='/')self::directory(dirname($path),$owner);
     }

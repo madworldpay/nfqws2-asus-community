@@ -46,14 +46,28 @@ class PickerConcurrencyPlanTests(unittest.TestCase):
         $s=new NfqwsStrategyPickerState($argv[2].'/picker',(int)$argv[3]);$r=new NfqwsStrategyPickerRuntime($s);
         $m=new ReflectionMethod($r,'planSelection');$out=[];
         foreach(['2','32']as $pool){$selection=NfqwsStrategyPickerRequest::selection(false,'all',true,['hosts'=>['example.com'],'only'=>true],$pool);
-          $p=$m->invoke($r,$selection);$out[]=['choice'=>$p['concurrency_choice'],'budget'=>$p['budget'],'domains'=>count($p['probe_domains']),
+          $p=$m->invoke($r,$selection);$out[]=['choice'=>$p['concurrency_choice'],'budget'=>$p['budget'],'domains'=>$p['probe_domains'],
             'youtube_controls'=>array_values(array_intersect(NfqwsStrategyPickerGoals::YOUTUBE_MEDIA_DOMAINS,$p['probe_domains']))];}
-        echo json_encode(['plans'=>$out,'no_state'=>!file_exists($s->root)]);
+        echo json_encode(['plans'=>$out,'no_state'=>!file_exists($s->root),
+            'stock'=>AsusDpiOptions::metadata()['files']['domains.txt'],
+            'goals'=>NfqwsStrategyPickerGoals::DOMAINS]);
         ''')
         self.assertTrue(r['no_state'])
         self.assertEqual([x['budget']['concurrency']for x in r['plans']],[2,32])
-        self.assertEqual([x['budget']['deadline_seconds']for x in r['plans']],[15360,6480])
-        self.assertTrue(all(x['domains']==42 and x['budget']['domain_count']==42 and x['budget']['custom']['max_hosts']==1 for x in r['plans']))
+        # Detector upgrades change the target list. Budget for its union with the
+        # service checks, counting overlaps once, including both media controls.
+        targets={s.strip() for s in r['stock'].splitlines() if s.strip() and not s.strip().startswith('#')}
+        targets.update(*r['goals'].values(), ['youtubei.googleapis.com','redirector.googlevideo.com'])
+        for pool, plan in zip((2,32), r['plans']):
+            self.assertCountEqual(plan['domains'], targets)
+            budget=plan['budget']
+            self.assertEqual(budget['domain_count'], len(targets))
+            self.assertEqual(budget['custom']['max_hosts'], 1)
+            group=max(240, (len(targets)*4*8+pool-1)//pool+60)
+            # Four trials, nine probes, eight leaves and a two-minute restore.
+            minimum=4*180 + 9*(2*group+60) + 8*90 + 120
+            self.assertEqual(budget['custom']['minimum_series_seconds'], minimum)
+            self.assertEqual(budget['deadline_seconds'], ((minimum+119)//60)*60)
         self.assertTrue(all(x['youtube_controls']==['youtubei.googleapis.com','redirector.googlevideo.com'] for x in r['plans']))
 
     def test_youtube_generator_reserves_one_target_before_work_is_admitted(self):

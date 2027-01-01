@@ -134,6 +134,42 @@ class TechnicalChannelTests(unittest.TestCase):
             change="require $argv[1]; AsusTechnicalFiles::directory($argv[2],(int)$argv[3]);unlink($argv[2]);symlink("+repr(str(other))+",$argv[2]);try{AsusTechnicalFiles::directory($argv[2],(int)$argv[3]);echo 'accepted';}catch(Throwable $e){echo $e->getMessage();}"
             self.assertEqual(run(change).stdout,'unsafe_key_file')
 
+    def test_read_only_firmware_root_keeps_writable_paths_protected(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / 'firmware'
+            root.mkdir()
+            root.chmod(0o777)
+            child = root / 'tmp'
+            child.mkdir()
+            child.chmod(0o1777)
+            mounts = Path(d) / 'mountinfo'
+            module = Path(d) / 'files.php'
+            # Only the fixture root stands in for /; never change the host filesystem.
+            source = (PUBLIC / 'technical-channel-files.php').read_text()
+            source = source.replace("$path === '/'", "$path === " + repr(str(root)))
+            source = source.replace("'/proc/self/mountinfo'", repr(str(mounts)))
+            source = source.replace("$s['uid'] === 0", "$s['uid'] === " + str(os.getuid()))
+            code = """require $argv[1];
+                try { AsusTechnicalFiles::directory($argv[2], (int)$argv[3]); echo 'ok'; }
+                catch (RuntimeException $e) { echo $e->getMessage(); }"""
+            rw = '1 0 0:1 / / rw,relatime - rootfs rootfs rw\n'
+            ro = '2 1 31:0 / / ro,relatime - squashfs /dev/root ro\n'
+            tmp = '3 2 0:3 / /tmp rw,relatime - tmpfs tmpfs rw\n'
+
+            def result(info, writable):
+                mounts.write_text(info)
+                module.write_text(source.replace("is_writable('/')", 'true' if writable else 'false'))
+                return subprocess.check_output(
+                    [PHP, '-n', '-r', code, str(module), str(child), str(os.getuid())],
+                    text=True, timeout=10)
+
+            self.assertEqual(result(rw + ro + tmp, False), 'ok')
+            for info, writable in [(rw + ro, True), (ro + rw, False), (tmp, False), ('', False)]:
+                self.assertEqual(result(info, writable), 'unsafe_root_permissions')
+            child.chmod(0o777)
+            self.assertEqual(result(ro + tmp, False), 'unsafe_key_file')
+            self.assertEqual(root.stat().st_mode & 0o7777, 0o777)
+
     def test_old_activation_cannot_cleanup_replacement_or_adopt_new_worker(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d); runtime=root/'run'; runtime.mkdir(mode=0o700)

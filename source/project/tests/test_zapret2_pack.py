@@ -22,6 +22,58 @@ class Zapret2PackTests(unittest.TestCase):
                          {'presets': 98, 'http80': 161, 'tcp': 395, 'udp': 58, 'voice': 69})
         self.assertEqual(len({row['id'] for row in entries}), len(entries))
 
+    def test_module_rules_have_unique_templates_and_preserve_every_source_id(self):
+        pack = PUBLIC / 'zapret2-pack'
+        entries = json.loads((pack / 'catalog.json').read_bytes())['entries']
+        self.assertEqual(collections.Counter(tuple(r['unavailable']) for r in entries if r['unavailable']),
+                         {('stun2',): 1, ('discord_active',): 2})
+        for group, count in [('http80', 160), ('tcp', 394), ('udp', 58), ('voice', 67)]:
+            templates = json.loads((pack / (group + '.json')).read_bytes())
+            self.assertEqual(len(templates), count)
+            self.assertEqual(len({json.dumps(t, sort_keys=True) for t in templates.values()}), count)
+            self.assertEqual(set(templates), {r.get('alias_of', r['id']) for r in entries
+                                              if r['group'] == group and not r['unavailable']})
+        docs = self.php("""
+            $out=[];
+            foreach(['d03af9b392b2cd8dc85a166d','6db099d68c553dfcf68eaf17'] as $id){
+                $doc=AsusImportDocument::read(AsusZapret2Pack::documents($id));
+                $out[]=[$doc['values'],$doc['context']['purpose']];
+            }
+            echo json_encode($out);
+        """)
+        self.assertEqual(docs[0][0], docs[1][0])
+        self.assertNotEqual(docs[0][1], docs[1][1])
+        self.assertIn('--lua-desync=http_simple_bypass:hostcase=HoSt', docs[0][0]['NFQWS_ARGS_CUSTOM'])
+
+    def test_original_game_methods_and_tls_dependency_survive_import(self):
+        docs = self.php(r"""
+            $out=[];
+            foreach(['e2c5d269eb137228d0d20a27','7263759dc9b59c6b5da1dc6d','10b6dad36958bb40a712ae6e'] as $id){
+                $doc=AsusImportDocument::read(AsusZapret2Pack::documents($id));
+                $sources=[];
+                foreach($doc['resources'] as $f){
+                    if($f['kind']!=='lua')continue;
+                    $raw=base64_decode($f['data_base64'],true);
+                    if(!AsusZapret2Pack::containsLua($f['id'],$raw) ||
+                        AsusZapret2Pack::containsLua($f['id'],$raw."\n"))throw new RuntimeException('trust');
+                    $sources[$f['name']]=$raw;
+                }
+                $out[]=[$doc['values']['NFQWS_ARGS_CUSTOM'],$sources,$doc['context']['comment']];
+            }
+            echo json_encode($out);
+        """)
+        for (args, sources, comment), token in zip(docs, [
+                'tls_aggressive:fakes=6:ttl_start=1:ttl_step=1:badseq:split_sni',
+                'tls_fake_flood:fakes=11:md5sig', 'multisplit_tls:payload=tls_client_hello']):
+            method = token.split(':')[0]
+            self.assertIn('--lua-desync=' + token, args)
+            self.assertNotIn('→ multisplit', comment)
+            source = sources['z2-' + method + '.lua']
+            self.assertIn('function ' + method + '(', source)
+            if method == 'multisplit_tls':
+                self.assertLess(source.index('local function is_valid_tls_client_hello('),
+                                source.index('function multisplit_tls('))
+
     def test_sources_are_traceable_and_import_shows_plain_credits(self):
         catalog, cited, context = self.php("""
         $catalog=AsusZapret2Pack::catalog();$rows=$catalog['entries'];
@@ -132,7 +184,7 @@ class Zapret2PackTests(unittest.TestCase):
         self.assertEqual(errors[:4], [])
         self.assertEqual(counts['presets'], 98)
         self.assertTrue(changed_lua_rejected)
-        self.assertGreater(sum(counts[k] for k in ('http80','tcp','udp','voice')), 600)
+        self.assertEqual(sum(counts[k] for k in ('http80','tcp','udp','voice')), 680)
 
     def test_new_module_components_reach_a_real_queue_within_the_existing_budget(self):
         result = self.php("""

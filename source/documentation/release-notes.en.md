@@ -1,4 +1,4 @@
-# NFQWS2 COMMUNITY · Build 163
+# NFQWS2 COMMUNITY · Build 164
 
 ## Install or update with one SSH command
 
@@ -23,21 +23,26 @@ Paste the whole block into the router’s SSH shell. Set up Entware first on ASU
 )
 ```
 
-[Build rating](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/BUILD163.en.md#feedback) · Both ratings now work in password-free panels. Problem reports can include a comment. Fixed a 503 error when submitting a vote on ASUS routers where /opt is a firmware symlink.
+## Build 164 highlights
 
+[Strategy mode](https://github.com/madworldpay/nfqws2-asus-community/blob/build164/BUILD164.en.md#updates) The picker keeps the selected mode. The panel shows the active mode after a strategy change.
 
-## Fixes
+[Duplicate list references](https://github.com/madworldpay/nfqws2-asus-community/blob/build164/BUILD164.en.md#import) Import removes repeated references to the same file in the same role within a rule.
 
-[Update progress](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/BUILD163.en.md#updates) · If the panel temporarily disconnects, the dialog keeps the last confirmed step and shows the wait time. An upgrade from 162 still uses the old dialog. If it stays at 57%, do not start a second update.
+[ASUS RT-AX86U Pro](https://github.com/madworldpay/nfqws2-asus-community/blob/build164/BUILD164.en.md#asus) Fixed model and Stubby DNS detection and the support channel permission check on read-only firmware.
 
-[DPI Detector update](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/BUILD163.en.md#detector) · The panel offers to update a managed alpha.21 installation. It verifies the new file and starts alpha.22 to check its version before switching. An interrupted download leaves the existing copy in place.
+[Picker profiles](https://github.com/madworldpay/nfqws2-asus-community/blob/build164/BUILD164.en.md#profiles) When the remote catalog is older or unavailable, the panel uses bundled profiles.
 
-[Catalog](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/BUILD163.en.md#catalog) · 254 strategies and 628 individual rules. Each author has zero additions and zero updates since Build 162.
+[DPI Detector](https://github.com/madworldpay/nfqws2-asus-community/blob/build164/BUILD164.en.md#detector) Saved reports are accessible in small browser windows.
+
+[Catalog](https://github.com/madworldpay/nfqws2-asus-community/blob/build164/BUILD164.en.md#catalog) 254 presets. Since Build 163, zapretdiscordyoutube/magisk-zapret2 has 0 additions and 2 updates. Every other author has 0 additions and 0 updates. The separate library has 679 rules, including 51 additions.
+
+If you use an affected game preset, save your edits and [import it again](https://github.com/madworldpay/nfqws2-asus-community/blob/build164/BUILD164.en.md#catalog).
 
 ## Update options
 
-- [Update in the panel](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/PACKAGE-UPDATES.en.md#panel-update)
-- [Install manually](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/PACKAGE-UPDATES.en.md#manual-install)
-- [Transfer with SCP or WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/PACKAGE-UPDATES.en.md#scp)
+- [Update in the panel](https://github.com/madworldpay/nfqws2-asus-community/blob/build164/PACKAGE-UPDATES.en.md#panel-update)
+- [Install manually](https://github.com/madworldpay/nfqws2-asus-community/blob/build164/PACKAGE-UPDATES.en.md#manual-install)
+- [Transfer with SCP or WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build164/PACKAGE-UPDATES.en.md#scp)
 
 [Telegram community chat](https://t.me/nfqws2AsusCommunityChat)

@@ -13,7 +13,7 @@ final class AsusTechnicalApi
     }
     public static function error(Throwable $e): string
     {
-        $allowed=['invalid_request','auth_required','invalid_invitation','busy','unsupported_runtime','root_required','unsafe_key_file','key_conflict','launch_failed','connection_failed','interrupted','expired','invalid_state'];
+        $allowed=['invalid_request','auth_required','invalid_invitation','busy','unsupported_runtime','root_required','unsafe_key_file','unsafe_root_permissions','key_conflict','launch_failed','connection_failed','interrupted','expired','invalid_state'];
         return in_array($e->getMessage(),$allowed,true)?$e->getMessage():'invalid_state';
     }
 }

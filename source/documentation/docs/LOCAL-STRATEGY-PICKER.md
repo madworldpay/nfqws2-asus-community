@@ -1,8 +1,8 @@
 # Подбор стратегий и оркестратор (бета)
 
-[English](LOCAL-STRATEGY-PICKER.en.md) · [Главная](../README.md) · [Выпуск 163](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build163)
+[English](LOCAL-STRATEGY-PICKER.en.md) · [Главная](../README.md) · [Выпуск 164](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build164)
 
-Обе функции доступны в пяти пакетах Build 163. Они поддерживают ASUS AArch64 и ARMv7, OpenWrt 25.12 `aarch64_cortex-a53`, Keenetic и Netcraze `aarch64-3.10` и `mipsel-3.4`. Они помогают подобрать настройки под свою сеть и сохранить рабочие варианты.
+Обе функции доступны в пяти пакетах Build 164. Они поддерживают ASUS AArch64 и ARMv7, OpenWrt 25.12 `aarch64_cortex-a53`, Keenetic и Netcraze `aarch64-3.10` и `mipsel-3.4`. Они помогают подобрать настройки под свою сеть и сохранить рабочие варианты.
 
 ## Подбор стратегий
 

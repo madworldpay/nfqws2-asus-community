@@ -275,6 +275,8 @@ final class AsusImportPlan
         }
         foreach($hypothetical as $value)foreach($available as $id=>$file)foreach($file['aliases']as $alias)if(str_starts_with($alias,'RESOURCE_')&&preg_match('/\b'.preg_quote($alias,'/').'\b/',$value)&&(!isset($targets[$id])||(!$targets[$id]['selected']&&!$targets[$id]['reuse'])))$required['files'][]=$id;
         $required['files']=array_values(array_unique($required['files']));foreach($required['files']as $id)$problems[]=['code'=>'missing_file','id'=>$id];
+        // Aliases can point to the same installed file. Preview the exact values saved by replace().
+        $changes=AsusImportConfig::normalizeModeFiles($changes);
         $affected=[];$sharedChanged=$addonShared;foreach($shared as $key=>$_)if(($current[$key]??'')!==$changes[$key])$sharedChanged=true;
         if($sharedChanged)foreach(AsusImportConfig::BLOCKS as $key)if(!isset($blocks[$key])&&trim($current[$key]??'')!=='')$affected[]=$key;
         foreach($files as $file)if($file['replace'])foreach(AsusImportConfig::BLOCKS as $key)if(!isset($blocks[$key])&&trim($current[$key]??'')!==''){

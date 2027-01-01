@@ -1,22 +1,22 @@
 # Component origins
 
-[Русский](UPSTREAM.md) · [Home](README.en.md) · [Build 163](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build163)
+[Русский](UPSTREAM.md) · [Home](README.en.md) · [Build 164](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build164)
 
-Build 163 uses [DPI Detector alpha.22](https://github.com/Runnin4ik/dpi-detector/releases/tag/v5.0.0-alpha.22). [How to read DNS results](DPI-DETECTOR.en.md#dns-results).
+Build 164 uses [DPI Detector alpha.22](https://github.com/Runnin4ik/dpi-detector/releases/tag/v5.0.0-alpha.22). [How to read DNS results](DPI-DETECTOR.en.md#dns-results).
 
 <a id="entware-web"></a>
 ## Keenetic and Netcraze web package
 
-Fresh Keenetic and Netcraze installs in Build 163 use the [vendor web package 3.1.5](https://github.com/nfqws/nfqws-keenetic-web/releases/tag/v3.1.5). The installer checks the package SHA-256 and stops if the owner edited the existing web entry.
+Fresh Keenetic and Netcraze installs in Build 164 use the [vendor web package 3.1.5](https://github.com/nfqws/nfqws-keenetic-web/releases/tag/v3.1.5). The installer checks the package SHA-256 and stops if the owner edited the existing web entry.
 
-[Tested hardware](COMPATIBILITY.en.md) · [Build 163 source manifest](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/source/metadata/build163-source.json) · [Authors and licenses](THIRD-PARTY-NOTICES.txt)
+[Tested hardware](COMPATIBILITY.en.md) · [Build 164 source manifest](https://github.com/madworldpay/nfqws2-asus-community/blob/build164/source/metadata/build164-source.json) · [Authors and licenses](THIRD-PARTY-NOTICES.txt)
 
-Build 163 uses Keenetic/Netcraze community core `1.6.2+community158-1`, based on [nfqws2-keenetic v1.6.2](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2), commit `65bf522639ab2bf7e295cdbac47b59177ba92805`. The panel version is `1.6.2+b163-6`. The engine stays on the verified zapret2 1.0.9 and provider 1.5.4 Lua inputs. Source archive: `source/sources/provider162-source.tar.gz`. The upstream sources and compatibility inputs remain pinned in the source archive.
+Build 164 uses Keenetic/Netcraze community core `1.6.2+community158-1`, based on [nfqws2-keenetic v1.6.2](https://github.com/nfqws/nfqws2-keenetic/releases/tag/v1.6.2), commit `65bf522639ab2bf7e295cdbac47b59177ba92805`. The panel version is `1.6.2+b164-6`. The engine stays on the verified zapret2 1.0.9 and provider 1.5.4 Lua inputs. Source archive: `source/sources/provider162-source.tar.gz`. The upstream sources and compatibility inputs remain pinned in the source archive.
 
 The beta strategy tools use the stock Zapret 2 execution-plan interface. We also reviewed the automatic strategy-selection ideas in [Zapret GUI 22.0.0.9](https://github.com/zapret-discordyoutube/zapretgui/releases/tag/22.0.0.9).
 
 
-The [engine manifest](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/source/project/core/engine-release.json) records the exact Build 163 inputs.
+The [engine manifest](https://github.com/madworldpay/nfqws2-asus-community/blob/build164/source/project/core/engine-release.json) records the exact Build 164 inputs.
 
 
 Full notices: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
@@ -54,7 +54,7 @@ For the OpenWrt 25.12 Cortex-A53 candidate, we verified [SmartDNS 48.5-r1](https
   `afd9f6a8a1be6b7ca28afc722a1be81946c41c6b`, package v1.3.3; MIT, original attribution preserved.
 - `webui/`: https://github.com/nfqws/nfqws-keenetic-web — imported commit
   `c225df3`; MIT, original attribution preserved. The interface has been adapted for ASUS.
-- Build 163 uses zapret2 **1.0.9** at `7ed891086e276c9b749825d4d4b4d4e23180a593`.
+- Build 164 uses zapret2 **1.0.9** at `7ed891086e276c9b749825d4d4b4d4e23180a593`.
   The engine manifest in `source/project/core/engine-release.json` pins the binaries,
   the matching Lua files and one provider patch by SHA-256.
 - The current Keenetic/Netcraze core follows upstream v1.6.2 as described above. The pinned Lua inputs come from **nfqws2-keenetic v1.5.4**, commit `c879bccdbed30c9f482dda4d625c63bd8018961c`. New installations use the vendor web panel 3.1.4. [Provider source](https://github.com/nfqws/nfqws2-keenetic/tree/c879bccdbed30c9f482dda4d625c63bd8018961c). The MIT notices are included.

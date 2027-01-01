@@ -39,8 +39,11 @@ model=''
 for key in productid odmpid; do
     candidate=$(nvram get "$key" 2>/dev/null)
     [ -z "$model" ] && model=$candidate
-    case "$candidate" in
-        GT-BE19000|GT-BE19000AI) asus_preserve_relay || exit $?; exit 0 ;;
+    case "$candidate:$ASUS_PACKAGE_ABI" in
+        GT-BE19000:*|GT-BE19000AI:*|RT-AX86U_PRO:aarch64-3.10)
+            asus_preserve_relay || exit $?
+            exit 0
+            ;;
     esac
 done
 [ -n "$model" ] || { echo 'Cannot identify an ASUS router OS.' >&2; exit 1; }

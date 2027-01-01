@@ -1,8 +1,8 @@
 # Ручное обновление и установка
 
-[English](MANUAL-INSTALL.en.md) · [Главная](README.md) · [Выпуск 163](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build163)
+[English](MANUAL-INSTALL.en.md) · [Главная](README.md) · [Выпуск 164](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build164)
 
-[Выбрать файл для Build 163](DOWNLOADS.md) · [Сверить SHA-256](DOWNLOADS.md#verify-download) · [Сохранить настройки при обновлении](PACKAGE-UPDATES.md#device-mode)
+[Выбрать файл для Build 164](DOWNLOADS.md) · [Сверить SHA-256](DOWNLOADS.md#verify-download) · [Сохранить настройки при обновлении](PACKAGE-UPDATES.md#device-mode)
 
 ## Ручное обновление из SSH
 
@@ -146,7 +146,7 @@ NFQWS_ASUS_NO_START=1 /opt/bin/opkg install /opt/tmp/nfqws2-asus.ipk
 
 ## 4. Открыть панель
 
-После входа проверьте **Build 163** в панели, состояние службы, сохранённые списки и назначения устройств. Если раньше служба была остановлена, проверьте, что запуск остался выключен. На Keenetic и Netcraze войдите с учётной записью Entware. [Какой пароль использовать](QUICKSTART.md#first-login).
+После входа проверьте **Build 164** в панели, состояние службы, сохранённые списки и назначения устройств. Если раньше служба была остановлена, проверьте, что запуск остался выключен. На Keenetic и Netcraze войдите с учётной записью Entware. [Какой пароль использовать](QUICKSTART.md#first-login).
 
 Откройте `http://IP-роутера:90`.
 

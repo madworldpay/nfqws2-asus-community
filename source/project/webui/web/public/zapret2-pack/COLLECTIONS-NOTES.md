@@ -1,9 +1,22 @@
 # Supplemental strategy collections
 
-The Build105 Magisk library remains byte-for-byte unchanged. `collections.json`
-adds entries through `AsusZapret2Pack::catalog()` and `documents()`; existing IDs,
-resources, sections and import document bytes remain intact. Public attribution
-is simply `avatarDD/zapret-gui`.
+Existing Magisk IDs and original source credits remain stable. The catalog
+keeps the v2.3.10 release pin. Its preset, list, blob and module Lua inputs match
+the corresponding files in [v2.3.11](https://github.com/zapret-discordyoutube/magisk-zapret2/tree/3c2962af0b5dedbb388cebe17fd99dfdd94dc1cf/zapret2).
+The router uses its own import validation and packaged Lua runtime.
+
+## Magisk compatibility in Build 164
+
+The two game-filter presets use their original methods. Each portable document
+ships only the module functions it needs. The converter adapts header access,
+fragment dispatch, timestamps and TCP flag names to the bundled Lua API.
+The TLS helper shares the caller's Lua scope. The exact upstream CRLF option
+uses the function's verified default. Other escaped operands stay unsupported.
+
+Two names for Simple Bypass resolve to one HTTP template. Both source IDs
+remain readable. The source omits the definitions of stun2 and discord_active,
+so those three entries stay unavailable. The separate Avatar and Flowseal
+collections use their own verified resources.
 
 ## Avatar
 

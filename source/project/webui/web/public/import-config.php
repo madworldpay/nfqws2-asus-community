@@ -59,10 +59,42 @@ final class AsusImportConfig
         }
         return $out;
     }
+    /** After resource binding keep each (option, file) once per rule. Preserve the first spelling. */
+    public static function normalizeModeFiles(array $values): array
+    {
+        foreach (array_merge(self::BLOCKS, self::SHARED) as $key) {
+            $args = $values[$key] ?? null;
+            if (!is_string($args) || strlen($args) > 65536 || strpbrk($args, "\\\"'$\x60#") !== false) continue;
+            $seen = [];
+            $unique = [];
+            $words = preg_split('/[ \t\r\n]+/', trim($args, " \t\r\n"), -1, PREG_SPLIT_NO_EMPTY);
+            for ($i = 0, $n = count($words); $i < $n; ++$i) {
+                $word = $words[$i];
+                if ($word === '--new') $seen = [];
+                if (preg_match('~^(--(?:hostlist|ipset)(?:-exclude)?)(?:=(.*))?$~D', $word, $match)) {
+                    $separate = !isset($match[2]);
+                    $file = $match[2] ?? $words[$i + 1] ?? '';
+                    if (preg_match('~^(?:/(?:opt/)?etc/nfqws2/lists/[A-Za-z0-9._-]+|RESOURCE_[1-9][0-9]*)$~D', $file)) {
+                        if ($separate) ++$i;
+                        if (isset($seen[$match[1]][$file])) continue;
+                        $seen[$match[1]][$file] = true;
+                        $unique[] = $word;
+                        if ($separate) $unique[] = $file;
+                        continue;
+                    }
+                }
+                $unique[] = $word;
+            }
+            if (count($unique) !== count($words)) $values[$key] = implode(' ', $unique);
+        }
+        return $values;
+    }
+
     public static function replace(string $text,array $changes): string
     {
         if(array_diff(array_keys($changes),array_merge(self::BLOCKS,self::SHARED,self::PORTS)))throw new RuntimeException('invalid_import_selection');
         [$records,$lines]=self::scan($text);$replacements=[];$added=[];
+        $changes=self::normalizeModeFiles($changes);
         foreach($changes as $key=>$value) {
             if(!is_string($value)||strlen($value)>65536||preg_match('//u',$value)!==1||preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/',$value)||str_contains($value,'$(')||str_contains($value,'`')||str_contains($value,'$'))throw new RuntimeException('unsafe_import');
             $line=$key.'="'.strtr($value,['\\'=>'\\\\','"'=>'\\"']).'"';

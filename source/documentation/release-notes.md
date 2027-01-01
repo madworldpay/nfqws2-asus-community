@@ -1,6 +1,6 @@
-# NFQWS2 COMMUNITY · Build 163
+# NFQWS2 COMMUNITY · Build 164
 
-[English](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/source/documentation/release-notes.en.md)
+[English](https://github.com/madworldpay/nfqws2-asus-community/blob/build164/source/documentation/release-notes.en.md)
 
 ## Установка и обновление одной командой по SSH
 
@@ -25,21 +25,26 @@
 )
 ```
 
-[Оценка сборки](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/BUILD163.md#feedback) · Обе оценки работают и в панели без пароля. К сообщению о проблеме можно добавить комментарий. Исправлена ошибка 503 при отправке оценки на ASUS со штатной ссылкой /opt.
+## Что нового в Build 164
 
+[Режим стратегии](https://github.com/madworldpay/nfqws2-asus-community/blob/build164/BUILD164.md#updates) Автоподбор сохраняет выбранный режим. Панель показывает действующий режим после смены стратегии.
 
-## Что исправили
+[Импорт без дублей](https://github.com/madworldpay/nfqws2-asus-community/blob/build164/BUILD164.md#import) При импорте панель убирает повторные ссылки на один файл с одинаковым назначением внутри правила.
 
-[Ход обновления](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/BUILD163.md#updates) · Если панель временно недоступна, окно сохраняет последний подтверждённый этап и показывает время ожидания. При переходе с 162 действует старое окно. Если оно остановилось на 57 %, не запускайте установку повторно.
+[ASUS RT-AX86U Pro](https://github.com/madworldpay/nfqws2-asus-community/blob/build164/BUILD164.md#asus) Исправили распознавание модели, проверку DNS со Stubby и проверку прав техканала на прошивке с разделом только для чтения.
 
-[Обновление DPI Detector](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/BUILD163.md#detector) · Для установленной через панель alpha.21 появится кнопка «Обновить DPI Detector». Перед заменой панель проверит файл и запуск alpha.22. При обрыве скачивания прежняя версия останется на месте.
+[Профили автоподбора](https://github.com/madworldpay/nfqws2-asus-community/blob/build164/BUILD164.md#profiles) Если сетевой каталог устарел или недоступен, панель использует встроенные профили.
 
-[Каталог](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/BUILD163.md#catalog) · 254 стратегии и 628 отдельных правил. По сравнению с Build 162 у каждого автора добавлено 0, обновлено 0.
+[DPI Detector](https://github.com/madworldpay/nfqws2-asus-community/blob/build164/BUILD164.md#detector) Сохранённые отчёты доступны и в небольшом окне браузера.
+
+[Каталог](https://github.com/madworldpay/nfqws2-asus-community/blob/build164/BUILD164.md#catalog) 254 готовые стратегии. С Build 163 новых нет, обновлены 2 у zapretdiscordyoutube/magisk-zapret2. У остальных авторов 0 новых и 0 обновлений. Отдельно 679 правил, из них 51 новое.
+
+Если используете одну из двух игровых стратегий, сохраните свои правки и [повторите импорт](https://github.com/madworldpay/nfqws2-asus-community/blob/build164/BUILD164.md#catalog).
 
 ## Способы обновления
 
-- [Обновить через панель](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/PACKAGE-UPDATES.md#panel-update)
-- [Установить вручную](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/PACKAGE-UPDATES.md#manual-install)
-- [Передать через SCP или WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build163/PACKAGE-UPDATES.md#scp)
+- [Обновить через панель](https://github.com/madworldpay/nfqws2-asus-community/blob/build164/PACKAGE-UPDATES.md#panel-update)
+- [Установить вручную](https://github.com/madworldpay/nfqws2-asus-community/blob/build164/PACKAGE-UPDATES.md#manual-install)
+- [Передать через SCP или WinSCP](https://github.com/madworldpay/nfqws2-asus-community/blob/build164/PACKAGE-UPDATES.md#scp)
 
 [Чат сообщества в Telegram](https://t.me/nfqws2AsusCommunityChat)

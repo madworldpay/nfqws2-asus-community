@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Alert, LinearProgress } from '@mui/material';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 
@@ -70,9 +70,9 @@ function ToolsPage() {
     if (tool === 'devices' && platform !== 'keenetic-entware') readyTool = 'devices';
     if ((tool === 'strategy-picker' || tool === 'orchestrator') && strategyPicker) readyTool = tool;
   }
-  useLayoutEffect(() => {
-    if (isReady || authUnavailable) setRetainedTool(readyTool);
-  }, [isReady, readyTool, authUnavailable]);
+  if ((isReady || authUnavailable) && retainedTool !== readyTool) {
+    setRetainedTool(readyTool);
+  }
 
   // A core restart during a strategy search can briefly interrupt the
   // dashboard status poll. Keep the current frame and its browser lease
@@ -119,6 +119,7 @@ function ToolsPage() {
   return (
     <App
       showFilesTabs={false}
+      scrollContent={tool === 'dpi-detector'}
       retainContentDuringRefresh={visibleTool !== null}
       hasUnsavedChanges={tool === 'devices' ? unsavedDevices : undefined}
     >

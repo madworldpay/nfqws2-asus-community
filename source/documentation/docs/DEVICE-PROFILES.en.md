@@ -1,6 +1,6 @@
 # Device profiles
 
-[Русский](DEVICE-PROFILES.md) · [Home](../README.en.md) · [Build 163](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build163)
+[Русский](DEVICE-PROFILES.md) · [Home](../README.en.md) · [Build 164](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build164)
 
 If assignments are still visible but traffic has stopped, check [ASUS rules](../BUILD162.en.md#profiles) and [preset startup](../BUILD162.en.md#selection).
 

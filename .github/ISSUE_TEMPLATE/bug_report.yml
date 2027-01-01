@@ -11,7 +11,7 @@ body:
     id: environment
     attributes:
       label: Модель, прошивка и Build
-      placeholder: Например, ASUS, Merlin, 162 → 163, Entware AArch64
+      placeholder: Например, ASUS, Merlin, 163 → 164, Entware AArch64
   - type: textarea
     id: steps
     attributes:

@@ -132,6 +132,16 @@ exit(asusWebAuthenticate('root', trim(file_get_contents('php://stdin')), $accoun
             check = subprocess.run(args, input=secret+b'\n', capture_output=True, timeout=4)
             self.assertEqual(check.returncode, expected)
 
+    def test_asus_login_shell_without_id_or_command(self):
+        self.prepare()
+        (self.root/'usr/bin/id').unlink()
+        shim = self.root/'limited.sh'
+        shim.write_text('command() { return 127; }\nset -- --panel-password\n. /install.sh\n')
+        self.command[-2:] = ['/limited.sh']
+        secret = b'fixture-AX86-pro-only'
+        self.interactive([secret, secret], True)
+        self.assertEqual(json.loads(self.auth.read_text())['mode'], 'password')
+
     @unittest.skipIf(os.environ.get('NFQWS_TEST_ASUS_PHP_ABI'), 'native OpenWrt has a separate CGI')
     def test_native_system_account_can_be_locked(self):
         self.prepare('openwrt')

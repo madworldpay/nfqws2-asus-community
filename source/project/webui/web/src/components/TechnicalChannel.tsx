@@ -79,6 +79,7 @@ export const TechnicalChannel = () => {
     invalid_invitation: t('technical.invalid_invitation'),
     key_conflict: t('technical.key_conflict'),
     unsafe_key_file: t('technical.unsafe_key_file'),
+    unsafe_root_permissions: t('technical.unsafe_root_permissions'),
     unsupported_runtime: t('technical.unsupported_runtime'),
     root_required: t('technical.unsupported_runtime'),
     busy: t('technical.busy'),

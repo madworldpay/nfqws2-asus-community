@@ -25,6 +25,19 @@ class PlatformTests(unittest.TestCase):
                     self.assertEqual(r.stdout.strip(), model)
                     if model == "GT-AX6000": self.assertIn("own risk", r.stderr)
 
+    def test_ax86u_pro_support_is_limited_to_the_64_bit_model(self):
+        body = '''
+        nvram() { [ "$2" = "$FIELD" ] && printf '%s' "$MODEL"; }
+        uname() { [ "$1" = -m ] && printf '%s' "$CPU"; }
+        asus_model
+        '''
+        for field in ('productid', 'odmpid'):
+            r = self.run_sh(body, {'FIELD': field, 'MODEL': 'RT-AX86U_PRO', 'CPU': 'aarch64'})
+            self.assertEqual((r.returncode, r.stdout.strip(), r.stderr), (0, 'RT-AX86U_PRO', ''))
+        for model, cpu in [('RT-AX86U', 'aarch64'), ('RT-AX86U_PRO', 'armv7l')]:
+            r = self.run_sh(body, {'FIELD': 'productid', 'MODEL': model, 'CPU': cpu})
+            self.assertIn('own risk', r.stderr)
+
     def test_odmpid_identifies_rebranded_model(self):
         r = self.run_sh('nvram() { [ "$2" = odmpid ] && echo GT-BE19000AI; }; asus_model')
         self.assertEqual(r.stdout.strip(), 'GT-BE19000AI')

@@ -48,6 +48,7 @@ import { DpiSavedReports } from '@/components/DpiSavedReports';
 import { DpiSiteCheck } from '@/components/DpiSiteCheck';
 
 import { useTranslation } from '@/hooks/useTranslation';
+import { errorKey } from '@/utils/errorCatalog';
 
 import { bindDpiTerminalScrolling } from '@/utils/dpiTerminalScroll';
 
@@ -299,7 +300,8 @@ export const DpiTerminalDialog = ({
   const [deleteReports, setDeleteReports] = useState(false);
   const [removing, setRemoving] = useState(false);
   const removalInFlight = useRef(false);
-  const [installing, setInstalling] = useState(false);
+  const [installJobId, setInstallJobId] = useState<string | null>(null);
+  const installing = installJobId !== null;
   const [installPending, setInstallPending] = useState(false);
   const [terminalState, setTerminalState] = useState<DpiTerminalState | null>(
     null,
@@ -315,41 +317,61 @@ export const DpiTerminalDialog = ({
   }, []);
   useEffect(() => {
     let active = true;
-    getDpiTerminalInfo(csrfToken).then(
-      (value) => {
+    const loadInfo = async () => {
+      try {
+        let value = await getDpiTerminalInfo(csrfToken);
+        if (!active) return;
+        if (value.code === 'not_installed') {
+          // Reopening the page during an install must resume the same job.
+          const status = await getDpiStatus(csrfToken).catch(() => null);
+          if (!active) return;
+          if (status?.installed.installed) {
+            value = await getDpiTerminalInfo(csrfToken);
+          } else if (status?.active?.kind === 'install') {
+            setInstallJobId(status.active.id);
+          } else if (status && !status.active) {
+            const last = status.history[0];
+            if (last?.kind === 'install' && last.state !== 'completed') {
+              setError(last.code ?? 'install_failed');
+            }
+          }
+        }
         if (active) setInfo(value);
-      },
-      (error) => {
+      } catch (error) {
         if (active)
           setError(error instanceof DpiError ? error.code : 'request_failed');
-      },
-    );
+      }
+    };
+    void loadInfo();
     return () => {
       active = false;
     };
   }, [csrfToken, attempt]);
   useEffect(() => {
-    if (!installing) return;
+    if (!installJobId) return;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
       try {
         const status = await getDpiStatus(csrfToken);
         if (!active) return;
-        if (status.active?.kind === 'install') {
+        if (status.active?.id === installJobId && status.active.kind === 'install') {
           timer = setTimeout(() => void poll(), 1500);
           return;
         }
-        setInstalling(false);
+        setInstallJobId(null);
         if (!status.installed.installed) {
-          setError('install_failed');
+          const job = status.history.find(
+            (item) => item.kind === 'install' && item.id === installJobId,
+          );
+          setError(job?.code ?? 'install_failed');
           return;
         }
         setInfo(null);
         setAttempt((value) => value + 1);
       } catch (error) {
         if (active) {
-          setInstalling(false);
+          setInstallJobId(null);
           setError(error instanceof DpiError ? error.code : 'request_failed');
         }
       }
@@ -359,17 +381,17 @@ export const DpiTerminalDialog = ({
       active = false;
       clearTimeout(timer);
     };
-  }, [csrfToken, installing]);
+  }, [csrfToken, installJobId]);
   const install = async () => {
     if (installInFlight.current || installing) return;
     installInFlight.current = true;
     setInstallPending(true);
     setError('');
     try {
-      await installDpi(csrfToken, newSupportSubmissionId());
+      const job = await installDpi(csrfToken, newSupportSubmissionId());
       if (mounted.current) {
         setConfirmInstall(false);
-        setInstalling(true);
+        setInstallJobId(job.id);
       }
     } catch (error) {
       if (mounted.current)
@@ -400,7 +422,8 @@ export const DpiTerminalDialog = ({
       if (mounted.current) setRemoving(false);
     }
   };
-  const message = [
+  const dpiError = errorKey('dpi', error);
+  const message = dpiError ? t(dpiError) : [
     'unauthorized',
     'forbidden',
     'auth_required',
@@ -542,6 +565,7 @@ export const DpiTerminalDialog = ({
         {error && (
           <Alert severity={error === 'input_limit' ? 'warning' : 'error'}>
             {message}
+            {dpiError && <code> {error}</code>}
           </Alert>
         )}
         {info &&
@@ -627,6 +651,7 @@ export const DpiTerminalDialog = ({
         {view === 'native' && (
           <DpiSavedReports
             key={`reports-${attempt}`}
+            embedded={embedded}
             csrfToken={csrfToken}
             disabled={removing || confirmRemove}
           />

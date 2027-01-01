@@ -8,6 +8,11 @@ import { build } from '../webui/web/node_modules/esbuild/lib/main.js';
 const { chromium } = await import(process.env.NFQWS_PLAYWRIGHT_MODULE || 'playwright');
 const web = fileURLToPath(new URL('../webui/web/', import.meta.url));
 const compact = await readFile(new URL('../webui/web/public/compact-viewport.css', import.meta.url));
+const panelCss = await readFile(new URL('../webui/web/src/index.css', import.meta.url), 'utf8');
+const installJob = {
+  id: 'c'.repeat(32), kind: 'install', state: 'queued', started_at: 1, finished_at: null,
+  code: null, tests: [], completed_tests: [], current_group: null,
+};
 const measuredOnly = process.env.NFQWS_HEADER_MEASURED_IMPORT === '1';
 const localPicker = measuredOnly || process.env.NFQWS_HEADER_LOCAL_PICKER === '1';
 const measured = { id: '7'.repeat(32), result: '8'.repeat(32) };
@@ -28,7 +33,7 @@ const bundle = await build({ stdin: { resolveDir: web, loader: 'tsx', contents: 
   import {Layout} from './src/components/Layout'; import {useAppStore} from './src/store/useAppStore';
   useAppStore.setState({auth:true});
   function Panel() { return <App showFilesTabs={false}/>; }
-  function DpiPage(){const navigate=useNavigate();return <App showFilesTabs={false}><DpiTerminalDialog embedded csrfToken='fixture' onClose={()=>void navigate({to:'/'})}/></App>;}
+  function DpiPage(){const navigate=useNavigate();return <App showFilesTabs={false} scrollContent><DpiTerminalDialog embedded csrfToken='fixture' onClose={()=>void navigate({to:'/'})}/></App>;}
   const root=createRootRoute({component:Outlet});
   const index=createRoute({getParentRoute:()=>root,path:'/',component:Panel});
   const tools=createRoute({getParentRoute:()=>root,path:'/tools/$tool',component:DpiPage});
@@ -61,6 +66,23 @@ try {
       status: 0, platform: req.headers['x-platform'], nfqws2: true, anonym: true, authenticated: false,
       csrf_token: 'fixture', version: packageVersions[req.headers['x-platform']], service: false,
       strategy_picker: localPicker && req.headers['x-platform'] === 'asus-entware',
+    }));
+    else if (cmd === 'dpiterminalinfo') res.end(JSON.stringify({ available: false, installed: false, code: 'not_installed' }));
+    else if (cmd === 'sharesavedrefresh') res.end(JSON.stringify({
+      code: 'ready', skipped: 0, scan_truncated: false,
+      reports: Array.from({length: 10}, (_, i) => ({
+        id: String(i).repeat(32), sha256: String(i).repeat(64), bytes: 25000,
+        filename: 'dpi_detector_results-20261227-11572' + i + '.txt',
+      })),
+    }));
+    else if (cmd === 'dpiinstall') res.end(JSON.stringify(installJob));
+    else if (cmd === 'dpistatus') res.end(JSON.stringify({
+      available: {available: true, code: 'ready'}, installed: {installed: false, version: null},
+      active: null, version: 'v5.0.0-alpha.22', default_tests: [1, 2],
+      history: [
+        {...installJob, id: 'd'.repeat(32), state: 'failed', finished_at: 3, code: 'unsupported_binary'},
+        {...installJob, state: 'failed', finished_at: 2, code: 'download_failed'},
+      ],
     }));
     else if (cmd === 'smartdnsconfigstatus') res.end(JSON.stringify({
       routing: 'inactive',
@@ -225,6 +247,28 @@ try {
     }
   }
   const platforms = process.env.NFQWS_HEADER_PLATFORM ? [process.env.NFQWS_HEADER_PLATFORM] : ['asus-entware', 'openwrt', 'keenetic-entware'];
+  if (!measuredOnly && process.env.NFQWS_HEADER_EXPORT !== '1') {
+    for (const viewport of [{width: 1255, height: 750}, {width: 360, height: 640}]) {
+      const page = await browser.newPage({viewport, extraHTTPHeaders: {'x-platform': 'asus-entware'}});
+      page.setDefaultTimeout(7500);
+      await page.addInitScript(() => localStorage.setItem('lang', JSON.stringify('ru')));
+      await page.goto(`http://127.0.0.1:${server.address().port}/tools/dpi-detector`);
+      await page.addStyleTag({content: panelCss});
+      await page.getByText('unsupported_binary', {exact: true}).waitFor();
+      await page.getByRole('button', {name: 'Установить DPI Detector', exact: true}).click();
+      await page.getByRole('button', {name: 'Согласен, установить', exact: true}).click();
+      await page.getByText('download_failed', {exact: true}).waitFor();
+      assert.equal(await page.getByText('unsupported_binary', {exact: true}).count(), 0);
+      const last = page.getByRole('button', {name: /^Скачать TXT:/}).last();
+      await last.waitFor();
+      await page.locator('main').evaluate(el => {el.scrollTop = el.scrollHeight;});
+      const box = await last.boundingBox();
+      assert.ok(box && box.y > 0 && box.y + box.height <= viewport.height);
+      assert.ok(box.x >= 0 && box.x + box.width <= viewport.width);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      await page.close();
+    }
+  }
   assert.ok(platforms.every(value => ['asus-entware', 'openwrt', 'keenetic-entware'].includes(value)));
   const viewports = [
     { width: 1306, height: 900, phone: false },

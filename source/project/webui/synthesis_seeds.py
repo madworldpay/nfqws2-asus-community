@@ -304,7 +304,7 @@ def packed_records(files):
     avatar = [row for row in additions['entries'] if row.get('collection') == 'avatar']
     for collection, entries in (('magisk', catalog['entries']), ('avatar', avatar)):
         for row in entries:
-            if row.get('unavailable'):
+            if row.get('unavailable') or row.get('alias_of'):
                 continue
             data = templates[row['id']]
             resources = [assets[key] | {'aliases': [f'RESOURCE_{i}']}

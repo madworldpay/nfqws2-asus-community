@@ -1,3 +1,4 @@
+<a id="build164"></a>
 <a id="build163"></a>
 <a id="build162"></a>
 <a id="build161"></a>
@@ -5,11 +6,11 @@
 <a id="build159"></a>
 <a id="build158"></a>
 
-# Build 163 · Features and upgrade checks
+# Build 164 · Features and upgrade checks
 
-**[Build 163 highlights](BUILD163.en.md#overview)** · [Update progress](BUILD163.en.md#updates) · [Video check](BUILD160.en.md#playback) · [DPI Detector alpha.22](BUILD160.en.md#detector) · [Feedback](BUILD160.en.md#feedback) · [Frank and the tree](BUILD160.en.md#sidebar)
+**[Build 164 highlights](BUILD164.en.md#overview)** · [Update progress](BUILD163.en.md#updates) · [Video check](BUILD160.en.md#playback) · [DPI Detector alpha.22](BUILD160.en.md#detector) · [Feedback](BUILD160.en.md#feedback) · [Frank and the tree](BUILD160.en.md#sidebar)
 
-[Upgrade from 162](PACKAGE-UPDATES.en.md#panel-update) · [Upgrade from 156](#from-156) · [Test coverage](#checks) · [Error codes](#diagnostics) · [Русский](CANDIDATE.md)
+[Upgrade from 163](PACKAGE-UPDATES.en.md#panel-update) · [Upgrade from 156](#from-156) · [Test coverage](#checks) · [Error codes](#diagnostics) · [Русский](CANDIDATE.md)
 
 If an interrupted SmartDNS setup blocks an update on ASUS, check the router DNS and finish recovery in the panel. You can also see where a profile uses a file before replacing it.
 
@@ -19,7 +20,7 @@ If an interrupted SmartDNS setup blocks an update on ASUS, check the router DNS 
 
 ## Features carried over from Build 158
 
-[Get a package](DOWNLOADS.en.md) · [Update](PACKAGE-UPDATES.en.md#panel-update) · [Screenshots](SCREENSHOTS.en.md#build160) · [All changes](CHANGELOG.md#build163)
+[Get a package](DOWNLOADS.en.md) · [Update](PACKAGE-UPDATES.en.md#panel-update) · [Screenshots](SCREENSHOTS.en.md#build160) · [All changes](CHANGELOG.md#build164)
 
 <a id="keenetic-rule-recovery"></a>
 
@@ -29,9 +30,11 @@ At startup the service checks whether its rules survived a network table rebuild
 
 <a id="catalog"></a>
 
-## Strategy catalog
+## Catalog
 
-Build 163 includes **254 strategies and 628 individual rules**. The catalog matches Build 162. Each author has zero additions and zero updates. The provider section has one [Дом.ру v2 strategy](PRESETS.en.md#provider-strategies).
+254 presets. Since Build 163, zapretdiscordyoutube/magisk-zapret2 has 0 additions and 2 updates. Every other author has 0 additions and 0 updates. The separate library has 679 rules, including 51 additions.
+
+[Updated presets and reimport](BUILD164.en.md#catalog)
 
 <a id="profile-import"></a>
 
@@ -101,11 +104,9 @@ Before starting, check the selected strategy against its packaged Lua files. For
 
 <a id="checks"></a>
 
-## How we tested Build 163
+## Test coverage
 
-In a virtual ASUS AArch64 environment we checked installation, user changes through rollback and the router’s own DNS over UDP and TCP. We also checked settings restoration on both ASUS architectures and isolated firewall recovery logic for both Keenetic and Netcraze packages. Physical router results in the [compatibility table](COMPATIBILITY.en.md) cover Build 162.
-
-Bench tests covered 162 → 163 → 162 → 163 with profiles, drafts and lists preserved. OpenWrt 25.12 APK replacement and the update scripts were tested separately in isolation. We did not use physical OpenWrt hardware. A service restart alone does not establish a package rollback. We also tested removal and reinstallation for all five targets on the bench.
+Four ASUS, Netcraze and Keenetic routers were upgraded from 163 to 164 with the panel button. Bench checks covered 163 → 164 → 163 → 164, including groups, drafts and lists changed in 164. OpenWrt 25.12 APK and installation scripts were tested in isolation. This build has no physical OpenWrt test.
 
 <a id="diagnostics"></a>
 

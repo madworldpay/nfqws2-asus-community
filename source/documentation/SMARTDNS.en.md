@@ -1,6 +1,6 @@
 # SmartDNS
 
-[Русский](SMARTDNS.md) · [Home](README.en.md) · [Build 163](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build163)
+[Русский](SMARTDNS.md) · [Home](README.en.md) · [Build 164](https://github.com/madworldpay/nfqws2-asus-community/releases/tag/build164)
 
 [What goes into JSON](CANDIDATE.en.md#export) · [Why import waits for SmartDNS](CANDIDATE.en.md#profile-import) · [DNS error codes](CANDIDATE.en.md#diagnostics)
 
@@ -9,11 +9,11 @@ The SmartDNS wizard is available on ASUS with Entware and OpenWrt. The `dnsmasq.
 <a id="dns-recovery"></a>
 ## Setup stopped but the router already handles DNS
 
-On ASUS with Build 163, open **SmartDNS**. If the panel reports an interrupted setup, select **Check DNS and finish recovery**. Once the check succeeds, return to **Update** and prepare the update again. Your draft is kept. This check requires no router reboot.
+On ASUS with Build 164, open **SmartDNS**. If the panel reports an interrupted setup, select **Check DNS and finish recovery**. Once the check succeeds, return to **Update** and prepare the update again. Your draft is kept. This check requires no router reboot.
 
 The button appears when preparation stopped before the service started. The panel checks the router’s DNS, the local ports and whether another operation is running. If a check fails, keep the error code and operation ID. Deleting the state files manually can interrupt DNS recovery.
 
-Earlier panels lack this button. If the panel blocks the update, save your settings and use the [universal installer](PACKAGE-UPDATES.en.md#installer-recovery) from Build 163. Its recovery worker repeats the checks before replacing the package. Active SmartDNS installations follow the regular recovery path.
+Earlier panels lack this button. If the panel blocks the update, save your settings and use the [universal installer](PACKAGE-UPDATES.en.md#installer-recovery) from Build 164. Its recovery worker repeats the checks before replacing the package. Active SmartDNS installations follow the regular recovery path.
 
 If SmartDNS worked before the ASUS router restarted, see [startup permission checks](BUILD162.en.md#smartdns).
 

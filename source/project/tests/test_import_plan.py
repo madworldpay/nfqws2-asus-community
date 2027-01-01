@@ -20,6 +20,27 @@ class ImportPlanTests(unittest.TestCase):
   data={'documents':documents()if docs is None else docs,'selection':selection()if sel is None else sel,'current':current,'inventory':{'files':[],'skipped':0,'scan_truncated':False}if inventory is None else inventory,'draft':draft}
   code="""$p=$argv[1].'/import-plan.php';if(!is_file($p)){echo json_encode(['error'=>'missing_feature']);exit;}require $p;try{$v=json_decode(stream_get_contents(STDIN),true);echo json_encode(AsusImportPlan::prepare(AsusImportDocument::read($v['documents']),$v['selection'],$v['current'],$v['inventory'],$v['draft']),JSON_THROW_ON_ERROR);}catch(Throwable $e){echo json_encode(['error'=>$e->getMessage()]);}"""
   p=subprocess.run([PHP,'-n','-r',code,str(PUBLIC)],input=json.dumps(data),capture_output=True,text=True,timeout=10);self.assertEqual(p.returncode,0,p.stdout+p.stderr);self.assertEqual(p.stderr,'');return json.loads(p.stdout)
+ def test_bound_list_aliases_collapse_only_inside_a_rule(self):
+  raw=b"example.org\n"
+  digest=hashlib.sha256(raw).hexdigest()
+  strategy,resources=map(json.loads,documents())
+  args='--filter-tcp=443 --hostlist=RESOURCE_1 --hostlist=RESOURCE_2 --new --filter-tcp=80 --hostlist=RESOURCE_1'
+  strategy['blocks'][0]['value']=args
+  strategy['shared']={}
+  strategy['dependencies']=strategy['dependencies'][:2]
+  f=resources['files'][0]
+  f.update(kind='lists',name='user.list',encoding='utf8',byte_length=len(raw),
+           sha256=digest,source_sha256=digest,data_base64=base64.b64encode(raw).decode(),
+           aliases=['RESOURCE_1','RESOURCE_2'])
+  resources['files']=[f]
+  resources['audit']['references']=resources['audit']['references'][:1]
+  resources['audit']['references'][0]['aliases']=f['aliases']
+  sel=selection(blocks=strategy['blocks'],shared=[],files=[{'id':f['id']}],trusted_lua=False)
+  plan=self.call(sel,[json.dumps(strategy),json.dumps(resources)])
+  self.assertTrue(plan.get('ready'),plan)
+  expected='--filter-tcp=443 --hostlist=/opt/etc/nfqws2/lists/user.list --new --filter-tcp=80 --hostlist=/opt/etc/nfqws2/lists/user.list'
+  self.assertIn('NFQWS_ARGS="'+expected+'"',plan['config'])
+  self.assertEqual(next(d['after'] for d in plan['changes'] if d['key']=='NFQWS_ARGS'),expected)
  def test_exact_file_bindings_and_local_settings_preserved(self):
   p=self.call();self.assertNotIn('error',p);self.assertTrue(p['ready'],p);self.assertIn('ASUS_CLIENTS4="192.0.2.4"',p['config']);self.assertIn('ISP_INTERFACE="eth9"',p['config']);self.assertIn('NFQUEUE_NUM=300',p['config']);self.assertIn('NFQWS_ARGS_UDP="--filter-udp=443"',p['config']);self.assertEqual(len(p['files']),2)
   self.assertIn('--blob=hello:@'+imported('blobs',BLOB),p['config']);self.assertIn('--lua-init=@'+imported('lua',LUA),p['config']);self.assertNotIn('RESOURCE_',p['config']);self.assertEqual(base64.b64decode(p['files'][0]['data_base64']),BLOB)

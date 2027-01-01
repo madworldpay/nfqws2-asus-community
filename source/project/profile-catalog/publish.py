@@ -143,7 +143,10 @@ def validate_profile(raw, php_binary):
                     raise ValueError('router identity refused')
     code = """require $argv[1].'/import-document.php';try{
       $v=json_decode(stream_get_contents(STDIN),true,32,JSON_THROW_ON_ERROR);
-      echo json_encode(AsusImportDocument::read([$v['document']]),JSON_THROW_ON_ERROR);
+      $doc=AsusImportDocument::read([$v['document']]);
+      if(AsusImportConfig::normalizeModeFiles($doc['values'])!==$doc['values'])
+        throw new RuntimeException('duplicate exclusion files in strategy modes');
+      echo json_encode($doc,JSON_THROW_ON_ERROR);
     }catch(Throwable $e){echo json_encode(['error'=>$e->getMessage()]);}"""
     parsed = php(php_binary, code, {'document': raw.decode('utf-8')})
     if parsed['ignored']:
